@@ -1,0 +1,8 @@
+.next
+node_modules
+coverage
+playwright-report
+blob-report
+test-results
+docs/ui/screens
+pnpm-lock.yaml

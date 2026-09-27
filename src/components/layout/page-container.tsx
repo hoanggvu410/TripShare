@@ -1,0 +1,16 @@
+import * as React from "react";
+
+import { cn } from "@/lib/utils";
+
+export interface PageContainerProps extends React.HTMLAttributes<HTMLDivElement> {
+  as?: "div" | "main" | "section";
+}
+
+export function PageContainer({ as: Comp = "div", className, ...props }: PageContainerProps) {
+  return (
+    <Comp
+      className={cn("mx-auto w-full max-w-screen-xl px-4 sm:px-6 xl:px-10", className)}
+      {...props}
+    />
+  );
+}

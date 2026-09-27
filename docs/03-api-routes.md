@@ -1,0 +1,1423 @@
+# TripShare — API Routes
+
+Tài liệu này định nghĩa REST API contract cho TripShare v1 dựa trên `docs/01-overview-final.md` và `docs/02-erd-final.md`.
+
+Mục tiêu của tài liệu:
+- xác định route, request/response và permission ở mức API contract;
+- giữ business logic ngoài Route Handler, triển khai tại service layer;
+- không tạo write path thứ hai cho itinerary bên cạnh Yjs/Liveblocks;
+- tách rõ **Plan** và **Expense Tracking** vì hai khu vực có permission khác nhau.
+
+> Base path: `/api/v1`
+
+---
+
+## 1. Nguyên tắc chung
+
+### 1.1 Authentication
+
+TripShare dùng NextAuth.js. Các route nghiệp vụ yêu cầu user đã đăng nhập.
+
+```text
+Authentication methods
+├── Google OAuth
+└── Email + Password
+```
+
+- Email/password phải verify email trước khi login (`User.emailVerified` có giá trị).
+- Google OAuth với verified email trùng một account `ACTIVE` hiện có phải link vào cùng `User`. Nếu local email/password credential chưa được verify, link transaction phải xóa/vô hiệu credential đó và invalidate verification/reset `AuthToken` cũ; muốn dùng password về sau phải qua verified recovery/reset flow.
+- Đăng ký bằng email hoặc Google identity đang thuộc account `BANNED` phải bị từ chối. Account `DELETED` đã tombstone email và unlink OAuth `Account`, nên email gốc hoặc provider identity có thể tạo/link một `User` mới.
+- Không hỗ trợ đổi email trong v1.
+- Forgot password dùng one-time reset token có expiry.
+- Đổi password không revoke các JWT session đang tồn tại trong v1.
+
+Mỗi protected API phải kiểm tra trạng thái account hiện tại trước khi xét quyền:
+
+```text
+JWT
+ ↓
+resolve User từ DB
+ ↓
+User.status == ACTIVE?
+ ↓
+authorization
+```
+
+`DELETED` và `BANNED` không được đăng nhập hoặc gọi protected API, kể cả khi JWT chưa hết hạn. Server trả `403` với cùng một error cho cả hai trạng thái; không expose trạng thái cụ thể cho client:
+
+```json
+{
+  "error": {
+    "code": "ACCOUNT_DISABLED",
+    "message": "This account is not active."
+  }
+}
+```
+
+JWT chỉ xác định identity. Role trong trip, `planMode` và ownership phải lấy từ trạng thái hiện tại trong DB khi authorization. v1 không có system role `ADMIN`, admin dashboard hay admin API; ban/xóa account là thao tác vận hành trực tiếp trong DB và phải tuân theo quy tắc status/email nêu trên.
+
+`createdBy`, `addedBy`, `userId` của comment và các field ownership tương tự phải lấy từ authenticated session khi chúng biểu diễn **người thực hiện action**; client không được tự gán các field này.
+
+#### Custom email/password auth routes
+
+Auth.js quản lý provider endpoints, credentials sign-in, Google callback, session và sign-out. Business routes dùng error envelope chung:
+
+| Endpoint | Request | Success | Contract chính |
+|---|---|---|---|
+| `POST /api/v1/auth/register` | `{name,email,password}` | `201 {message}` | normalize email; create User + verification AuthToken atomically; Resend sau commit |
+| `POST /api/v1/auth/verify-email` | `{token}` | `200 {message}` | one-time, correct type/User, unexpired, ACTIVE |
+| `POST /api/v1/auth/resend-verification` | `{email}` | `202 {message}` generic | không leak account existence; replacement token + DB cooldown |
+| `POST /api/v1/auth/forgot-password` | `{email}` | `202 {message}` generic | chỉ issue cho phù hợp nhưng response không leak existence/status |
+| `POST /api/v1/auth/reset-password` | `{token,password}` | `200 {message}` | atomic password update + one-time token consume; không revoke JWT hiện có |
+
+Raw verification/reset token không được trả từ production API hoặc log. Delivery failure xảy ra sau DB commit phải có resend/retry recovery path. DB cooldown đủ cho M1 local/test; edge/provider abuse protection là production gate và không yêu cầu Redis/worker/queue.
+
+#### Email/password validation matrix (M1 locked contract)
+
+All five custom auth endpoints accept `application/json` only. The UTF-8 request body is limited to 16 KiB. An invalid JSON document returns `400 INVALID_JSON`; a body over the limit returns `413 REQUEST_TOO_LARGE`; missing fields, invalid values, and unknown fields return `400 VALIDATION_ERROR`. Request objects are strict and arrays/null are not accepted in place of an object.
+
+| Field | Accepted input | Canonical/storage behavior |
+|---|---|---|
+| `name` | string, 1–80 characters after trimming | store the trimmed value; required for local registration |
+| `email` | syntactically valid email, maximum 254 characters after trimming | trim and lowercase only; do not remove dots, rewrite domains, or strip `+suffix` |
+| `password` | string, 12–128 characters | preserve the exact value; do not trim or Unicode-normalize it |
+| `token` | exactly 43 base64url characters (raw 32-byte token) | hash with SHA-256 before lookup; never persist or log the raw value |
+
+Locked timing defaults:
+
+- email verification token TTL: 24 hours;
+- password reset token TTL: 30 minutes;
+- resend-verification and forgot-password issuance cooldown: 60 seconds per User and token type;
+- JWT session max age: 7 days.
+
+Endpoint behavior that must remain enumeration-safe and race-safe:
+
+| Endpoint/case | Locked behavior |
+|---|---|
+| concurrent register for the same canonical email | the database unique constraint selects one winner; every loser receives `409 EMAIL_UNAVAILABLE` |
+| register using any currently occupied ACTIVE/BANNED email, including an unverified ACTIVE account | `409 EMAIL_UNAVAILABLE`; do not disclose status or verification state |
+| resend for absent, verified, disabled, ineligible, or cooling-down account | `202` with the same generic message; do not create/send a token |
+| resend for eligible ACTIVE, unverified email/password account | replace unused verification tokens and send the newest token; still use the generic `202` response |
+| forgot for absent, disabled, Google-only, or cooling-down account | `202` with the same generic message; do not create/send a token |
+| forgot for ACTIVE account with a password hash | issue/send a reset token even when email is not yet verified; the later reset changes only the password and does not verify the email |
+| invalid, expired, used, wrong-type, or disabled-User verification/reset token | `400 INVALID_AUTH_TOKEN`; do not disclose which condition failed |
+| successful reset for an unverified User | update the password but leave `emailVerified` null, so credentials login remains blocked pending verification |
+
+Verification and reset consume use a conditional write inside the same transaction as the User mutation. A token has at most one successful consumer. Replacement issuance serializes on the User row, invalidates older unused tokens of the same type, then creates one newest token. Auth.js provider routes retain Auth.js response/error conventions; the custom envelope above does not wrap them.
+
+### 1.2 Success response
+
+Không dùng success envelope `{"data": ...}`.
+
+Route trả trực tiếp resource hoặc result:
+
+```json
+{
+  "id": "trip_123",
+  "name": "Da Nang 2026"
+}
+```
+
+Create thành công dùng `201 Created`.
+
+Delete thành công dùng `204 No Content`.
+
+### 1.3 Error response
+
+Mọi error dùng cùng một shape:
+
+```json
+{
+  "error": {
+    "code": "TRIP_NOT_FOUND",
+    "message": "Trip not found."
+  }
+}
+```
+
+Các nhóm HTTP status chính:
+
+| Status | Ý nghĩa |
+|---|---|
+| `400` | request không hợp lệ về format/semantics cơ bản |
+| `401` | chưa authenticated |
+| `403` | authenticated nhưng action không được phép |
+| `404` | resource không tồn tại |
+| `409` | xung đột trạng thái hiện tại |
+| `422` | validation nghiệp vụ thất bại |
+
+Chi tiết permission/error matrix sẽ được khóa đầy đủ trong `docs/04-auth-permissions.md`.
+
+### 1.4 Calendar date, date/time và money
+
+- `Trip.startDate`, `Trip.endDate` và `Itinerary.date` là calendar date, truyền đúng `YYYY-MM-DD` và lưu PostgreSQL `DATE`; không serialize thành `T00:00:00.000Z` hoặc đổi theo browser timezone.
+- Các timestamp thật như `createdAt`, `updatedAt`, `joinedAt`, `expiresAt` dùng ISO 8601 datetime. `PublicPlan.snapshot.days[].items[].startTime` là local wall-clock time `HH:mm`, không phải datetime.
+- Money dùng decimal string trong JSON để tránh sai số floating-point, ví dụ `"125000.00"`.
+- Mỗi trip chỉ có một `currency`; mặc định `VND`.
+
+---
+
+## 2. Permission model tổng quát
+
+TripShare có hai role:
+
+```text
+OWNER
+MEMBER
+```
+
+và Plan có:
+
+```text
+planMode = VIEW | EDIT
+```
+
+`planMode` mặc định là `EDIT`.
+
+### 2.1 Plan
+
+`planMode` **chỉ áp dụng cho Plan**.
+
+| Action | OWNER | MEMBER + VIEW | MEMBER + EDIT |
+|---|---:|---:|---:|
+| Xem Plan | ✅ | ✅ | ✅ |
+| Đổi `planMode` | ✅ | ❌ | ❌ |
+| Sửa itinerary/place | ✅ | ❌ | ✅ |
+| Thêm comment | ✅ | ✅ | ✅ |
+| Xóa comment của chính mình | ✅ | ✅ | ✅ |
+| Xóa comment của người khác | ❌ | ❌ | ❌ |
+| Route optimization preview | ✅ | ✅ | ✅ |
+
+OWNER luôn có quyền chỉnh sửa Plan kể cả khi `planMode = VIEW`.
+
+### 2.2 Expense Tracking
+
+Expense Tracking **không kiểm tra `planMode`**.
+
+| Action | OWNER | MEMBER |
+|---|---:|---:|
+| Xem expense/settlement | ✅ | ✅ |
+| Tạo expense | ✅ | ✅ |
+| Sửa expense do chính mình tạo | ✅ | ✅ |
+| Xóa expense do chính mình tạo | ✅ | ✅ |
+| Sửa/xóa expense của người khác | ❌ | ❌ |
+
+Quyền sửa/xóa dựa trên `Expense.createdBy`, **không dựa trên `paidBy` và không có owner override ở v1**.
+
+---
+
+# 3. Trips
+
+## `GET /api/v1/trips`
+
+Lấy danh sách trip mà user hiện tại là thành viên.
+
+**Permission:** authenticated user.
+
+**Response `200`:**
+
+```json
+[
+  {
+    "id": "trip_123",
+    "name": "Da Nang 2026",
+    "description": "Summer trip",
+    "destination": "Da Nang",
+    "startDate": "2026-06-10",
+    "endDate": "2026-06-13",
+    "currency": "VND",
+    "planMode": "EDIT",
+    "role": "OWNER",
+    "createdAt": "2026-05-01T10:00:00.000Z",
+    "updatedAt": "2026-05-01T10:00:00.000Z"
+  }
+]
+```
+
+---
+
+## `POST /api/v1/trips`
+
+Tạo trip mới.
+
+Service phải thực hiện trong cùng transaction:
+
+1. tạo `Trip`;
+2. tạo `TripMember` cho current user với `role = OWNER`;
+3. khởi tạo `YjsDocument` rỗng cho trip.
+
+`planMode` luôn khởi tạo là `EDIT`.
+
+**Permission:** authenticated user.
+
+**Request:**
+
+```json
+{
+  "name": "Da Nang 2026",
+  "description": "Summer trip",
+  "destination": "Da Nang",
+  "startDate": "2026-06-10",
+  "endDate": "2026-06-13",
+  "currency": "VND"
+}
+```
+
+`currency` có thể bỏ qua; server dùng `VND`.
+
+Client không gửi `createdBy`, `role` hoặc `planMode`.
+
+**Validation:**
+- `name` bắt buộc;
+- `destination` bắt buộc và phải là non-empty human-readable string;
+- `startDate <= endDate`;
+- `currency` là một mã tiền tệ hợp lệ mà hệ thống hỗ trợ.
+
+**Response:** `201 Created`.
+
+---
+
+## `GET /api/v1/trips/:tripId`
+
+Lấy thông tin trip và role của current user.
+
+**Permission:** member của trip.
+
+**Response `200`:**
+
+```json
+{
+  "id": "trip_123",
+  "name": "Da Nang 2026",
+  "description": "Summer trip",
+  "destination": "Da Nang",
+  "startDate": "2026-06-10",
+  "endDate": "2026-06-13",
+  "currency": "VND",
+  "planMode": "VIEW",
+  "currentUserRole": "MEMBER",
+  "createdBy": "user_owner",
+  "attribution": {
+    "publicPlanId": "plan_123",
+    "authorName": "An Nguyen",
+    "publicLinkAvailable": false
+  },
+  "createdAt": "2026-05-01T10:00:00.000Z",
+  "updatedAt": "2026-05-02T08:00:00.000Z"
+}
+```
+
+`attribution` là `null` với Trip được tạo trực tiếp. Với Trip clone, server luôn trả tên snapshot; `publicLinkAvailable` được tính từ trạng thái hiện tại của source PublicPlan và chỉ là `true` khi source còn `PUBLISHED`. Response không expose `sourceAuthorId`.
+
+---
+
+## `PATCH /api/v1/trips/:tripId`
+
+Sửa metadata cấp trip: `name`, `description`, `destination`, `startDate`, `endDate`, `currency`.
+
+**Permission:** OWNER.
+
+`planMode` không cập nhật qua route này; dùng route riêng bên dưới.
+
+**Request:** gửi các field cần thay đổi.
+
+```json
+{
+  "name": "Da Nang & Hoi An 2026",
+  "destination": "Da Nang & Hoi An",
+  "endDate": "2026-06-14"
+}
+```
+
+Nếu gửi `destination`, giá trị sau trim phải non-empty. Date và currency validation dùng cùng invariant như create.
+
+**Response:** `200`.
+
+---
+
+## `PATCH /api/v1/trips/:tripId/plan-mode`
+
+Đổi mode của **Plan**.
+
+**Permission:** OWNER.
+
+**Request:**
+
+```json
+{
+  "mode": "VIEW"
+}
+```
+
+Giá trị hợp lệ:
+
+```text
+VIEW
+EDIT
+```
+
+**Behavior:**
+- `VIEW`: MEMBER chỉ đọc itinerary/place và vẫn được comment; không có quyền ghi Yjs.
+- `EDIT`: MEMBER được ghi Plan/Yjs.
+- OWNER luôn giữ quyền ghi Plan.
+- Expense Tracking không bị ảnh hưởng.
+
+**Response `200`:**
+
+```json
+{
+  "tripId": "trip_123",
+  "planMode": "VIEW"
+}
+```
+
+---
+
+## `DELETE /api/v1/trips/:tripId`
+
+Xóa toàn bộ trip/plan.
+
+**Permission:** OWNER.
+
+Trong cùng transaction, nếu Trip có publication thì server đặt publication thành `UNPUBLISHED`, null `sourceTripId`, xóa itinerary read model trước để thỏa Place reference Restrict, rồi xóa Trip. Private child data còn lại cascade theo `docs/02-erd-final.md`; hidden PublicPlan snapshot và các Trip clone đã tồn tại được giữ nguyên.
+
+**Response:** `204 No Content`.
+
+---
+
+# 4. Members & invitation
+
+Invitation v1 dùng **generic signed token**, không có bảng invitation.
+
+Token:
+- gắn với một `tripId`;
+- có expiration;
+- có thể được nhiều authenticated user dùng trong thời gian còn hiệu lực;
+- không hỗ trợ revoke từng invitation ở v1.
+
+## `GET /api/v1/trips/:tripId/members`
+
+Lấy danh sách thành viên.
+
+**Permission:** member của trip.
+
+**Response `200`:**
+
+```json
+[
+  {
+    "userId": "user_1",
+    "name": "Hoang",
+    "nickname": "Hoang",
+    "role": "OWNER",
+    "joinedAt": "2026-05-01T10:00:00.000Z"
+  }
+]
+```
+
+`name` có thể là `null`; UI dùng `nickname`, provider/local name hoặc safe presentation fallback và không tự expose private email.
+
+---
+
+## `POST /api/v1/trips/:tripId/invites`
+
+Tạo generic signed invite token/link.
+
+**Permission:** OWNER.
+
+Không tạo record trong database.
+
+**Response `201`:**
+
+```json
+{
+  "token": "<signed-token>",
+  "inviteUrl": "https://tripshare.app/invites/accept?token=<signed-token>",
+  "expiresAt": "2026-05-08T10:00:00.000Z"
+}
+```
+
+TTL cụ thể là config của ứng dụng, không hard-code trong API contract này.
+
+Frontend chỉ dùng `/invites/accept?token=...`. Nếu user chưa authenticated, login/register phải preserve return URL bằng local allowlist; sau auth user vẫn phải xác nhận **Join** trước khi client gọi membership POST. Không có flow `/join?...` thứ hai.
+
+---
+
+## `POST /api/v1/invites/accept`
+
+Join trip bằng generic signed token.
+
+**Permission:** authenticated user.
+
+**Request:**
+
+```json
+{
+  "token": "<signed-token>"
+}
+```
+
+Server phải:
+1. verify signature;
+2. verify expiration;
+3. lấy `tripId` từ token;
+4. kiểm tra user chưa là member;
+5. tạo `TripMember(role = MEMBER)`.
+
+**Response `201`:**
+
+```json
+{
+  "tripId": "trip_123",
+  "userId": "user_2",
+  "role": "MEMBER",
+  "joinedAt": "2026-05-02T09:00:00.000Z"
+}
+```
+
+Các error chính:
+- `INVALID_INVITE_TOKEN`
+- `INVITE_EXPIRED`
+- `ALREADY_MEMBER`
+- `TRIP_NOT_FOUND`
+
+---
+
+## `DELETE /api/v1/trips/:tripId/members/:userId`
+
+Xóa một MEMBER khỏi trip.
+
+**Permission:** OWNER.
+
+OWNER không dùng route này để tự xóa chính mình.
+
+Việc remove membership không xóa tài khoản User hay dữ liệu lịch sử đã tạo trong trip; các expense/comment/place trước đó vẫn giữ tham chiếu tới User theo ERD.
+
+**Response:** `204 No Content`.
+
+---
+
+## `POST /api/v1/trips/:tripId/leave`
+
+Current user tự rời trip.
+
+**Permission:** MEMBER.
+
+OWNER không được leave ở v1 vì chưa hỗ trợ transfer ownership; muốn kết thúc plan thì OWNER xóa trip.
+
+Không có notification/activity persistence khi member leave trong v1.
+
+Việc leave chỉ xóa `TripMember`; dữ liệu lịch sử user đã tạo trong trip không bị xóa theo.
+
+**Response:** `204 No Content`.
+
+Error đáng chú ý:
+
+```text
+OWNER_CANNOT_LEAVE
+```
+
+---
+
+# 5. Plan — Places
+
+Place thuộc Plan nên các write route bên dưới chịu ảnh hưởng của `planMode`.
+
+## `GET /api/v1/trips/:tripId/places`
+
+Lấy toàn bộ place của trip.
+
+**Permission:** member của trip.
+
+**Response:** `200`.
+
+---
+
+## `POST /api/v1/trips/:tripId/places`
+
+Thêm place.
+
+**Permission:**
+- OWNER: luôn được phép;
+- MEMBER: chỉ khi `planMode = EDIT`.
+
+**Request:**
+
+```json
+{
+  "name": "My Khe Beach",
+  "address": "Da Nang, Vietnam",
+  "latitude": 16.0544,
+  "longitude": 108.2461,
+  "category": "ATTRACTION"
+}
+```
+
+`addedBy` lấy từ authenticated session.
+
+**Response:** `201`.
+
+---
+
+## `GET /api/v1/trips/:tripId/places/:placeId`
+
+Lấy chi tiết place.
+
+**Permission:** member của trip.
+
+**Response:** `200`.
+
+---
+
+## `PATCH /api/v1/trips/:tripId/places/:placeId`
+
+Sửa place.
+
+**Permission:**
+- OWNER: luôn được phép;
+- MEMBER: chỉ khi `planMode = EDIT`.
+
+**Response:** `200`.
+
+---
+
+## `DELETE /api/v1/trips/:tripId/places/:placeId`
+
+Xóa place.
+
+**Permission:**
+- OWNER: luôn được phép;
+- MEMBER: chỉ khi `planMode = EDIT`.
+
+Nếu Place còn được `ItineraryItem` tham chiếu, trả `409`:
+
+```json
+{
+  "error": {
+    "code": "PLACE_IN_USE",
+    "message": "Remove this place from the itinerary before deleting it."
+  }
+}
+```
+
+Client phải gỡ Place khỏi itinerary qua authoritative Yjs write path trước. DELETE Place không tự mutate Yjs. `ItineraryItem.placeId` dùng `onDelete: Restrict` để ngăn accidental relational deletion. Trong M3, service enforce relational guard; M4 phải reconcile/check authoritative Yjs state vì SQL read model có thể stale dưới realtime editing.
+
+**Response:** `204 No Content`.
+
+---
+
+# 6. Plan — Comments
+
+Comment không có edit API ở v1.
+
+`planMode` không chặn việc comment.
+
+## `GET /api/v1/trips/:tripId/places/:placeId/comments`
+
+Lấy comment của place.
+
+**Permission:** member của trip.
+
+**Response `200`:**
+
+```json
+[
+  {
+    "id": "comment_1",
+    "userId": "user_2",
+    "content": "Nên đi lúc sáng sớm.",
+    "rating": 5,
+    "createdAt": "2026-05-02T10:00:00.000Z"
+  }
+]
+```
+
+---
+
+## `POST /api/v1/trips/:tripId/places/:placeId/comments`
+
+Thêm comment.
+
+**Permission:** bất kỳ member nào, ở cả `VIEW` và `EDIT`.
+
+**Request:**
+
+```json
+{
+  "content": "Nên đi lúc sáng sớm.",
+  "rating": 5
+}
+```
+
+`userId` lấy từ authenticated session.
+
+**Validation:**
+- `content` bắt buộc;
+- `rating`, nếu có, nằm trong `1..5`.
+
+**Response:** `201`.
+
+---
+
+## `DELETE /api/v1/trips/:tripId/places/:placeId/comments/:commentId`
+
+Xóa comment.
+
+**Permission:** chỉ user đã tạo comment đó.
+
+OWNER không được xóa comment của user khác trong v1.
+
+**Response:** `204 No Content`.
+
+Không có:
+
+```text
+PATCH /comments/:commentId
+```
+
+---
+
+# 7. Plan — Itinerary & realtime
+
+## 7.1 Source of truth
+
+Trong collaborative editing:
+
+```text
+Yjs document = authoritative state
+```
+
+`Itinerary` và `ItineraryItem` trong PostgreSQL là relational domain/read model được materialize từ Yjs.
+
+Vì vậy v1 **không cung cấp REST CRUD write routes cho `ItineraryItem`**. Nếu đồng thời cho REST và Yjs cùng sửa itinerary sẽ tạo hai write path và nguy cơ lệch source of truth.
+
+Các action như:
+- thêm/xóa itinerary item;
+- kéo-thả thay đổi `order`;
+- di chuyển place giữa các ngày;
+- sửa notes/startTime trong collaborative Plan;
+
+được thực hiện qua **Yjs + Liveblocks**.
+
+---
+
+## `GET /api/v1/trips/:tripId/itinerary`
+
+Lấy relational/materialized snapshot của Plan để phục vụ initial load, server-side query hoặc fallback read.
+
+**Permission:** member của trip.
+
+**Response `200`:**
+
+```json
+{
+  "tripId": "trip_123",
+  "planMode": "EDIT",
+  "days": [
+    {
+      "id": "itinerary_day_1",
+  "date": "2026-06-10",
+      "dayIndex": 1,
+      "notes": null,
+      "items": [
+        {
+          "id": "item_1",
+          "placeId": "place_1",
+          "order": 1,
+          "startTime": null,
+          "notes": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+Snapshot này không trở thành một write contract độc lập; Yjs vẫn là source of truth cho collaborative writes.
+
+---
+
+## `POST /api/v1/trips/:tripId/realtime-auth`
+
+Cấp authorization cho Liveblocks room/Yjs document của trip.
+
+**Permission:** member của trip.
+
+Server xác định quyền từ role + `planMode`:
+
+```text
+OWNER                  → read + write
+MEMBER + planMode EDIT → read + write
+MEMBER + planMode VIEW → read only
+```
+
+Client không được tự yêu cầu mức permission.
+
+**Response:** token/auth payload cần thiết cho Liveblocks client.
+
+Khi OWNER đổi `planMode`, quyền realtime của MEMBER phải phản ánh mode mới. Chi tiết lifecycle/re-auth sẽ được định nghĩa trong `docs/07-realtime-sync.md`.
+
+---
+
+# 8. Stretch goal — Route optimization
+
+Route optimization v1 chỉ tối ưu **quãng đường**, không xét:
+- giờ mở cửa;
+- time window;
+- thời lượng tham quan.
+
+API chỉ **preview**, không tự ghi thứ tự mới.
+
+## `POST /api/v1/trips/:tripId/itineraries/:itineraryId/route-preview`
+
+Tính thứ tự gợi ý cho các place của một ngày.
+
+**Permission:** bất kỳ member nào, kể cả MEMBER khi `planMode = VIEW`, vì đây là read/compute operation.
+
+Để tránh phụ thuộc vào độ trễ materialization từ Yjs sang relational model, request truyền danh sách place hiện tại mà client muốn optimize:
+
+```json
+{
+  "startPlaceId": "place_1",
+  "placeIds": [
+    "place_1",
+    "place_2",
+    "place_3",
+    "place_4"
+  ]
+}
+```
+
+Server phải verify `startPlaceId` nằm trong `placeIds`, tất cả ID là duy nhất và mọi Place thuộc đúng trip.
+
+**Response `200`:**
+
+```json
+{
+  "itineraryId": "itinerary_day_1",
+  "startPlaceId": "place_1",
+  "originalOrder": [
+    "place_1",
+    "place_2",
+    "place_3",
+    "place_4"
+  ],
+  "optimizedOrder": [
+    "place_1",
+    "place_3",
+    "place_2",
+    "place_4"
+  ],
+  "originalDistanceKm": 18.4,
+  "optimizedDistanceKm": 13.1,
+  "improvementPercent": 28.8
+}
+```
+
+### Apply kết quả
+
+API **không có route Apply riêng**.
+
+Khi user chọn Apply:
+- OWNER luôn có thể apply;
+- MEMBER chỉ apply khi `planMode = EDIT`;
+- client ghi `optimizedOrder` vào authoritative Yjs document qua realtime write path.
+
+Nhờ vậy route optimization không tạo write path thứ hai bên cạnh Yjs.
+
+---
+
+# 9. Expense Tracking
+
+Expense Tracking là tab độc lập với Plan.
+
+`planMode = VIEW | EDIT` **không ảnh hưởng các route expense**.
+
+## 9.1 Split contract
+
+Ba `splitType`:
+
+```text
+EQUAL
+PERCENTAGE
+CUSTOM
+```
+
+Mọi `userId` trong split và `paidBy` phải là member của trip tại thời điểm request.
+
+`paidBy` **không bắt buộc** xuất hiện trong danh sách người chịu khoản chi.
+
+Ví dụ A có thể trả hộ một khoản chỉ chia cho B và C.
+
+### EQUAL
+
+Client chỉ gửi user:
+
+```json
+{
+  "splitType": "EQUAL",
+  "splits": [
+    { "userId": "user_b" },
+    { "userId": "user_c" }
+  ]
+}
+```
+
+Server tự tính `ExpenseSplit.amount`.
+
+Nếu phép chia phát sinh phần lẻ, service vẫn phải đảm bảo tổng các `ExpenseSplit.amount` bằng đúng `Expense.amount`. Quy tắc phân bổ phần dư/rounding cụ thể được chốt ở tài liệu service/thuật toán, không tự quyết trong API contract này.
+
+### PERCENTAGE
+
+```json
+{
+  "splitType": "PERCENTAGE",
+  "splits": [
+    { "userId": "user_b", "percentage": 40 },
+    { "userId": "user_c", "percentage": 60 }
+  ]
+}
+```
+
+Tổng percentage phải bằng `100`.
+
+### CUSTOM
+
+```json
+{
+  "splitType": "CUSTOM",
+  "splits": [
+    { "userId": "user_b", "amount": "80000" },
+    { "userId": "user_c", "amount": "120000" }
+  ]
+}
+```
+
+Tổng split amount phải bằng `Expense.amount`.
+
+---
+
+## `GET /api/v1/trips/:tripId/expenses`
+
+Lấy expense của trip.
+
+**Permission:** member của trip.
+
+**Response:** `200`.
+
+---
+
+## `POST /api/v1/trips/:tripId/expenses`
+
+Tạo expense.
+
+**Permission:** bất kỳ member nào, không phụ thuộc `planMode`.
+
+**Request ví dụ — CUSTOM:**
+
+```json
+{
+  "paidBy": "user_a",
+  "amount": "200000",
+  "description": "Dinner",
+  "category": "FOOD",
+  "splitType": "CUSTOM",
+  "expenseDate": "2026-06-10T19:30:00.000Z",
+  "splits": [
+    {
+      "userId": "user_b",
+      "amount": "80000"
+    },
+    {
+      "userId": "user_c",
+      "amount": "120000"
+    }
+  ]
+}
+```
+
+`createdBy` lấy từ authenticated session.
+
+Service tạo `Expense` và toàn bộ `ExpenseSplit` trong cùng transaction.
+
+**Response:** `201`.
+
+---
+
+## `GET /api/v1/trips/:tripId/expenses/:expenseId`
+
+Lấy chi tiết expense.
+
+**Permission:** member của trip.
+
+**Response `200`:**
+
+```json
+{
+  "id": "expense_1",
+  "tripId": "trip_123",
+  "paidBy": "user_a",
+  "createdBy": "user_b",
+  "amount": "200000",
+  "description": "Dinner",
+  "category": "FOOD",
+  "splitType": "CUSTOM",
+  "expenseDate": "2026-06-10T19:30:00.000Z",
+  "splits": [
+    {
+      "userId": "user_b",
+      "amount": "80000",
+      "percentage": null
+    },
+    {
+      "userId": "user_c",
+      "amount": "120000",
+      "percentage": null
+    }
+  ]
+}
+```
+
+---
+
+## `PATCH /api/v1/trips/:tripId/expenses/:expenseId`
+
+Sửa expense.
+
+**Permission:** chỉ `Expense.createdBy`.
+
+Không phụ thuộc `planMode`.
+
+Có thể sửa:
+- `paidBy`;
+- `amount`;
+- `description`;
+- `category`;
+- `splitType`;
+- `expenseDate`;
+- `splits`.
+
+Nếu thay đổi split-related field, service validate lại và cập nhật `Expense` + `ExpenseSplit` trong cùng transaction.
+
+**Response:** `200`.
+
+---
+
+## `DELETE /api/v1/trips/:tripId/expenses/:expenseId`
+
+Xóa expense.
+
+**Permission:** chỉ `Expense.createdBy`.
+
+OWNER không override expense của người khác.
+
+Không phụ thuộc `planMode`.
+
+**Response:** `204 No Content`.
+
+---
+
+# 10. Settlement / debt simplification
+
+Không có `SettlementRecord` trong v1.
+
+Settlement được tính **live** từ trạng thái `Expense` + `ExpenseSplit` hiện tại.
+
+## `GET /api/v1/trips/:tripId/settlement`
+
+Tính net balance và tập giao dịch hoàn trả được đơn giản hóa.
+
+**Permission:** member của trip.
+
+Không phụ thuộc `planMode`.
+
+**Response `200`:**
+
+```json
+{
+  "currency": "VND",
+  "balances": [
+    {
+      "userId": "user_a",
+      "balance": "200000"
+    },
+    {
+      "userId": "user_b",
+      "balance": "-80000"
+    },
+    {
+      "userId": "user_c",
+      "balance": "-120000"
+    }
+  ],
+  "transfers": [
+    {
+      "fromUserId": "user_c",
+      "toUserId": "user_a",
+      "amount": "120000"
+    },
+    {
+      "fromUserId": "user_b",
+      "toUserId": "user_a",
+      "amount": "80000"
+    }
+  ]
+}
+```
+
+`balance > 0`: user cần nhận tiền.
+
+`balance < 0`: user cần trả tiền.
+
+Kết quả được tính lại ở mỗi request nên tự phản ánh expense vừa create/update/delete.
+
+API không khẳng định đây là số transaction tối ưu tuyệt đối; thuật toán dùng heuristic dựa trên net balance.
+
+---
+
+# 11. Community — Publish, Explore, Clone
+
+Community route chỉ thao tác trên persisted `PublicPlan`, không public trực tiếp private Trip. Public representation dùng chung:
+
+```json
+{
+  "id": "plan_123",
+  "title": "3 days in Da Nang",
+  "description": "Food and city highlights",
+  "destination": "Da Nang",
+  "durationDays": 3,
+  "author": {
+    "name": "An Nguyen"
+  },
+  "publishedAt": "2026-05-04T09:30:00.000Z",
+  "snapshot": {
+    "schemaVersion": 1,
+    "places": [
+      {
+        "key": "place_1",
+        "name": "Cầu Rồng",
+        "address": "Da Nang",
+        "latitude": 16.0611,
+        "longitude": 108.2276,
+        "category": "sightseeing"
+      }
+    ],
+    "days": [
+      {
+        "dayIndex": 1,
+        "notes": "City center",
+        "items": [
+          {
+            "placeKey": "place_1",
+            "order": 0,
+            "startTime": "08:30",
+            "notes": "Arrive early"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`description`, `address`, `category`, day/item `notes` và `startTime` có thể là `null` hoặc bị bỏ khỏi JSON. Snapshot chỉ dùng relative `dayIndex` và snapshot-local `key`; không chứa ngày lịch hay private database IDs.
+
+## `POST /api/v1/trips/:tripId/publication`
+
+First publish hoặc republish Plan hiện tại. Metadata trong request là public metadata authoritative; UI có thể prefill từ Trip.
+
+**Permission:** Trip OWNER có `User.status = ACTIVE`.
+
+**Request:**
+
+```json
+{
+  "title": "3 days in Da Nang",
+  "description": "Food and city highlights",
+  "destination": "Da Nang"
+}
+```
+
+`title` và `destination` là non-empty string; `description` optional. Client không gửi `durationDays`, `authorId`, `status`, `publishedAt` hoặc snapshot.
+
+Service đọc authoritative Plan state, tạo snapshot version 1, derive `durationDays` từ `days`, và loại Expense, ExpenseSplit, TripMember, private Comment, Yjs/Liveblocks state, ownership field, ngày lịch cùng private metadata.
+
+- Chưa có publication: tạo record `PUBLISHED`, trả `201 Created`.
+- Đã có publication: giữ `PublicPlan.id`/`createdAt`, thay metadata và snapshot, đặt `PUBLISHED`, cập nhật `authorNameSnapshot`, `publishedAt`, `updatedAt`, trả `200 OK`.
+- Private edits sau publish không tự mutate snapshot.
+
+Response là public representation ở trên cộng `status`, `createdAt`, `updatedAt`. Management response không expose `sourceTripId`.
+
+---
+
+## `GET /api/v1/trips/:tripId/publication`
+
+Đọc publication để quản lý từ ngữ cảnh Trip nguồn, kể cả record đang `UNPUBLISHED`.
+
+**Permission:** Trip OWNER có `User.status = ACTIVE`.
+
+**Response:** `200 OK`, dùng cùng management representation của publish. Nếu Trip chưa từng publish, trả `404 PUBLICATION_NOT_FOUND`.
+
+---
+
+## `DELETE /api/v1/trips/:tripId/publication`
+
+Đặt publication hiện có thành `UNPUBLISHED` và giữ metadata/snapshot.
+
+**Permission:** Trip OWNER có `User.status = ACTIVE`.
+
+**Response:** `204 No Content`. Nếu Trip chưa từng publish, trả `404 PUBLICATION_NOT_FOUND`. Gọi lại khi record đã `UNPUBLISHED` vẫn trả `204` để operation idempotent.
+
+---
+
+## `GET /api/v1/public-plans`
+
+Explore các public plan đang `PUBLISHED`.
+
+**Permission:** public; không cần authentication hoặc Trip membership.
+
+**Query:**
+
+```text
+q?             PostgreSQL full-text token search trên title, destination, description
+destination?   case-insensitive exact destination filter
+durationDays?  positive integer, exact duration filter
+cursor?        opaque cursor do response trước trả về
+limit?         mặc định 20, tối đa 50
+```
+
+`durationDays <= 0`, `limit <= 0` hoặc `limit > 50` trả `400` theo error shape chung.
+
+V1 chỉ có sort `latest`, luôn theo `(publishedAt DESC, id DESC)`. Cursor encode cặp `(publishedAt, id)` nhưng client phải coi cursor là opaque. Trang kế tiếp dùng keyset predicate:
+
+```text
+publishedAt < cursor.publishedAt
+OR (publishedAt = cursor.publishedAt AND id < cursor.id)
+```
+
+**Response `200`:**
+
+```json
+{
+  "items": [
+    {
+      "id": "plan_123",
+      "title": "3 days in Da Nang",
+      "description": "Food and city highlights",
+      "destination": "Da Nang",
+      "durationDays": 3,
+      "author": { "name": "An Nguyen" },
+      "publishedAt": "2026-05-04T09:30:00.000Z"
+    }
+  ],
+  "nextCursor": "opaque_cursor_or_null"
+}
+```
+
+List item không chứa `snapshot` hoặc cover. `nextCursor` là `null` khi không còn dữ liệu. Cursor malformed hoặc không khớp contract trả `400 INVALID_CURSOR`.
+
+Client phải bỏ cursor và tải lại từ trang đầu khi đổi `q` hoặc filter. Republish có thể đưa một plan lên trước cursor hiện tại; client refresh Explore để thấy thứ tự mới.
+
+---
+
+## `GET /api/v1/public-plans/:publicPlanId`
+
+Đọc chi tiết public plan từ persisted snapshot.
+
+**Permission:** public; không cần authentication hoặc Trip membership.
+
+**Response:** `200 OK`, dùng public representation đầy đủ ở đầu mục 11. Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN_NOT_FOUND`; không expose hidden status. Route không query hoặc expose private Trip, members, expenses, comments hay Liveblocks room state.
+
+---
+
+## `POST /api/v1/public-plans/:publicPlanId/clone`
+
+Clone stable `PublicPlan` snapshot thành một private Trip mới và độc lập.
+
+**Permission:** authenticated user có `User.status = ACTIVE`; source phải đang `PUBLISHED`.
+
+**Request:**
+
+```json
+{
+  "startDate": "2026-06-10",
+  "currency": "VND",
+  "name": "My Da Nang trip"
+}
+```
+
+`startDate` bắt buộc. `currency` optional, mặc định `VND`; `name` optional, mặc định `PublicPlan.title`. `Trip.destination` lấy từ `PublicPlan.destination` và không nhận override trong clone request v1. Server tính `endDate = startDate + (durationDays - 1 ngày)`. Mỗi `startTime` `HH:mm` được ghép với ngày clone tương ứng mà không đổi giờ địa phương.
+
+Clone tạo atomically Trip `planMode = EDIT`, OWNER TripMember cho cloner, Place/Itinerary/ItineraryItem IDs mới và YjsDocument mới khớp read model. Không copy Expense, ExpenseSplit, source TripMember, private Comment, source Yjs bytes/room identity hoặc ownership metadata.
+
+Trip clone lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot`. Lifecycle về sau của source không mutate clone. Attribution có link khi source còn `PUBLISHED`; nếu source bị ẩn thì chỉ hiện tên snapshot.
+
+**Response:** `201 Created`.
+
+```json
+{
+  "id": "trip_clone_123",
+  "name": "My Da Nang trip",
+  "destination": "Da Nang",
+  "startDate": "2026-06-10",
+  "endDate": "2026-06-12",
+  "currency": "VND",
+  "planMode": "EDIT",
+  "currentUserRole": "OWNER",
+  "attribution": {
+    "publicPlanId": "plan_123",
+    "authorName": "An Nguyen",
+    "publicLinkAvailable": true
+  }
+}
+```
+
+Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN_NOT_FOUND`.
+
+---
+
+# 12. Route summary
+
+## Trips & members
+
+| Method | Route | Permission |
+|---|---|---|
+| GET | `/api/v1/trips` | Authenticated |
+| POST | `/api/v1/trips` | Authenticated |
+| GET | `/api/v1/trips/:tripId` | Trip member |
+| PATCH | `/api/v1/trips/:tripId` | OWNER |
+| PATCH | `/api/v1/trips/:tripId/plan-mode` | OWNER |
+| DELETE | `/api/v1/trips/:tripId` | OWNER |
+| GET | `/api/v1/trips/:tripId/members` | Trip member |
+| POST | `/api/v1/trips/:tripId/invites` | OWNER |
+| POST | `/api/v1/invites/accept` | Authenticated |
+| DELETE | `/api/v1/trips/:tripId/members/:userId` | OWNER |
+| POST | `/api/v1/trips/:tripId/leave` | MEMBER only |
+
+## Plan
+
+| Method | Route | Permission |
+|---|---|---|
+| GET | `/api/v1/trips/:tripId/places` | Trip member |
+| POST | `/api/v1/trips/:tripId/places` | OWNER or MEMBER+EDIT |
+| GET | `/api/v1/trips/:tripId/places/:placeId` | Trip member |
+| PATCH | `/api/v1/trips/:tripId/places/:placeId` | OWNER or MEMBER+EDIT |
+| DELETE | `/api/v1/trips/:tripId/places/:placeId` | OWNER or MEMBER+EDIT |
+| GET | `/api/v1/trips/:tripId/places/:placeId/comments` | Trip member |
+| POST | `/api/v1/trips/:tripId/places/:placeId/comments` | Trip member |
+| DELETE | `/api/v1/trips/:tripId/places/:placeId/comments/:commentId` | Comment creator |
+| GET | `/api/v1/trips/:tripId/itinerary` | Trip member |
+| POST | `/api/v1/trips/:tripId/realtime-auth` | Trip member; server derives realtime permission |
+| POST | `/api/v1/trips/:tripId/itineraries/:itineraryId/route-preview` | Trip member; stretch goal |
+
+## Expense Tracking
+
+| Method | Route | Permission |
+|---|---|---|
+| GET | `/api/v1/trips/:tripId/expenses` | Trip member |
+| POST | `/api/v1/trips/:tripId/expenses` | Trip member |
+| GET | `/api/v1/trips/:tripId/expenses/:expenseId` | Trip member |
+| PATCH | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
+| DELETE | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
+| GET | `/api/v1/trips/:tripId/settlement` | Trip member |
+
+## Community
+
+| Method | Route | Permission |
+|---|---|---|
+| POST | `/api/v1/trips/:tripId/publication` | ACTIVE OWNER; first publish/republish |
+| GET | `/api/v1/trips/:tripId/publication` | ACTIVE OWNER; gồm trạng thái ẩn |
+| DELETE | `/api/v1/trips/:tripId/publication` | ACTIVE OWNER; soft unpublish |
+| GET | `/api/v1/public-plans` | Public |
+| GET | `/api/v1/public-plans/:publicPlanId` | Public |
+| POST | `/api/v1/public-plans/:publicPlanId/clone` | Authenticated ACTIVE user |
+
+---
+
+# 13. Những route cố ý không có trong v1
+
+### Không có REST write CRUD cho `ItineraryItem`
+
+Không có:
+
+```text
+POST   /itinerary-items
+PATCH  /itinerary-items/:id
+DELETE /itinerary-items/:id
+```
+
+Lý do: Yjs là authoritative write path.
+
+### Không có update comment
+
+Không có:
+
+```text
+PATCH /comments/:commentId
+```
+
+Comment chỉ create/delete.
+
+### Không có settlement persistence
+
+Không có:
+
+```text
+POST /settlements
+PATCH /settlements/:id
+```
+
+Settlement tính live.
+
+### Không có invitation CRUD
+
+Không có bảng invitation nên không có:
+
+```text
+GET    /invites
+DELETE /invites/:id
+```
+
+Signed token chỉ được issue và accept.
+
+### Không có notification/activity API
+
+Thông báo member leave được hoãn sang phiên bản sau.
+
+---
+
+# 14. Invariants service layer phải enforce
+
+Các invariant quan trọng mà Route Handler không nên tự implement rải rác:
+
+1. `Trip.createdBy` luôn tương ứng với `TripMember(role = OWNER)`.
+2. OWNER không được leave trip ở v1.
+3. Chỉ OWNER đổi `planMode`, invite/remove member và delete trip.
+4. `planMode` chỉ ảnh hưởng Plan; không ảnh hưởng Expense Tracking.
+5. MEMBER ở `VIEW` không được ghi itinerary/place/Yjs nhưng vẫn được comment và route-preview.
+6. OWNER luôn được ghi Plan bất kể `planMode`.
+7. Comment không edit; chỉ creator được delete.
+8. `Expense.createdBy` được lấy từ session và chỉ creator được update/delete.
+9. `Expense.paidBy` có thể khác `Expense.createdBy`.
+10. `paidBy` và mọi user trong split phải là member của trip.
+11. EQUAL/PERCENTAGE/CUSTOM phải normalize thành `ExpenseSplit.amount`.
+12. PERCENTAGE tổng bằng 100%; CUSTOM tổng amount bằng Expense.amount.
+13. `paidBy` không bắt buộc xuất hiện trong splits.
+14. Settlement luôn tính live, không persist.
+15. Collaborative itinerary writes chỉ đi qua Yjs/Liveblocks.
+16. Route optimization chỉ preview; Apply cập nhật Yjs từ client nếu user có write permission.
+17. `Trip.startDate <= Itinerary.date <= Trip.endDate`.
+18. Mỗi trip chỉ dùng một currency trong v1.
+19. Mọi protected route phải xác nhận current User vẫn có `status = ACTIVE` trước khi authorization.
+20. Chuyển sang `DELETED` phải atomically đổi status, tombstone email, invalidate AuthToken và unlink/delete OAuth Account; chuyển sang `BANNED` phải giữ nguyên email/OAuth identity và invalidate token.
+21. Public read chỉ dùng `PublicPlan` snapshot và không cấp quyền vào Trip/Yjs nguồn.
+22. Publish phải loại Expense, ExpenseSplit, TripMember, private Comment và private auth/realtime state.
+23. Clone tạo entity/ID/YjsDocument độc lập; thay đổi clone không mutate PublicPlan hoặc Trip nguồn.
+24. Một Trip nguồn có tối đa một `PublicPlan`; republish giữ ID và thay snapshot.
+25. Explore/detail/clone chỉ đọc `PUBLISHED`; public request tới hidden plan trả `404`.
+26. Explore latest dùng cursor `(publishedAt, id)`, mặc định 20 và tối đa 50 item.
+27. PublicPlan chỉ lưu relative day; optional `startTime` dùng `HH:mm` và không chứa ngày nguồn.
+28. Hard-delete Trip nguồn phải atomically unpublish publication và null `sourceTripId` trước khi cascade; disable author phải unpublish mọi publication của author.
+29. Mọi Trip có `destination` non-empty; clone lấy giá trị này từ `PublicPlan.destination`.
+30. Calendar dates dùng `YYYY-MM-DD`/PostgreSQL `DATE`; không dùng UTC-midnight timestamp.
+31. Place còn trong itinerary trả `409 PLACE_IN_USE`; DELETE không mutate Yjs và FK read model dùng Restrict.

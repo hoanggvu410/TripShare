@@ -1,0 +1,23 @@
+import { config as loadEnvironmentFile } from "dotenv";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+process.env.NODE_ENV = "test";
+loadEnvironmentFile({ path: ".env.test.local", override: false, quiet: true });
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "server-only": fileURLToPath(new URL("./src/test/server-only.ts", import.meta.url)),
+    },
+  },
+  test: {
+    environment: "node",
+    include: ["src/test/integration/**/*.integration.test.ts"],
+    passWithNoTests: true,
+    sequence: {
+      concurrent: false,
+    },
+  },
+});

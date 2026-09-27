@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f6f2ea, #11191d);
+  --surface: light-dark(#ffffff, #182126);
+  --surface-muted: color-mix(in srgb, var(--background) 68%, var(--surface));
+  --primary: light-dark(#0b4f6c, #78c5e1);
+  --primary-hover: light-dark(#073b4c, #a2d8eb);
+  --primary-foreground: light-dark(#ffffff, #073b4c);
+  --primary-soft: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  --accent-coral: light-dark(#f05d3e, #ff8065);
+  --accent-coral-soft: color-mix(in srgb, var(--accent-coral) 12%, var(--surface));
+  --accent-yellow: light-dark(#f2c14e, #e8c85a);
+  --accent-yellow-soft: color-mix(in srgb, var(--accent-yellow) 22%, var(--surface));
+  --text: light-dark(#17242a, #f4f6f7);
+  --text-muted: light-dark(#66747a, #aab5ba);
+  --border: light-dark(#ded8cd, #334147);
+  --ring: var(--primary);
+  --shadow-xs: 0 1px 2px light-dark(rgb(23 36 42 / 0.05), rgb(0 0 0 / 0.24));
+  --shadow-card: 0 8px 24px -12px light-dark(rgb(23 36 42 / 0.18), rgb(0 0 0 / 0.48));
+  --shadow-elevated: 0 18px 48px -20px light-dark(rgb(23 36 42 / 0.28), rgb(0 0 0 / 0.62));
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-coral: var(--accent-coral);
+  --color-coral-soft: var(--accent-coral-soft);
+  --color-yellow: var(--accent-yellow);
+  --color-yellow-soft: var(--accent-yellow-soft);
+  --color-foreground: var(--text);
+  --color-muted-foreground: var(--text-muted);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-card: var(--shadow-card);
+  --shadow-elevated: var(--shadow-elevated);
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-card-lg: 1.125rem;
+  --radius-nav: 1.5rem;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  background: var(--background);
+  color: var(--text);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      circle at 8% 0%,
+      color-mix(in srgb, var(--accent-yellow) 11%, transparent),
+      transparent 28rem
+    ),
+    var(--background);
+  color: var(--text);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}

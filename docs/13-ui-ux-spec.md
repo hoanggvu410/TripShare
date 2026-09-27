@@ -1,0 +1,1795 @@
+# TripShare — UI/UX Specification
+
+This document is the UI/UX source of truth for TripShare v1.
+
+Primary goals:
+- consistent product identity across all screens;
+- travel-oriented visual language without looking like a booking/OTA site;
+- productivity-first private Trip workspace;
+- discovery-first Community/Explore experience;
+- responsive desktop/tablet/mobile behavior;
+- implementation-ready guidance for Codex/Next.js.
+
+---
+
+# 1. Product UI direction
+
+Design concept:
+
+```text
+Modern travel productivity
++
+Bento dashboard
++
+Community travel discovery
+```
+
+Reference principles:
+- Trip Overview layout: asymmetric bento cards;
+- Functionality/IA: Stippl-like trip workspace organization;
+- Itinerary interaction: card-based day planning;
+- Visual polish: Tripsy-like spacing, hierarchy, icon consistency.
+
+Do NOT copy any reference pixel-for-pixel.
+
+TripShare should feel like one coherent product.
+
+---
+
+# 2. Design principles
+
+## 2.1 Clarity over density
+
+Avoid:
+- admin-dashboard density;
+- too many widgets;
+- crowded sidebars;
+- excessive metadata.
+
+Each screen must have one clear primary task.
+
+## 2.2 Contextual complexity
+
+Use:
+- global navbar for app navigation;
+- Trip tabs for Trip-level navigation;
+- drawer/dialog for contextual editing.
+
+Do not use a permanent desktop sidebar.
+
+## 2.3 Travel-first identity
+
+Visual language should prioritize:
+- destination imagery;
+- maps;
+- itinerary;
+- people;
+- trip progress.
+
+Avoid styling that resembles:
+- banking dashboard;
+- enterprise admin panel;
+- flight-booking portal.
+
+## 2.4 Consistent interaction
+
+Equivalent actions should look and behave the same everywhere:
+- primary CTA;
+- secondary CTA;
+- destructive action;
+- disabled action;
+- dropdown/menu;
+- modal/drawer.
+
+---
+
+# 3. Navigation architecture
+
+## 3.1 Global desktop navbar
+
+Use a floating top navbar across all primary desktop pages.
+
+Structure:
+
+```text
+TripShare logo
+
+Your Trips
+
++ New Trip
+
+Profile
+```
+
+From M6 Community onward, add `Discover` only when a real Community implementation is available. Do not expose a mock/dead `/discover` route in M0–M3.
+
+Rules:
+- top navigation is the global navigation source of truth;
+- active item uses primary teal state;
+- no permanent desktop sidebar;
+- navbar remains visually consistent across Explore, Your Trips and Trip workspace when those areas are enabled;
+- global Search, Notifications and Archive are not present in v1 navigation.
+
+Recommended behavior:
+- fixed or sticky near top;
+- rounded container;
+- subtle border/shadow;
+- warm surface background.
+
+## 3.2 Trip context navigation
+
+Inside a Trip:
+
+```text
+Global navbar
+      ↓
+Trip header
+      ↓
+Trip tabs
+      ↓
+Page content
+```
+
+Trip header includes:
+
+```text
+Trip name
+destination
+date range
+member avatars
+Share
+more actions
+```
+
+Trip tabs:
+
+```text
+Overview
+Plan
+Expenses
+Members
+```
+
+Rules:
+- tabs are horizontal;
+- active tab visually clear;
+- no Trip-specific navigation sidebar.
+
+---
+
+# 4. Mobile navigation
+
+Desktop-first, fully responsive.
+
+On mobile:
+- collapse global navbar into compact header;
+- use hamburger/menu for global navigation;
+- keep profile/avatar accessible;
+- Trip tabs become horizontally scrollable;
+- no permanent mobile sidebar.
+
+Suggested mobile header:
+
+```text
+☰  TripShare                         Avatar
+```
+
+Menu contains:
+
+```text
+Your Trips
+New Trip
+Profile
+```
+
+Add Discover to the mobile menu under the same M6+ real-implementation gate as desktop.
+
+---
+
+# 5. Theme system
+
+TripShare supports:
+
+```text
+Light mode
+Dark mode
+```
+
+Default:
+- use the operating-system preference when available;
+- fall back to light mode when no preference is available.
+
+Theme selection:
+- allow explicit user toggle.
+- persist the explicit choice on the device; v1 does not require a server-side theme preference.
+
+All components must support both themes.
+
+Do not create separate layouts for dark mode.
+
+---
+
+# 6. Color system
+
+## 6.1 Light theme
+
+Suggested tokens:
+
+```text
+background          #F7F6F1
+surface             #FFFFFF
+surface-muted       #F2F1EC
+
+primary             #006B5E
+primary-hover       #005348
+primary-soft        #DDF3EF
+
+accent-yellow       #FFDD72
+accent-blue         #9EAEFF
+accent-purple       #641452
+accent-mint         #BFE8DC
+
+text-primary        #171717
+text-secondary      #5F6368
+text-muted          #7A7A76
+
+border              #E9E7E0
+
+success             #16A34A
+warning             #F59E0B
+danger              #DC2626
+info                #38BDF8
+```
+
+Accent colors must be used sparingly.
+
+## 6.2 Dark theme
+
+Suggested tokens:
+
+```text
+background          #111412
+surface             #181C1A
+surface-muted       #202522
+
+primary             #42B8A7
+primary-hover       #63C8B9
+primary-soft        #153E38
+
+accent-yellow       #E8C85A
+accent-blue         #8696E8
+accent-purple       #8B4B88
+accent-mint         #518C7F
+
+text-primary        #F5F5F1
+text-secondary      #C7CAC5
+text-muted          #949892
+
+border              #2D332F
+
+success             #4ADE80
+warning             #FBBF24
+danger              #F87171
+info                #60A5FA
+```
+
+Requirements:
+- preserve semantic meaning;
+- maintain WCAG contrast;
+- avoid pure black surfaces;
+- destination imagery may use overlays for readability.
+
+---
+
+# 7. Typography
+
+Primary font:
+
+```text
+Geist
+```
+
+Use one primary font family across the product.
+
+Suggested scale:
+
+```text
+Display / hero     32–40px
+Page title         28–32px
+Section heading    18–22px
+Card title         15–18px
+Body               14–16px
+Metadata           12–14px
+```
+
+Rules:
+- avoid excessive bold text;
+- use hierarchy through size/weight/spacing;
+- destination/hero titles may be visually stronger.
+
+---
+
+# 8. Spacing and geometry
+
+Spacing system:
+
+```text
+4
+8
+12
+16
+24
+32
+40
+48
+```
+
+Recommended radii:
+
+```text
+button          8–10px
+input           8–10px
+standard card   12–16px
+hero card       16–20px
+navbar          20–28px
+```
+
+Use restrained shadows.
+
+Preferred card treatment:
+
+```text
+surface
++ subtle border
++ soft shadow
+```
+
+Avoid heavy glassmorphism.
+
+---
+
+# 9. Iconography
+
+Use one icon family:
+
+```text
+Lucide Icons
+```
+
+Rules:
+- do not mix unrelated icon sets;
+- icons support text, not replace critical labels;
+- destructive actions must not rely on color alone.
+
+---
+
+# 10. Image strategy
+
+No general file/image upload subsystem in v1.
+
+Use:
+- static brand/illustration assets;
+- curated decorative destination imagery outside PublicPlan data;
+- neutral placeholders where a visual is useful.
+
+Do not design UI requiring user-uploaded Trip photos.
+
+Trip and PublicPlan list/detail contracts do not expose a cover or image URL in v1. Decorative imagery must not imply that a plan owns persisted media.
+
+OAuth avatar may be displayed separately from destination imagery.
+
+Future media upload can be added later without changing core layout.
+
+---
+
+# 11. Screen inventory
+
+## Authentication
+
+```text
+Login
+Register
+Verify Email
+Forgot Password
+Reset Password
+```
+
+## Global
+
+```text
+Your Trips
+Profile
+```
+
+`Explore / Discover` joins this sitemap only from M6 Community onward; it is not an M0–M3 navigation item.
+
+## Trip
+
+```text
+Overview
+Plan
+Expenses
+Members
+```
+
+## Community
+
+```text
+Public Plan Detail
+Clone flow
+```
+
+## Creation
+
+```text
+Create Trip
+```
+
+---
+
+# 12. Authenticated landing and Trip dashboard
+
+Authenticated landing:
+
+```text
+Your Trips
+```
+
+There is no separate global Dashboard in v1. Selecting a Trip opens its Trip Overview, which acts as that Trip's bento dashboard.
+
+Trip Overview visual model:
+- bento dashboard;
+- clean and asymmetric;
+- not overloaded.
+
+Keep:
+
+```text
+Trip hero
+Expenses
+Trip route map
+Travel companions
+Upcoming itinerary
+```
+
+Do NOT add back:
+- Recent Trips;
+- Next Flight.
+
+Primary hierarchy:
+
+```text
+Trip hero
+Route map
+Upcoming itinerary
+```
+
+Secondary:
+
+```text
+Expenses
+Members
+```
+
+Trip Overview should not duplicate full Plan or Expense screens.
+
+Archive, Notifications, global Search, Weather, Packing List, Budget limits and Trip Readiness are deferred until after v1. Do not render empty, disabled or mock-data versions in production v1.
+
+---
+
+# 13. Trip Overview
+
+Trip Overview is the Trip-level bento dashboard.
+
+Header:
+
+```text
+Trip name
+destination
+date range
+member avatars
+Share
+more menu
+```
+
+Tabs:
+
+```text
+Overview | Plan | Expenses | Members
+```
+
+Overview cards should summarize, not become full CRUD surfaces.
+
+---
+
+# 14. Plan page
+
+Primary task:
+
+```text
+collaborative itinerary planning
+```
+
+Desktop layout:
+
+```text
+┌───────────────────────┬─────────────────────────┐
+│                       │ Day tabs / itinerary    │
+│         MAP           │                         │
+│                       │ draggable activity cards│
+│                       │                         │
+└───────────────────────┴─────────────────────────┘
+```
+
+Recommended widths:
+
+```text
+Map:
+45–50%
+
+Itinerary:
+50–55%
+```
+
+Required Plan UI concepts:
+- day selector;
+- itinerary cards;
+- add place/activity;
+- drag/drop;
+- cross-day movement;
+- edit mode state;
+- VIEW mode state;
+- route preview;
+- route apply;
+- selected place state.
+
+Do not use a global sidebar.
+
+---
+
+# 15. Itinerary cards
+
+Each itinerary card may show:
+
+```text
+time
+place/activity name
+short metadata
+thumbnail
+optional note
+drag handle
+context menu
+```
+
+States:
+
+```text
+default
+hover
+selected
+dragging
+disabled/read-only
+```
+
+Keep cards compact.
+
+Do not show every field at once.
+
+Detailed editing goes into contextual drawer/dialog.
+
+---
+
+# 16. Plan contextual drawer
+
+Use right-side drawer for:
+
+```text
+place details
+notes
+comments
+editing
+delete action
+```
+
+Rules:
+- drawer is temporary/contextual;
+- it does not replace main navigation;
+- closing drawer returns user to current Plan context.
+
+On mobile:
+- drawer may become full-screen sheet.
+
+---
+
+# 17. Plan VIEW mode
+
+MEMBER + VIEW must clearly see read-only status.
+
+Use:
+- small read-only badge;
+- disabled edit controls;
+- no draggable cursor;
+- no editable affordance.
+
+Still allow:
+- viewing;
+- comments where permitted;
+- route preview.
+
+Do not rely only on backend rejection for UX feedback.
+
+---
+
+# 18. Route optimization UI
+
+This section belongs to optional milestone M10 after required v1 is stable. Do not expose Optimize, route preview or route apply controls before that feature is enabled.
+
+Preview flow:
+
+```text
+Choose start
+→ Optimize
+→ Preview route
+→ compare distance
+→ Apply
+```
+
+Show:
+
+```text
+original distance
+optimized distance
+improvement %
+optimized order
+```
+
+Apply button:
+- enabled for OWNER;
+- enabled for MEMBER + EDIT;
+- disabled/hidden for MEMBER + VIEW.
+
+Preview should not silently mutate itinerary.
+
+---
+
+# 19. Expenses page
+
+Purpose:
+
+```text
+track expenses
+understand balances
+simplify settlement
+```
+
+Desktop structure:
+
+```text
+summary cards
+
+┌──────────────────────────┬─────────────────────┐
+│ Expense list             │ Settlement          │
+│                          │ Who owes whom       │
+└──────────────────────────┴─────────────────────┘
+```
+
+Summary cards may show:
+
+```text
+Total Spend
+Your Balance
+Expense count
+```
+
+Core actions:
+
+```text
+Add Expense
+Edit own Expense
+Delete own Expense
+View split details
+```
+
+Avoid spreadsheet-heavy UI.
+
+---
+
+# 20. Expense item
+
+Display:
+
+```text
+category icon
+title
+payer
+date
+amount
+split summary
+creator actions when allowed
+```
+
+Expandable detail may show:
+- participants;
+- split method;
+- individual amounts.
+
+Use drawer/dialog for create/edit Expense.
+
+---
+
+# 21. Settlement UI
+
+Show two concepts separately:
+
+```text
+Balances
+Suggested transfers
+```
+
+Transfer row:
+
+```text
+From User
+→
+To User
+Amount
+```
+
+Do not claim:
+
+```text
+minimum possible transfers
+```
+
+UI wording should use:
+
+```text
+Simplified settlement
+Suggested transfers
+```
+
+---
+
+# 22. Members page
+
+Layout:
+- lightweight card/list;
+- not admin-heavy.
+
+Member item:
+
+```text
+avatar
+name
+role
+status
+actions
+```
+
+OWNER actions:
+- invite;
+- remove member.
+
+MEMBER:
+- no owner controls.
+
+OWNER:
+- cannot leave.
+
+Member:
+- may leave.
+
+Use confirmation dialog for destructive actions.
+
+Invite links open only `/invites/accept?token=...`. Preserve that local return URL through login/register, then show an explicit **Join** confirmation before calling the membership POST. Do not add `/join?...` as a second flow.
+
+---
+
+# 23. Explore / Discover
+
+Purpose:
+
+```text
+discover reusable community travel plans
+```
+
+This screen should be more editorial than the private Trip workspace.
+
+Structure:
+
+```text
+Page heading
+Large search
+Filters
+Latest plans
+Community plan list/grid
+```
+
+Do not use a sidebar.
+
+Public Plan card prioritizes:
+
+```text
+plan title
+destination
+duration
+author
+short description
+latest publish/republish context
+```
+
+The card has no persisted cover image. Use typography, spacing and restrained decorative color to preserve the editorial feel.
+
+Optional visible action:
+
+```text
+View Plan
+```
+
+Clone may appear on detail page instead of every card.
+
+---
+
+# 24. Explore search/filter UX
+
+Search field example:
+
+```text
+Where do you want to go?
+```
+
+Filter chips may support when finalized:
+
+```text
+destination
+duration
+```
+
+These filters are finalized for v1. Do not add interest/tag, popular or featured ranking.
+
+Do not overfill toolbar.
+
+Filters on mobile:
+- horizontal chips;
+- optional filter sheet.
+
+---
+
+# 25. Public Plan Detail
+
+Purpose:
+
+```text
+preview a stable community plan
+before cloning
+```
+
+Unlike private workspace, this page is editorial.
+
+Structure:
+
+```text
+Plan title
+author
+destination
+duration
+description
+
+Clone this Plan CTA
+
+Day-by-day itinerary
+Map
+Place cards
+```
+
+Do not show:
+- original Trip members;
+- Expenses;
+- ExpenseSplits;
+- private comments;
+- Yjs/realtime status.
+
+Primary CTA:
+
+```text
+Clone this Plan
+```
+
+---
+
+# 26. Clone flow
+
+Clone requires authenticated ACTIVE user.
+
+Suggested UX:
+
+```text
+Public Plan
+   ↓
+Clone this Plan
+   ↓
+Clone configuration
+   ↓
+Create private Trip
+```
+
+Before clone creation, user may need to set:
+- new Trip name;
+- destination confirmation;
+- dates.
+
+Exact clone date behavior is governed by Community spec.
+
+After success:
+
+```text
+redirect to new private Trip
+```
+
+Do not edit PublicPlan directly.
+
+---
+
+# 27. Your Trips
+
+Purpose:
+
+```text
+manage the user's private/current trips
+```
+
+Use card/grid layout.
+
+Trip card:
+
+```text
+trip name
+destination
+dates
+member avatars
+current user role
+```
+
+The card does not depend on a persisted cover image in v1.
+
+Differentiate from Explore:
+- private/productivity-focused;
+- less editorial;
+- show ownership/member context.
+
+---
+
+# 28. Archive after v1
+
+Archive is a planned post-v1 feature. It is not part of the v1 navigation, schema, API or production UI.
+
+Future design must first decide whether archive is:
+- a Trip-wide lifecycle controlled by OWNER; or
+- a per-user organization preference.
+
+Archive must remain distinct from hard-delete Trip, `User.status` and `PublicPlan.status`.
+
+---
+
+# 29. Create Trip
+
+Use a dedicated page or multi-step form.
+
+Do NOT use a small modal.
+
+Recommended steps:
+
+```text
+1. Basic info
+2. Destination + dates
+3. Currency
+4. Review
+```
+
+Keep initial creation short.
+
+`destination` is a required human-readable Trip field. It is not a persisted cover/media reference or a normalized Place relation.
+
+Create Trip must not accept `planMode`; the service always creates `EDIT`. OWNER may change Plan mode after creation. Date inputs represent calendar dates and submit `YYYY-MM-DD`, never UTC-midnight timestamps.
+
+Do not require itinerary content before Trip creation.
+
+Success:
+
+```text
+create Trip
+→ redirect to new Trip Overview/Plan
+```
+
+---
+
+# 30. Small edit flows
+
+Use drawer/dialog for:
+- Add/Edit Place;
+- Expense create/edit;
+- Comment-related contextual actions;
+- Member confirmation;
+- destructive confirmation;
+- compact settings.
+
+Do not create unnecessary dedicated pages.
+
+---
+
+# 31. Profile
+
+Keep lightweight.
+
+Include:
+- avatar;
+- name;
+- email;
+- device-local theme toggle;
+- log out.
+
+Name, email and avatar are read-only on this screen in v1. There is no self-service account deletion, email change or server-side theme preference in v1.
+
+`User.name` may be null. Display provider/local name when available; otherwise use a safe presentation-only fallback such as email local-part/initials. Do not persist a fabricated name or expose the full private email outside contexts that require it.
+
+Do not create admin-style settings console.
+
+---
+
+# 32. Required UI states
+
+Every data-driven screen/component must define:
+
+```text
+loading
+empty
+success
+validation error
+API error
+permission denied
+read-only
+disabled
+```
+
+---
+
+# 33. Loading state
+
+Use skeletons that match final layout.
+
+Examples:
+- card skeleton;
+- itinerary row skeleton;
+- Trip grid skeleton.
+
+Avoid full-screen spinner when partial loading is possible.
+
+---
+
+# 34. Empty state
+
+Empty states must explain:
+- what is empty;
+- what the user can do next.
+
+Example:
+
+```text
+No expenses yet.
+Add your first shared expense.
+[ Add Expense ]
+```
+
+Avoid decorative empty-state copy without action.
+
+---
+
+# 35. Validation state
+
+Inline validation near field.
+
+Use:
+- concise message;
+- danger color;
+- accessible error association.
+
+Do not rely on toast alone for form validation.
+
+---
+
+# 36. API error
+
+Use:
+- inline error where possible;
+- toast for transient operation error;
+- retry CTA for recoverable page-level failures.
+
+Do not expose backend stack traces.
+
+---
+
+# 37. Permission denied
+
+Use clear messaging.
+
+Examples:
+
+```text
+You can view this Plan, but editing is disabled.
+```
+
+```text
+Only the Trip owner can remove members.
+```
+
+Do not show controls that will always fail when role is already known.
+
+---
+
+# 38. Toasts
+
+Use toast for:
+- successful mutation;
+- transient error;
+- background sync issue.
+
+Examples:
+
+```text
+Expense added
+Plan published
+Member removed
+Unable to save changes
+```
+
+Do not use toast for long-form confirmation.
+
+---
+
+# 39. Confirmation dialogs
+
+Required for destructive/high-impact actions:
+
+```text
+Delete Trip
+Remove member
+Leave Trip
+Delete Expense
+Delete Place when destructive
+Unpublish PublicPlan
+```
+
+Button order:
+- safe/cancel;
+- destructive clearly marked.
+
+---
+
+# 40. Realtime collaboration UX
+
+Show presence subtly:
+- member avatars;
+- online indicator;
+- editing presence if implementation supports it.
+
+Do not overload UI with cursors/labels unless useful.
+
+Realtime error:
+- show non-blocking sync warning;
+- preserve local interaction when Yjs state is still valid.
+
+Example:
+
+```text
+Changes saved locally. Server sync will retry.
+```
+
+---
+
+# 41. Dark mode requirements
+
+All screens must:
+- preserve hierarchy;
+- avoid low-contrast borders;
+- use adapted map style if feasible;
+- maintain readable text over images;
+- preserve semantic status colors.
+
+Dark mode is functional, not just inverted colors.
+
+---
+
+# 42. Accessibility
+
+Target:
+
+```text
+WCAG 2.1 AA baseline
+```
+
+Requirements:
+- sufficient color contrast;
+- keyboard navigation;
+- visible focus states;
+- semantic buttons/links;
+- form labels;
+- accessible modal focus trapping;
+- ESC closes dismissible dialogs;
+- alt text for meaningful images;
+- decorative images use empty alt;
+- errors associated with fields;
+- no color-only state communication.
+
+Interactive target size:
+- approximately 44x44px on touch devices where practical.
+
+---
+
+# 43. Keyboard behavior
+
+Support:
+- Tab navigation;
+- Shift+Tab;
+- Enter/Space activation;
+- ESC for modal/drawer;
+- keyboard-operable menus.
+
+Drag/drop must have a non-pointer fallback where feasible.
+
+---
+
+# 44. Responsive breakpoints
+
+Suggested:
+
+```text
+mobile      < 640px
+tablet      640–1023px
+desktop     >= 1024px
+wide        >= 1440px
+```
+
+Use responsive behavior, not separate page implementations.
+
+---
+
+# 45. Trip Overview responsive behavior
+
+Desktop:
+- bento grid.
+
+Tablet:
+- reduce columns;
+- preserve card hierarchy.
+
+Mobile:
+- single/2-column stack depending width;
+- hero first;
+- map and itinerary prioritized;
+- secondary metrics below.
+
+Do not preserve desktop bento geometry at the cost of usability.
+
+---
+
+# 46. Plan responsive behavior
+
+Desktop:
+
+```text
+map | itinerary
+```
+
+Tablet:
+- reduced split or switchable panes.
+
+Mobile:
+
+```text
+Map
+↓
+Itinerary
+```
+
+Optional mobile toggle:
+
+```text
+Map | List
+```
+
+Trip tabs remain horizontally scrollable.
+
+---
+
+# 47. Expense responsive behavior
+
+Desktop:
+
+```text
+Expense list | Settlement
+```
+
+Mobile:
+
+```text
+Summary
+Expense list
+Settlement
+```
+
+Do not force a wide table.
+
+---
+
+# 48. Explore responsive behavior
+
+Desktop:
+- multi-column visual grid.
+
+Tablet:
+- fewer columns.
+
+Mobile:
+- one/two-column card grid;
+- horizontal filter chips;
+- large search remains accessible.
+
+---
+
+# 49. Component inventory
+
+Reusable UI primitives:
+
+```text
+AppNavbar
+MobileMenu
+TripHeader
+TripTabs
+PageHeader
+
+Button
+IconButton
+Input
+SearchInput
+Select
+DatePicker
+FilterChip
+
+Card
+MetricCard
+DestinationCard
+TripCard
+MemberCard
+ItineraryCard
+ExpenseCard
+SettlementRow
+
+Avatar
+AvatarGroup
+Badge
+StatusBadge
+
+Dialog
+Drawer
+DropdownMenu
+Tooltip
+Toast
+
+Skeleton
+EmptyState
+ErrorState
+PermissionState
+```
+
+Prefer shadcn/ui primitives where appropriate.
+
+---
+
+# 50. Trip Overview components
+
+Suggested:
+
+```text
+TripHeroCard
+ExpenseSummaryCard
+TripRouteMap
+TravelCompanionsCard
+UpcomingItineraryCard
+```
+
+Avoid creating a giant monolithic Trip Overview component.
+
+---
+
+# 51. Map design
+
+Use Leaflet + OpenStreetMap.
+
+Map UI:
+- clean controls;
+- custom TripShare marker style;
+- selected marker state;
+- route line;
+- fit bounds to active route.
+
+Keep map controls minimal.
+
+Do not visually imitate Google Maps branding.
+
+---
+
+# 52. Motion
+
+Use restrained motion.
+
+Recommended:
+- 150–250ms transitions;
+- card hover;
+- drawer transition;
+- tab indicator;
+- drag feedback;
+- button press.
+
+Avoid:
+- large parallax;
+- excessive page transitions;
+- constant animations.
+
+Respect:
+
+```text
+prefers-reduced-motion
+```
+
+---
+
+# 53. Content tone
+
+The v1 product UI and transactional authentication emails use English only. Keep user-facing copy centralized so another locale can be introduced later without changing domain or API contracts.
+
+Tone:
+- concise;
+- friendly;
+- travel-oriented;
+- non-corporate.
+
+Examples:
+
+```text
+Create a Trip
+Explore Plans
+Clone this Plan
+Add Place
+Invite People
+Settle Up
+```
+
+Avoid overly playful copy in error/security flows.
+
+---
+
+# 54. Date/time formatting
+
+Use locale-aware formatting.
+
+Examples:
+
+```text
+Mar 10 – Mar 17, 2027
+Day 1
+09:30
+```
+
+Do not duplicate timezone complexity unless feature requires it.
+
+---
+
+# 55. Money formatting
+
+Use Trip currency.
+
+Examples:
+
+```text
+₫1,200,000
+$120.50
+```
+
+Business values come from decimal-safe backend logic.
+
+UI must not independently recalculate settlement using JS floating-point arithmetic.
+
+---
+
+# 56. Community vs private visual distinction
+
+Private Trip workspace:
+- productivity;
+- maps;
+- planning;
+- metrics.
+
+Community:
+- destination;
+- inspiration;
+- readable itinerary preview.
+
+Community v1 creates editorial emphasis with typography, layout, destination metadata and the detail map. It does not depend on persisted cover/media.
+
+Use same design system, different content emphasis.
+
+---
+
+# 57. Approved repository UI foundation
+
+The UI currently in the repository was implemented by Codex from the Figma PNG 2x references and reviewed/approved by the user. It is the approved visual/UI foundation and current visual source of truth. Mock content does not make the visual design temporary.
+
+M0.2 validates, cleans and normalizes this existing foundation. It does not wait for another export, redesign the UI or rebuild approved pages from scratch unless technically necessary.
+
+M0.2 completed on 2026-09-27. The implementation retains the approved visual structure, uses one shared navbar/container/Trip header/Trip tabs/token foundation, hides milestone-inactive navigation, and limits mock-backed Trip screens to development. Production does not expose Discover, Expenses, the UI kit, or mock Trip pages before their implementation milestones.
+
+During cleanup and later feature connection:
+- keep visual structure;
+- refactor repeated components;
+- remove or isolate mock data that falsely represents implemented functionality;
+- merge component, theme and routing architecture with the repository;
+- remove duplicate design-system foundations;
+- connect real APIs;
+- connect Auth;
+- connect Prisma-backed routes;
+- connect Liveblocks/Yjs where applicable;
+- preserve established backend/domain decisions.
+
+Do not allow UI cleanup or later wiring to invent:
+- alternative auth model;
+- duplicate state store;
+- REST writes for ItineraryItem;
+- new backend schema;
+- fake API architecture.
+
+---
+
+# 58. Implementation stack guidance
+
+Preferred UI stack:
+
+```text
+Next.js App Router
+TypeScript
+Tailwind CSS
+shadcn/ui
+Lucide Icons
+Leaflet
+```
+
+Use server/client components according to actual interaction needs.
+
+Do not make all pages client components by default.
+
+---
+
+# 59. Design consistency checklist
+
+Every screen must use the same:
+- navbar;
+- typography;
+- spacing scale;
+- card radius;
+- icon family;
+- primary color;
+- button hierarchy;
+- input style;
+- loading patterns;
+- error patterns.
+
+Do not design each page independently.
+
+---
+
+# 60. Deferred and out-of-scope v1 UI
+
+## Planned after v1
+
+These features remain valid product directions, but they have no required v1 route, component, schema or API:
+
+```text
+Archive
+Notifications
+global Search
+Weather
+Packing List
+Budget limits
+Trip Readiness
+```
+
+Do not ship mock data, dead navigation items or disabled production controls for them. Add each feature through its own contract, migration and vertical slice when it enters scope.
+
+Expected dependency order:
+
+```text
+Archive
+→ Budget
+→ Packing List
+→ Trip Readiness
+→ Notifications
+→ global Search
+→ Weather
+```
+
+Trip Readiness should be a transparent derived value after its contributing signals are defined. Weather will require location/timezone rules and an external provider. Global Search must enforce private membership and public publication visibility.
+
+## Outside the planned v1 product
+
+Do not design full feature flows for:
+
+```text
+general file upload
+photo gallery
+DM/chat between users
+social follow graph
+algorithmic social feed
+complex notifications center
+admin dashboard
+AI chatbot implementation
+AI recommendation panel
+```
+
+AI UI should be added when AI feature architecture is finalized.
+
+---
+
+# 61. Locked UI/UX decisions
+
+```text
+Desktop navigation:
+floating top navbar
+
+Authenticated landing:
+Your Trips
+
+Desktop sidebar:
+none as global navigation
+
+Global Dashboard:
+none; Trip Overview is the Trip-level bento dashboard
+
+Archive / Notifications / global Search:
+post-v1, absent from v1 navigation
+
+Trip navigation:
+horizontal tabs
+
+Context editing:
+drawer/dialog
+
+Trip Overview:
+bento dashboard layout
+
+Plan:
+map + itinerary
+
+Expenses:
+financial dashboard
+
+Explore:
+editorial/community plan grid
+
+Public Plan:
+editorial detail page
+
+Create Trip:
+dedicated/multi-step page
+
+Responsive:
+desktop-first, responsive tablet/mobile
+
+Mobile global navigation:
+hamburger/menu
+
+Dark mode:
+supported
+
+Accessibility:
+WCAG 2.1 AA baseline
+
+Media:
+no Trip/PublicPlan cover field and no upload subsystem in v1
+
+Community discovery:
+latest + text search + destination/duration filters; no featured, tags or cover
+
+Route optimization UI:
+M10 optional, hidden before the feature is enabled
+
+Icons:
+Lucide
+
+Typography:
+Geist
+
+Product language:
+English only in v1; copy remains localization-ready
+
+Profile:
+read-only identity + device-local theme + log out; no self-service delete/email change
+
+UI base:
+shadcn/ui + Tailwind
+
+Approved UI foundation:
+current repository UI is the visual source of truth
+validate/cleanup/normalize in M0.2; one design system only
+
+Discover navigation:
+hidden in M0–M3; expose only when M6 Community has real implementation
+```
+
+---
+
+# 62. V1 application routes
+
+Public routes:
+
+```text
+/login
+/register
+/verify-email
+/forgot-password
+/reset-password
+/discover
+/plans/[publicPlanId]
+```
+
+Protected routes:
+
+```text
+/trips
+/trips/new
+/trips/[tripId]
+/trips/[tripId]/plan
+/trips/[tripId]/expenses
+/trips/[tripId]/members
+/profile
+/invites/accept
+```
+
+`/trips` is the authenticated landing. `/trips/[tripId]` is Trip Overview. V1 has no `/dashboard`, `/archive`, `/notifications` or global `/search` route.
+
+Route availability is milestone-aware: `/discover` and `/plans/[publicPlanId]` are v1 Community routes but must not be exposed by M0–M3 navigation or production routing. Existing Discover visual components remain approved design references but are not evidence that M6/M7 is complete; M0 cleanup keeps them unused until real Community data and permissions exist.
+
+---
+
+# 63. Screen, data and permission contract
+
+| Screen | Primary API/data | Access |
+|---|---|---|
+| Your Trips | `GET /api/v1/trips` | authenticated `ACTIVE` user |
+| Create Trip | `POST /api/v1/trips` | authenticated `ACTIVE` user |
+| Trip Overview | Trip detail, members, itinerary summary, expense summary | Trip member |
+| Plan | places, itinerary read model, realtime auth | Trip member; writes follow role + `planMode` |
+| Expenses | expenses and live settlement | Trip member; mutation ownership follows API contract |
+| Members | members, invite, remove, leave | Trip member; OWNER-only controls hidden from MEMBER |
+| Explore | `GET /api/v1/public-plans` | public |
+| Public Plan Detail | `GET /api/v1/public-plans/:publicPlanId` | public when `PUBLISHED` |
+| Clone | `POST /api/v1/public-plans/:publicPlanId/clone` | authenticated `ACTIVE` user |
+| Profile | Auth session identity and device-local theme | authenticated `ACTIVE` user; no profile mutation in v1 |
+
+Every protected screen must handle `ACCOUNT_DISABLED` by ending access to protected content and returning the user to authentication. Client-side role state only controls affordances; the server remains authoritative.
+
+---
+
+# 64. Publish, republish and unpublish UI
+
+Publication controls live in the Trip Overview more menu or a clearly labeled OWNER action. MEMBER does not see publication management controls.
+
+Publish/republish uses a dialog or drawer with:
+
+```text
+title        required; prefill Trip.name
+destination  required; prefill Trip.destination
+description  optional; prefill Trip.description
+```
+
+There is no cover/media field. First publish creates the public plan. Republish updates the existing snapshot and keeps the same PublicPlan ID. Private edits do not update the public snapshot until OWNER explicitly republishes.
+
+Unpublish requires confirmation. It removes the plan from Explore, public detail and clone while retaining the hidden snapshot for later republish.

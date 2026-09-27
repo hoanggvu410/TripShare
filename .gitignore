@@ -1,0 +1,16 @@
+.next/
+out/
+node_modules/
+coverage/
+playwright-report/
+blob-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+/src/generated/prisma/
+.tripshare/
+.env*
+!.env.example
+.vercel/
+*.log
+.DS_Store

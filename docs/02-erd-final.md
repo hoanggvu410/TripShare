@@ -1,0 +1,530 @@
+# TripShare — Data Model (ERD)
+
+Tài liệu này mô tả 13 bảng vật lý của TripShare v1, gồm authentication persistence, private Trip core và `PublicPlan` của Community. Đây là nguồn tham chiếu khi viết `schema.prisma`.
+
+## Sơ đồ quan hệ
+
+```mermaid
+erDiagram
+    USER ||--o{ TRIP : creates
+    USER ||--o{ ACCOUNT : links
+    USER ||--o{ AUTH_TOKEN : owns
+    USER ||--o{ TRIP_MEMBER : "tham gia qua"
+    TRIP ||--o{ TRIP_MEMBER : has
+    TRIP ||--o{ PLACE : contains
+    TRIP ||--o{ ITINERARY : has
+    TRIP ||--o{ EXPENSE : has
+    TRIP ||--|| YJS_DOCUMENT : "đồng bộ qua"
+    USER ||--o{ PLACE : adds
+    PLACE ||--o{ COMMENT : has
+    USER ||--o{ COMMENT : writes
+    ITINERARY ||--o{ ITINERARY_ITEM : contains
+    PLACE ||--o{ ITINERARY_ITEM : "referenced in"
+    USER ||--o{ EXPENSE : pays
+    USER ||--o{ EXPENSE : creates
+    EXPENSE ||--o{ EXPENSE_SPLIT : "split into"
+    USER ||--o{ EXPENSE_SPLIT : owes
+    USER ||--o{ PUBLIC_PLAN : authors
+    TRIP o|--o| PUBLIC_PLAN : publishes
+    PUBLIC_PLAN o|--o{ TRIP : cloned_as
+    USER o|--o{ TRIP : attributed_as_source_author
+
+    USER {
+        string id PK
+        string name "nullable"
+        string email UK
+        string passwordHash
+        datetime emailVerified
+        string image
+        string status
+        datetime createdAt
+        datetime updatedAt
+    }
+    ACCOUNT {
+        string id PK
+        string userId FK
+        string type
+        string provider
+        string providerAccountId
+        string refreshToken
+        string accessToken
+        int expiresAt
+        string tokenType
+        string scope
+        string idToken
+        string sessionState
+    }
+    AUTH_TOKEN {
+        string id PK
+        string userId FK
+        string type
+        string tokenHash UK
+        datetime expiresAt
+        datetime usedAt
+        datetime createdAt
+    }
+    TRIP {
+        string id PK
+        string name
+        string description
+        string destination
+        date startDate
+        date endDate
+        string currency
+        string planMode
+        string createdBy FK
+        string sourcePublicPlanId FK
+        string sourceAuthorId FK
+        string sourceAuthorNameSnapshot
+        datetime createdAt
+        datetime updatedAt
+    }
+    TRIP_MEMBER {
+        string id PK
+        string tripId FK
+        string userId FK
+        string role
+        string nickname
+        datetime joinedAt
+    }
+    PLACE {
+        string id PK
+        string tripId FK
+        string name
+        string address
+        float latitude
+        float longitude
+        string category
+        string addedBy FK
+        datetime createdAt
+    }
+    COMMENT {
+        string id PK
+        string placeId FK
+        string userId FK
+        string content
+        int rating
+        datetime createdAt
+    }
+    ITINERARY {
+        string id PK
+        string tripId FK
+        date date
+        int dayIndex
+        string notes
+    }
+    ITINERARY_ITEM {
+        string id PK
+        string itineraryId FK
+        string placeId FK
+        int order
+        datetime startTime
+        string notes
+    }
+    EXPENSE {
+        string id PK
+        string tripId FK
+        string paidBy FK
+        string createdBy FK
+        decimal amount
+        string description
+        string category
+        string splitType
+        datetime expenseDate
+        datetime createdAt
+    }
+    EXPENSE_SPLIT {
+        string id PK
+        string expenseId FK
+        string userId FK
+        decimal amount
+        float percentage
+    }
+    YJS_DOCUMENT {
+        string id PK
+        string tripId FK UK
+        bytes docState
+        datetime updatedAt
+    }
+    PUBLIC_PLAN {
+        string id PK
+        string sourceTripId FK,UK
+        string authorId FK
+        string authorNameSnapshot
+        string title
+        string description
+        string destination
+        int durationDays
+        string status
+        json snapshot
+        datetime publishedAt
+        datetime createdAt
+        datetime updatedAt
+    }
+```
+
+## Community domain — physical schema
+
+```text
+Private Trip + authoritative Yjs Plan
+               ↓ OWNER publish
+        PublicPlan snapshot
+               ↓ public read / clone
+        New independent private Trip
+```
+
+`PublicPlan` là public artifact tách khỏi live collaborative Trip. Public read không phụ thuộc vào Yjs state tại thời điểm đọc và private Yjs edits sau publish không tự động mutate snapshot.
+
+`PublicPlan` dùng hybrid storage: metadata cần search/filter/sort nằm ở relational columns; Plan và Place công khai nằm trong JSON `snapshot`. Một Trip nguồn có tối đa một `PublicPlan`; republish ghi đè record đó và giữ nguyên `PublicPlan.id`.
+
+Snapshot v1 có shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "places": [
+    {
+      "key": "place_1",
+      "name": "Cầu Rồng",
+      "address": "Da Nang",
+      "latitude": 16.0611,
+      "longitude": 108.2276,
+      "category": "sightseeing"
+    }
+  ],
+  "days": [
+    {
+      "dayIndex": 1,
+      "notes": "City center",
+      "items": [
+        {
+          "placeKey": "place_1",
+          "order": 0,
+          "startTime": "08:30",
+          "notes": "Arrive early"
+        }
+      ]
+    }
+  ]
+}
+```
+
+`key` và `placeKey` là snapshot-local keys, không phải private database IDs. `dayIndex` bắt đầu từ 1 và liên tục đến `durationDays`. `startTime` là optional local wall-clock time theo định dạng 24 giờ `HH:mm`; nó không chứa ngày hoặc timezone và được ghép với ngày tương ứng khi clone.
+
+Public snapshot không chứa:
+
+```text
+Expense
+ExpenseSplit
+TripMember
+private Comment
+YjsDocument bytes / Liveblocks state
+createdBy / addedBy và private-only metadata
+exact calendar dates
+```
+
+## Chi tiết từng bảng
+
+### User
+Tài khoản người dùng hệ thống — độc lập với trip, 1 user có thể tham gia nhiều trip.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| name | String? | optional | display name từ local input/provider khi có; không fabricate persisted name từ email |
+| email | String | **Unique** | email đăng nhập/mời thành viên; khi `DELETED`, thay bằng tombstone duy nhất |
+| passwordHash | String? | optional | Argon2id encoded hash; user đăng nhập Google có thể không có password |
+| emailVerified | DateTime? | optional | email/password chỉ được đăng nhập khi field này đã có giá trị |
+| image | String? | optional | avatar từ OAuth provider |
+| status | Enum(`ACTIVE`, `DELETED`, `BANNED`) | mặc định `ACTIVE` | trạng thái account; không phải role trong trip |
+| createdAt | DateTime | | |
+| updatedAt | DateTime | | |
+
+### Account
+
+OAuth account record theo Auth.js adapter, dùng để link Google identity vào đúng `User`. Email/password credential vẫn nằm ở `User.passwordHash`; v1 dùng JWT session nên không có bảng `Session`.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| userId | String | **FK → User.id**, `onDelete: Cascade` | |
+| type | String | | Auth.js provider account type |
+| provider | String | | ví dụ `google` |
+| providerAccountId | String | | ID account từ provider |
+| refreshToken | String? | optional | provider credential; không expose cho client |
+| accessToken | String? | optional | provider credential; không expose cho client |
+| expiresAt | Int? | optional | provider token expiry theo adapter contract |
+| tokenType | String? | optional | |
+| scope | String? | optional | |
+| idToken | String? | optional | |
+| sessionState | String? | optional | |
+| | | **Unique(provider, providerAccountId)** | một provider identity chỉ link một User |
+
+Prisma Client field names/types must match the selected Auth.js adapter contract. Use `@map` only for physical column naming when needed; verify adapter compatibility before migration 001. Do not add `Session` or a second verification-token table merely to copy a template because v1 uses JWT sessions and shared `AuthToken`.
+
+### AuthToken
+
+Một bảng token dùng chung cho email verification và password reset. Raw token chỉ gửi qua email; database chỉ lưu hash.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| userId | String | **FK → User.id**, `onDelete: Cascade` | account mà token được cấp cho |
+| type | Enum(`EMAIL_VERIFY`, `PASSWORD_RESET`) | | không được dùng token sai flow |
+| tokenHash | String | **Unique** | cryptographic hash của random token; không lưu raw token |
+| expiresAt | DateTime | | token hết hạn không được consume |
+| usedAt | DateTime? | optional | set atomically khi consume thành công |
+| createdAt | DateTime | | |
+
+JWT session không được persist thành row trong v1. `AuthToken` không dùng cho invitation token; invitation vẫn là signed token riêng không có bảng persistence.
+
+### Trip
+Một chuyến đi cụ thể — đơn vị gốc mà mọi dữ liệu khác (place, itinerary, expense) đều thuộc về.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| name | String | | |
+| description | String? | optional | |
+| destination | String | | nhãn điểm đến bắt buộc do user nhập; dùng cho Trip UI và prefill publication, không thay thế `Place` hoặc lưu media |
+| startDate | DateTime | `@db.Date` | ngày lịch; API `YYYY-MM-DD`, không mang timezone/timestamp semantics |
+| endDate | DateTime | `@db.Date` | ngày lịch; API `YYYY-MM-DD`, không mang timezone/timestamp semantics |
+| currency | String | | mã tiền tệ ISO 4217 của trip, mặc định `VND`; v1 chỉ cho phép 1 loại tiền tệ trong mỗi trip |
+| planMode | Enum(`VIEW`, `EDIT`) | | mặc định `EDIT`; chỉ kiểm soát quyền chỉnh sửa **Plan**, không ảnh hưởng Expense Tracking |
+| createdBy | String | **FK → User.id** | |
+| sourcePublicPlanId | String? | **FK → PublicPlan.id**, optional, `onDelete: Restrict` | lineage của Trip clone; null với Trip được tạo trực tiếp |
+| sourceAuthorId | String? | **FK → User.id**, optional, `onDelete: Restrict` | tác giả gốc tại thời điểm clone; không cấp quyền vào nguồn |
+| sourceAuthorNameSnapshot | String? | optional | tên attribution cố định tại thời điểm clone |
+| createdAt | DateTime | | |
+| updatedAt | DateTime | | |
+
+### TripMember
+Bảng trung gian **User ↔ Trip**, mang theo vai trò và biệt danh trong ngữ cảnh trip đó.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| tripId | String | **FK → Trip.id** | |
+| userId | String | **FK → User.id** | |
+| role | Enum(`OWNER`, `MEMBER`) | | |
+| nickname | String? | optional | biệt danh riêng cho trip này, khác `User.name` |
+| joinedAt | DateTime | | |
+| | | **Unique(tripId, userId)** | 1 user chỉ có đúng 1 role/nickname trong 1 trip |
+
+### Place
+Một địa điểm được thêm vào trip (quán ăn, điểm tham quan, chỗ ở...). Thuộc về đúng 1 trip — không dùng chung giữa các trip khác nhau, vì ghi chú/feedback đi kèm luôn gắn với ngữ cảnh chuyến đi cụ thể.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| tripId | String | **FK → Trip.id** | |
+| name | String | | |
+| address | String? | optional | |
+| latitude | Float | | |
+| longitude | Float | | |
+| category | String? | optional | quán ăn / điểm tham quan / chỗ ở... |
+| addedBy | String | **FK → User.id** | |
+| createdAt | DateTime | | |
+
+### Comment
+Ghi chú/feedback trên một địa điểm — nhiều người có thể để lại nhiều comment cho cùng 1 place.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| placeId | String | **FK → Place.id** | |
+| userId | String | **FK → User.id** | |
+| content | String | | |
+| rating | Int? | optional | thang 1-5 |
+| createdAt | DateTime | | |
+
+### Itinerary
+Một ngày cụ thể trong trip.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| tripId | String | **FK → Trip.id** | |
+| date | DateTime | `@db.Date` | ngày lịch; API `YYYY-MM-DD`, không mang timezone/timestamp semantics |
+| dayIndex | Int | | Ngày 1, Ngày 2... phục vụ sắp xếp/hiển thị |
+| notes | String? | optional | ghi chú cấp ngày |
+| | | **Unique(tripId, dayIndex)** | không trùng thứ tự ngày trong cùng trip |
+| | | **Unique(tripId, date)** | một ngày thực tế chỉ có một itinerary trong cùng trip |
+
+### ItineraryItem
+Bảng trung gian **Itinerary ↔ Place**, mang theo thứ tự trong ngày — đây là dữ liệu chính được đồng bộ realtime và sắp xếp lại bởi route optimization.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| itineraryId | String | **FK → Itinerary.id** | |
+| placeId | String | **FK → Place.id**, `onDelete: Restrict` | Place phải được gỡ khỏi itinerary qua authoritative Yjs write path trước khi xóa |
+| order | Int | | vị trí trong ngày — dùng cho kéo-thả và route optimization |
+| startTime | DateTime? | optional | giờ dự kiến ghé thăm |
+| notes | String? | optional | |
+
+### Expense
+Một khoản chi tiêu trong trip.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| tripId | String | **FK → Trip.id** | |
+| paidBy | String | **FK → User.id** | người đã trả; có thể khác người tạo expense |
+| createdBy | String | **FK → User.id** | người tạo expense; chỉ user này được sửa/xóa expense trong v1 |
+| amount | Decimal | | tổng số tiền |
+| description | String | | |
+| category | String? | optional | ăn uống / di chuyển / chỗ ở... |
+| splitType | Enum(`EQUAL`, `PERCENTAGE`, `CUSTOM`) | | |
+| expenseDate | DateTime | | |
+| createdAt | DateTime | | |
+
+### ExpenseSplit
+Bảng trung gian **Expense ↔ User**, có trọng số (`amount`) — biểu diễn "trong khoản chi này, người X nợ bao nhiêu". Đây là input trực tiếp cho thuật toán debt simplification.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| expenseId | String | **FK → Expense.id** | |
+| userId | String | **FK → User.id** | trỏ thẳng User, không qua TripMember (xem phần Quyết định thiết kế bên dưới) |
+| amount | Decimal | | số tiền người này nợ trong khoản chi này |
+| percentage | Float? | optional | chỉ có giá trị khi `Expense.splitType = PERCENTAGE` |
+| | | **Unique(expenseId, userId)** | 1 user chỉ xuất hiện 1 lần trong 1 khoản chi |
+
+### YjsDocument
+Snapshot trạng thái CRDT của toàn bộ itinerary trong 1 trip. Trong quá trình collaborative editing, **Yjs document là authoritative state** cho thứ tự và nội dung itinerary được đồng bộ realtime giữa các client.
+
+`Itinerary` và `ItineraryItem` vẫn tồn tại dưới dạng **relational domain/read model** để phục vụ truy vấn, authorization, hiển thị dữ liệu ngoài phiên realtime và các xử lý như route optimization. Việc materialize/synchronize dữ liệu từ Yjs sang relational model được thực hiện có chủ đích ở tầng service/persistence; chi tiết được định nghĩa trong `docs/07-realtime-sync.md`.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | |
+| tripId | String | **FK → Trip.id**, **Unique** | 1 trip = đúng 1 document |
+| docState | Bytes | | snapshot nhị phân Yjs (`Y.encodeStateAsUpdate`) |
+| updatedAt | DateTime | | thời điểm snapshot gần nhất được persist |
+
+### PublicPlan
+
+Public artifact ổn định dùng cho Explore, public detail và clone. Public read chỉ đọc bảng này, không join private Trip hoặc Yjs state.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | ID ổn định qua các lần republish |
+| sourceTripId | String? | **FK → Trip.id**, **Unique**, optional, `onDelete: Restrict` | service phải unpublish và null field trước khi hard-delete Trip; không expose public |
+| authorId | String | **FK → User.id**, `onDelete: Restrict` | user đã publish; User không hard delete trong v1 |
+| authorNameSnapshot | String | | tên tác giả tại lần publish/republish gần nhất |
+| title | String | | public metadata, searchable |
+| description | String? | optional | public metadata, searchable |
+| destination | String | | searchable và filterable |
+| durationDays | Int | **Check > 0** | derive từ `snapshot.days`; filterable |
+| status | Enum(`PUBLISHED`, `UNPUBLISHED`) | mặc định `PUBLISHED` | first publish tạo `PUBLISHED` |
+| snapshot | Json | | public-safe Plan/Place snapshot có `schemaVersion` |
+| publishedAt | DateTime | | thời điểm publish/republish gần nhất; sort `latest` |
+| createdAt | DateTime | | thời điểm publish lần đầu |
+| updatedAt | DateTime | | thời điểm record thay đổi gần nhất |
+
+`Unique(sourceTripId)` cho phép nhiều giá trị `NULL` theo semantics của PostgreSQL, nhưng không cho hai publication cùng trỏ một Trip đang tồn tại. JSON shape và cross-field invariants được validate tại service layer trước khi ghi.
+
+Ba lineage field của `Trip` có invariant all-or-none: Trip tạo trực tiếp có cả ba field `NULL`; Trip clone có cả `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot`. Clone service giữ invariant này và database `CHECK` ngăn dữ liệu sai đi qua write path khác.
+
+Migration PostgreSQL phải thêm các `CHECK` mà Prisma schema không biểu diễn trực tiếp:
+
+```sql
+-- PublicPlan
+CHECK ("durationDays" > 0)
+CHECK ("status" <> 'PUBLISHED' OR "sourceTripId" IS NOT NULL)
+
+-- Trip
+CHECK (
+  ("sourcePublicPlanId" IS NULL AND "sourceAuthorId" IS NULL AND "sourceAuthorNameSnapshot" IS NULL)
+  OR
+  ("sourcePublicPlanId" IS NOT NULL AND "sourceAuthorId" IS NOT NULL AND "sourceAuthorNameSnapshot" IS NOT NULL)
+)
+```
+
+`onDelete: Restrict` buộc service thực hiện lifecycle operation đã định nghĩa thay vì vô tình cascade/xóa liên kết nguồn. JSON shape và các invariant tham chiếu bên trong snapshot vẫn do service validate.
+
+## Quyết định thiết kế đáng chú ý
+
+**1. Một `YjsDocument` cho toàn bộ trip, không tách theo từng ngày.**
+Lý do: itinerary cho phép kéo-thả địa điểm **giữa các ngày khác nhau**. Nếu mỗi ngày là 1 document riêng, thao tác này phải đồng bộ 2 document cùng lúc — phức tạp và dễ lỗi hơn nhiều so với việc toàn bộ itinerary nằm trong 1 cấu trúc Yjs duy nhất.
+
+Trong collaborative editing, **Yjs là source of truth**. `Itinerary`/`ItineraryItem` là relational domain/read model được materialize từ trạng thái Yjs theo cơ chế persistence xác định trong `docs/07-realtime-sync.md`; không coi hai representation là hai nguồn dữ liệu độc lập có quyền ghi song song.
+
+**2. Không có bảng `SettlementRecord` ở v1.**
+Kết quả chia tiền (`GET /api/v1/trips/:tripId/settlement`) được tính **live** mỗi lần gọi, dựa trên toàn bộ `Expense`/`ExpenseSplit` hiện có — không lưu lại "giao dịch nào đã tất toán". Quyết định hoãn tính năng đánh dấu "đã trả" sang bản sau vì nó kéo theo bài toán phụ (kết quả tối ưu có thể đổi khi thêm expense mới sau khi đã đánh dấu, cần logic re-tính) không cần thiết cho việc chứng minh giá trị cốt lõi của thuật toán ở v1.
+
+**3. `ExpenseSplit.userId` trỏ thẳng `User.id`, không qua `TripMember.id`.**
+Giữ đơn giản, tránh thêm 1 lớp join không cần thiết cho quy mô dữ liệu này. Khi cần hiển thị biệt danh (nickname) thay vì tên thật trong kết quả settlement, tầng service join `userId` với `TripMember` theo cặp `(tripId, userId)` để lấy `nickname`, fallback về nullable `User.name` rồi safe presentation label nếu cần. Việc này xử lý ở tầng đọc dữ liệu (service/query), không ảnh hưởng đến cấu trúc bảng và không expose private email không cần thiết.
+
+
+**4. Invitation dùng signed token, không thêm bảng `TripInvitation` ở v1.**
+Owner tạo link/email invite chứa signed token có thời hạn. Token mang tối thiểu `tripId`, thời điểm hết hạn và dữ liệu cần thiết để xác nhận lời mời; server kiểm tra chữ ký và expiry trước khi tạo `TripMember`. Cách này giữ schema gọn và phù hợp quy mô v1. Revocation từng lời mời chưa được hỗ trợ ở v1; nếu sau này cần audit/revoke invitation riêng lẻ thì mới bổ sung persistence cho invitation.
+
+**5. `Trip.createdBy` và `TripMember.OWNER` phải nhất quán.**
+Khi tạo trip, service thực hiện cùng một transaction để tạo `Trip` và dòng `TripMember` với `userId = createdBy`, `role = OWNER`. v1 không hỗ trợ transfer ownership. Invariant này được enforce ở application/service layer vì database schema hiện tại không biểu diễn trực tiếp được quan hệ bắt buộc đó.
+
+**6. Mỗi trip chỉ dùng một loại tiền tệ trong v1.**
+`Trip.currency` lưu mã ISO 4217, mặc định `VND`. Tất cả `Expense.amount` và `ExpenseSplit.amount` trong trip được hiểu theo currency này. Đây **không phải multi-currency**: một trip không được trộn nhiều loại tiền tệ; hỗ trợ quy đổi giữa các currency được để dành cho phiên bản sau.
+
+**7. `Itinerary.date` và `dayIndex` cùng tồn tại nhưng phải giữ invariant.**
+`dayIndex` phục vụ sắp xếp/hiển thị thuận tiện, còn `date` biểu diễn ngày lịch thực tế. Ba field `Trip.startDate`, `Trip.endDate`, `Itinerary.date` map PostgreSQL `DATE` (`DateTime @db.Date` trong Prisma nếu cần) và API `YYYY-MM-DD`; không serialize thành UTC-midnight timestamp. Service phải đảm bảo `Trip.startDate <= Itinerary.date <= Trip.endDate`, đồng thời schema giữ `Unique(tripId, dayIndex)` và `Unique(tripId, date)` để tránh dữ liệu mâu thuẫn.
+
+
+**8. `Trip.planMode` chỉ áp dụng cho Plan, không áp dụng cho Expense Tracking.**
+`planMode` có hai giá trị `VIEW` và `EDIT`, mặc định `EDIT`. Owner luôn có quyền chỉnh sửa Plan và là người duy nhất được đổi mode. Khi ở `VIEW`, member chỉ được đọc Plan và thêm/xóa comment của chính mình; các thao tác ghi vào itinerary/place/Yjs bị chặn. Khi ở `EDIT`, member được cộng tác chỉnh sửa itinerary/place. Expense Tracking dùng permission riêng và không kiểm tra `planMode`.
+
+**9. `Expense.createdBy` tách biệt với `Expense.paidBy`.**
+`paidBy` biểu diễn người thực tế thanh toán; `createdBy` biểu diễn người nhập khoản chi vào hệ thống. Hai user có thể khác nhau. Trong v1, chỉ `createdBy` mới được sửa/xóa expense, kể cả owner cũng không override expense do người khác tạo.
+
+**10. `User` sử dụng soft delete; auth token dùng persistence riêng.**
+Không xóa physical row khỏi database vì dữ liệu lịch sử như `Expense`, `Comment`, `Place` vẫn tham chiếu `User.id`.
+
+Khi chuyển account sang `DELETED`, service phải trong cùng transaction: cập nhật `status`, thay email gốc bằng một tombstone duy nhất, invalidate mọi `AuthToken` chưa dùng và delete/unlink mọi OAuth `Account` thuộc User. Ví dụ tombstone: `deleted+<userId>@tombstone.invalid`. Email gốc và provider identity không còn bị giữ bởi User cũ nên có thể tạo/link một `User` mới. User row và historical domain foreign keys vẫn được giữ.
+
+Khi chuyển account sang `BANNED`, service đổi `status`, invalidate token nhưng giữ nguyên email và OAuth `Account`. Vì `User.email` và `Unique(provider, providerAccountId)` vẫn bị giữ, email/provider identity bị ban không thể tạo hoặc link một `User` mới.
+
+Soft delete chỉ áp dụng cho `User`, không áp dụng cho `Trip`, `Expense`, `Comment`, `Place`, `TripMember`, `Itinerary`, `ExpenseSplit` hoặc `YjsDocument`.
+
+Google OAuth identity lưu trong `Account`. Email verification/password reset dùng `AuthToken` đã hash, có expiry và `usedAt` để enforce one-time consumption. JWT session không cần bảng `Session`.
+
+**11. `PublicPlan` là hybrid snapshot, không phải public view của `Trip`.**
+Publish đọc authoritative Plan state hiện tại, tạo public-safe JSON snapshot và lưu metadata quan hệ. Private edit không tự cập nhật publication; republish giữ ID, thay metadata/snapshot và cập nhật `publishedAt`. Unpublish đổi `status`, không xóa row.
+
+**12. Public dates và clone lineage không phụ thuộc lịch hoặc ID riêng tư của nguồn.**
+Snapshot dùng relative `Day 1…N`, snapshot-local place keys và optional local time `HH:mm`. Clone nhận `startDate`, tạo toàn bộ ID/YjsDocument mới và lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot` để attribution. Likes, public comments, cover/media và AI/vector infrastructure không thuộc v1.
+
+## Vì sao các bảng trung gian này tồn tại (không gộp thành field đơn)
+
+| Bảng trung gian | Vì sao không thể thay bằng 1 field đơn |
+|---|---|
+| `TripMember` | Quan hệ n-n giữa User và Trip (1 user nhiều trip, 1 trip nhiều user), cần mang thêm dữ liệu riêng cho từng cặp (role, nickname) — không thể nhét vào `User` hay `Trip` |
+| `ItineraryItem` | Quan hệ n-n giữa Itinerary và Place (1 địa điểm về lý thuyết có thể xuất hiện nhiều ngày, 1 ngày có nhiều địa điểm), cần trọng số riêng là thứ tự (`order`) |
+| `ExpenseSplit` | Quan hệ n-n giữa Expense và User (1 khoản chi liên quan nhiều người, 1 người liên quan nhiều khoản chi), cần trọng số là số tiền từng người nợ — không thể suy ra nếu chỉ lưu `paidBy` trên `Expense` |
+
+## Ràng buộc xóa dữ liệu (cascade behavior)
+
+Khi xóa một `Trip` (chỉ OWNER được phép), transaction phải chuyển publication nguồn sang `UNPUBLISHED`, đặt `PublicPlan.sourceTripId = null`, xóa `Itinerary`/`ItineraryItem` read model trước để thỏa `Place ← ItineraryItem onDelete: Restrict`, rồi xóa Trip. Các dữ liệu con còn lại xóa theo cascade: `TripMember`, `Place` (kéo theo `Comment`), `Expense` (kéo theo `ExpenseSplit`), `YjsDocument`. `PublicPlan` và các Trip đã clone không cascade theo Trip nguồn.
+
+`User` không bị hard delete trong v1. Account lifecycle được quản lý bằng `User.status`; không cascade delete `User`. Khi User chuyển sang `DELETED` hoặc `BANNED`, operation đó phải chuyển mọi `PublicPlan` do họ viết sang `UNPUBLISHED`. Xóa một thành viên khỏi trip chỉ xóa dòng `TripMember` tương ứng, không đụng đến tài khoản `User` hay dữ liệu ở các trip khác của họ.
+
+Khi account bị disable, mọi `AuthToken.usedAt IS NULL` của User phải được đánh dấu đã dùng trong cùng lifecycle transaction để chúng không thể được consume sau đó. `DELETED` delete/unlink `Account`; `BANNED` giữ `Account`. Đây là lifecycle operation tường minh, không dựa vào hard-delete/cascade của User.
+
+## Dữ liệu phục vụ route optimization
+
+Stretch goal của v1 chỉ tối ưu **quãng đường** giữa các địa điểm trong một ngày. `Place.latitude` và `Place.longitude` là input đủ để xây weighted graph và áp dụng TSP heuristic.
+
+v1 **không tối ưu theo giờ mở cửa, time window hoặc thời lượng tham quan**, vì các ràng buộc này cần mô hình dữ liệu và nguồn dữ liệu phức tạp hơn. Chúng được để dành cho phiên bản sau.
+
+## Index cần cân nhắc thêm (ngoài PK/FK/Unique đã liệt kê)
+
+- `TripMember(userId)` — truy vấn "danh sách trip của user" là thao tác thường xuyên
+- `Account(userId)` và `Unique(provider, providerAccountId)` — resolve/link OAuth identity
+- `AuthToken(userId, type, usedAt, expiresAt)` — tìm và vô hiệu hóa token theo account/flow; `tokenHash` đã có unique index
+- `Expense(tripId)`, `Place(tripId)`, `Itinerary(tripId)` — mọi trang chi tiết trip đều query theo `tripId`
+- `ItineraryItem(itineraryId, order)` — phục vụ sắp xếp hiển thị đúng thứ tự ngay từ query, không sort ở application layer
+- `PublicPlan(status, publishedAt DESC, id DESC)` — Explore chỉ lấy publication đang hiện và phân trang latest bằng cursor `(publishedAt, id)`
+- expression index B-tree trên `(status, lower(destination), durationDays, publishedAt DESC, id DESC)` — hỗ trợ destination exact case-insensitive, có thể kết hợp duration và latest cursor
+- B-tree index trên `(status, durationDays, publishedAt DESC, id DESC)` — hỗ trợ duration filter khi không có destination
+- expression index GIN trên `to_tsvector('simple', title || ' ' || destination || ' ' || coalesce(description, ''))` — text search bằng `plainto_tsquery('simple', q)`; tạo bằng SQL migration
+- `PublicPlan(authorId, status)` — unpublish toàn bộ publication khi author chuyển sang `DELETED`/`BANNED`

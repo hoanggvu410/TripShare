@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+const emailSchema = z
+  .string()
+  .trim()
+  .max(254)
+  .email()
+  .transform((email) => email.toLowerCase());
+const passwordSchema = z.string().min(12).max(128);
+const rawAuthTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    email: emailSchema,
+    password: passwordSchema,
+  })
+  .strict();
+
+export const emailOnlySchema = z.object({ email: emailSchema }).strict();
+export const tokenOnlySchema = z.object({ token: rawAuthTokenSchema }).strict();
+export const resetPasswordSchema = z
+  .object({ token: rawAuthTokenSchema, password: passwordSchema })
+  .strict();
+export const credentialsSchema = z
+  .object({ email: emailSchema, password: z.string().max(128) })
+  .strict();
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

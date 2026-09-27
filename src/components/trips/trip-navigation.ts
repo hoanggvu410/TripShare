@@ -1,0 +1,24 @@
+import type { TripTabItem } from "@/components/trips/trip-tabs";
+
+interface CoreTripNavigationOptions {
+  routeBase: `/trips/${string}`;
+  planCount?: number;
+  memberCount?: number;
+}
+
+export function createCoreTripNavigation({
+  routeBase,
+  planCount,
+  memberCount,
+}: CoreTripNavigationOptions): TripTabItem[] {
+  return [
+    { value: "overview", label: "Overview", href: routeBase },
+    { value: "plan", label: "Plan", href: `${routeBase}/plan`, count: planCount },
+    {
+      value: "members",
+      label: "Members",
+      href: `${routeBase}/members`,
+      count: memberCount,
+    },
+  ];
+}

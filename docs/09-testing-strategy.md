@@ -1,0 +1,907 @@
+# TripShare — Testing Strategy
+
+Tài liệu này định nghĩa chiến lược test cho TripShare v1.
+
+Nguồn tham chiếu:
+- `docs/03-api-routes.md`
+- `docs/04-auth-permissions.md`
+- `docs/05-services.md`
+- `docs/06-debt-simplification-revised.md`
+- `docs/07-realtime-sync.md`
+- `docs/08-route-optimization.md`
+
+---
+
+# 1. Test stack
+
+```text
+Unit:
+Vitest
+
+Integration:
+Vitest + PostgreSQL test database
+
+E2E:
+Playwright
+
+CI:
+GitHub Actions
+```
+
+Không mock Prisma cho integration test.
+
+---
+
+# 2. Test layers
+
+## Unit tests
+
+Dùng cho:
+- pure business logic;
+- deterministic algorithms;
+- validation helpers;
+- permission helpers;
+- utility functions.
+
+Không cần database thật.
+
+Ví dụ:
+
+```text
+debt simplification
+split normalization
+Haversine
+Nearest Neighbor
+2-opt
+permission helper
+token utility
+currency precision
+```
+
+---
+
+## Integration tests
+
+Dùng PostgreSQL test database thật.
+
+Mục tiêu:
+- kiểm tra Prisma query;
+- transaction;
+- constraint;
+- cascade;
+- service + database behavior.
+
+Ví dụ:
+
+```text
+createTrip()
+createExpense()
+updateExpense()
+deleteTrip()
+removeMember()
+leaveTrip()
+acceptInvite()
+softDeleteUser()
+```
+
+Không thay PostgreSQL bằng SQLite.
+
+Không mock Prisma trong integration suite.
+
+---
+
+## E2E tests
+
+Dùng Playwright.
+
+Test full user flow qua UI/API thật.
+
+Ví dụ:
+
+```text
+register
+verify/login
+create trip
+invite/join
+Plan VIEW/EDIT
+expense tracking
+settlement
+realtime collaboration
+publish/explore/clone PublicPlan
+```
+
+---
+
+# 3. Test database
+
+Integration test dùng PostgreSQL riêng.
+
+Không dùng production/dev database.
+
+Recommended:
+
+```text
+tripshare_test
+```
+
+Test environment phải có database URL riêng:
+
+```text
+DATABASE_URL_TEST
+```
+
+Migrations phải chạy trên test DB trước suite.
+
+Test data phải isolated giữa test cases.
+
+Có thể dùng:
+- transaction rollback;
+- truncate/reset;
+- deterministic seed.
+
+Implementation chọn cách phù hợp miễn đảm bảo:
+
+```text
+test A không ảnh hưởng test B
+```
+
+---
+
+# 4. Unit test priorities
+
+Ưu tiên test business-critical logic.
+
+## Debt simplification
+
+Bắt buộc cover:
+
+```text
+net balance
+greedy matching
+deterministic tie-break
+EQUAL rounding
+PERCENTAGE rounding
+CUSTOM validation
+left member
+DELETED user
+zero balance
+```
+
+Invariants:
+
+```text
+sum balances == 0
+final balances == 0
+no zero transfer
+no self transfer
+```
+
+---
+
+## Route optimization
+
+Bắt buộc cover:
+
+```text
+Haversine
+Nearest Neighbor
+2-opt
+start fixed
+deterministic tie
+no duplicate place
+optimized distance <= original
+```
+
+---
+
+## Permission helpers
+
+Bắt buộc cover:
+
+```text
+OWNER
+MEMBER + VIEW
+MEMBER + EDIT
+expense ownership
+comment ownership
+removed member
+disabled user
+```
+
+---
+
+# 5. Integration test priorities
+
+## Trip
+
+```text
+create Trip
+→ Trip
+→ OWNER TripMember
+→ valid encoded YjsDocument using canonical schema version
+```
+
+Phải verify cùng transaction.
+
+Trip creation/update contract phải cover:
+
+```text
+destination bắt buộc, non-empty
+destination được trả trong list/detail
+OWNER update destination được; MEMBER bị từ chối như các Trip metadata khác
+startDate/endDate API accepts and returns YYYY-MM-DD
+browser/server timezone không làm đổi logical calendar date
+startDate > endDate bị từ chối
+```
+
+Nếu một bước fail:
+
+```text
+rollback toàn bộ
+```
+
+Delete Trip phải verify DB cascade.
+
+---
+
+## Expense
+
+Create:
+
+```text
+Expense
++
+ExpenseSplit[]
+```
+
+phải atomic.
+
+Update:
+
+```text
+Expense
++
+ExpenseSplit changes
+```
+
+phải atomic.
+
+Không được tồn tại state:
+
+```text
+Expense mới
++
+split cũ
+```
+
+---
+
+## Membership
+
+Test:
+
+```text
+invite accept
+same-user duplicate accept → ALREADY_MEMBER
+generic invite reused successfully by different users
+remove member
+leave trip
+OWNER cannot leave
+historical data remains
+```
+
+Sau remove/leave:
+
+```text
+TripMember removed
+historical Expense/Comment/Place retained
+```
+
+## Place và itinerary read model
+
+```text
+Itinerary.date uses YYYY-MM-DD and remains inside Trip date range
+referenced Place delete → 409 PLACE_IN_USE
+FK Restrict prevents accidental relational deletion
+DELETE Place does not mutate Yjs
+M3 itinerary endpoints are read-only
+no REST ItineraryItem write handler exists
+M3 fixtures are test/read-model inputs, not production collaborative writes
+M4 authoritative-state reconciliation requirement remains explicit
+```
+
+---
+
+## User lifecycle
+
+Test:
+
+```text
+ACTIVE
+DELETED
+BANNED
+```
+
+Soft delete phải:
+- giữ User row;
+- tombstone email;
+- giải phóng email gốc;
+- invalidate mọi AuthToken chưa dùng;
+- delete/unlink OAuth Account;
+- cùng original email hoặc Google identity tạo/link User ID mới được;
+- không xóa historical foreign keys.
+
+BANNED:
+- giữ email gốc;
+- giữ OAuth Account identity;
+- email/Google identity không đăng ký hoặc link lại được.
+
+Auth persistence:
+- `User.name` nullable; provider thiếu name không tạo persisted name giả từ email;
+- Google identity được lưu một lần theo `Unique(provider, providerAccountId)`;
+- raw verification/reset token không xuất hiện trong database;
+- đúng token hash + type + user + chưa hết hạn + `usedAt IS NULL` mới hợp lệ;
+- consume đồng thời chỉ một request thành công;
+- consume thành công cập nhật User và `usedAt` trong cùng transaction;
+- token sai type, hết hạn hoặc đã dùng bị từ chối;
+- disable account đánh dấu mọi token chưa dùng và unpublish authored plans trong cùng transaction;
+- JWT session không tạo `Session` row và reset password không revoke JWT hiện có.
+
+---
+
+# 6. API contract tests
+
+Các route quan trọng phải test:
+
+```text
+success response
+validation failure
+authentication failure
+authorization failure
+not found
+conflict
+```
+
+Error shape:
+
+```json
+{
+  "error": {
+    "code": "...",
+    "message": "..."
+  }
+}
+```
+
+Không để mỗi route trả error format khác nhau.
+
+---
+
+# 7. Authentication tests
+
+Bắt buộc cover:
+
+```text
+email/password register
+email verification required
+valid login
+invalid password
+Google OAuth account creation
+Google email auto-link
+Google verified-email auto-link vào local User chưa verify invalidates password credential và old verification/reset token
+BANNED account rejected
+DELETED account cannot login
+DELETED email reuse creates a new User ID
+DELETED Google identity can create/link a new User ID
+BANNED email and Google identity cannot be reused
+password reset token
+expired reset token
+used reset token
+concurrent registration
+one-time AuthToken consumption
+token replacement race
+```
+
+Password tests phải verify Argon2id hash/verify, encoded hash không chứa plaintext và cấu hình benchmark không thấp hơn baseline đã khóa. Email tests mock tại `emailService` boundary; E2E production smoke xác nhận Resend sender/domain gửi được verification/reset link mà không ghi raw token vào log.
+
+JWT test:
+
+```text
+valid session
+expired/invalid session
+User.status != ACTIVE
+JWT issued before disable is rejected on the next protected request
+```
+
+Dynamic permission không được lấy từ JWT.
+
+---
+
+# 8. Authorization tests
+
+## Trip-level
+
+```text
+non-member → 403
+MEMBER cannot delete Trip
+MEMBER cannot invite
+MEMBER cannot remove user
+OWNER can manage Trip
+```
+
+## Plan
+
+```text
+OWNER + VIEW → write allowed
+MEMBER + VIEW → write denied
+MEMBER + EDIT → write allowed
+```
+
+## Expense
+
+```text
+creator → update/delete allowed
+non-creator → denied
+OWNER non-creator → denied
+```
+
+## Comment
+
+```text
+creator → delete allowed
+non-creator → denied
+OWNER non-creator → denied
+```
+
+---
+
+# 9. Realtime E2E
+
+Realtime là feature chính nên phải có multi-user E2E.
+
+Dùng Playwright với hai browser contexts:
+
+```text
+context A → User A
+context B → User B
+```
+
+Test:
+
+```text
+A và B mở cùng Trip
+```
+
+## Concurrent edit
+
+```text
+A sửa Plan
+B sửa Plan
+→ state converge
+```
+
+## Drag-drop
+
+```text
+A move item
+→ B thấy update
+```
+
+## Cross-day move
+
+```text
+A move Place Day 1 → Day 2
+→ B thấy cùng state
+```
+
+## VIEW mode
+
+```text
+OWNER đổi EDIT → VIEW
+→ MEMBER mất write permission
+```
+
+## EDIT mode
+
+```text
+OWNER đổi VIEW → EDIT
+→ MEMBER có write permission
+```
+
+## Remove member
+
+```text
+OWNER remove MEMBER
+→ MEMBER mất realtime access
+```
+
+---
+
+# 10. Realtime persistence tests
+
+Test debounce:
+
+```text
+nhiều update nhanh
+→ không persist mỗi update
+→ sync sau debounce
+```
+
+Test:
+
+```text
+Yjs snapshot
+→ YjsDocument
+```
+
+và:
+
+```text
+Yjs
+→ Itinerary
+→ ItineraryItem
+```
+
+Materialized state phải khớp authoritative Yjs state.
+
+---
+
+# 11. Realtime failure tests
+
+Simulate DB failure:
+
+```text
+sync attempt 1 fail
+sync attempt 2 fail
+sync attempt 3 fail
+```
+
+Verify:
+- Yjs state không rollback;
+- retry dùng backoff;
+- Sentry/error logger được gọi;
+- later sync có thể catch up PostgreSQL.
+
+Không cần E2E cho mọi retry detail nếu unit/integration đã cover.
+
+---
+
+# 12. Settlement E2E
+
+Flow:
+
+```text
+create multiple expenses
+        ↓
+open settlement
+        ↓
+verify balances
+        ↓
+verify transfers
+```
+
+Sau:
+
+```text
+update Expense
+```
+
+settlement phải thay đổi.
+
+Sau:
+
+```text
+delete Expense
+```
+
+settlement phải tính lại.
+
+Không có stale SettlementRecord.
+
+Case có creditor/debtor cùng balance phải assert thứ tự transfer dùng `userId ASC`; đảo thứ tự input không được đổi output.
+
+---
+
+# 13. Route optimization tests
+
+Vì là stretch feature:
+
+Unit test là bắt buộc.
+
+E2E tối thiểu:
+
+```text
+open day
+select start
+preview optimization
+see distance comparison
+apply route
+verify Yjs order changed
+```
+
+MEMBER + VIEW:
+
+```text
+preview allowed
+apply denied
+```
+
+---
+
+# 14. Community tests
+
+## Physical schema và publish
+
+Integration/API tests với PostgreSQL thật phải verify:
+
+```text
+PublicPlan.sourceTripId unique khi non-null; nhiều hidden rows có sourceTripId = null
+DB CHECK: durationDays > 0; PUBLISHED bắt buộc có sourceTripId
+DB CHECK: ba Trip lineage fields phải cùng null hoặc cùng có giá trị
+FK Restrict ngăn hard-delete Trip/User/PublicPlan trái lifecycle contract
+Trip clone có nullable sourcePublicPlanId/sourceAuthorId/sourceAuthorNameSnapshot
+lineage fields all-null với Trip trực tiếp và all-present với Trip clone
+ACTIVE OWNER first-publish → 201, một PublicPlan row, status PUBLISHED
+MEMBER/non-owner không được publish hoặc đọc management state
+OWNER metadata title/destination/description được lưu; durationDays derive từ days
+snapshot.schemaVersion = 1, places[] + days[] hợp lệ
+dayIndex liên tục 1..durationDays; placeKey trỏ đúng snapshot-local key
+optional startTime chấp nhận HH:mm 24 giờ, từ chối datetime/date/timezone
+snapshot không chứa source Trip/Place/Itinerary IDs hoặc calendar dates
+snapshot không chứa Expense, ExpenseSplit, TripMember, private Comment,
+  Yjs bytes/Liveblocks state, ownership/private metadata
+private edits sau publish không tự mutate snapshot
+republish → 200, giữ PublicPlan.id/createdAt, thay metadata + snapshot,
+  cập nhật publishedAt/updatedAt và authorNameSnapshot; không tạo version row
+concurrent first-publish cùng Trip không tạo hai PublicPlan rows
+```
+
+## Unpublish và lifecycle
+
+```text
+OWNER unpublish → 204, row/snapshot/publishedAt còn, status UNPUBLISHED
+unpublish lặp lại → 204
+OWNER management GET vẫn đọc được hidden record khi Trip nguồn còn tồn tại
+Trip chưa từng publish → 404 PUBLICATION_NOT_FOUND ở management route
+hidden plan không có trong Explore; public detail/clone → 404 PUBLIC_PLAN_NOT_FOUND
+republish hidden record giữ ID và đặt PUBLISHED, cập nhật publishedAt
+hard-delete Trip nguồn → cùng transaction unpublish + sourceTripId null + delete Trip
+delete fail → rollback cả publication status/linkage
+author DELETED → tombstone email và unpublish mọi authored plans cùng transaction
+author BANNED → giữ email gốc và unpublish mọi authored plans cùng transaction
+account lifecycle fail → rollback status/email/publications
+existing clones giữ nguyên sau unpublish/delete/author disable
+```
+
+## Explore và public detail
+
+```text
+anonymous/non-member đọc list và PUBLISHED detail, không được truy cập private Trip/room
+public response chỉ chứa allowlisted metadata/snapshot; list không chứa snapshot
+q dùng PostgreSQL full-text token search trên title, destination, description
+destination filter case-insensitive exact; durationDays filter positive integer exact
+latest sort publishedAt DESC, id DESC; republish đưa plan lên vị trí mới
+default limit = 20; limit ngoài 1..50 và durationDays <= 0 → 400
+cursor opaque dựa trên (publishedAt, id), trang kế tiếp không lặp item
+same publishedAt dùng id DESC tie-break deterministically
+malformed cursor → 400 INVALID_CURSOR; trang cuối nextCursor = null
+```
+
+## Clone
+
+```text
+anonymous/DELETED/BANNED user không clone được; ACTIVE user clone PUBLISHED plan → 201
+startDate bắt buộc; name mặc định PublicPlan.title; currency mặc định VND
+currency được chọn là currency của Trip clone, không lấy từ Trip nguồn
+Trip clone destination lấy từ PublicPlan.destination và không nhận override trong v1
+endDate = startDate + durationDays - 1 ngày; Day 1..N map đúng ngày clone
+HH:mm ghép với ngày clone tương ứng và giữ nguyên giờ địa phương
+Trip mới planMode EDIT; cloner là OWNER và member duy nhất
+Place/Itinerary/ItineraryItem IDs mới, các reference được remap đúng
+YjsDocument mới dùng IDs mới và khớp relational read model
+Expense/ExpenseSplit/source TripMember/private Comment không được copy
+source Yjs bytes/room identity và private ownership metadata không được copy
+Trip lưu sourcePublicPlanId/sourceAuthorId/sourceAuthorNameSnapshot
+source còn PUBLISHED → attribution name + public link
+source UNPUBLISHED → attribution name snapshot, không public link
+GET Trip tính lại publicLinkAvailable theo trạng thái source hiện tại
+source republish/delete hoặc author disable không mutate clone/attribution
+clone lỗi ở một bước → rollback toàn bộ Trip/member/Place/itinerary/Yjs rows
+editing clone không mutate PublicPlan hoặc source Trip
+```
+
+## Future AI
+
+AI retrieval/indexing tests không thuộc CI v1. Chỉ bổ sung khi semantic search/chat/recommendation được đưa vào scope implementation sau này.
+
+---
+
+# 15. CI pipeline
+
+CI chạy trên cả `push` tới `main` và `pull_request` tới `main`:
+
+```text
+lint
+typecheck
+unit tests
+integration tests
+E2E tests
+build
+```
+
+PR là tùy chọn cho dự án cá nhân; khi dùng PR thì merge bị block nếu suite bắt buộc fail. Direct push tới `main` vẫn phải kích hoạt cùng required checks.
+
+Pipeline đề xuất:
+
+```text
+install
+  ↓
+lint + typecheck
+  ↓
+unit
+  ↓
+start PostgreSQL test service
+  ↓
+migration
+  ↓
+integration
+  ↓
+build/start app
+  ↓
+Playwright E2E
+```
+
+Có thể parallelize khi suite lớn hơn.
+
+---
+
+# 16. Coverage policy
+
+Không đặt target tổng như:
+
+```text
+80% coverage
+```
+
+làm acceptance criterion.
+
+Ưu tiên cover:
+- business-critical paths;
+- permission boundaries;
+- algorithms;
+- transaction behavior;
+- failure cases.
+
+Coverage report có thể dùng để phát hiện vùng chưa test, nhưng không phải KPI chính.
+
+---
+
+# 17. What not to test
+
+Không test implementation detail không có giá trị.
+
+Ví dụ tránh:
+- test getter đơn giản;
+- test Prisma framework behavior;
+- test library internals;
+- snapshot test toàn UI không có mục đích;
+- mock-heavy tests chỉ verify function call.
+
+Ưu tiên behavior:
+
+```text
+input
+→ observable result
+```
+
+---
+
+# 18. Test data
+
+Test fixtures phải deterministic.
+
+Ví dụ:
+
+```text
+OWNER
+MEMBER_EDIT
+MEMBER_VIEW
+LEFT_MEMBER
+DELETED_USER
+BANNED_USER
+PUBLIC_PLAN_AUTHOR
+PUBLIC_PLAN_READER
+PUBLIC_PLAN_CLONER
+```
+
+Expense fixtures:
+
+```text
+EQUAL
+PERCENTAGE
+CUSTOM
+```
+
+Không phụ thuộc random data nếu không seed cố định.
+
+---
+
+# 19. Required pre-merge checks
+
+PR liên quan business logic không được merge nếu thiếu test tương ứng.
+
+Ví dụ:
+
+```text
+permission change
+→ authorization test required
+
+expense algorithm change
+→ unit + integration test required
+
+realtime behavior change
+→ realtime test required
+
+schema change
+→ migration + integration test required
+
+Community publish/clone change
+→ privacy boundary + independence tests required
+```
+
+---
+
+# 20. Out of scope v1
+
+Không cần:
+
+```text
+load testing infrastructure
+chaos testing
+multi-region testing
+large-scale concurrency benchmark
+full visual regression suite
+mutation testing
+AI/vector retrieval test infrastructure
+```
+
+Có thể bổ sung sau khi có usage thực tế.
+
+---
+
+# 21. Decisions locked for v1
+
+```text
+Unit:
+Vitest
+
+Integration:
+Vitest + real PostgreSQL test DB
+
+Prisma mock:
+no for integration tests
+
+E2E:
+Playwright
+
+Realtime E2E:
+2 browser contexts / 2 users
+
+CI on push/pull_request to main:
+unit + integration + E2E + build
+
+Coverage:
+no global percentage target
+
+Focus:
+critical behavior and invariants
+
+Community:
+physical schema, publication lifecycle, Explore cursor/privacy, clone independence
+
+Auth:
+real PostgreSQL token lifecycle + Argon2id + mocked Resend boundary
+
+Settlement tie-break:
+userId ASC
+```

@@ -1,0 +1,523 @@
+# TripShare — Deployment
+
+Tài liệu này định nghĩa deployment, CI/CD, environment và monitoring cho TripShare v1.
+
+Nguồn tham chiếu:
+- `docs/09-testing-strategy.md`
+
+---
+
+# 1. Production stack
+
+```text
+Application:
+Vercel
+
+Database:
+Neon PostgreSQL
+
+CI:
+GitHub Actions
+
+CD:
+Vercel automatic deployment
+
+Monitoring:
+Sentry + Vercel logs
+```
+
+---
+
+# 2. Environments
+
+TripShare v1 dùng:
+
+```text
+development
+test
+production
+```
+
+Không có staging environment riêng trong v1.
+
+## development
+
+Dùng cho local development.
+
+Ví dụ:
+
+```text
+Next.js local server
+development database
+development OAuth credentials
+development Liveblocks project/environment
+```
+
+## test
+
+Dùng cho automated tests.
+
+Yêu cầu:
+- PostgreSQL test database riêng;
+- test credentials riêng;
+- không dùng production data;
+- deterministic setup/reset.
+
+## production
+
+Dùng cho người dùng thật.
+
+Production secrets chỉ cấu hình trong production environment.
+
+---
+
+# 3. Vercel deployment
+
+Next.js application deploy trên Vercel.
+
+Workflow mặc định cho dự án cá nhân:
+
+```text
+push main hoặc Pull Request vào main
+    ↓
+CI required checks
+    ↓
+Vercel production deploy
+```
+
+Feature branch/PR không bắt buộc cho công việc thường ngày. PR là tùy chọn cho thay đổi lớn hoặc rủi ro và có thể dùng Vercel Preview Deployment.
+
+Preview environment không được dùng production database credentials.
+
+---
+
+# 4. Database
+
+Production database:
+
+```text
+Neon PostgreSQL
+```
+
+Dùng Prisma làm ORM.
+
+Environment variable:
+
+```text
+DATABASE_URL
+```
+
+Test environment dùng:
+
+```text
+DATABASE_URL_TEST
+```
+
+Production và test database phải tách biệt hoàn toàn.
+
+---
+
+# 5. Database migrations
+
+Schema changes dùng Prisma migration.
+
+Flow:
+
+```text
+schema.prisma change
+    ↓
+generate migration
+    ↓
+review migration
+    ↓
+test migration
+    ↓
+merge
+    ↓
+apply production migration
+```
+
+Không dùng:
+
+```text
+prisma db push
+```
+
+để thay thế migration trong production.
+
+Migration phải được commit vào repository.
+
+---
+
+# 6. CI pipeline
+
+GitHub Actions chạy trên cả `push` tới `main` và `pull_request` tới `main`.
+
+Pipeline:
+
+```text
+checkout
+  ↓
+install dependencies
+  ↓
+lint
+  ↓
+typecheck
+  ↓
+unit tests
+  ↓
+start PostgreSQL test service
+  ↓
+apply migrations
+  ↓
+integration tests
+  ↓
+build application
+  ↓
+start app
+  ↓
+Playwright E2E
+```
+
+PR không được merge nếu required checks fail; direct push tới `main` vẫn phải chạy cùng suite và production deploy chỉ tiếp tục khi checks pass.
+
+---
+
+# 7. CD pipeline
+
+CD do Vercel quản lý.
+
+```text
+merge main
+    ↓
+Vercel build
+    ↓
+production deployment
+```
+
+GitHub Actions không trực tiếp deploy production trong v1.
+
+Vercel production deployment chỉ chạy sau khi commit trên `main` đã qua required CI checks, bất kể commit đến từ PR hay direct push.
+
+---
+
+# 8. Environment variables
+
+Các nhóm environment variable dự kiến:
+
+```text
+DATABASE_URL
+
+AUTH_SECRET
+
+APP_URL
+
+Google OAuth credentials
+
+RESEND_API_KEY
+EMAIL_FROM
+
+Liveblocks credentials
+
+Sentry credentials
+```
+
+`EMAIL_FROM` phải thuộc sender/domain đã verify trong Resend. Preview/test không dùng production recipient list hoặc production API key.
+
+Không commit secrets vào repository.
+
+Dùng:
+
+```text
+.env.local
+```
+
+cho local development.
+
+Commit:
+
+```text
+.env.example
+```
+
+chỉ chứa variable names/example placeholders.
+
+---
+
+# 9. Authentication environment
+
+Production OAuth callback URL phải trỏ đúng production domain.
+
+Development và production dùng credentials/callback config tách biệt khi provider yêu cầu.
+
+Auth secrets phải khác giữa development và production.
+
+---
+
+# 10. Liveblocks environment
+
+Không dùng production Liveblocks secret trong local/test nếu có thể tách environment/project.
+
+Server-side secret chỉ tồn tại ở server environment.
+
+Không expose Liveblocks secret key xuống browser.
+
+Client chỉ nhận token/authorization thông qua backend realtime-auth flow.
+
+---
+
+# 11. Sentry
+
+Sentry dùng để capture:
+
+```text
+server errors
+client errors
+realtime sync failures
+unexpected API failures
+```
+
+Các lỗi expected như:
+
+```text
+validation 400/422
+permission 403
+not found 404
+```
+
+không cần report như unexpected production errors trừ khi có lý do cụ thể.
+
+Không gửi secrets/password/token vào Sentry metadata.
+
+---
+
+# 12. Vercel logs
+
+Vercel logs dùng cho:
+- request/runtime debugging;
+- deployment errors;
+- server-side logs.
+
+Không coi Vercel logs là permanent audit storage.
+
+Không log:
+- password;
+- JWT/session token;
+- OAuth token;
+- reset token;
+- verification token;
+- secret credentials.
+
+---
+
+# 13. Health checks
+
+Nếu cần health endpoint:
+
+```text
+GET /api/health
+```
+
+Response tối thiểu:
+
+```json
+{
+  "status": "ok"
+}
+```
+
+Không expose secret/config/database details.
+
+Database deep health check không bắt buộc trong v1.
+
+---
+
+# 14. Production safety
+
+Production phải đảm bảo:
+
+```text
+NODE_ENV=production
+```
+
+Và:
+- production database riêng;
+- production secrets riêng;
+- HTTPS;
+- secure auth cookies/settings;
+- error responses không leak stack trace;
+- migrations reviewed;
+- Sentry enabled.
+
+---
+
+# 15. Branch protection
+
+`main` nên bật required CI checks. Pull Request requirement là tùy chọn; nếu dùng PR thì chỉ merge khi tests pass. Direct push được phép cho workflow cá nhân nhưng phải kích hoạt cùng CI suite trước production deploy.
+
+Required checks tối thiểu:
+
+```text
+lint
+typecheck
+unit
+integration
+E2E
+build
+```
+
+Có thể gom nhiều bước trong ít GitHub Actions jobs nếu cần.
+
+---
+
+# 16. Rollback
+
+Nếu deployment lỗi:
+
+```text
+Vercel deployment rollback
+```
+
+hoặc promote deployment ổn định trước đó.
+
+Database rollback phải thận trọng.
+
+Không assume application rollback có thể tự động reverse destructive database migration.
+
+Schema migration nên ưu tiên backward-compatible khi có thể.
+
+---
+
+# 17. Backups
+
+Dùng backup/PITR capability của Neon theo plan đang sử dụng.
+
+Application không tự xây backup system trong v1.
+
+Trước migration có rủi ro destructive:
+- kiểm tra migration;
+- xác nhận backup/recovery khả dụng.
+
+---
+
+# 18. No background infrastructure
+
+Production v1 không deploy thêm:
+
+```text
+Redis
+Celery
+BullMQ
+dedicated worker
+message queue
+custom WebSocket server
+```
+
+Nếu workload tương lai cần durable background jobs mới bổ sung.
+
+---
+
+# 19. Deployment checklist
+
+Trước production release:
+
+```text
+CI green
+Prisma migration reviewed
+production env vars configured
+OAuth callback configured
+Liveblocks production credentials configured
+Sentry configured
+Neon database reachable
+Vercel build passes
+E2E critical flows pass
+```
+
+Sau deploy:
+
+```text
+open production app
+login
+create/read Trip
+verify database access
+verify Sentry
+verify realtime connection
+verify public-plan read does not require Trip membership
+verify clone creates an independent private Trip
+```
+
+---
+
+# 20. Future AI infrastructure
+
+Community v1 chỉ cần public-safe `PublicPlan` data trong PostgreSQL. Future semantic search/chat/recommendation có thể bổ sung embedding provider, vector store, model provider và indexing/sync strategy sau khi Community ổn định.
+
+Không deploy các thành phần AI/vector này trong v1 và không cho future AI pipeline quyền đọc tùy ý private Trip data.
+
+---
+
+# 21. Out of scope v1
+
+Không làm:
+
+```text
+Kubernetes
+Docker production orchestration
+multi-region deployment
+blue-green deployment infrastructure
+custom CDN architecture
+Redis cluster
+worker cluster
+staging environment
+advanced observability stack
+vector database
+embedding/indexing pipeline
+AI model provider
+```
+
+---
+
+# 22. Decisions locked for v1
+
+```text
+Hosting:
+Vercel
+
+Database:
+Neon PostgreSQL
+
+CI:
+GitHub Actions
+
+CI trigger:
+push to main
+pull_request to main
+
+Required CI:
+lint
+typecheck
+unit
+integration
+E2E
+build
+
+CD:
+Vercel auto deploy after required CI passes on main
+
+Environments:
+development
+test
+production
+
+Staging:
+none
+
+Monitoring:
+Sentry + Vercel logs
+
+Transactional email:
+Resend with verified sender/domain
+
+Background infrastructure:
+none
+```
