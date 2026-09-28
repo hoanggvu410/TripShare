@@ -1,6 +1,6 @@
 # TripShare — Origin and CSRF Policy Draft
 
-**Status:** Reviewed through M1. M1 custom email-auth endpoints are anonymous or raw-token authenticated, while sign-in/sign-out are Auth.js-owned. No custom cookie-authenticated business mutation exists yet; enforcement begins with the first such mutation in M2.
+**Status:** Implemented for M2 custom cookie-authenticated Trip, membership and invitation mutations. M1 custom email-auth endpoints remain anonymous or raw-token authenticated, while sign-in/sign-out remain Auth.js-owned.
 
 ## Scope
 
@@ -17,4 +17,4 @@ This policy applies to custom state-changing Route Handlers (`POST`, `PUT`, `PAT
 
 ## Custom cookie-authenticated mutation gate
 
-Before the first custom cookie-authenticated business mutation is exposed, implementation must verify the pinned Next.js/Auth.js request behavior, canonical `APP_URL` parsing, proxy/header trust assumptions, and automated same-origin/cross-origin/missing-origin cases. This policy does not add a second CSRF mechanism or override framework-owned Auth.js routes.
+M2 resolves canonical origin from validated `APP_URL` and rejects missing or cross-origin `Origin` before custom mutation handlers change business data. Route/API regression coverage must continue to include same-origin success and rejected missing/cross-origin cases. This policy does not add a second CSRF mechanism or override framework-owned Auth.js routes.

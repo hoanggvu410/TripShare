@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+
+import { updatePlaceSchema } from "@/domain/plan/validation";
+import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { deletePlace, getPlace, updatePlace } from "@/services/place-service";
+
+type Context = { params: Promise<{ tripId: string; placeId: string }> };
+
+export async function GET(_request: Request, context: Context) {
+  try {
+    const [user, { tripId, placeId }] = await Promise.all([requireApiUser(), context.params]);
+    return NextResponse.json(await getPlace(user.id, tripId, placeId));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function PATCH(request: Request, context: Context) {
+  try {
+    assertSameOrigin(request);
+    const [user, { tripId, placeId }, input] = await Promise.all([
+      requireApiUser(),
+      context.params,
+      parseJsonBody(request, updatePlaceSchema),
+    ]);
+    return NextResponse.json(await updatePlace(user.id, tripId, placeId, input));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request, context: Context) {
+  try {
+    assertSameOrigin(request);
+    const [user, { tripId, placeId }] = await Promise.all([requireApiUser(), context.params]);
+    await deletePlace(user.id, tripId, placeId);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

@@ -1,0 +1,185 @@
+import "server-only";
+
+import { PlanMode, Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
+import { createEmptyPlanDocument } from "@/domain/plan/yjs-document";
+import { parseCalendarDate, serializeCalendarDate } from "@/domain/trip/calendar-date";
+import type { ParsedCreateTripInput, UpdateTripInput } from "@/domain/trip/validation";
+import { prisma } from "@/lib/db";
+import { AppError } from "@/lib/http/errors";
+
+const tripProjection = {
+  id: true,
+  name: true,
+  description: true,
+  destination: true,
+  startDate: true,
+  endDate: true,
+  currency: true,
+  planMode: true,
+  createdBy: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.TripSelect;
+
+type ProjectedTrip = Prisma.TripGetPayload<{ select: typeof tripProjection }>;
+
+function tripDto(trip: ProjectedTrip) {
+  return {
+    ...trip,
+    startDate: serializeCalendarDate(trip.startDate),
+    endDate: serializeCalendarDate(trip.endDate),
+    createdAt: trip.createdAt.toISOString(),
+    updatedAt: trip.updatedAt.toISOString(),
+  };
+}
+
+async function requireActiveActor(transaction: Prisma.TransactionClient, userId: string) {
+  const user = await transaction.user.findUnique({
+    where: { id: userId },
+    select: { status: true },
+  });
+  if (!user)
+    throw new AppError({
+      code: "AUTH_REQUIRED",
+      message: "Authentication is required.",
+      status: 401,
+    });
+  if (user.status !== UserStatus.ACTIVE) {
+    throw new AppError({
+      code: "ACCOUNT_DISABLED",
+      message: "This account is not active.",
+      status: 403,
+    });
+  }
+}
+
+async function requireMembership(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+  tripId: string,
+  ownerOnly = false,
+) {
+  await requireActiveActor(transaction, userId);
+  const membership = await transaction.tripMember.findUnique({
+    where: { tripId_userId: { tripId, userId } },
+    select: { role: true },
+  });
+  if (!membership) {
+    const exists = await transaction.trip.count({ where: { id: tripId } });
+    if (!exists)
+      throw new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 });
+    throw new AppError({
+      code: "FORBIDDEN",
+      message: "You do not have access to this trip.",
+      status: 403,
+    });
+  }
+  if (ownerOnly && membership.role !== TripRole.OWNER) {
+    throw new AppError({
+      code: "FORBIDDEN",
+      message: "Trip owner access is required.",
+      status: 403,
+    });
+  }
+  return membership;
+}
+
+export async function createTrip(userId: string, input: ParsedCreateTripInput) {
+  return prisma.$transaction(async (transaction) => {
+    await requireActiveActor(transaction, userId);
+    const trip = await transaction.trip.create({
+      data: {
+        name: input.name,
+        description: input.description ?? null,
+        destination: input.destination,
+        startDate: parseCalendarDate(input.startDate),
+        endDate: parseCalendarDate(input.endDate),
+        currency: input.currency,
+        planMode: PlanMode.EDIT,
+        createdBy: userId,
+      },
+      select: tripProjection,
+    });
+    await transaction.tripMember.create({
+      data: { tripId: trip.id, userId, role: TripRole.OWNER },
+    });
+    await transaction.yjsDocument.create({
+      data: { tripId: trip.id, docState: Buffer.from(createEmptyPlanDocument()) },
+    });
+    return { ...tripDto(trip), currentUserRole: TripRole.OWNER, attribution: null };
+  });
+}
+
+export async function listTripsForUser(userId: string) {
+  const memberships = await prisma.tripMember.findMany({
+    where: { userId, user: { status: UserStatus.ACTIVE } },
+    orderBy: [{ trip: { updatedAt: "desc" } }, { tripId: "desc" }],
+    select: { role: true, trip: { select: tripProjection } },
+  });
+  return memberships.map(({ role, trip }) => ({ ...tripDto(trip), role }));
+}
+
+export async function getTripForUser(userId: string, tripId: string) {
+  return prisma.$transaction(async (transaction) => {
+    const membership = await requireMembership(transaction, userId, tripId);
+    const trip = await transaction.trip.findUniqueOrThrow({
+      where: { id: tripId },
+      select: tripProjection,
+    });
+    return { ...tripDto(trip), currentUserRole: membership.role, attribution: null };
+  });
+}
+
+export async function updateTrip(userId: string, tripId: string, input: UpdateTripInput) {
+  return prisma.$transaction(async (transaction) => {
+    await requireMembership(transaction, userId, tripId, true);
+    const current = await transaction.trip.findUniqueOrThrow({
+      where: { id: tripId },
+      select: { startDate: true, endDate: true },
+    });
+    const startDate = input.startDate ? parseCalendarDate(input.startDate) : current.startDate;
+    const endDate = input.endDate ? parseCalendarDate(input.endDate) : current.endDate;
+    if (startDate > endDate) {
+      throw new AppError({
+        code: "VALIDATION_ERROR",
+        message: "Start date must not be after end date.",
+        status: 400,
+      });
+    }
+    const trip = await transaction.trip.update({
+      where: { id: tripId },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.destination !== undefined ? { destination: input.destination } : {}),
+        ...(input.startDate !== undefined ? { startDate } : {}),
+        ...(input.endDate !== undefined ? { endDate } : {}),
+        ...(input.currency !== undefined ? { currency: input.currency } : {}),
+      },
+      select: tripProjection,
+    });
+    return { ...tripDto(trip), currentUserRole: TripRole.OWNER, attribution: null };
+  });
+}
+
+export async function updateTripPlanMode(userId: string, tripId: string, mode: PlanMode) {
+  return prisma.$transaction(async (transaction) => {
+    await requireMembership(transaction, userId, tripId, true);
+    const trip = await transaction.trip.update({
+      where: { id: tripId },
+      data: { planMode: mode },
+      select: { id: true, planMode: true },
+    });
+    return { tripId: trip.id, planMode: trip.planMode };
+  });
+}
+
+export async function deleteTrip(userId: string, tripId: string): Promise<void> {
+  await prisma.$transaction(async (transaction) => {
+    await requireMembership(transaction, userId, tripId, true);
+    // Delete the relational itinerary projection first so Place's Restrict FK
+    // remains a safety layer without preventing deletion of the whole Trip graph.
+    await transaction.itinerary.deleteMany({ where: { tripId } });
+    await transaction.trip.delete({ where: { id: tripId } });
+  });
+}

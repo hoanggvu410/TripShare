@@ -23,6 +23,7 @@ export function getAuthEnvironment(): AuthEnvironment {
         ? (process.env.DATABASE_URL_TEST ?? process.env.DATABASE_URL)
         : process.env.DATABASE_URL,
     AUTH_SECRET: process.env.AUTH_SECRET,
+    TRIP_INVITE_SECRET: process.env.TRIP_INVITE_SECRET,
     APP_URL: process.env.APP_URL,
     AUTH_GOOGLE_ID: process.env.AUTH_GOOGLE_ID,
     AUTH_GOOGLE_SECRET: process.env.AUTH_GOOGLE_SECRET,

@@ -1,6 +1,6 @@
 # TripShare
 
-TripShare is a Next.js App Router application for collaborative trip planning. M0 is complete and the repository now contains the M1 authentication/account-lifecycle implementation.
+TripShare is a Next.js App Router application for collaborative trip planning. M0–M2 are complete locally: the repository contains authentication/account lifecycle plus private Trip, membership and generic invitation flows.
 
 The checked-in UI was implemented from the Figma PNG 2x references and approved by the user. It is the approved visual/UI foundation and current visual source of truth. M0.2 validates, cleans and normalizes this foundation without replacing or redesigning it.
 
@@ -45,7 +45,7 @@ All manifest versions are exact and `pnpm-lock.yaml` is the only lockfile. Do no
    ```
 
 4. Create separate development and test PostgreSQL databases. Copy the relevant values from `.env.example` into ignored `.env.local` and `.env.test.local` files. Never point tests at development or production data.
-5. Apply migration 001 and generate Prisma Client:
+5. Apply migrations 001–002 and generate Prisma Client:
 
    ```bash
    pnpm exec prisma migrate deploy
@@ -80,18 +80,18 @@ pnpm test:e2e
 - Next.js development reads local values from `.env.local`.
 - Browser-visible values must be explicitly added to `src/lib/env/public.ts`; never expose server secrets through `NEXT_PUBLIC_` names.
 - Server values are parsed through the server-only module in `src/lib/env/server.ts`.
-- M1 requires `DATABASE_URL`, `AUTH_SECRET`, and `APP_URL`. Integration/Playwright require `DATABASE_URL_TEST` and must target a separate test database.
+- M1 requires `DATABASE_URL`, `AUTH_SECRET`, and `APP_URL`. M2 also requires an independent `TRIP_INVITE_SECRET`. Integration/Playwright require `DATABASE_URL_TEST` and must target a separate test database.
 - `prisma.config.ts` explicitly loads `.env.local` for development and `.env.test.local` when `NODE_ENV=test`; environment variables supplied by CI take precedence.
 - Google is enabled only when both `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are present.
 - Production email delivery uses `RESEND_API_KEY` plus `EMAIL_FROM`. Development/test may use `AUTH_EMAIL_CAPTURE_FILE`; captures are scoped under ignored `.tripshare/` and are never exposed through a production/test-login endpoint or public log.
 
 ## Database and migrations
 
-Migration 001 contains only `User`, `Account`, `AuthToken`, `UserStatus`, and `AuthTokenType`. JWT sessions do not create `Session` rows and custom verification/reset flows do not create an Auth.js `VerificationToken` table. Development and test use separate PostgreSQL databases. Migrations are generated, reviewed, committed, and applied with Prisma migration commands; `prisma db push` is not a substitute for migrations.
+Migration 001 contains only the M1 identity/auth domain. Migration 002 adds only `Trip`, `TripMember`, `YjsDocument`, `TripRole`, and `PlanMode`. JWT sessions do not create `Session` rows, custom verification/reset flows do not create an Auth.js `VerificationToken` table, and generic invite tokens are signed rather than persisted. Development and test use separate PostgreSQL databases. Migrations are generated, reviewed, committed, and applied with Prisma migration commands; `prisma db push` is not a substitute for migrations.
 
 ## Security boundary
 
-The M0 draft for cookie-authenticated custom mutations is documented in [`docs/security-origin-csrf-policy.md`](docs/security-origin-csrf-policy.md). Auth.js-owned endpoints continue to use Auth.js/framework protections.
+M2 custom cookie-authenticated mutations enforce the same-origin policy documented in [`docs/security-origin-csrf-policy.md`](docs/security-origin-csrf-policy.md). Auth.js-owned endpoints continue to use Auth.js/framework protections.
 
 ## Current milestone status
 
@@ -102,4 +102,5 @@ The M0 draft for cookie-authenticated custom mutations is documented in [`docs/s
 - M0 overall: **COMPLETE locally as of 2026-09-27**.
 - M1 is **COMPLETE locally/automated as of 2026-09-27**: email/password registration and recovery, JWT credentials sessions, optional Google OAuth linking, read-only Profile, transactional DELETED/BANNED lifecycle, real PostgreSQL integration tests, and Playwright auth flows pass their local gates.
 - Real Google callback/link and Resend delivery smoke remain external evidence pending provider credentials/domain. Automated tests use provider fixtures and a private local/test email capture transport; those mocks are not claimed as external smoke.
-- M2 has not started.
+- M2 is **COMPLETE locally/automated as of 2026-09-27**: migration 002, atomic Trip creation with a valid empty Yjs document, current membership authorization, generic reusable invites, real M2 UI, 21 PostgreSQL integration tests and the two-user Playwright flow pass.
+- M3 has not started. Place, Comment, map, itinerary read model, collaborative Yjs writes and Liveblocks remain outside the current implementation.

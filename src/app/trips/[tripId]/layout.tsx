@@ -1,6 +1,3 @@
-import { notFound } from "next/navigation";
-
-export default function TripPreviewLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  if (process.env.NODE_ENV === "production") notFound();
+export default function TripLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return children;
 }

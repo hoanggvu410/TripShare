@@ -3,10 +3,18 @@ import Link from "next/link";
 
 import { RegisterForm } from "@/components/auth/auth-forms";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { getSafeAuthRedirect } from "@/lib/auth/redirect";
 
 export const metadata: Metadata = { title: "Create account · TripShare" };
 
-export default function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const callback = Array.isArray(params.callbackUrl) ? params.callbackUrl[0] : params.callbackUrl;
+  const safeCallback = getSafeAuthRedirect(callback);
   return (
     <AuthShell
       title="Create your account"
@@ -14,7 +22,10 @@ export default function RegisterPage() {
       footer={
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link className="font-semibold text-primary hover:underline" href="/login">
+          <Link
+            className="font-semibold text-primary hover:underline"
+            href={`/login?callbackUrl=${encodeURIComponent(safeCallback)}`}
+          >
             Sign in
           </Link>
         </p>

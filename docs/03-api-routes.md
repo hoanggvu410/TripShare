@@ -155,6 +155,22 @@ Chi tiết permission/error matrix sẽ được khóa đầy đủ trong `docs/
 - Money dùng decimal string trong JSON để tránh sai số floating-point, ví dụ `"125000.00"`.
 - Mỗi trip chỉ có một `currency`; mặc định `VND`.
 
+#### Trip and invitation validation matrix (M2 locked contract)
+
+M2 JSON mutation routes use the same strict-object, `application/json`, UTF-8 and 16 KiB body rules as the custom M1 routes. Unknown fields, an empty Trip PATCH, malformed calendar dates and invalid values return `400 VALIDATION_ERROR`. Cookie-authenticated custom mutations require the request `Origin` to exactly match configured `APP_URL`; missing or cross-origin requests return `403 INVALID_ORIGIN` before mutation.
+
+| Field | Accepted input | Canonical/storage behavior |
+|---|---|---|
+| `name` | non-empty string after trim | store trimmed; total request body remains bounded by 16 KiB |
+| `destination` | non-empty human-readable string after trim | store trimmed; it is not a `Place` or media field |
+| `description` | omitted, string, or explicit `null` | omission preserves on PATCH; `null` clears; string is trimmed |
+| `startDate`, `endDate` | real Gregorian calendar date in exact `YYYY-MM-DD` form | PostgreSQL `DATE`; response returns the same calendar representation; start must be on/before end |
+| `currency` | uppercase three-letter code accepted by the runtime currency formatter | uppercase storage; omitted create value defaults to `VND` |
+| `mode` | exactly `VIEW` or `EDIT` | accepted only by the dedicated plan-mode endpoint |
+| invite `token` | non-empty signed M2 invite string | verify version, `trip-invite` purpose, HMAC signature and expiration; never persist as an invitation row |
+
+Create Trip never accepts `createdBy`, `role` or `planMode`. Trip PATCH never accepts ownership fields or `planMode`.
+
 ---
 
 ## 2. Permission model tổng quát
@@ -523,6 +539,40 @@ OWNER_CANNOT_LEAVE
 
 Place thuộc Plan nên các write route bên dưới chịu ảnh hưởng của `planMode`.
 
+### 5.1 Place DTO and validation contract (M3 locked)
+
+Place responses expose only these fields:
+
+```json
+{
+  "id": "place_1",
+  "tripId": "trip_123",
+  "name": "My Khe Beach",
+  "address": "Da Nang, Vietnam",
+  "latitude": 16.0544,
+  "longitude": 108.2461,
+  "category": "ATTRACTION",
+  "addedBy": "user_1",
+  "createdAt": "2026-05-02T10:00:00.000Z"
+}
+```
+
+`address` and `category` are `string | null`. Place has no `rating` or `updatedAt` field. Responses do not embed a Prisma User.
+
+Create accepts only `name`, `address`, `latitude`, `longitude` and `category`. PATCH accepts the same fields, rejects an empty object and unknown fields, and uses these semantics:
+
+- omitted field preserves the stored value;
+- explicit `null` clears only nullable `address` or `category`;
+- a whitespace-only optional string normalizes to `null`;
+- `name` is trimmed, required, non-blank and at most 160 characters;
+- `address` is at most 500 characters after trimming;
+- `category` is at most 80 characters after trimming;
+- latitude must be finite and within `-90..90`;
+- longitude must be finite and within `-180..180`;
+- `tripId`, `addedBy`, `createdAt`, auth and User fields are never accepted from the client.
+
+Failure to resolve a Place through the requested Trip returns `404 PLACE_NOT_FOUND` after current-Trip membership authorization.
+
 ## `GET /api/v1/trips/:tripId/places`
 
 Lấy toàn bộ place của trip.
@@ -612,6 +662,32 @@ Comment không có edit API ở v1.
 
 `planMode` không chặn việc comment.
 
+### 6.1 Comment DTO and validation contract (M3 locked)
+
+Comment responses expose only:
+
+```json
+{
+  "id": "comment_1",
+  "placeId": "place_1",
+  "userId": "user_2",
+  "content": "Visit early in the morning.",
+  "rating": 5,
+  "createdAt": "2026-05-02T10:00:00.000Z",
+  "author": {
+    "userId": "user_2",
+    "name": "Traveler",
+    "image": null
+  }
+}
+```
+
+`rating` is `number | null`; `author.name` and `author.image` are `string | null`. The author projection remains readable when the author is no longer a Trip member and never exposes email, password hashes, OAuth Accounts/tokens or AuthTokens.
+
+Create accepts only `content` and optional `rating`. `content` is trimmed, required, non-blank and at most 2,000 characters. When present and non-null, `rating` must be an integer in `1..5`; omission or explicit `null` stores no rating. The server derives `placeId` from the route and `userId` from the authenticated User. Unknown fields are rejected.
+
+Failure to resolve a Comment through the complete requested Trip → Place → Comment chain returns `404 COMMENT_NOT_FOUND`. A Place mismatch returns `404 PLACE_NOT_FOUND`; neither response exposes a resource from another Trip.
+
 ## `GET /api/v1/trips/:tripId/places/:placeId/comments`
 
 Lấy comment của place.
@@ -624,10 +700,16 @@ Lấy comment của place.
 [
   {
     "id": "comment_1",
+    "placeId": "place_1",
     "userId": "user_2",
     "content": "Nên đi lúc sáng sớm.",
     "rating": 5,
-    "createdAt": "2026-05-02T10:00:00.000Z"
+    "createdAt": "2026-05-02T10:00:00.000Z",
+    "author": {
+      "userId": "user_2",
+      "name": "Traveler",
+      "image": null
+    }
   }
 ]
 ```
@@ -652,10 +734,10 @@ Thêm comment.
 `userId` lấy từ authenticated session.
 
 **Validation:**
-- `content` bắt buộc;
-- `rating`, nếu có, nằm trong `1..5`.
+- `content` bắt buộc, trim, không được chỉ có whitespace và tối đa 2.000 ký tự;
+- `rating`, nếu có và khác `null`, phải là integer trong `1..5`.
 
-**Response:** `201`.
+**Response:** `201` với Comment DTO đầy đủ ở trên.
 
 ---
 

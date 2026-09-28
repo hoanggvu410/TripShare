@@ -31,6 +31,7 @@ jobs:
       DATABASE_URL: postgresql://tripshare:tripshare_test_only@localhost:5432/tripshare_test
       DATABASE_URL_TEST: postgresql://tripshare:tripshare_test_only@localhost:5432/tripshare_test
       AUTH_SECRET: tripshare-ci-auth-secret-not-for-production
+      TRIP_INVITE_SECRET: tripshare-ci-invite-secret-not-for-production
       APP_URL: http://localhost:3000
     steps:
       - name: Checkout

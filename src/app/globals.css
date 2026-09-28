@@ -89,3 +89,40 @@ a,
 input {
   -webkit-tap-highlight-color: transparent;
 }
+
+.tripshare-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+.tripshare-map-marker span {
+  display: flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--surface);
+  border-radius: 999px 999px 999px 0.25rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.75rem;
+  font-weight: 800;
+  box-shadow: var(--shadow-card);
+  transform: rotate(-45deg);
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.tripshare-map-marker b {
+  font: inherit;
+  transform: rotate(45deg);
+}
+
+.tripshare-map-marker span.is-selected {
+  background: var(--accent-coral);
+  transform: rotate(-45deg) scale(1.15);
+}
+
+.leaflet-container {
+  background: var(--primary-soft);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}

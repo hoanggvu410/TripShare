@@ -1,10 +1,10 @@
 # TripShare — Detailed Implementation Plan M0–M3
 
-**Trạng thái implementation (2026-09-27): M0 và M1 COMPLETE locally/automated; C01–C10 giữ nguyên. M2 chưa bắt đầu.**
+**Trạng thái implementation (2026-09-28): M0–M3 COMPLETE locally/automated; C01–C10 giữ nguyên.**
 
 Tài liệu được lập ngày 2026-09-16 và đồng bộ quyết định đã duyệt ngày 2026-09-27. Các mục milestone mô tả contract và deliverable đã duyệt; các đoạn trạng thái implementation ghi lại bằng chứng thực thi hiện tại.
 
-M1 đã triển khai migration 001 (`User`, `Account`, `AuthToken`), Auth.js JWT credentials/optional Google provider, register/verify/resend/forgot/reset, Profile/logout/theme, lifecycle transaction và automated unit/PostgreSQL/Playwright coverage. Migration đã được reset/apply lại từ zero trên dedicated `tripshare_test`; full local gate pass. Google OAuth callback/link thật và Resend delivery thật vẫn là external smoke pending vì chưa có credentials/verified sender; automated provider-boundary tests không được tính thay external evidence. Production readiness vì vậy chưa hoàn tất. Không triển khai M2 trong cùng run.
+M1 đã triển khai migration 001 (`User`, `Account`, `AuthToken`) và auth lifecycle. M2 đã triển khai migration 002 (`Trip`, `TripMember`, `YjsDocument`) cùng Trip/membership/invite. M3 đã triển khai migration 003 (`Place`, `Comment`, `Itinerary`, `ItineraryItem`), Place/Comment APIs, itinerary REST read model, canonical Yjs round-trip contract và Plan UI dùng Leaflet/OpenStreetMap. Migrations 001→003 đã pass upgrade và reset/apply từ zero trên dedicated `tripshare_test`; development DB chỉ migrate deploy. Format/lint/typecheck, 45 unit, 30 PostgreSQL integration, production build và 6 Playwright tests pass. Realtime editing/materialization production/route optimization chưa triển khai và vẫn thuộc M4/M10. Google OAuth callback/link thật và Resend delivery thật vẫn là external smoke pending; production readiness vì vậy chưa hoàn tất.
 
 ## 1. Phạm vi và nguồn quyết định
 
@@ -455,4 +455,4 @@ Prompt gợi ý:
 - Trước M2: M1 automated auth/data gates phải pass. Google/Resend external smoke có thể pending nếu thiếu credentials/domain và không chặn local/test M2.
 - Trước M3 handlers: M2 exit gate phải pass và docs 03 phải khóa full Place response/PATCH body, Comment create response cùng author projection. C07/C08 không còn là decision blocker.
 
-**Trạng thái hiện tại: M0 và M1 đã hoàn tất locally/automated. UI hiện có là approved visual/UI foundation; không có v0 export pending. Google/Resend external smoke còn pending. M2 chưa bắt đầu và chỉ được triển khai khi người dùng yêu cầu riêng.**
+**Trạng thái hiện tại: M0–M3 đã hoàn tất locally/automated ngày 2026-09-28. UI hiện có là approved visual/UI foundation; Plan đã nối Place/Comment/itinerary read model thật và Leaflet map. Google/Resend external smoke còn pending. M4 chưa bắt đầu.**

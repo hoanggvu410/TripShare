@@ -1,0 +1,17 @@
+import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { errorResponse } from "@/lib/http/route";
+import { removeTripMember } from "@/services/member-service";
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ tripId: string; userId: string }> },
+) {
+  try {
+    assertSameOrigin(request);
+    const [actor, values] = await Promise.all([requireApiUser(), params]);
+    await removeTripMember(actor.id, values.tripId, values.userId);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

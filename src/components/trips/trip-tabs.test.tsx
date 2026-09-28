@@ -17,7 +17,7 @@ describe("TripTabs", () => {
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "false");
   });
 
-  it("does not expose Expenses before its milestone", () => {
+  it("exposes the M3 Plan tab without exposing Expenses", () => {
     const coreItems = createCoreTripNavigation({
       routeBase: "/trips/1",
       planCount: 3,
@@ -25,5 +25,6 @@ describe("TripTabs", () => {
     });
 
     expect(coreItems.map((item) => item.label)).toEqual(["Overview", "Plan", "Members"]);
+    expect(coreItems.some((item) => item.label === "Expenses")).toBe(false);
   });
 });

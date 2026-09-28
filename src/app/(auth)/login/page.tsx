@@ -15,6 +15,7 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const callback = Array.isArray(params.callbackUrl) ? params.callbackUrl[0] : params.callbackUrl;
+  const safeCallback = getSafeAuthRedirect(callback);
   const environment = getAuthEnvironment();
 
   return (
@@ -24,14 +25,17 @@ export default async function LoginPage({
       footer={
         <p className="text-center text-sm text-muted-foreground">
           New to TripShare?{" "}
-          <Link className="font-semibold text-primary hover:underline" href="/register">
+          <Link
+            className="font-semibold text-primary hover:underline"
+            href={`/register?callbackUrl=${encodeURIComponent(safeCallback)}`}
+          >
             Create an account
           </Link>
         </p>
       }
     >
       <LoginForm
-        redirectTo={getSafeAuthRedirect(callback)}
+        redirectTo={safeCallback}
         googleEnabled={Boolean(environment.AUTH_GOOGLE_ID && environment.AUTH_GOOGLE_SECRET)}
       />
     </AuthShell>

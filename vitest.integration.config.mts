@@ -16,6 +16,7 @@ export default defineConfig({
     environment: "node",
     include: ["src/test/integration/**/*.integration.test.ts"],
     passWithNoTests: true,
+    fileParallelism: false,
     sequence: {
       concurrent: false,
     },

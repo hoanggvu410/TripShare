@@ -16,6 +16,7 @@ export const authEnvironmentSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.string().url().startsWith("postgresql://"),
     AUTH_SECRET: z.string().min(32),
+    TRIP_INVITE_SECRET: z.string().min(32),
     APP_URL: z.string().url(),
     AUTH_GOOGLE_ID: optionalNonEmptyString,
     AUTH_GOOGLE_SECRET: optionalNonEmptyString,

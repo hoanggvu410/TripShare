@@ -5,10 +5,11 @@ loadEnvironmentFile({ path: ".env.test.local", override: false, quiet: true });
 
 const databaseUrl = process.env.DATABASE_URL_TEST;
 const authSecret = process.env.AUTH_SECRET;
+const tripInviteSecret = process.env.TRIP_INVITE_SECRET;
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 
-if (!databaseUrl || !authSecret) {
-  throw new Error("Playwright requires DATABASE_URL_TEST and AUTH_SECRET.");
+if (!databaseUrl || !authSecret || !tripInviteSecret) {
+  throw new Error("Playwright requires DATABASE_URL_TEST, AUTH_SECRET, and TRIP_INVITE_SECRET.");
 }
 
 export default defineConfig({
@@ -34,6 +35,7 @@ export default defineConfig({
       DATABASE_URL: databaseUrl,
       DATABASE_URL_TEST: databaseUrl,
       AUTH_SECRET: authSecret,
+      TRIP_INVITE_SECRET: tripInviteSecret,
       APP_URL: appUrl,
       AUTH_EMAIL_CAPTURE_FILE: ".tripshare/e2e-auth-emails.jsonl",
     },

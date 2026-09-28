@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+
+import { updateTripSchema } from "@/domain/trip/validation";
+import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { deleteTrip, getTripForUser, updateTrip } from "@/services/trip-service";
+
+type Context = { params: Promise<{ tripId: string }> };
+
+export async function GET(_request: Request, context: Context) {
+  try {
+    const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
+    return NextResponse.json(await getTripForUser(user.id, tripId));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function PATCH(request: Request, context: Context) {
+  try {
+    assertSameOrigin(request);
+    const [user, { tripId }, input] = await Promise.all([
+      requireApiUser(),
+      context.params,
+      parseJsonBody(request, updateTripSchema),
+    ]);
+    return NextResponse.json(await updateTrip(user.id, tripId, input));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request, context: Context) {
+  try {
+    assertSameOrigin(request);
+    const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
+    await deleteTrip(user.id, tripId);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

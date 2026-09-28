@@ -1405,6 +1405,8 @@ Avoid creating a giant monolithic Trip Overview component.
 
 Use Leaflet + OpenStreetMap.
 
+M3 uses a fixed broad default viewport centered at approximately `16.0544, 108.2022` with zoom 5 when a Trip has no Places. This is only an empty-map starting view; it does not claim that `Trip.destination` was geocoded.
+
 Map UI:
 - clean controls;
 - custom TripShare marker style;

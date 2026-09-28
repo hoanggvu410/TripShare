@@ -155,7 +155,7 @@ approved UI đã được validate/normalize thành một component/theme/routin
 navigation không expose feature chưa đến milestone
 ```
 
-**Implementation status (2026-09-27): M0 và M1 COMPLETE locally/automated.** M0.1–M0.4 đã pass local exit gates. Approved UI foundation đã được validate/normalize; mock-backed Trip detail previews chỉ còn dùng trong development. M1 expose authenticated `/trips` empty foundation và read-only `/profile`, nhưng chưa expose Trip creation/real Trip data trước M2; production không expose `/ui-kit`, `/discover` hoặc Expenses. M1 migration/auth/recovery/lifecycle gates pass trên PostgreSQL và Playwright. Google OAuth callback thật cùng Resend delivery thật còn pending external credentials/domain, nên production readiness chưa hoàn tất. Remote CI chưa chạy vì chưa cấu hình remote repository. M2 chưa bắt đầu.
+**Implementation status (2026-09-28): M0–M3 COMPLETE locally/automated.** Approved UI foundation đã được validate/normalize. M1 auth/recovery/lifecycle, M2 Trip/membership/generic invite và M3 Place/Comment/itinerary read model/Leaflet map đều pass trên PostgreSQL cùng Playwright. `/trips/[tripId]/plan` dùng dữ liệu thật; production vẫn không expose `/discover`, Expenses hoặc feature milestone sau. Migrations 001→003 đã pass cả upgrade và clean reset trên dedicated `tripshare_test`; development DB chỉ được migrate deploy, không reset. Realtime editing, production materialization và route optimization vẫn thuộc M4/M10. Google OAuth callback thật cùng Resend delivery thật còn pending external credentials/domain; remote CI chưa chạy vì chưa cấu hình remote repository.
 
 ---
 

@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+
+import { createTripSchema } from "@/domain/trip/validation";
+import { requireApiUser, assertSameOrigin } from "@/lib/http/auth";
+import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { createTrip, listTripsForUser } from "@/services/trip-service";
+
+export async function GET() {
+  try {
+    const user = await requireApiUser();
+    return NextResponse.json(await listTripsForUser(user.id));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    assertSameOrigin(request);
+    const user = await requireApiUser();
+    const input = await parseJsonBody(request, createTripSchema);
+    return NextResponse.json(await createTrip(user.id, input), { status: 201 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}

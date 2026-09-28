@@ -18,20 +18,136 @@ enum AuthTokenType {
   PASSWORD_RESET
 }
 
+enum TripRole {
+  OWNER
+  MEMBER
+}
+
+enum PlanMode {
+  VIEW
+  EDIT
+}
+
 model User {
-  id            String      @id @default(cuid())
-  name          String?     @db.VarChar(80)
-  email         String      @unique @db.VarChar(254)
-  passwordHash  String?     @db.Text
-  emailVerified DateTime?   @db.Timestamptz(3)
-  image         String?     @db.Text
-  status        UserStatus  @default(ACTIVE)
-  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
-  accounts      Account[]
-  authTokens    AuthToken[]
+  id              String       @id @default(cuid())
+  name            String?      @db.VarChar(80)
+  email           String       @unique @db.VarChar(254)
+  passwordHash    String?      @db.Text
+  emailVerified   DateTime?    @db.Timestamptz(3)
+  image           String?      @db.Text
+  status          UserStatus   @default(ACTIVE)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+  accounts        Account[]
+  authTokens      AuthToken[]
+  tripsCreated    Trip[]       @relation("TripCreator")
+  tripMemberships TripMember[]
+  placesAdded     Place[]      @relation("PlaceAuthor")
+  comments        Comment[]
 
   @@index([status])
+}
+
+model Trip {
+  id          String       @id @default(cuid())
+  name        String       @db.Text
+  description String?      @db.Text
+  destination String       @db.Text
+  startDate   DateTime     @db.Date
+  endDate     DateTime     @db.Date
+  currency    String       @default("VND") @db.VarChar(3)
+  planMode    PlanMode     @default(EDIT)
+  createdBy   String
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  creator     User         @relation("TripCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  members     TripMember[]
+  yjsDocument YjsDocument?
+  places      Place[]
+  itineraries Itinerary[]
+
+  @@index([createdBy])
+  @@index([updatedAt, id])
+}
+
+model TripMember {
+  id       String   @id @default(cuid())
+  tripId   String
+  userId   String
+  role     TripRole
+  nickname String?  @db.Text
+  joinedAt DateTime @default(now()) @db.Timestamptz(3)
+  trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([tripId, userId])
+  @@index([userId])
+  @@index([tripId, joinedAt, userId])
+}
+
+model YjsDocument {
+  id        String   @id @default(cuid())
+  tripId    String   @unique
+  docState  Bytes
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+}
+
+model Place {
+  id             String          @id @default(cuid())
+  tripId         String
+  name           String          @db.VarChar(160)
+  address        String?         @db.VarChar(500)
+  latitude       Float
+  longitude      Float
+  category       String?         @db.VarChar(80)
+  addedBy        String
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  trip           Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  author         User            @relation("PlaceAuthor", fields: [addedBy], references: [id], onDelete: Restrict)
+  comments       Comment[]
+  itineraryItems ItineraryItem[]
+
+  @@index([tripId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  placeId   String
+  userId    String
+  content   String   @db.Text
+  rating    Int?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([placeId, createdAt, id])
+}
+
+model Itinerary {
+  id       String          @id @default(cuid())
+  tripId   String
+  date     DateTime        @db.Date
+  dayIndex Int
+  notes    String?         @db.Text
+  trip     Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  items    ItineraryItem[]
+
+  @@unique([tripId, dayIndex])
+  @@unique([tripId, date])
+}
+
+model ItineraryItem {
+  id          String    @id @default(cuid())
+  itineraryId String
+  placeId     String
+  order       Int
+  startTime   DateTime? @db.Time(0)
+  notes       String?   @db.Text
+  itinerary   Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  place       Place     @relation(fields: [placeId], references: [id], onDelete: Restrict)
+
+  @@index([itineraryId, order])
 }
 
 model Account {

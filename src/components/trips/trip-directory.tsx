@@ -7,7 +7,19 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { TripListItemMock, TripVisualTone } from "@/mocks/trips-directory";
+export type TripVisualTone = "primary" | "coral" | "yellow" | "deep";
+
+export interface TripListItem {
+  id: string;
+  name: string;
+  description: string | null;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  currency: string;
+  planMode: "VIEW" | "EDIT";
+  role: "OWNER" | "MEMBER";
+}
 
 export type TripRoleFilter = "all" | "owner" | "member";
 export type TripSort = "nearest" | "farthest" | "name";
@@ -48,7 +60,7 @@ function getDurationDays(startDate: string, endDate: string) {
   );
 }
 
-function getTripTiming(trip: TripListItemMock, referenceDate: string) {
+function getTripTiming(trip: TripListItem, referenceDate: string) {
   const reference = new Date(referenceDate).getTime();
   const start = new Date(trip.startDate).getTime();
   const end = new Date(trip.endDate).getTime();
@@ -59,11 +71,18 @@ function getTripTiming(trip: TripListItemMock, referenceDate: string) {
 }
 
 export interface TripCardProps extends React.HTMLAttributes<HTMLElement> {
-  trip: TripListItemMock;
+  trip: TripListItem;
   referenceDate: string;
+  visualTone?: TripVisualTone;
 }
 
-export function TripCard({ trip, referenceDate, className, ...props }: TripCardProps) {
+export function TripCard({
+  trip,
+  referenceDate,
+  visualTone = "primary",
+  className,
+  ...props
+}: TripCardProps) {
   const timing = getTripTiming(trip, referenceDate);
   const duration = getDurationDays(trip.startDate, trip.endDate);
   const isOwner = trip.role === "OWNER";
@@ -78,7 +97,7 @@ export function TripCard({ trip, referenceDate, className, ...props }: TripCardP
         <div
           className={cn(
             "relative flex min-h-48 flex-col overflow-hidden p-5",
-            visualToneClasses[trip.visualTone],
+            visualToneClasses[visualTone],
           )}
         >
           <span
@@ -112,7 +131,7 @@ export function TripCard({ trip, referenceDate, className, ...props }: TripCardP
           </div>
 
           <p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">
-            {trip.description}
+            {trip.description ?? "A private workspace for this journey."}
           </p>
 
           <div className="mt-auto flex items-center justify-between gap-3 pt-5">
