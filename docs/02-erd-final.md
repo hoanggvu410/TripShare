@@ -97,6 +97,7 @@ erDiagram
         string category
         string addedBy FK
         datetime createdAt
+        datetime archivedAt
     }
     COMMENT {
         string id PK
@@ -325,6 +326,7 @@ Một địa điểm được thêm vào trip (quán ăn, điểm tham quan, ch�
 | category | String? | optional | quán ăn / điểm tham quan / chỗ ở... |
 | addedBy | String | **FK → User.id** | |
 | createdAt | DateTime | | |
+| archivedAt | DateTime? | optional, mặc định `null` | `null` = active; khác `null` = tombstone/archived từ M4, ID không tái sử dụng |
 
 ### Comment
 Ghi chú/feedback trên một địa điểm — nhiều người có thể để lại nhiều comment cho cùng 1 place.
@@ -358,7 +360,7 @@ Bảng trung gian **Itinerary ↔ Place**, mang theo thứ tự trong ngày — 
 |---|---|---|---|
 | id | String | **PK** | |
 | itineraryId | String | **FK → Itinerary.id** | |
-| placeId | String | **FK → Place.id**, `onDelete: Restrict` | Place phải được gỡ khỏi itinerary qua authoritative Yjs write path trước khi xóa |
+| placeId | String | **FK → Place.id**, `onDelete: Restrict` | Chặn physical deletion khi read model còn tham chiếu; normal DELETE Place từ M4 chỉ archive, không xóa FK |
 | order | Int | | vị trí trong ngày — dùng cho kéo-thả và route optimization |
 | startTime | DateTime? | optional | giờ dự kiến ghé thăm |
 | notes | String? | optional | |
@@ -484,7 +486,7 @@ Khi chuyển account sang `DELETED`, service phải trong cùng transaction: c�
 
 Khi chuyển account sang `BANNED`, service đổi `status`, invalidate token nhưng giữ nguyên email và OAuth `Account`. Vì `User.email` và `Unique(provider, providerAccountId)` vẫn bị giữ, email/provider identity bị ban không thể tạo hoặc link một `User` mới.
 
-Soft delete chỉ áp dụng cho `User`, không áp dụng cho `Trip`, `Expense`, `Comment`, `Place`, `TripMember`, `Itinerary`, `ExpenseSplit` hoặc `YjsDocument`.
+User có account soft delete riêng; từ M4, Place có tombstone/soft delete riêng qua `archivedAt`. `Trip`, `Expense`, `Comment`, `TripMember`, `Itinerary`, `ExpenseSplit` và `YjsDocument` không có soft-delete flow v1.
 
 Google OAuth identity lưu trong `Account`. Email verification/password reset dùng `AuthToken` đã hash, có expiry và `usedAt` để enforce one-time consumption. JWT session không cần bảng `Session`.
 
@@ -493,6 +495,8 @@ Publish đọc authoritative Plan state hiện tại, tạo public-safe JSON sna
 
 **12. Public dates và clone lineage không phụ thuộc lịch hoặc ID riêng tư của nguồn.**
 Snapshot dùng relative `Day 1…N`, snapshot-local place keys và optional local time `HH:mm`. Clone nhận `startDate`, tạo toàn bộ ID/YjsDocument mới và lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot` để attribution. Likes, public comments, cover/media và AI/vector infrastructure không thuộc v1.
+
+**13. D-M4-03 — Place tombstone/soft delete.** Migration M4 bổ sung nullable `Place.archivedAt`; migrations 001–003 không sửa. Normal DELETE chỉ đặt `archivedAt = now()` sau khi xác nhận authoritative Yjs hiện không tham chiếu Place; nếu đang tham chiếu, trả `409 PLACE_IN_USE` và client gỡ tham chiếu qua Yjs trước. DELETE không mutate Yjs. Place đã archive không xuất hiện trong catalog/list/detail bình thường, không thể PATCH/chọn cho item mới/restore trong v1; ID không tái sử dụng, tạo lại địa điểm thực tế phải có ID mới. Comment và User relation lịch sử vẫn được giữ. Tham chiếu Yjs về Place đã archive cùng Trip là tombstone hợp lệ, khác với ID không tồn tại hoặc thuộc Trip khác (cả hai invalid); materialized itinerary có thể giữ FK tới row archive để render trạng thái an toàn “Removed place”, không hồi sinh Place. Trip deletion vẫn physical cascade cả active và archived Place sau khi xóa itinerary projection.
 
 ## Vì sao các bảng trung gian này tồn tại (không gộp thành field đơn)
 
@@ -504,7 +508,7 @@ Snapshot dùng relative `Day 1…N`, snapshot-local place keys và optional loca
 
 ## Ràng buộc xóa dữ liệu (cascade behavior)
 
-Khi xóa một `Trip` (chỉ OWNER được phép), transaction phải chuyển publication nguồn sang `UNPUBLISHED`, đặt `PublicPlan.sourceTripId = null`, xóa `Itinerary`/`ItineraryItem` read model trước để thỏa `Place ← ItineraryItem onDelete: Restrict`, rồi xóa Trip. Các dữ liệu con còn lại xóa theo cascade: `TripMember`, `Place` (kéo theo `Comment`), `Expense` (kéo theo `ExpenseSplit`), `YjsDocument`. `PublicPlan` và các Trip đã clone không cascade theo Trip nguồn.
+Khi xóa một `Trip` (chỉ OWNER được phép), transaction phải chuyển publication nguồn sang `UNPUBLISHED`, đặt `PublicPlan.sourceTripId = null`, xóa `Itinerary`/`ItineraryItem` read model trước để thỏa `Place ← ItineraryItem onDelete: Restrict`, rồi xóa Trip. Các dữ liệu con còn lại xóa theo cascade: `TripMember`, cả Place active lẫn archived (kéo theo `Comment`), `Expense` (kéo theo `ExpenseSplit`), `YjsDocument`. Normal DELETE Place không dùng physical cascade. `PublicPlan` và các Trip đã clone không cascade theo Trip nguồn.
 
 `User` không bị hard delete trong v1. Account lifecycle được quản lý bằng `User.status`; không cascade delete `User`. Khi User chuyển sang `DELETED` hoặc `BANNED`, operation đó phải chuyển mọi `PublicPlan` do họ viết sang `UNPUBLISHED`. Xóa một thành viên khỏi trip chỉ xóa dòng `TripMember` tương ứng, không đụng đến tài khoản `User` hay dữ liệu ở các trip khác của họ.
 
@@ -522,6 +526,7 @@ v1 **không tối ưu theo giờ mở cửa, time window hoặc thời lượng 
 - `Account(userId)` và `Unique(provider, providerAccountId)` — resolve/link OAuth identity
 - `AuthToken(userId, type, usedAt, expiresAt)` — tìm và vô hiệu hóa token theo account/flow; `tokenHash` đã có unique index
 - `Expense(tripId)`, `Place(tripId)`, `Itinerary(tripId)` — mọi trang chi tiết trip đều query theo `tripId`
+- M4 đo active-Place query với `archivedAt IS NULL`; chỉ thêm partial/composite index nếu cần, không thêm index hoặc trạng thái phụ mặc định.
 - `ItineraryItem(itineraryId, order)` — phục vụ sắp xếp hiển thị đúng thứ tự ngay từ query, không sort ở application layer
 - `PublicPlan(status, publishedAt DESC, id DESC)` — Explore chỉ lấy publication đang hiện và phân trang latest bằng cursor `(publishedAt, id)`
 - expression index B-tree trên `(status, lower(destination), durationDays, publishedAt DESC, id DESC)` — hỗ trợ destination exact case-insensitive, có thể kết hợp duration và latest cursor

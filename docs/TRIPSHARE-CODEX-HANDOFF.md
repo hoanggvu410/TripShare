@@ -694,7 +694,7 @@ Trip.startDate <= Itinerary.date <= Trip.endDate
 
 All three fields are calendar dates backed by PostgreSQL `DATE` (`DateTime @db.Date` if Prisma requires) and serialized as `YYYY-MM-DD`, never UTC-midnight timestamps.
 
-Place deletion is locked: a Place referenced by itinerary returns `409 PLACE_IN_USE`; `ItineraryItem.placeId` uses `onDelete: Restrict`; DELETE Place never mutates Yjs automatically. M3 implements the relational guard/boundary, while M4 must reconcile/check authoritative Yjs state before deletion becomes final under realtime editing.
+M3 Place deletion baseline uses relational `409 PLACE_IN_USE` guard and `ItineraryItem.placeId onDelete: Restrict`; DELETE never mutates Yjs. **D-M4-03 supersedes the old physical-delete/lifetime C07 contract from M4 onward:** migration `004_place_archive` adds nullable `Place.archivedAt`. Check current authoritative Yjs under per-Trip serialization; current reference → `409 PLACE_IN_USE`, otherwise archive row and keep Comments/User history. Archived Place is hidden from normal catalog/detail/PATCH/new selection, cannot be restored in v1, and its ID is never reused. Later archived same-Trip Yjs reference is a valid tombstone with safe removed-place presentation, not a dangling FK or resurrection; nonexistent/cross-Trip references remain invalid. Trip deletion may physically cascade both active/archived Places after itinerary projection removal. Strict room cutover remains for permission revocation/fail-closed reconnect, not preventing all archived IDs in Yjs. M4 production implementation remains pending, but C07 is no longer a decision blocker.
 
 One Yjs document across the whole Trip allows cross-day drag/drop.
 
@@ -1202,7 +1202,7 @@ For equal creditor/debtor balances, the normative deterministic tie-break is `us
 
 Archive, Notifications, global Search, Weather, Packing List, Budget limits and Trip Readiness are planned after v1 and must not appear as dead controls or mock-data production screens.
 
-The current repository UI was implemented from the Figma PNG 2x references and approved by the user. It is the approved visual/UI foundation and current visual source of truth. M0.2 audits, cleans and normalizes this foundation without redesign: preserve approved layouts/navbar/page structure, consolidate duplicate component/theme/routing primitives and remove or isolate mock behavior that falsely represents completed functionality. Existing Discover visual components may remain unused, but `/discover` and its navigation are not exposed in M0–M3; Discover returns only when M6 Community has real implementation.
+The current repository UI was implemented from the Figma PNG 2x references and approved by the user. It is the approved visual/UI foundation and current visual source of truth. M0.2 audits, cleans and normalizes this foundation without redesign: preserve approved layouts/navbar/page structure, consolidate duplicate component/theme/routing primitives and remove or isolate mock behavior that falsely represents completed functionality. Existing Discover visual components may remain unused, but `/discover` and its navigation are not exposed before M7; Discover returns only when real public-plan list/detail is implemented.
 
 CI supports both `push` and `pull_request` to `main`; PR/feature branch workflow is optional for larger/risky changes. Required lint, typecheck, unit, integration, E2E and build checks remain mandatory.
 
@@ -1214,11 +1214,11 @@ Documentation design is complete through `docs/13-ui-ux-spec.md`. Implementation
 
 ```text
 M0 Bootstrap — COMPLETE (2026-09-27)
-M1 Data + Auth
-M2 Trip + Membership
-M3 Place + Plan foundation
-M4 Yjs realtime
-M5 Expense + Settlement
+M1 Data + Auth — COMPLETE
+M2 Trip + Membership — COMPLETE
+M3 Place + Plan foundation — COMPLETE
+M4 Yjs realtime — COMPLETE
+M5 Expense + Settlement — COMPLETE (2026-10-04)
 M6 Publish Plan
 M7 Explore Public Plans
 M8 Clone Public Plan
@@ -1227,9 +1227,9 @@ M10 Route Optimization (optional stretch)
 Future AI (later phase)
 ```
 
-M0.1–M0.4 passed their local exit gates. The approved repository UI remains the visual foundation; M0 cleanup consolidated shared navigation/tabs/tokens, retained useful later-milestone components without routing them, and isolated mock-backed Trip previews from production. `/discover` and `/trips/[tripId]/expenses` are not exposed.
+M0.1–M0.4 passed their local exit gates. The approved repository UI remains the visual foundation; M0 cleanup consolidated shared navigation/tabs/tokens and retained useful later-milestone components without routing them. `/discover` remains hidden until M7; `/trips/[tripId]/expenses` is now the real M5 screen.
 
-M0–M3 are COMPLETE locally/automated as of 2026-09-28. Migration 003 adds only `Place`, `Comment`, `Itinerary` and `ItineraryItem` with the approved cascades, uniqueness, checks and Place-reference Restrict boundary. Place/Comment APIs, read-only itinerary API, canonical populated Yjs round trips and the real Leaflet/OpenStreetMap Plan UI are implemented. MEMBER VIEW keeps comments while hiding Place writes; OWNER has no Comment-delete override. Migrations 001→003 passed both 002→003 upgrade and clean zero→latest on dedicated `tripshare_test`; `tripshare_dev` was migrated non-destructively. Format/lint/typecheck, 45 unit, 30 PostgreSQL integration, production build and 6 Playwright tests passed. No Liveblocks, collaborative writes, production materialization, itinerary REST writes or route optimization were added; M4 has not started. Real Google callback/link and Resend delivery smoke remain pending external credentials/domain. Remote CI has not run because no remote repository is configured.
+M0–M5 are COMPLETE locally/automated as of 2026-10-04. M4 Liveblocks/Yjs behavior and webhook recovery remain intact. M5 adds exact private Expense CRUD and deterministic live settlement through migration `005_expense`; fresh 001→005 and upgrade 004→005 passed on `tripshare_test`, followed by a non-destructive deploy to `tripshare_dev`. Final gates passed with 68 unit, 54 PostgreSQL integration and 7 Playwright tests, plus format/lint/typecheck/build/diff/credential scan. M6 was not started. Real Google callback/link and Resend delivery smoke remain pending external credentials/domain; remote CI has not run because no remote repository is configured.
 
 ---
 

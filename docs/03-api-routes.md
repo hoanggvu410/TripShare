@@ -539,7 +539,7 @@ OWNER_CANNOT_LEAVE
 
 Place thuộc Plan nên các write route bên dưới chịu ảnh hưởng của `planMode`.
 
-### 5.1 Place DTO and validation contract (M3 locked)
+### 5.1 Place DTO and validation contract (M3 baseline; D-M4-03 lifecycle)
 
 Place responses expose only these fields:
 
@@ -559,6 +559,8 @@ Place responses expose only these fields:
 
 `address` and `category` are `string | null`. Place has no `rating` or `updatedAt` field. Responses do not embed a Prisma User.
 
+Từ M4, `Place.archivedAt` là trạng thái nội bộ (`null` active, khác `null` archived), không thêm nó vào normal Place DTO đã khóa. Normal list/detail chỉ trả active Place; detail/PATCH/DELETE đối với archived Place trả `404 PLACE_NOT_FOUND`. Internal materializer được resolve archived Place cùng Trip để giữ FK/read-model và chỉ xuất safe removed-place projection, không expose archived Place như active resource.
+
 Create accepts only `name`, `address`, `latitude`, `longitude` and `category`. PATCH accepts the same fields, rejects an empty object and unknown fields, and uses these semantics:
 
 - omitted field preserves the stored value;
@@ -575,7 +577,7 @@ Failure to resolve a Place through the requested Trip returns `404 PLACE_NOT_FOU
 
 ## `GET /api/v1/trips/:tripId/places`
 
-Lấy toàn bộ place của trip.
+Lấy các Place active (`archivedAt IS NULL`) của trip; archived Place không nằm trong catalog chọn itinerary.
 
 **Permission:** member của trip.
 
@@ -633,13 +635,13 @@ Sửa place.
 
 ## `DELETE /api/v1/trips/:tripId/places/:placeId`
 
-Xóa place.
+Xóa Place theo UX; từ M4 đây là archive/tombstone, không physical delete row.
 
 **Permission:**
 - OWNER: luôn được phép;
 - MEMBER: chỉ khi `planMode = EDIT`.
 
-Nếu Place còn được `ItineraryItem` tham chiếu, trả `409`:
+Nếu Place active còn được authoritative Yjs itinerary hiện hành tham chiếu, trả `409`:
 
 ```json
 {
@@ -650,7 +652,7 @@ Nếu Place còn được `ItineraryItem` tham chiếu, trả `409`:
 }
 ```
 
-Client phải gỡ Place khỏi itinerary qua authoritative Yjs write path trước. DELETE Place không tự mutate Yjs. `ItineraryItem.placeId` dùng `onDelete: Restrict` để ngăn accidental relational deletion. Trong M3, service enforce relational guard; M4 phải reconcile/check authoritative Yjs state vì SQL read model có thể stale dưới realtime editing.
+Client phải gỡ Place khỏi itinerary qua authoritative Yjs write path trước. DELETE Place không tự mutate Yjs. Từ M4, service kiểm tra snapshot authoritative tại decision boundary dưới cùng per-Trip serialization key với materializer rồi đặt `archivedAt = now()` nếu không còn reference hiện hành. Stale/buffered authorized Yjs update về sau có thể chứa ID này: đó là tombstone cùng Trip, không phải dangling FK; không restore/activate Place. ID không tái sử dụng; Comment và User relation lịch sử không bị xóa. FK `ItineraryItem.placeId onDelete: Restrict` vẫn bảo vệ physical deletion và Trip cascade; riêng M3 đã triển khai relational guard trước khi realtime có mặt.
 
 **Response:** `204 No Content`.
 
@@ -687,6 +689,8 @@ Comment responses expose only:
 Create accepts only `content` and optional `rating`. `content` is trimmed, required, non-blank and at most 2,000 characters. When present and non-null, `rating` must be an integer in `1..5`; omission or explicit `null` stores no rating. The server derives `placeId` from the route and `userId` from the authenticated User. Unknown fields are rejected.
 
 Failure to resolve a Comment through the complete requested Trip → Place → Comment chain returns `404 COMMENT_NOT_FOUND`. A Place mismatch returns `404 PLACE_NOT_FOUND`; neither response exposes a resource from another Trip.
+
+Từ M4, normal Comment routes chỉ đi qua active Place (`archivedAt IS NULL`). Khi Place đã archive, normal list/create/delete Comment không expose hay mutate lịch sử; trả `404 PLACE_NOT_FOUND` ở Place boundary. Comment rows vẫn lưu cùng tombstone cho internal history và chỉ bị cascade khi xóa cả Trip.
 
 ## `GET /api/v1/trips/:tripId/places/:placeId/comments`
 
@@ -816,6 +820,8 @@ Lấy relational/materialized snapshot của Plan để phục vụ initial load
 ```
 
 Snapshot này không trở thành một write contract độc lập; Yjs vẫn là source of truth cho collaborative writes.
+
+Từ M4, nếu item tham chiếu archived Place cùng Trip do stale authorized Yjs update, read model giữ item/FK và trình bày trạng thái an toàn “Removed place”, không resolve nó như active Place hoặc expose Comment cũ. Chi tiết presentation DTO/component được chốt trong M4 implementation; ID không tồn tại hoặc cross-Trip phải làm materialization fail atomically.
 
 ---
 
@@ -1502,4 +1508,4 @@ Các invariant quan trọng mà Route Handler không nên tự implement rải r
 28. Hard-delete Trip nguồn phải atomically unpublish publication và null `sourceTripId` trước khi cascade; disable author phải unpublish mọi publication của author.
 29. Mọi Trip có `destination` non-empty; clone lấy giá trị này từ `PublicPlan.destination`.
 30. Calendar dates dùng `YYYY-MM-DD`/PostgreSQL `DATE`; không dùng UTC-midnight timestamp.
-31. Place còn trong itinerary trả `409 PLACE_IN_USE`; DELETE không mutate Yjs và FK read model dùng Restrict.
+31. Place active còn được authoritative itinerary hiện hành tham chiếu trả `409 PLACE_IN_USE`; từ M4, DELETE archive row thay vì physical delete và không mutate Yjs. Archived same-Trip reference là tombstone hợp lệ; missing/cross-Trip reference invalid. FK read model vẫn dùng Restrict cho physical deletion.

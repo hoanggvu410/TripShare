@@ -17,14 +17,19 @@ describe("TripTabs", () => {
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "false");
   });
 
-  it("exposes the M3 Plan tab without exposing Expenses", () => {
+  it("exposes the completed M5 Expenses tab with its route", () => {
     const coreItems = createCoreTripNavigation({
       routeBase: "/trips/1",
       planCount: 3,
       memberCount: 5,
     });
 
-    expect(coreItems.map((item) => item.label)).toEqual(["Overview", "Plan", "Members"]);
-    expect(coreItems.some((item) => item.label === "Expenses")).toBe(false);
+    expect(coreItems.map((item) => item.label)).toEqual([
+      "Overview",
+      "Plan",
+      "Expenses",
+      "Members",
+    ]);
+    expect(coreItems.find((item) => item.label === "Expenses")?.href).toBe("/trips/1/expenses");
   });
 });

@@ -101,7 +101,7 @@ Your Trips
 Profile
 ```
 
-From M6 Community onward, add `Discover` only when a real Community implementation is available. Do not expose a mock/dead `/discover` route in M0–M3.
+Add `Discover` only in M7 when real public-plan list/detail is available. Do not expose a mock/dead `/discover` route through M6.
 
 Rules:
 - top navigation is the global navigation source of truth;
@@ -182,7 +182,7 @@ New Trip
 Profile
 ```
 
-Add Discover to the mobile menu under the same M6+ real-implementation gate as desktop.
+Add Discover to the mobile menu under the same M7 real-list/detail gate as desktop.
 
 ---
 
@@ -401,7 +401,7 @@ Your Trips
 Profile
 ```
 
-`Explore / Discover` joins this sitemap only from M6 Community onward; it is not an M0–M3 navigation item.
+`Explore / Discover` joins this sitemap only in M7 with real public-plan list/detail; it is not exposed through M6.
 
 ## Trip
 

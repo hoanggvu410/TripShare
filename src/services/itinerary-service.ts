@@ -44,7 +44,7 @@ export async function getMaterializedItinerary(
             order: true,
             startTime: true,
             notes: true,
-            place: { select: { tripId: true } },
+            place: { select: { tripId: true, archivedAt: true } },
           },
         },
       },
@@ -70,6 +70,7 @@ export async function getMaterializedItinerary(
             }
             return {
               ...item,
+              ...(place.archivedAt ? { removedPlace: true } : {}),
               startTime: startTime
                 ? `${String(startTime.getUTCHours()).padStart(2, "0")}:${String(startTime.getUTCMinutes()).padStart(2, "0")}`
                 : null,

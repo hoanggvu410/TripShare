@@ -75,7 +75,7 @@ Expense/Settlement thuộc M5; Publish/Explore/Clone thuộc M6–M8; release pr
 | C04 | **APPROVED** | Verified Google auto-link vào local User chưa verify phải xóa/vô hiệu password credential chưa verify và token verify/reset cũ; password về sau chỉ lập lại qua verified recovery/reset. | M1 Google callback transaction và security tests. |
 | C05 | **APPROVED** | Chỉ dùng `/invites/accept?token=...`; preserve safe return URL qua auth và yêu cầu user nhấn Join trước membership POST. | M2 API/UI; không giữ `/join` flow thứ hai. |
 | C06 | **APPROVED WITH CHANGE** | `Trip.startDate`, `Trip.endDate`, `Itinerary.date` là PostgreSQL `DATE` (`DateTime @db.Date` nếu Prisma cần); API dùng `YYYY-MM-DD`, không UTC-midnight timestamp. | M2/M3 schema, serializers và timezone tests; currency guard hoàn thiện tại M5. |
-| C07 | **APPROVED** | Place còn được itinerary tham chiếu trả `409 PLACE_IN_USE`; FK `Place ← ItineraryItem` dùng `onDelete: Restrict`; DELETE không mutate Yjs. M4 phải reconcile/check authoritative Yjs trước quyết định cuối. | M3 relational guard/boundary; M4 authoritative-state safety. |
+| C07 | **M3 BASELINE; SUPERSEDED AT M4 BY D-M4-03** | M3: Place còn được itinerary tham chiếu trả `409 PLACE_IN_USE`; FK `Place ← ItineraryItem` dùng `onDelete: Restrict`; DELETE không mutate Yjs. Từ M4, normal DELETE archive Place sau authoritative Yjs current-reference check, giữ tombstone cho stale references. | M3 relational guard không sửa lịch sử; M4 migration `004_place_archive` và tombstone contract trong docs 15–16. |
 | C08 | **APPROVED** | Canonical Yjs schema/version/stable IDs; `dayIndex` từ 1, item `order` từ 0. M2 tạo encoded empty document; M3 chỉ read model/fixtures; production writes bắt đầu M4. | Shared plan types/tests M2–M4; không REST item write. |
 | C09 | **APPROVED** | Trip list không N+1 member/avatar fetch và không expose private fields. Header/member screens dùng endpoint phù hợp; initials là presentation fallback. | M2 DTO/UI. |
 | C10 | **APPROVED** | Create Trip không nhận `planMode`, luôn tạo `EDIT`; OWNER đổi sau create. Không thêm notes/photo/route controls trước milestone. | M2/M3 UI/API. |
@@ -361,7 +361,7 @@ Không vẽ đường rồi gọi đó là routing theo đường bộ. Khi chư
 - M3 `GET itinerary` đọc SQL; production chưa có scheduled items thì trả empty days theo contract đã duyệt. Date-range tabs có thể là view-only derivation, không giả làm persisted Itinerary IDs.
 - Test fixtures có thể xây canonical Yjs + matching SQL projection bằng test-only helper. Fixtures không chứng minh production materialization, collaborative editing hoặc persistence đã chạy.
 - Không ship add-to-day/reorder/cross-day/edit-itinerary-time handlers hoặc REST tạm thời. UI chỉ mở các thao tác này khi M4 hoàn chỉnh.
-- M3 chỉ implement relational `PLACE_IN_USE` guard và ghi rõ boundary. M4 phải reconcile/check authoritative Yjs state trước khi deletion semantics trở thành final dưới realtime editing; SQL read model có thể stale nên không được là kiểm tra duy nhất.
+- M3 chỉ implement relational `PLACE_IN_USE` guard và ghi rõ boundary. D-M4-03 đã duyệt replacement từ M4: authoritative Yjs current-reference check trước archive `Place.archivedAt`, không dùng SQL read model stale làm kiểm tra duy nhất; old hard-delete lifetime invariant không còn hiệu lực. Migration 003 vẫn bất biến.
 
 ### 9.5 Tests và exit gate
 

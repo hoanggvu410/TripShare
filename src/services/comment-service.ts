@@ -33,7 +33,7 @@ async function requirePlace(
   tripId: string,
   placeId: string,
 ) {
-  if (!(await transaction.place.count({ where: { id: placeId, tripId } }))) {
+  if (!(await transaction.place.count({ where: { id: placeId, tripId, archivedAt: null } }))) {
     throw new AppError({ code: "PLACE_NOT_FOUND", message: "Place was not found.", status: 404 });
   }
 }

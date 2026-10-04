@@ -19,6 +19,7 @@ import { prisma } from "@/lib/db";
 import { getAuthEnvironment } from "@/lib/env/server";
 import { AppError } from "@/lib/http/errors";
 import { emailDelivery, type AuthEmail, type EmailDelivery } from "@/services/email-service";
+import { withAccountPermissionCutover } from "@/services/permission-cutover-service";
 
 interface AuthServiceDependencies {
   now?: () => Date;
@@ -362,8 +363,7 @@ export async function assertActiveUser(userId: string): Promise<User> {
 }
 
 export async function softDeleteUser(userId: string, now = new Date()): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
-    await transaction.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+  await withAccountPermissionCutover(userId, async (transaction) => {
     const user = await transaction.user.findUnique({ where: { id: userId } });
     if (!user || user.status === UserStatus.DELETED) return;
 
@@ -384,8 +384,7 @@ export async function softDeleteUser(userId: string, now = new Date()): Promise<
 }
 
 export async function banUser(userId: string, now = new Date()): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
-    await transaction.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+  await withAccountPermissionCutover(userId, async (transaction) => {
     await transaction.authToken.updateMany({
       where: { userId, usedAt: null },
       data: { usedAt: now },

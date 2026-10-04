@@ -260,7 +260,7 @@ Tạo `Place`, `Comment`, `Itinerary`, `ItineraryItem` cùng cascade/unique/inde
 - Leaflet/OpenStreetMap view, markers và Place detail trong responsive UI.
 - Day/Place/Itinerary domain types và canonical Yjs shape dùng ở M4.
 - Itinerary REST chỉ đọc materialized state; không thêm REST mutation cho item/order.
-- Referenced Place delete trả `409 PLACE_IN_USE`; DELETE không mutate Yjs. M3 chỉ có relational guard, M4 phải reconcile/check authoritative Yjs trước final deletion dưới realtime editing.
+- Referenced Place delete trả `409 PLACE_IN_USE`; DELETE không mutate Yjs. M3 đã có relational guard/physical deletion baseline; D-M4-03 thay normal DELETE từ M4 bằng archive `Place.archivedAt` sau authoritative Yjs current-reference check. Stale archived same-Trip reference hợp lệ, unknown/cross-Trip invalid.
 - Plan permission tách khỏi Expense permission; comment vẫn được tạo ở `VIEW`.
 
 ## Tests và exit gate
@@ -285,6 +285,7 @@ Tạo `Place`, `Comment`, `Itinerary`, `ItineraryItem` cùng cascade/unique/inde
 - `itinerarySyncService` persist Yjs update và materialize `Itinerary`/`ItineraryItem` read model theo debounce 2 giây.
 - Reconnect hydrate từ persisted Yjs state; không tạo write path cạnh tranh từ relational model.
 - Khi đổi mode/remove member/disable User, connection phải refresh/reconnect theo cơ chế được Liveblocks SDK đang dùng hỗ trợ. Verify API hiện hành trong official SDK docs tại thời điểm code.
+- Migration `004_place_archive` thêm nullable `Place.archivedAt`; normal active Place query loại archived row. DELETE khi current authoritative reference còn tồn tại trả `409`; nếu không thì archive row, giữ Comments/User history và không mutate Yjs. Materializer phân biệt active same-Trip, archived same-Trip tombstone, nonexistent và cross-Trip. Archived reference có safe removed-place presentation, không restore/reuse ID. Strict room cutover phục vụ permission lifecycle, không cấm stale archived ID trong Yjs.
 
 ## Tests và exit gate
 
@@ -294,12 +295,13 @@ Tạo `Place`, `Comment`, `Itinerary`, `ItineraryItem` cùng cascade/unique/inde
 - Removed/disabled user mất quyền realtime.
 - DB failure retry không rollback Yjs; later sync catch up read model.
 - Reload/reconnect khôi phục đúng persisted state.
+- Place archive/current-reference guard, stale tombstone replay không resurrect, active-only catalog và invalid unknown/cross-Trip materialization đều pass; Trip deletion physical cascade active/archived Places sau khi gỡ itinerary projection.
 
 ---
 
 # 10. M5 — Expense Tracking và Settlement
 
-## Migration 004: Expense
+## Migration 005: Expense
 
 Tạo `Expense`, `ExpenseSplit`, unique/index/cascade theo ERD.
 
@@ -326,7 +328,7 @@ Tạo `Expense`, `ExpenseSplit`, unique/index/cascade theo ERD.
 
 # 11. M6 — Publish PublicPlan
 
-## Migration 005: Community schema
+## Migration 006: Community schema
 
 - Tạo `PublicPlan` và enum `PUBLISHED | UNPUBLISHED`.
 - Thêm ba nullable lineage fields vào `Trip`.
@@ -482,9 +484,10 @@ Chỉ bắt đầu khi M9 đã đạt release gate hoặc Core + Community đã 
 |---|---|---|
 | `001_user_auth` | User, Account, AuthToken, auth enums/indexes | M1 |
 | `002_trip_membership` | Trip, TripMember, YjsDocument, ownership/unique indexes | M2 |
-| `003_plan_realtime` | Place, Comment, Itinerary, ItineraryItem | M3–M4 |
-| `004_expense` | Expense, ExpenseSplit | M5 |
-| `005_public_plan` | PublicPlan, Trip lineage, CHECK/GIN/keyset/filter indexes | M6 |
+| `003_plan_realtime` | Place, Comment, Itinerary, ItineraryItem (M3 baseline, immutable) | M3 |
+| `004_place_archive` | Nullable `Place.archivedAt`; chỉ active-query index nếu cần | M4 |
+| `005_expense` | Expense, ExpenseSplit | M5 |
+| `006_public_plan` | PublicPlan, Trip lineage, CHECK/GIN/keyset/filter indexes | M6 |
 
 Mỗi migration phải được thử trên database trống và trên schema của migration trước. Raw SQL constraint/index phải nằm trong migration được commit, không chạy thủ công ngoài repository.
 
@@ -588,7 +591,7 @@ read-only Profile identity + device-local theme + log out
 no self-service account deletion/email change
 Archive/Notifications/global Search/Weather/Packing/Budget/Readiness deferred
 current repository UI is the approved visual/UI foundation; M0.2 validates and normalizes it
-Discover hidden in M0–M3 and exposed only when M6 Community has real implementation
+Discover hidden through M6 and exposed only when M7 public list/detail has real implementation
 
 Required release:
 Core + Community + CI/CD/monitoring

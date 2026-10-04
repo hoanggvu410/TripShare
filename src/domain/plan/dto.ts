@@ -23,6 +23,7 @@ export interface CommentDto {
 export interface ItineraryItemDto {
   id: string;
   placeId: string;
+  removedPlace?: boolean;
   order: number;
   startTime: string | null;
   notes: string | null;

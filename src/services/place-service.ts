@@ -6,6 +6,8 @@ import type { CreatePlaceInput, UpdatePlaceInput } from "@/domain/plan/validatio
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/http/errors";
 import { requirePlanAccess } from "@/services/plan-access";
+import { lockTripRealtime } from "@/services/realtime-lock";
+import { ensureRoomUnderLock } from "@/services/realtime-service";
 
 const placeProjection = {
   id: true,
@@ -31,7 +33,7 @@ async function requirePlace(
   placeId: string,
 ) {
   const place = await transaction.place.findFirst({
-    where: { id: placeId, tripId },
+    where: { id: placeId, tripId, archivedAt: null },
     select: placeProjection,
   });
   if (!place) {
@@ -44,7 +46,7 @@ export async function listPlaces(userId: string, tripId: string): Promise<PlaceD
   return prisma.$transaction(async (transaction) => {
     await requirePlanAccess(transaction, userId, tripId);
     const places = await transaction.place.findMany({
-      where: { tripId },
+      where: { tripId, archivedAt: null },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: placeProjection,
     });
@@ -90,7 +92,7 @@ export async function updatePlace(
     await requirePlanAccess(transaction, userId, tripId, true);
     await requirePlace(transaction, tripId, placeId);
     const place = await transaction.place.update({
-      where: { id: placeId },
+      where: { id: placeId, archivedAt: null },
       data: input,
       select: placeProjection,
     });
@@ -99,27 +101,24 @@ export async function updatePlace(
 }
 
 export async function deletePlace(userId: string, tripId: string, placeId: string): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
-    await requirePlanAccess(transaction, userId, tripId, true);
-    await requirePlace(transaction, tripId, placeId);
-    if (await transaction.itineraryItem.count({ where: { placeId } })) {
-      throw new AppError({
-        code: "PLACE_IN_USE",
-        message: "Remove this place from the itinerary before deleting it.",
-        status: 409,
-      });
-    }
-    try {
-      await transaction.place.delete({ where: { id: placeId } });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+  await prisma.$transaction(
+    async (transaction) => {
+      await lockTripRealtime(transaction, tripId);
+      await requirePlanAccess(transaction, userId, tripId, true);
+      await requirePlace(transaction, tripId, placeId);
+      const snapshot = await ensureRoomUnderLock(transaction, tripId);
+      if (snapshot.days.some((day) => day.items.some((item) => item.placeId === placeId))) {
         throw new AppError({
           code: "PLACE_IN_USE",
           message: "Remove this place from the itinerary before deleting it.",
           status: 409,
         });
       }
-      throw error;
-    }
-  });
+      await transaction.place.update({
+        where: { id: placeId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+    },
+    { timeout: 30_000, maxWait: 10_000 },
+  );
 }

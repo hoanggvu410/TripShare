@@ -50,7 +50,7 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
 }
 
 test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
   await ownerContext.route("**/tile.openstreetmap.org/**", (route) => route.abort());
@@ -99,16 +99,51 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await ownerPage.getByRole("button", { name: "Close sheet" }).click();
   await ownerPage.locator(".leaflet-marker-icon").click();
   await expect(ownerPage.getByRole("dialog")).toBeVisible();
+  await ownerPage.getByRole("button", { name: "Close sheet" }).click();
 
   await memberPage.goto(`${tripUrl}/plan`);
   await expect(memberPage.getByText("My Khe Beach").first()).toBeVisible();
-  await memberPage.getByRole("button", { name: /My Khe Beach/ }).click();
+  const ownerItinerary = ownerPage.getByRole("region", { name: "Collaborative itinerary" });
+  const memberItinerary = memberPage.getByRole("region", { name: "Collaborative itinerary" });
+  await expect(ownerPage.getByRole("status").getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(memberPage.getByRole("status").getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await ownerItinerary
+    .getByLabel("Choose an active place for Day 1")
+    .selectOption({ label: "My Khe Beach" });
+  await ownerItinerary.getByRole("button", { name: "Add to day" }).first().click();
+  await expect(memberItinerary.locator("ol").first().getByText("My Khe Beach")).toBeVisible();
+  await ownerItinerary.getByRole("button", { name: "Move to next day" }).first().click();
+  await expect(
+    memberItinerary.getByRole("button", { name: "Remove My Khe Beach from Day 2" }),
+  ).toBeVisible();
+  const memberItemNotes = memberItinerary.getByLabel("Item notes").first();
+  await memberItemNotes.fill("Two-browser note");
+  await memberItemNotes.blur();
+  await expect(ownerItinerary.getByLabel("Item notes").first()).toHaveValue("Two-browser note");
+  await memberPage
+    .getByRole("button", { name: /My Khe Beach/ })
+    .last()
+    .click();
   await expect(memberPage.getByRole("dialog")).toBeVisible();
   await expect(memberPage.getByRole("button", { name: "Edit" })).toBeVisible();
 
   await ownerPage.goto(tripUrl);
+  const modeResponsePromise = ownerPage.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/v1/trips/${tripId}/plan-mode`) &&
+      response.request().method() === "PATCH",
+    { timeout: 60_000 },
+  );
   await ownerPage.getByRole("button", { name: "Set Plan to view only" }).click();
-  await expect(ownerPage.getByText("View-only Plan")).toBeVisible();
+  const modeResponse = await modeResponsePromise;
+  expect(modeResponse.status()).toBe(200);
+  await expect(ownerPage.getByRole("button", { name: "Set Plan to editable" })).toBeVisible({
+    timeout: 30_000,
+  });
 
   await memberPage.getByRole("button", { name: "Edit" }).click();
   await memberPage.getByLabel("Address").fill("Stale update");
@@ -138,12 +173,17 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await expect(memberPage.getByText("Best before sunrise")).toHaveCount(0);
 
   await ownerPage.getByRole("button", { name: "Set Plan to editable" }).click();
-  await expect(ownerPage.getByRole("button", { name: "Set Plan to view only" })).toBeVisible();
+  await expect(ownerPage.getByRole("button", { name: "Set Plan to view only" })).toBeVisible({
+    timeout: 30_000,
+  });
   await memberPage.reload();
   await expect(memberPage.getByRole("button", { name: "Add place" })).toBeVisible();
 
   await memberPage.setViewportSize({ width: 390, height: 844 });
-  await memberPage.getByRole("button", { name: /My Khe Beach/ }).click();
+  await memberPage
+    .getByRole("button", { name: /My Khe Beach/ })
+    .last()
+    .click();
   await expect(memberPage.getByRole("dialog")).toBeVisible();
   await expect(memberPage.getByLabel("Add a comment")).toBeVisible();
 

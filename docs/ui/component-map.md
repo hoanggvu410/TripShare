@@ -430,4 +430,4 @@ This order follows both component dependency and the product milestones. States,
 
 ### Existing approved contract decisions
 
-25. `docs/14-m0-m3-implementation-plan.md` C01–C10 are approved and must not be reopened by UI work. They govern Google identity unlink/rebind, auth DTOs, invite URL normalization, date/currency mutation rules, Place deletion while referenced by Yjs, canonical Yjs shape/order, Trip list/member author DTOs, and Create Trip/Plan field mismatches.
+25. `docs/14-m0-m3-implementation-plan.md` C01–C10 govern the M0–M3 baseline and must not be reopened by UI work. D-M4-03 supersedes C07's old Place hard-delete lifetime invariant from M4: current authoritative reference blocks archive, while later archived same-Trip references render a safe removed-place state. Other decisions cover Google identity unlink/rebind, auth DTOs, invite URL normalization, date/currency mutation rules, canonical Yjs shape/order, Trip list/member author DTOs, and Create Trip/Plan field mismatches.

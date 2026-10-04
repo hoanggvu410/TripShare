@@ -308,6 +308,9 @@ M3 itinerary endpoints are read-only
 no REST ItineraryItem write handler exists
 M3 fixtures are test/read-model inputs, not production collaborative writes
 M4 authoritative-state reconciliation requirement remains explicit
+M4 DELETE archives Place.archivedAt without removing Comment/history; archived Place is absent from active catalog/detail/PATCH
+M4 stale archived same-Trip reference retains safe tombstone/FK, never resurrects; nonexistent/cross-Trip reference fails materialization
+M4 Trip deletion physically cascades active and archived Places after itinerary projection removal
 ```
 
 ---

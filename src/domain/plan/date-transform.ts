@@ -1,0 +1,115 @@
+import { parseCalendarDate, serializeCalendarDate } from "@/domain/trip/calendar-date";
+import type { DateOperationKind } from "@/domain/plan/date-intent";
+import type { PlanDay, PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
+
+export class DateShrinkConflict extends Error {}
+
+function range(start: string, end: string): string[] {
+  const first = parseCalendarDate(start).getTime();
+  const last = parseCalendarDate(end).getTime();
+  if (first > last) throw new Error("Invalid Trip date range.");
+  const dates: string[] = [];
+  for (let time = first; time <= last; time += 86_400_000) {
+    dates.push(serializeCalendarDate(new Date(time)));
+  }
+  return dates;
+}
+
+export function planMatchesDateRange(
+  snapshot: PlanDocumentSnapshot,
+  start: string,
+  end: string,
+): boolean {
+  const expected = range(start, end);
+  return (
+    snapshot.days.length === expected.length &&
+    snapshot.days.every((day, index) => day.date === expected[index])
+  );
+}
+
+/** Calendar topology proof for a server-authorized date intent. Item edits on
+ * retained days may continue while SQL materialization catches up. */
+export function matchesAuthorizedDateTarget(
+  baseline: PlanDocumentSnapshot,
+  target: PlanDocumentSnapshot,
+  fromStart: string,
+  fromEnd: string,
+  toStart: string,
+  toEnd: string,
+): boolean {
+  if (
+    !planMatchesDateRange(baseline, fromStart, fromEnd) ||
+    !planMatchesDateRange(target, toStart, toEnd)
+  )
+    return false;
+  const kind = classifyDateChange(fromStart, fromEnd, toStart, toEnd);
+  if (kind === "SHIFT") {
+    return baseline.days.every((day, index) => day.id === target.days[index]?.id);
+  }
+  const oldByDate = new Map(baseline.days.map((day) => [day.date, day]));
+  return target.days.every((day) => {
+    const old = oldByDate.get(day.date);
+    return old
+      ? old.id === day.id
+      : kind !== "SHRINK" && day.items.length === 0 && !day.notes?.trim();
+  });
+}
+
+export function classifyDateChange(
+  fromStart: string,
+  fromEnd: string,
+  toStart: string,
+  toEnd: string,
+): DateOperationKind {
+  const before = range(fromStart, fromEnd);
+  const after = range(toStart, toEnd);
+  if (before.length === after.length) return "SHIFT";
+  if (after.length < before.length && toStart >= fromStart && toEnd <= fromEnd) return "SHRINK";
+  if (after.length > before.length && toStart <= fromStart && toEnd >= fromEnd) {
+    return toStart < fromStart ? "EXTEND_START" : "EXTEND_END";
+  }
+  throw new Error("Date range change must shift, extend, or shrink approved boundaries.");
+}
+
+export function transformDateRange(
+  snapshot: PlanDocumentSnapshot,
+  fromStart: string,
+  fromEnd: string,
+  toStart: string,
+  toEnd: string,
+): { snapshot: PlanDocumentSnapshot; kind: DateOperationKind } {
+  const oldDates = range(fromStart, fromEnd);
+  const newDates = range(toStart, toEnd);
+  if (
+    snapshot.days.length !== oldDates.length ||
+    snapshot.days.some((day, index) => day.date !== oldDates[index])
+  ) {
+    throw new Error("Canonical Plan dates do not match the expected Trip range.");
+  }
+  const kind = classifyDateChange(fromStart, fromEnd, toStart, toEnd);
+  let days: PlanDay[];
+  if (kind === "SHIFT") {
+    days = snapshot.days.map((day, index) => ({
+      ...day,
+      dayIndex: index + 1,
+      date: newDates[index],
+    }));
+  } else {
+    const byDate = new Map(snapshot.days.map((day) => [day.date, day]));
+    if (kind === "SHRINK") {
+      const retained = new Set(newDates);
+      for (const day of snapshot.days) {
+        if (!retained.has(day.date) && (day.items.length > 0 || Boolean(day.notes?.trim()))) {
+          throw new DateShrinkConflict("Move or clear content from removed days before shrinking.");
+        }
+      }
+    }
+    days = newDates.map((date, index) => {
+      const existing = byDate.get(date);
+      return existing
+        ? { ...existing, date, dayIndex: index + 1 }
+        : { id: crypto.randomUUID(), date, dayIndex: index + 1, notes: null, items: [] };
+    });
+  }
+  return { snapshot: { schemaVersion: 1, days }, kind };
+}

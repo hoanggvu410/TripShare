@@ -32,7 +32,7 @@ export const updatePlaceSchema = z
 
 export const createCommentSchema = z.strictObject({
   content: z.string().trim().min(1).max(2_000),
-  rating: z.number().int().min(1).max(5).nullable().optional(),
+  rating: z.number().int().min(1).max(5).optional(),
 });
 
 export type CreatePlaceInput = z.output<typeof createPlaceSchema>;

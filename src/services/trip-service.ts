@@ -6,6 +6,11 @@ import { parseCalendarDate, serializeCalendarDate } from "@/domain/trip/calendar
 import type { ParsedCreateTripInput, UpdateTripInput } from "@/domain/trip/validation";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/http/errors";
+import { assertTripCurrencyChangeAllowed } from "@/services/trip-currency-guard";
+import {
+  withPermissionCutover,
+  withTripDeletionCutover,
+} from "@/services/permission-cutover-service";
 
 const tripProjection = {
   id: true,
@@ -131,8 +136,14 @@ export async function getTripForUser(userId: string, tripId: string) {
 }
 
 export async function updateTrip(userId: string, tripId: string, input: UpdateTripInput) {
+  if (input.startDate !== undefined || input.endDate !== undefined) {
+    const { changeTripDates } = await import("@/services/date-change-service");
+    await changeTripDates(userId, tripId, input);
+    return getTripForUser(userId, tripId);
+  }
   return prisma.$transaction(async (transaction) => {
     await requireMembership(transaction, userId, tripId, true);
+    await assertTripCurrencyChangeAllowed(transaction, tripId, input.currency);
     const current = await transaction.trip.findUniqueOrThrow({
       where: { id: tripId },
       select: { startDate: true, endDate: true },
@@ -163,23 +174,33 @@ export async function updateTrip(userId: string, tripId: string, input: UpdateTr
 }
 
 export async function updateTripPlanMode(userId: string, tripId: string, mode: PlanMode) {
-  return prisma.$transaction(async (transaction) => {
-    await requireMembership(transaction, userId, tripId, true);
-    const trip = await transaction.trip.update({
-      where: { id: tripId },
-      data: { planMode: mode },
-      select: { id: true, planMode: true },
-    });
-    return { tripId: trip.id, planMode: trip.planMode };
-  });
+  return withPermissionCutover(
+    tripId,
+    async (transaction) => {
+      await requireMembership(transaction, userId, tripId, true);
+    },
+    async (transaction) => {
+      const trip = await transaction.trip.update({
+        where: { id: tripId },
+        data: { planMode: mode },
+        select: { id: true, planMode: true },
+      });
+      return { tripId: trip.id, planMode: trip.planMode };
+    },
+  );
 }
 
 export async function deleteTrip(userId: string, tripId: string): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
-    await requireMembership(transaction, userId, tripId, true);
-    // Delete the relational itinerary projection first so Place's Restrict FK
-    // remains a safety layer without preventing deletion of the whole Trip graph.
-    await transaction.itinerary.deleteMany({ where: { tripId } });
-    await transaction.trip.delete({ where: { id: tripId } });
-  });
+  await withTripDeletionCutover(
+    tripId,
+    async (transaction) => {
+      await requireMembership(transaction, userId, tripId, true);
+    },
+    async (transaction) => {
+      // Delete the relational itinerary projection first so Place's Restrict FK
+      // remains a safety layer without preventing deletion of the whole Trip graph.
+      await transaction.itinerary.deleteMany({ where: { tripId } });
+      await transaction.trip.delete({ where: { id: tripId } });
+    },
+  );
 }

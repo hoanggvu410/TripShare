@@ -14,6 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    testTimeout: 60_000,
     include: ["src/test/integration/**/*.integration.test.ts"],
     passWithNoTests: true,
     fileParallelism: false,

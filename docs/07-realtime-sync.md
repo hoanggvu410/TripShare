@@ -445,9 +445,9 @@ JWT còn hạn không đủ để tiếp tục lấy realtime permission.
 
 ## 18.1 Place deletion boundary
 
-`DELETE Place` không được mutate Yjs. Place còn được `ItineraryItem` read model tham chiếu trả `409 PLACE_IN_USE`, với FK `ItineraryItem.placeId onDelete: Restrict` làm lớp bảo vệ database.
+`DELETE Place` không mutate Yjs. M3 đã implement relational guard; từ M4 D-M4-03 thay normal physical deletion bằng tombstone `Place.archivedAt`. Under per-Trip serialization, authoritative Yjs còn tham chiếu Place active ở decision boundary → `409 PLACE_IN_USE`; user gỡ reference qua Yjs trước. Nếu không, archive row; Comment và User relation lịch sử còn nguyên. FK `ItineraryItem.placeId onDelete: Restrict` chỉ bảo vệ physical deletion, không phải C07 cuối cùng.
 
-M3 chỉ implement relational guard và document boundary. Vì SQL là materialized read model có thể stale, M4 phải reconcile/check authoritative Yjs state trước khi xác nhận deletion cuối cùng dưới realtime editing; không được dựa vĩnh viễn chỉ vào SQL query. Place phải được gỡ khỏi itinerary qua Yjs write path trước khi xóa.
+Stale/buffered authorized Yjs update về sau có thể chứa archived same-Trip ID: materializer coi là known tombstone và giữ safe removed-place projection, không resurrect Place. ID không tồn tại hoặc thuộc Trip khác vẫn invalid. Normal Place list/catalog/detail và new selection chỉ dùng active rows. Strict room cutover vẫn dành cho permission revocation/fail-closed reconnect, không dùng để cấm mọi archived ID trong Yjs.
 
 ---
 
@@ -482,7 +482,7 @@ Explore reader không join Liveblocks room của Trip nguồn. Yjs update sau pu
 13. Permission lấy từ DB, không cache trong v1.
 14. Canonical schema dùng stable IDs, `dayIndex` từ 1 và item `order` từ 0.
 15. Calendar dates dùng `YYYY-MM-DD`, không UTC-midnight timestamp.
-16. DELETE Place không mutate Yjs; M4 kiểm tra authoritative state trước final deletion.
+16. DELETE Place không mutate Yjs; M4 kiểm tra authoritative current reference trước archive, giữ tombstone cho future stale references.
 
 ---
 
@@ -546,7 +546,8 @@ dayIndex 1-based, order 0-based và calendar date YYYY-MM-DD
 
 ```text
 DELETE Place không phát Yjs update;
-authoritative Yjs vẫn reference Place → final delete bị chặn ở M4
+authoritative Yjs hiện còn reference Place active → archive bị chặn `409 PLACE_IN_USE`;
+future archived same-Trip reference → safe tombstone; unknown/cross-Trip ID → invalid
 ```
 
 ## Failure

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { getAuthEnvironment } from "@/lib/env/server";
 import { AppError } from "@/lib/http/errors";
 import { assertActiveUser } from "@/services/auth-service";
+import { withPermissionCutover } from "@/services/permission-cutover-service";
 import { getTripForUser } from "@/services/trip-service";
 
 async function requireOwner(userId: string, tripId: string) {
@@ -105,77 +106,87 @@ export async function removeTripMember(
   tripId: string,
   targetUserId: string,
 ): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
-    const actor = await transaction.user.findUnique({
-      where: { id: ownerId },
-      select: { status: true },
-    });
-    if (!actor || actor.status !== UserStatus.ACTIVE)
-      throw new AppError({
-        code: actor ? "ACCOUNT_DISABLED" : "AUTH_REQUIRED",
-        message: actor ? "This account is not active." : "Authentication is required.",
-        status: actor ? 403 : 401,
+  await withPermissionCutover(
+    tripId,
+    async (transaction) => {
+      const actor = await transaction.user.findUnique({
+        where: { id: ownerId },
+        select: { status: true },
       });
-    const owner = await transaction.tripMember.findUnique({
-      where: { tripId_userId: { tripId, userId: ownerId } },
-      select: { role: true },
-    });
-    if (!owner || owner.role !== TripRole.OWNER)
-      throw new AppError({
-        code: "FORBIDDEN",
-        message: "Trip owner access is required.",
-        status: 403,
+      if (!actor || actor.status !== UserStatus.ACTIVE)
+        throw new AppError({
+          code: actor ? "ACCOUNT_DISABLED" : "AUTH_REQUIRED",
+          message: actor ? "This account is not active." : "Authentication is required.",
+          status: actor ? 403 : 401,
+        });
+      const owner = await transaction.tripMember.findUnique({
+        where: { tripId_userId: { tripId, userId: ownerId } },
+        select: { role: true },
       });
-    const target = await transaction.tripMember.findUnique({
-      where: { tripId_userId: { tripId, userId: targetUserId } },
-      select: { role: true },
-    });
-    if (!target)
-      throw new AppError({
-        code: "MEMBER_NOT_FOUND",
-        message: "Trip member was not found.",
-        status: 404,
+      if (!owner || owner.role !== TripRole.OWNER)
+        throw new AppError({
+          code: "FORBIDDEN",
+          message: "Trip owner access is required.",
+          status: 403,
+        });
+      const target = await transaction.tripMember.findUnique({
+        where: { tripId_userId: { tripId, userId: targetUserId } },
+        select: { role: true },
       });
-    if (target.role === TripRole.OWNER || targetUserId === ownerId)
-      throw new AppError({
-        code: "OWNER_CANNOT_BE_REMOVED",
-        message: "The trip owner cannot be removed.",
-        status: 409,
+      if (!target)
+        throw new AppError({
+          code: "MEMBER_NOT_FOUND",
+          message: "Trip member was not found.",
+          status: 404,
+        });
+      if (target.role === TripRole.OWNER || targetUserId === ownerId)
+        throw new AppError({
+          code: "OWNER_CANNOT_BE_REMOVED",
+          message: "The trip owner cannot be removed.",
+          status: 409,
+        });
+    },
+    async (transaction) => {
+      await transaction.tripMember.delete({
+        where: { tripId_userId: { tripId, userId: targetUserId } },
       });
-    await transaction.tripMember.delete({
-      where: { tripId_userId: { tripId, userId: targetUserId } },
-    });
-  });
+    },
+  );
 }
 
 export async function leaveTrip(userId: string, tripId: string): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
-    const user = await transaction.user.findUnique({
-      where: { id: userId },
-      select: { status: true },
-    });
-    if (!user || user.status !== UserStatus.ACTIVE)
-      throw new AppError({
-        code: user ? "ACCOUNT_DISABLED" : "AUTH_REQUIRED",
-        message: user ? "This account is not active." : "Authentication is required.",
-        status: user ? 403 : 401,
+  await withPermissionCutover(
+    tripId,
+    async (transaction) => {
+      const user = await transaction.user.findUnique({
+        where: { id: userId },
+        select: { status: true },
       });
-    const membership = await transaction.tripMember.findUnique({
-      where: { tripId_userId: { tripId, userId } },
-      select: { role: true },
-    });
-    if (!membership)
-      throw new AppError({
-        code: "FORBIDDEN",
-        message: "You do not have access to this trip.",
-        status: 403,
+      if (!user || user.status !== UserStatus.ACTIVE)
+        throw new AppError({
+          code: user ? "ACCOUNT_DISABLED" : "AUTH_REQUIRED",
+          message: user ? "This account is not active." : "Authentication is required.",
+          status: user ? 403 : 401,
+        });
+      const membership = await transaction.tripMember.findUnique({
+        where: { tripId_userId: { tripId, userId } },
+        select: { role: true },
       });
-    if (membership.role === TripRole.OWNER)
-      throw new AppError({
-        code: "OWNER_CANNOT_LEAVE",
-        message: "The trip owner cannot leave the trip.",
-        status: 409,
-      });
-    await transaction.tripMember.delete({ where: { tripId_userId: { tripId, userId } } });
-  });
+      if (!membership)
+        throw new AppError({
+          code: "FORBIDDEN",
+          message: "You do not have access to this trip.",
+          status: 403,
+        });
+      if (membership.role === TripRole.OWNER)
+        throw new AppError({
+          code: "OWNER_CANNOT_LEAVE",
+          message: "The trip owner cannot leave the trip.",
+          status: 409,
+        });
+    },
+    async (transaction) => {
+      await transaction.tripMember.delete({ where: { tripId_userId: { tripId, userId } } });
+    },
+  );
 }

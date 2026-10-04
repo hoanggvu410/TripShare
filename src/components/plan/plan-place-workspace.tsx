@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { MapPin, MessageCircle, Pencil, Plus, Star, Trash2 } from "lucide-react";
 
 import { PlaceMapLoader } from "@/components/plan/place-map-loader";
+import { RealtimePlanBoundary } from "@/components/plan/realtime-plan-boundary";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { CommentDto, ItineraryDto, PlaceDto } from "@/domain/plan/dto";
+import type { CommentDto, PlaceDto } from "@/domain/plan/dto";
 import { cn } from "@/lib/utils";
 
 interface PlanAccessState {
@@ -75,7 +76,6 @@ export interface PlanPlaceWorkspaceProps {
   currentUserId: string;
   initialAccess: PlanAccessState;
   initialPlaces: PlaceDto[];
-  itinerary: ItineraryDto;
 }
 
 export function PlanPlaceWorkspace({
@@ -83,7 +83,6 @@ export function PlanPlaceWorkspace({
   currentUserId,
   initialAccess,
   initialPlaces,
-  itinerary,
 }: PlanPlaceWorkspaceProps) {
   const [access, setAccess] = useState(initialAccess);
   const [places, setPlaces] = useState(initialPlaces);
@@ -222,7 +221,7 @@ export function PlanPlaceWorkspace({
         `/api/v1/trips/${tripId}/places/${selected.id}/comments`,
         {
           method: "POST",
-          body: JSON.stringify({ content: comment, rating: rating ? Number(rating) : null }),
+          body: JSON.stringify({ content: comment, ...(rating ? { rating: Number(rating) } : {}) }),
         },
       );
       setComments((current) => [...current, created]);
@@ -251,11 +250,6 @@ export function PlanPlaceWorkspace({
     }
   }
 
-  const itineraryCount = useMemo(
-    () => itinerary.days.reduce((total, day) => total + day.items.length, 0),
-    [itinerary.days],
-  );
-
   return (
     <>
       <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
@@ -282,6 +276,8 @@ export function PlanPlaceWorkspace({
           You can view this Plan, but Place editing is disabled. Comments remain available.
         </p>
       ) : null}
+
+      <RealtimePlanBoundary tripId={tripId} places={places} />
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(20rem,.95fr)]">
         <Card padding="none" className="overflow-hidden">
@@ -352,18 +348,6 @@ export function PlanPlaceWorkspace({
                 </p>
               </div>
             )}
-          </Card>
-
-          <Card>
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="font-bold">Itinerary snapshot</h3>
-              <Badge variant="outline">Read only</Badge>
-            </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {itinerary.days.length
-                ? `${itinerary.days.length} days and ${itineraryCount} scheduled places are materialized.`
-                : "No itinerary has been materialized yet. Collaborative scheduling begins in M4."}
-            </p>
           </Card>
         </div>
       </div>

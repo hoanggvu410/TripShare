@@ -7,3 +7,62 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Repository AI orchestration protocol
+
+This file governs AI-assisted development in this repository. It is a development protocol, not TripShare runtime architecture. Do not add orchestration frameworks, MCP servers, queues, databases, or production dependencies to implement it.
+
+## Current milestone boundary
+
+- M0–M5 are complete.
+- M6 has not started.
+- An example M6 DAG in `docs/agents/orchestrator.md` is illustrative only; it does not authorize M6 implementation.
+
+## Roles and communication
+
+- The user communicates with the **Orchestrator** only.
+- The Orchestrator owns planning, contract freeze, task assignment, merge order, final gates, status updates, and user escalation.
+- Backend, Frontend, and Verifier agents work only from an explicit Task Contract and return a structured handoff.
+- Specialized agents must not silently make product or architecture decisions. They stop and report a decision request.
+- Only the Orchestrator may declare a milestone complete.
+
+Read the role instructions before acting:
+
+- `docs/agents/orchestrator.md`
+- `docs/agents/backend-agent.md`
+- `docs/agents/frontend-agent.md`
+- `docs/agents/verifier-agent.md`
+- `docs/agents/task-contract.md`
+- `docs/agents/handoff-template.md`
+
+## Required workflow
+
+1. Inventory the repository, applicable `AGENTS.md` files, current diff, milestone plan, and source-of-truth docs.
+2. Identify unresolved decisions. Escalate them to the user; never guess.
+3. Freeze shared contracts before dependent parallel work starts.
+4. Build a dependency DAG and issue one Task Contract per node.
+5. Assign disjoint file ownership. Two parallel tasks may not modify the same file or shared contract family.
+6. Use isolated branches/worktrees when tasks truly run in parallel.
+7. Require structured handoffs and review them before integration.
+8. Merge in topological order, run an independent verification pass, then run final regression.
+9. Update milestone docs/status only from observed evidence.
+
+## Exclusive shared ownership
+
+The Orchestrator must designate one owner at a time for:
+
+- Prisma schema, migration history, and generated database contract;
+- shared DTOs, validation schemas, public API contracts, and error envelopes;
+- authentication, authorization, privacy, security, and account lifecycle behavior;
+- package manifests, lockfiles, global configuration, CI, and cross-cutting architecture docs;
+- global navigation, theme tokens, and shared layout primitives when changed by a milestone.
+
+Frozen contracts are read-only to every other parallel task. A required change pauses dependents and returns control to the Orchestrator for re-planning.
+
+## Safety and scope
+
+- Preserve user-owned and pre-existing worktree changes. Never reset, overwrite, or auto-stash them.
+- Stage only allowed files; do not use broad `git add .` in an agent worktree.
+- Do not modify forbidden files, start later milestones, add dependencies, or broaden product behavior without a new Task Contract.
+- Database migration work and destructive operations remain sequential and must use the repository's environment safeguards.
+- Every claim that a check passed must name a command that actually ran and its result.

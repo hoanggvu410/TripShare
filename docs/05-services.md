@@ -669,7 +669,7 @@ MEMBER + VIEW
 
 Client không được tự chọn `addedBy`.
 
-`deletePlace()` phải kiểm tra reference trước mutation. Nếu Place còn được itinerary tham chiếu, trả conflict `PLACE_IN_USE`; database FK `ItineraryItem.placeId onDelete: Restrict` là lớp bảo vệ relational cuối cùng. DELETE không tự sửa Yjs. Trong M3 guard dựa read model là boundary tạm thời; M4 phải reconcile/check authoritative Yjs state trước khi xác nhận delete dưới realtime editing để SQL stale không cho phép xóa sai.
+M3 đã dùng relational guard tạm thời. Từ M4, `listPlaces()`/`getPlace()` và catalog chọn item chỉ expose `archivedAt IS NULL`; `updatePlace()`/`deletePlace()` resolve Place active, archived trả `404 PLACE_NOT_FOUND`. `deletePlace()` kiểm tra authoritative Yjs hiện hành dưới cùng per-Trip serialization key với sync. Nếu còn tham chiếu, trả `409 PLACE_IN_USE`; nếu không, đặt `archivedAt = now()` và trả 204, không physical delete Place, Comment hay historical User relation. DELETE không tự sửa Yjs. Archived ID không được tái sử dụng hoặc restore trong v1; tạo cùng địa điểm thật phải tạo ID mới. Stale reference về sau chỉ là known same-Trip tombstone, không phục hồi Place. FK `ItineraryItem.placeId onDelete: Restrict` vẫn bảo vệ accidental physical deletion và Trip cascade, không phải cơ chế C07 cuối cùng.
 
 ---
 
@@ -708,6 +708,8 @@ Comment.userId == currentUser.id
 OWNER không override comment của user khác.
 
 `planMode` không ảnh hưởng comment.
+
+Từ M4, normal Comment routes cần active Place; archived Place trả `404 PLACE_NOT_FOUND` tại Place boundary. Archive không xóa Comment row hoặc historical User relation; internal history vẫn được giữ cho tới khi Trip bị xóa.
 
 ---
 

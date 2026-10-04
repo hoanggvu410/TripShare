@@ -7,7 +7,6 @@ import { TripHeader } from "@/components/trips/trip-header";
 import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
 import { TripTabs } from "@/components/trips/trip-tabs";
 import { requireCurrentUser } from "@/lib/auth/current-user";
-import { getMaterializedItinerary } from "@/services/itinerary-service";
 import { listTripMembers } from "@/services/member-service";
 import { listPlaces } from "@/services/place-service";
 import { getTripForUser } from "@/services/trip-service";
@@ -16,11 +15,10 @@ export const metadata: Metadata = { title: "Plan · TripShare" };
 
 export default async function TripPlanPage({ params }: { params: Promise<{ tripId: string }> }) {
   const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
-  const [trip, members, places, itinerary] = await Promise.all([
+  const [trip, members, places] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
     listPlaces(user.id, tripId),
-    getMaterializedItinerary(user.id, tripId),
   ]);
   const routeBase: `/trips/${string}` = `/trips/${tripId}`;
 
@@ -60,7 +58,6 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
             planMode: trip.planMode,
           }}
           initialPlaces={places}
-          itinerary={itinerary}
         />
       </PageContainer>
     </>

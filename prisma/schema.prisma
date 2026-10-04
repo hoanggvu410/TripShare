@@ -28,22 +28,31 @@ enum PlanMode {
   EDIT
 }
 
+enum ExpenseSplitType {
+  EQUAL
+  PERCENTAGE
+  CUSTOM
+}
+
 model User {
-  id              String       @id @default(cuid())
-  name            String?      @db.VarChar(80)
-  email           String       @unique @db.VarChar(254)
-  passwordHash    String?      @db.Text
-  emailVerified   DateTime?    @db.Timestamptz(3)
-  image           String?      @db.Text
-  status          UserStatus   @default(ACTIVE)
-  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+  id              String         @id @default(cuid())
+  name            String?        @db.VarChar(80)
+  email           String         @unique @db.VarChar(254)
+  passwordHash    String?        @db.Text
+  emailVerified   DateTime?      @db.Timestamptz(3)
+  image           String?        @db.Text
+  status          UserStatus     @default(ACTIVE)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
   accounts        Account[]
   authTokens      AuthToken[]
-  tripsCreated    Trip[]       @relation("TripCreator")
+  tripsCreated    Trip[]         @relation("TripCreator")
   tripMemberships TripMember[]
-  placesAdded     Place[]      @relation("PlaceAuthor")
+  placesAdded     Place[]        @relation("PlaceAuthor")
   comments        Comment[]
+  expensesPaid    Expense[]      @relation("ExpensePayer")
+  expensesCreated Expense[]      @relation("ExpenseCreator")
+  expenseSplits   ExpenseSplit[] @relation("ExpenseParticipant")
 
   @@index([status])
 }
@@ -65,6 +74,7 @@ model Trip {
   yjsDocument YjsDocument?
   places      Place[]
   itineraries Itinerary[]
+  expenses    Expense[]
 
   @@index([createdBy])
   @@index([updatedAt, id])
@@ -103,6 +113,7 @@ model Place {
   category       String?         @db.VarChar(80)
   addedBy        String
   createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  archivedAt     DateTime?       @db.Timestamptz(3)
   trip           Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
   author         User            @relation("PlaceAuthor", fields: [addedBy], references: [id], onDelete: Restrict)
   comments       Comment[]
@@ -148,6 +159,40 @@ model ItineraryItem {
   place       Place     @relation(fields: [placeId], references: [id], onDelete: Restrict)
 
   @@index([itineraryId, order])
+}
+
+model Expense {
+  id          String           @id @default(cuid())
+  tripId      String
+  paidBy      String
+  createdBy   String
+  amount      Decimal          @db.Decimal(20, 4)
+  description String           @db.Text
+  category    String?          @db.Text
+  splitType   ExpenseSplitType
+  expenseDate DateTime         @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  trip        Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  payer       User             @relation("ExpensePayer", fields: [paidBy], references: [id], onDelete: Restrict)
+  creator     User             @relation("ExpenseCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  splits      ExpenseSplit[]
+
+  @@index([tripId, expenseDate(sort: Desc), id(sort: Desc)])
+  @@index([paidBy])
+  @@index([createdBy])
+}
+
+model ExpenseSplit {
+  id         String  @id @default(cuid())
+  expenseId  String
+  userId     String
+  amount     Decimal @db.Decimal(20, 4)
+  percentage Float?
+  expense    Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user       User    @relation("ExpenseParticipant", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([expenseId, userId])
+  @@index([userId])
 }
 
 model Account {

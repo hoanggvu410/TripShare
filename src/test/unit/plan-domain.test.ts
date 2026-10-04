@@ -45,7 +45,8 @@ describe("M3 Plan domain", () => {
       content: "Great",
       rating: 5,
     });
-    expect(createCommentSchema.parse({ content: "Great", rating: null }).rating).toBeNull();
+    expect(createCommentSchema.parse({ content: "Great" }).rating).toBeUndefined();
+    expect(createCommentSchema.safeParse({ content: "Great", rating: null }).success).toBe(false);
     expect(createCommentSchema.safeParse({ content: "Great", rating: 0 }).success).toBe(false);
     expect(createCommentSchema.safeParse({ content: "Great", rating: 2.5 }).success).toBe(false);
     expect(createCommentSchema.safeParse({ content: " ", rating: 4 }).success).toBe(false);

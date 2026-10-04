@@ -15,7 +15,13 @@ import {
 } from "@/services/place-service";
 import { createTrip, deleteTrip, updateTripPlanMode } from "@/services/trip-service";
 import { PlanMode, Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
+import { addPlanItem } from "@/domain/plan/yjs-mutations";
+import { decodePlanDocument, decodePlanSnapshot } from "@/domain/plan/yjs-document";
 import { prisma } from "@/lib/db";
+import { canonicalRoomId, liveblocksServer } from "@/lib/liveblocks/server";
+import { ensureRoomUnderLock } from "@/services/realtime-service";
+import { lockTripRealtime } from "@/services/realtime-lock";
+import * as Y from "yjs";
 
 async function clearTables() {
   await prisma.itinerary.deleteMany();
@@ -105,7 +111,10 @@ describe("M3 PostgreSQL Place, Comment, and itinerary read model", () => {
     ).toBeNull();
     await deletePlace(member.id, trip.id, memberPlace.id);
     await deletePlace(owner.id, trip.id, ownerPlace.id);
-    expect(await prisma.place.count({ where: { tripId: trip.id } })).toBe(0);
+    expect(await prisma.place.count({ where: { tripId: trip.id, archivedAt: null } })).toBe(0);
+    expect(
+      await prisma.place.count({ where: { tripId: trip.id, archivedAt: { not: null } } }),
+    ).toBe(2);
   });
 
   it("allows comments in VIEW, projects safe historical authors, and enforces creator-only deletion", async () => {
@@ -172,7 +181,7 @@ describe("M3 PostgreSQL Place, Comment, and itinerary read model", () => {
     ).rejects.toMatchObject({ code: "COMMENT_NOT_FOUND" });
   });
 
-  it("returns PLACE_IN_USE, preserves Yjs bytes, and keeps the FK Restrict safety layer", async () => {
+  it("returns PLACE_IN_USE for the authoritative Yjs reference and keeps FK Restrict", async () => {
     const { owner, trip } = await fixture();
     const place = await createPlace(owner.id, trip.id, placeInput);
     const day = await prisma.itinerary.create({
@@ -181,6 +190,17 @@ describe("M3 PostgreSQL Place, Comment, and itinerary read model", () => {
     await prisma.itineraryItem.create({
       data: { itineraryId: day.id, placeId: place.id, order: 0 },
     });
+    await prisma.$transaction(async (transaction) => {
+      await lockTripRealtime(transaction, trip.id);
+      await ensureRoomUnderLock(transaction, trip.id);
+    });
+    const roomId = canonicalRoomId(trip.id);
+    const source = new Uint8Array(await liveblocksServer().getYjsDocumentAsBinaryUpdate(roomId));
+    const document = decodePlanDocument(source);
+    const dayId = decodePlanSnapshot(source).days[0].id;
+    const vector = Y.encodeStateVector(document);
+    addPlanItem(document, dayId, place.id, 0);
+    await liveblocksServer().sendYjsBinaryUpdate(roomId, Y.encodeStateAsUpdate(document, vector));
     const before = await prisma.yjsDocument.findUniqueOrThrow({ where: { tripId: trip.id } });
     await expect(deletePlace(owner.id, trip.id, place.id)).rejects.toMatchObject({
       code: "PLACE_IN_USE",

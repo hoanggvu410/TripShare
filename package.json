@@ -10,6 +10,7 @@
   "scripts": {
     "postinstall": "prisma generate",
     "dev": "next dev",
+    "dev:test": "node scripts/dev-test.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -18,11 +19,16 @@
     "test": "pnpm test:unit",
     "test:unit": "vitest run --config vitest.config.mts",
     "test:integration": "vitest run --config vitest.integration.config.mts --passWithNoTests",
+    "test:provider:liveblocks": "vitest run --config vitest.liveblocks.config.mts",
     "test:e2e": "playwright test",
     "test:watch": "vitest --config vitest.config.mts",
     "db:generate": "prisma generate"
   },
   "dependencies": {
+    "@liveblocks/client": "3.24.2",
+    "@liveblocks/node": "3.24.2",
+    "@liveblocks/react": "3.24.2",
+    "@liveblocks/yjs": "3.24.2",
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
     "@radix-ui/react-dialog": "1.1.23",
