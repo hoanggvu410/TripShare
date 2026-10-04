@@ -1,0 +1,41 @@
+export interface PublicPlanSnapshotPlaceV1 {
+  key: string;
+  name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  category: string | null;
+}
+
+export interface PublicPlanSnapshotItemV1 {
+  placeKey: string;
+  order: number;
+  startTime: string | null;
+  notes: string | null;
+}
+
+export interface PublicPlanSnapshotDayV1 {
+  dayIndex: number;
+  notes: string | null;
+  items: PublicPlanSnapshotItemV1[];
+}
+
+export interface PublicPlanSnapshotV1 {
+  schemaVersion: 1;
+  places: PublicPlanSnapshotPlaceV1[];
+  days: PublicPlanSnapshotDayV1[];
+}
+
+export interface PublicPlanManagementDto {
+  id: string;
+  title: string;
+  description: string | null;
+  destination: string;
+  durationDays: number;
+  author: { name: string };
+  status: "PUBLISHED" | "UNPUBLISHED";
+  publishedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  snapshot: PublicPlanSnapshotV1;
+}

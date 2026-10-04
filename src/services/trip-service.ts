@@ -1,6 +1,12 @@
 import "server-only";
 
-import { PlanMode, Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
+import {
+  PlanMode,
+  Prisma,
+  PublicPlanStatus,
+  TripRole,
+  UserStatus,
+} from "@/generated/prisma/client";
 import { createEmptyPlanDocument } from "@/domain/plan/yjs-document";
 import { parseCalendarDate, serializeCalendarDate } from "@/domain/trip/calendar-date";
 import type { ParsedCreateTripInput, UpdateTripInput } from "@/domain/trip/validation";
@@ -197,6 +203,10 @@ export async function deleteTrip(userId: string, tripId: string): Promise<void> 
       await requireMembership(transaction, userId, tripId, true);
     },
     async (transaction) => {
+      await transaction.publicPlan.updateMany({
+        where: { sourceTripId: tripId },
+        data: { status: PublicPlanStatus.UNPUBLISHED, sourceTripId: null },
+      });
       // Delete the relational itinerary projection first so Place's Restrict FK
       // remains a safety layer without preventing deletion of the whole Trip graph.
       await transaction.itinerary.deleteMany({ where: { tripId } });
