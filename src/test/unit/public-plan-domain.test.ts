@@ -1,0 +1,197 @@
+import { describe, expect, it } from "vitest";
+
+import type { PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
+import { projectPublicPlanSnapshot } from "@/domain/public-plan/projector";
+import { publishPlanSchema } from "@/domain/public-plan/validation";
+
+const plan: PlanDocumentSnapshot = {
+  schemaVersion: 1,
+  days: [
+    {
+      id: "private-day-1",
+      dayIndex: 1,
+      date: "2026-06-10",
+      notes: "Start in the center",
+      items: [
+        {
+          id: "private-item-1",
+          placeId: "private-place-b",
+          order: 0,
+          startTime: "08:30",
+          notes: "Breakfast",
+        },
+        {
+          id: "private-item-2",
+          placeId: "private-place-a",
+          order: 1,
+          startTime: null,
+          notes: null,
+        },
+      ],
+    },
+    {
+      id: "private-day-2",
+      dayIndex: 2,
+      date: "2026-06-11",
+      notes: null,
+      items: [
+        {
+          id: "private-item-3",
+          placeId: "private-place-b",
+          order: 0,
+          startTime: "19:00",
+          notes: null,
+        },
+      ],
+    },
+  ],
+};
+
+const places = [
+  {
+    id: "private-place-a",
+    tripId: "trip-1",
+    name: "Beach",
+    address: null,
+    latitude: 16.05,
+    longitude: 108.24,
+    category: "Nature",
+    archivedAt: null,
+    addedBy: "private-user-id",
+  },
+  {
+    id: "private-place-b",
+    tripId: "trip-1",
+    name: "Market",
+    address: "City center",
+    latitude: 16.06,
+    longitude: 108.22,
+    category: null,
+    archivedAt: null,
+    addedBy: "private-user-id",
+  },
+  {
+    id: "unreferenced-place",
+    tripId: "trip-1",
+    name: "Not public",
+    address: null,
+    latitude: 1,
+    longitude: 1,
+    category: null,
+    archivedAt: null,
+    addedBy: "private-user-id",
+  },
+];
+
+describe("M6 PublicPlan domain", () => {
+  it("strictly validates and normalizes owner-authored public metadata", () => {
+    expect(
+      publishPlanSchema.parse({
+        title: "  Da Nang highlights  ",
+        destination: "  Da Nang ",
+        description: "   ",
+      }),
+    ).toEqual({ title: "Da Nang highlights", destination: "Da Nang", description: null });
+    expect(() => publishPlanSchema.parse({ title: " ", destination: "Da Nang" })).toThrow();
+    expect(() =>
+      publishPlanSchema.parse({ title: "Valid", destination: "Da Nang", snapshot: {} }),
+    ).toThrow();
+  });
+
+  it("projects a deterministic deny-by-default snapshot with first-reference keys", () => {
+    const first = projectPublicPlanSnapshot("trip-1", plan, places);
+    const second = projectPublicPlanSnapshot("trip-1", plan, [...places].reverse());
+    expect(second).toEqual(first);
+    expect(first).toEqual({
+      schemaVersion: 1,
+      places: [
+        {
+          key: "place_1",
+          name: "Market",
+          address: "City center",
+          latitude: 16.06,
+          longitude: 108.22,
+          category: null,
+        },
+        {
+          key: "place_2",
+          name: "Beach",
+          address: null,
+          latitude: 16.05,
+          longitude: 108.24,
+          category: "Nature",
+        },
+      ],
+      days: [
+        {
+          dayIndex: 1,
+          notes: "Start in the center",
+          items: [
+            { placeKey: "place_1", order: 0, startTime: "08:30", notes: "Breakfast" },
+            { placeKey: "place_2", order: 1, startTime: null, notes: null },
+          ],
+        },
+        {
+          dayIndex: 2,
+          notes: null,
+          items: [{ placeKey: "place_1", order: 0, startTime: "19:00", notes: null }],
+        },
+      ],
+    });
+    const encoded = JSON.stringify(first);
+    for (const privateValue of [
+      "private-day",
+      "private-item",
+      "private-place",
+      "private-user-id",
+      "2026-06-10",
+      "unreferenced-place",
+    ]) {
+      expect(encoded).not.toContain(privateValue);
+    }
+  });
+
+  it("fails closed for missing, cross-Trip, archived, malformed, or empty sources", () => {
+    const expected = { code: "INVALID_PUBLICATION_SNAPSHOT", status: 409 };
+    expect(() => projectPublicPlanSnapshot("trip-1", plan, places.slice(0, 1))).toThrowError(
+      expect.objectContaining(expected),
+    );
+    expect(() =>
+      projectPublicPlanSnapshot("trip-1", plan, [
+        places[0],
+        { ...places[1], tripId: "other-trip" },
+      ]),
+    ).toThrowError(expect.objectContaining(expected));
+    expect(() =>
+      projectPublicPlanSnapshot("trip-1", plan, [
+        places[0],
+        { ...places[1], archivedAt: new Date() },
+      ]),
+    ).toThrowError(expect.objectContaining(expected));
+    expect(() =>
+      projectPublicPlanSnapshot(
+        "trip-1",
+        { ...plan, days: [{ ...plan.days[0], dayIndex: 2 }] },
+        places,
+      ),
+    ).toThrowError(expect.objectContaining(expected));
+    expect(() =>
+      projectPublicPlanSnapshot(
+        "trip-1",
+        {
+          ...plan,
+          days: [
+            {
+              ...plan.days[0],
+              items: [{ ...plan.days[0].items[0], startTime: "2026-06-10T08:30:00Z" }],
+            },
+          ],
+        },
+        places,
+      ),
+    ).toThrowError(expect.objectContaining(expected));
+    expect(() =>
+      projectPublicPlanSnapshot("trip-1", { schemaVersion: 1, days: [] }, places),
+    ).toThrowError(expect.objectContaining(expected));
+  });
+});

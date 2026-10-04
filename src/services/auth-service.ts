@@ -2,7 +2,13 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { AuthTokenType, Prisma, UserStatus, type User } from "@/generated/prisma/client";
+import {
+  AuthTokenType,
+  Prisma,
+  PublicPlanStatus,
+  UserStatus,
+  type User,
+} from "@/generated/prisma/client";
 import {
   AUTH_TOKEN_ISSUE_COOLDOWN_MS,
   EMAIL_VERIFICATION_TTL_MS,
@@ -372,6 +378,10 @@ export async function softDeleteUser(userId: string, now = new Date()): Promise<
       data: { usedAt: now },
     });
     await transaction.account.deleteMany({ where: { userId } });
+    await transaction.publicPlan.updateMany({
+      where: { authorId: userId, status: PublicPlanStatus.PUBLISHED },
+      data: { status: PublicPlanStatus.UNPUBLISHED },
+    });
     await transaction.user.update({
       where: { id: userId },
       data: {
@@ -388,6 +398,10 @@ export async function banUser(userId: string, now = new Date()): Promise<void> {
     await transaction.authToken.updateMany({
       where: { userId, usedAt: null },
       data: { usedAt: now },
+    });
+    await transaction.publicPlan.updateMany({
+      where: { authorId: userId, status: PublicPlanStatus.PUBLISHED },
+      data: { status: PublicPlanStatus.UNPUBLISHED },
     });
     await transaction.user.update({ where: { id: userId }, data: { status: UserStatus.BANNED } });
   });

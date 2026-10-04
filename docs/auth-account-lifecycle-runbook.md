@@ -18,6 +18,7 @@ The transaction must:
 
 - lock the User row;
 - set every unused `AuthToken` to used;
+- set every authored `PUBLISHED` `PublicPlan` to `UNPUBLISHED`;
 - set `User.status = BANNED`;
 - preserve the original email;
 - preserve every OAuth `Account` identity;
@@ -38,12 +39,13 @@ The transaction must:
 - lock the User row;
 - set every unused `AuthToken` to used;
 - delete/unlink every OAuth `Account` for the User;
+- set every authored `PUBLISHED` `PublicPlan` to `UNPUBLISHED`;
 - replace the email with a unique tombstone value;
 - clear the password credential;
 - set `User.status = DELETED`;
 - preserve the User row and historical foreign keys.
 
-M1 has no `PublicPlan` table. The required publication-unpublish step is added with the real table in M6; do not create an early placeholder table or hook.
+The publication update is part of the same account-lifecycle transaction. If it fails, identity and publication changes roll back together; do not retry either half independently.
 
 Postconditions:
 
@@ -54,6 +56,6 @@ Postconditions:
 
 ## Failure handling
 
-Both functions use a single database transaction. If any write fails, the whole transition rolls back. Do not manually complete only the remaining statements. Investigate the failure, verify the current row/token/account state, then retry the complete function.
+Both functions use a single database transaction. If any write fails, including publication unpublish, the whole transition rolls back. Do not manually complete only the remaining statements. Investigate the failure, verify the current row/token/account/publication state, then retry the complete function.
 
 `DELETED` is treated as an identity release, not a reversible suspension. Do not restore the tombstoned row to recreate access; a returning person registers/signs in as a new User. `BANNED` preserves identity specifically to prevent reuse.

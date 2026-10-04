@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server";
+
+import { publishPlanSchema } from "@/domain/public-plan/validation";
+import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { getTripPublication, publishPlan, unpublishPlan } from "@/services/public-plan-service";
+
+type Context = { params: Promise<{ tripId: string }> };
+
+export async function GET(_request: Request, context: Context) {
+  try {
+    const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
+    return NextResponse.json(await getTripPublication(user.id, tripId));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function POST(request: Request, context: Context) {
+  try {
+    assertSameOrigin(request);
+    const [user, { tripId }, input] = await Promise.all([
+      requireApiUser(),
+      context.params,
+      parseJsonBody(request, publishPlanSchema),
+    ]);
+    const result = await publishPlan(user.id, tripId, input);
+    return NextResponse.json(result.publication, { status: result.created ? 201 : 200 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request, context: Context) {
+  try {
+    assertSameOrigin(request);
+    const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
+    await unpublishPlan(user.id, tripId);
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
