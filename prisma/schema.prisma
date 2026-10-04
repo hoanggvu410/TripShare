@@ -34,6 +34,11 @@ enum ExpenseSplitType {
   CUSTOM
 }
 
+enum PublicPlanStatus {
+  PUBLISHED
+  UNPUBLISHED
+}
+
 model User {
   id              String         @id @default(cuid())
   name            String?        @db.VarChar(80)
@@ -53,28 +58,36 @@ model User {
   expensesPaid    Expense[]      @relation("ExpensePayer")
   expensesCreated Expense[]      @relation("ExpenseCreator")
   expenseSplits   ExpenseSplit[] @relation("ExpenseParticipant")
+  publicPlans     PublicPlan[]   @relation("PublicPlanAuthor")
+  sourceTrips     Trip[]         @relation("TripSourceAuthor")
 
   @@index([status])
 }
 
 model Trip {
-  id          String       @id @default(cuid())
-  name        String       @db.Text
-  description String?      @db.Text
-  destination String       @db.Text
-  startDate   DateTime     @db.Date
-  endDate     DateTime     @db.Date
-  currency    String       @default("VND") @db.VarChar(3)
-  planMode    PlanMode     @default(EDIT)
-  createdBy   String
-  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
-  creator     User         @relation("TripCreator", fields: [createdBy], references: [id], onDelete: Restrict)
-  members     TripMember[]
-  yjsDocument YjsDocument?
-  places      Place[]
-  itineraries Itinerary[]
-  expenses    Expense[]
+  id                       String       @id @default(cuid())
+  name                     String       @db.Text
+  description              String?      @db.Text
+  destination              String       @db.Text
+  startDate                DateTime     @db.Date
+  endDate                  DateTime     @db.Date
+  currency                 String       @default("VND") @db.VarChar(3)
+  planMode                 PlanMode     @default(EDIT)
+  createdBy                String
+  sourcePublicPlanId       String?
+  sourceAuthorId           String?
+  sourceAuthorNameSnapshot String?      @db.Text
+  createdAt                DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime     @updatedAt @db.Timestamptz(3)
+  creator                  User         @relation("TripCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  sourcePublicPlan         PublicPlan?  @relation("TripSourcePublicPlan", fields: [sourcePublicPlanId], references: [id], onDelete: Restrict)
+  sourceAuthor             User?        @relation("TripSourceAuthor", fields: [sourceAuthorId], references: [id], onDelete: Restrict)
+  publication              PublicPlan?  @relation("PublicPlanSourceTrip")
+  members                  TripMember[]
+  yjsDocument              YjsDocument?
+  places                   Place[]
+  itineraries              Itinerary[]
+  expenses                 Expense[]
 
   @@index([createdBy])
   @@index([updatedAt, id])
@@ -193,6 +206,29 @@ model ExpenseSplit {
 
   @@unique([expenseId, userId])
   @@index([userId])
+}
+
+model PublicPlan {
+  id                 String           @id @default(cuid())
+  sourceTripId       String?          @unique
+  authorId           String
+  authorNameSnapshot String           @db.Text
+  title              String           @db.Text
+  description        String?          @db.Text
+  destination        String           @db.Text
+  durationDays       Int
+  status             PublicPlanStatus @default(PUBLISHED)
+  snapshot           Json
+  publishedAt        DateTime         @db.Timestamptz(3)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
+  sourceTrip         Trip?            @relation("PublicPlanSourceTrip", fields: [sourceTripId], references: [id], onDelete: Restrict)
+  author             User             @relation("PublicPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  derivedTrips       Trip[]           @relation("TripSourcePublicPlan")
+
+  @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, durationDays, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([authorId, status])
 }
 
 model Account {
