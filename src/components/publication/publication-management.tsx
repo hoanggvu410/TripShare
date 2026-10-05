@@ -15,43 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import type { PublicPlanManagementDto } from "@/domain/public-plan/dto";
 import { cn } from "@/lib/utils";
-
-export interface PublicPlanSnapshotV1 {
-  schemaVersion: 1;
-  places: Array<{
-    key: string;
-    name: string;
-    address: string | null;
-    latitude: number;
-    longitude: number;
-    category: string | null;
-  }>;
-  days: Array<{
-    dayIndex: number;
-    notes: string | null;
-    items: Array<{
-      placeKey: string;
-      order: number;
-      startTime: string | null;
-      notes: string | null;
-    }>;
-  }>;
-}
-
-export interface PublicPlanManagementDto {
-  id: string;
-  title: string;
-  description: string | null;
-  destination: string;
-  durationDays: number;
-  author: { name: string };
-  status: "PUBLISHED" | "UNPUBLISHED";
-  publishedAt: string;
-  createdAt: string;
-  updatedAt: string;
-  snapshot: PublicPlanSnapshotV1;
-}
 
 export interface PublicationManagementProps extends React.HTMLAttributes<HTMLElement> {
   tripId: string;

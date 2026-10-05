@@ -2,10 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  PublicationManagement,
-  type PublicPlanManagementDto,
-} from "@/components/publication/publication-management";
+import { PublicationManagement } from "@/components/publication/publication-management";
+import type { PublicPlanManagementDto } from "@/domain/public-plan/dto";
 
 const publication: PublicPlanManagementDto = {
   id: "public-plan-1",

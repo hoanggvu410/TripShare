@@ -4,6 +4,7 @@ import { CalendarDays, MapPin, ShieldCheck, UsersRound } from "lucide-react";
 
 import { GlobalNavbar } from "@/components/layout/global-navbar";
 import { PageContainer } from "@/components/layout/page-container";
+import { PublicationManagement } from "@/components/publication/publication-management";
 import { TripOwnerActions } from "@/components/trips/trip-actions";
 import { TripHeader } from "@/components/trips/trip-header";
 import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
@@ -93,7 +94,16 @@ export default async function TripOverviewPage({
             </p>
           </Card>
           {trip.currentUserRole === "OWNER" ? (
-            <TripOwnerActions tripId={tripId} planMode={trip.planMode} />
+            <>
+              <TripOwnerActions tripId={tripId} planMode={trip.planMode} />
+              <PublicationManagement
+                className="lg:col-span-3"
+                tripId={tripId}
+                tripName={trip.name}
+                destination={trip.destination}
+                description={trip.description}
+              />
+            </>
           ) : (
             <Card>
               <h2 className="font-bold">Member access</h2>

@@ -1,7 +1,9 @@
 # TripShare — M6 Detailed Implementation Plan
 
-**Contract freeze:** `M6-FREEZE-01`, 2026-10-04  
-**Baseline:** M0–M5 complete; M6 not started when this freeze was written.  
+**Contract freeze:** `M6-FREEZE-01`, 2026-10-04
+
+**Baseline:** M0–M5 complete; M6 not started when this freeze was written.
+
 **Authority:** `docs/11-community-decisions.md`, `docs/02-erd-final.md`, `docs/03-api-routes.md`, `docs/04-auth-permissions.md`, `docs/05-services.md`, `docs/09-testing-strategy.md`, and the later milestone boundary in `docs/15-m4-m8-implementation-plan.md`.
 
 ## 1. Decision audit and scope
@@ -235,4 +237,3 @@ M6 passes only when:
 - approved UI remains responsive and theme-safe with no hydration error;
 - Discover/public list/detail/clone remain absent;
 - docs 12/13/15 and the handoff reflect observed M6 status without claiming M7/M8.
-
