@@ -1,6 +1,6 @@
 # TripShare — Master Implementation Plan M4–M8
 
-**Trạng thái (2026-10-04):** M0–M4 đã hoàn tất. M5 Expense + Settlement, migration `005_expense`, API và UI thật đã triển khai; fresh 001→005 và upgrade 004→005 trên `tripshare_test`, deploy không phá dữ liệu trên `tripshare_dev`, cùng toàn bộ regression gate đều đạt. **M5 exit gate PASSED.** M6–M8 chưa bắt đầu. D-M4-01/02/03 vẫn là quyết định đã duyệt.
+**Trạng thái (2026-10-05):** M0–M6 đã hoàn tất. M6 Publish PublicPlan, migration `006_public_plan`, OWNER management API/UI, privacy projector và source/author lifecycle đã triển khai; fresh 001→006 và upgrade 005→006 trên `tripshare_test` cùng toàn bộ regression gate đều đạt. **M6 exit gate PASSED.** M7–M8 chưa bắt đầu. D-M4-01/02/03 vẫn là quyết định đã duyệt.
 
 ## 1. Phạm vi và nguồn quyết định
 
@@ -145,6 +145,8 @@ Thêm `PublicPlan`, publication status, ba Trip lineage fields, FK/unique/check 
 - OWNER publish/republish dialog và unpublish confirmation ở Trip Overview; MEMBER không thấy controls; không cover/media.
 - Privacy allowlist, stable ID, source lifecycle, concurrent publish và rollback injection phải pass.
 - M6 chỉ mở OWNER publish/republish/unpublish management; không expose Discover navigation hoặc `/discover`, không dựng fake Explore/public-list page. Chỉ M7 mới bật Discover sau khi public list/detail hoạt động thật.
+
+**Completed 2026-10-05:** migration fresh/upgrade, snapshot privacy, stable republish, idempotent unpublish, concurrent publish, source/author lifecycle, OWNER-only responsive UI and full regression passed. Final evidence: 79 unit, 65 PostgreSQL integration, 15 Liveblocks provider and 8 Playwright tests. Discover/public list/detail/clone remain absent.
 
 ## 9. M7 — Explore Public Plans
 

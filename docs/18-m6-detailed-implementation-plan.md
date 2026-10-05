@@ -237,3 +237,14 @@ M6 passes only when:
 - approved UI remains responsive and theme-safe with no hydration error;
 - Discover/public list/detail/clone remain absent;
 - docs 12/13/15 and the handoff reflect observed M6 status without claiming M7/M8.
+
+## 11. Completion evidence
+
+**M6 EXIT GATE PASSED — 2026-10-05.**
+
+- Migration `006_public_plan` passed fresh `001→006` and upgrade `005→006` verification in isolated schemas on `tripshare_test`; it was also applied non-destructively to the normal test schema. `tripshare_dev` was not reset or modified for M6.
+- First publish (`201`), stable-ID republish/reactivation (`200`), management read, idempotent unpublish (`204`), concurrent publish, privacy projection, rollback behavior, and Trip/account lifecycle passed PostgreSQL tests.
+- Behavioral database tests cover positive duration, PUBLISHED source linkage, nullable unique source semantics, lineage all-or-none, and every frozen Restrict FK.
+- Trip Overview exposes management only to OWNER. Playwright verified publish → unpublish → republish, MEMBER-hidden controls, no Discover navigation, 390px no-overflow behavior, dark theme, and no hydration error.
+- Final gates passed: frozen install, Prisma generation, format, lint, typecheck, 79 unit tests, 65 PostgreSQL integration tests, 15 Liveblocks provider tests, production build, 8 Playwright tests, credential scan, and `git diff --check`.
+- M7 Explore/public list/detail and M8 Clone were not started.

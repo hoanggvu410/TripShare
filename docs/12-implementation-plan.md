@@ -328,6 +328,8 @@ Tạo `Expense`, `ExpenseSplit`, unique/index/cascade theo ERD.
 
 # 11. M6 — Publish PublicPlan
 
+**Implementation status (2026-10-05): COMPLETE.** Migration `006_public_plan`, OWNER publication management API/UI, privacy-safe snapshot projection, Trip/account lifecycle integration, and the full M6 exit gate passed. M7 Explore and M8 Clone have not started.
+
 ## Migration 006: Community schema
 
 - Tạo `PublicPlan` và enum `PUBLISHED | UNPUBLISHED`.
