@@ -35,6 +35,14 @@ function rawTokenFrom(message: AuthEmail): string {
 
 async function clearAuthTables() {
   await prisma.itinerary.deleteMany();
+  await prisma.trip.updateMany({
+    data: {
+      sourcePublicPlanId: null,
+      sourceAuthorId: null,
+      sourceAuthorNameSnapshot: null,
+    },
+  });
+  await prisma.publicPlan.deleteMany();
   await prisma.trip.deleteMany();
   await prisma.user.deleteMany();
 }
