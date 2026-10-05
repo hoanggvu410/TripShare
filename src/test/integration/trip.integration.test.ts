@@ -24,6 +24,14 @@ import {
 
 async function clearM2Tables() {
   await prisma.itinerary.deleteMany();
+  await prisma.trip.updateMany({
+    data: {
+      sourcePublicPlanId: null,
+      sourceAuthorId: null,
+      sourceAuthorNameSnapshot: null,
+    },
+  });
+  await prisma.publicPlan.deleteMany();
   await prisma.trip.deleteMany();
   await prisma.user.deleteMany();
 }
