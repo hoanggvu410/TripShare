@@ -459,4 +459,171 @@ describe("M6 PostgreSQL PublicPlan publication management", () => {
       }),
     ).rejects.toThrow();
   });
+
+  it("enforces Trip lineage all-or-none and nullable source publication uniqueness", async () => {
+    const { owner, trip } = await tripFixture();
+    const snapshot = { schemaVersion: 1, places: [], days: [{ dayIndex: 1, items: [] }] };
+    const publication = await prisma.publicPlan.create({
+      data: {
+        sourceTripId: trip.id,
+        authorId: owner.id,
+        authorNameSnapshot: "Owner",
+        title: "Linked publication",
+        destination: "Da Nang",
+        durationDays: 1,
+        snapshot,
+        publishedAt: new Date(),
+      },
+    });
+
+    await expect(
+      prisma.publicPlan.create({
+        data: {
+          sourceTripId: trip.id,
+          authorId: owner.id,
+          authorNameSnapshot: "Owner",
+          title: "Duplicate linked publication",
+          destination: "Da Nang",
+          durationDays: 1,
+          snapshot,
+          publishedAt: new Date(),
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+    expect(await prisma.publicPlan.count({ where: { sourceTripId: trip.id } })).toBe(1);
+
+    const hidden = await Promise.all([
+      prisma.publicPlan.create({
+        data: {
+          sourceTripId: null,
+          authorId: owner.id,
+          authorNameSnapshot: "Owner",
+          title: "Detached one",
+          destination: "Da Nang",
+          durationDays: 1,
+          status: PublicPlanStatus.UNPUBLISHED,
+          snapshot,
+          publishedAt: new Date(),
+        },
+      }),
+      prisma.publicPlan.create({
+        data: {
+          sourceTripId: null,
+          authorId: owner.id,
+          authorNameSnapshot: "Owner",
+          title: "Detached two",
+          destination: "Hue",
+          durationDays: 1,
+          status: PublicPlanStatus.UNPUBLISHED,
+          snapshot,
+          publishedAt: new Date(),
+        },
+      }),
+    ]);
+    expect(hidden.map((plan) => plan.sourceTripId)).toEqual([null, null]);
+
+    const cloner = await user("Cloner");
+    const lineageAuthor = await user("LineageAuthor");
+    const invalidTripId = `trip-${crypto.randomUUID()}`;
+    await expect(
+      prisma.trip.create({
+        data: {
+          id: invalidTripId,
+          name: "Partial lineage",
+          destination: "Da Nang",
+          startDate: new Date("2026-07-01T00:00:00.000Z"),
+          endDate: new Date("2026-07-01T00:00:00.000Z"),
+          createdBy: cloner.id,
+          sourcePublicPlanId: publication.id,
+          sourceAuthorId: lineageAuthor.id,
+          sourceAuthorNameSnapshot: null,
+        },
+      }),
+    ).rejects.toThrow();
+    expect(await prisma.trip.findUnique({ where: { id: invalidTripId } })).toBeNull();
+
+    const clone = await prisma.trip.create({
+      data: {
+        name: "Complete lineage",
+        destination: "Da Nang",
+        startDate: new Date("2026-07-01T00:00:00.000Z"),
+        endDate: new Date("2026-07-01T00:00:00.000Z"),
+        createdBy: cloner.id,
+        sourcePublicPlanId: publication.id,
+        sourceAuthorId: lineageAuthor.id,
+        sourceAuthorNameSnapshot: "Original author",
+      },
+    });
+    expect(clone).toMatchObject({
+      sourcePublicPlanId: publication.id,
+      sourceAuthorId: lineageAuthor.id,
+      sourceAuthorNameSnapshot: "Original author",
+    });
+  });
+
+  it("enforces Restrict FKs for publication sources, authors, and clone lineage", async () => {
+    const { owner, trip } = await tripFixture();
+    const snapshot = { schemaVersion: 1, places: [], days: [{ dayIndex: 1, items: [] }] };
+    const publication = await prisma.publicPlan.create({
+      data: {
+        sourceTripId: trip.id,
+        authorId: owner.id,
+        authorNameSnapshot: "Owner",
+        title: "Restrict source",
+        destination: "Da Nang",
+        durationDays: 1,
+        snapshot,
+        publishedAt: new Date(),
+      },
+    });
+
+    await expect(prisma.trip.delete({ where: { id: trip.id } })).rejects.toThrow();
+    expect(await prisma.trip.findUnique({ where: { id: trip.id } })).not.toBeNull();
+    expect(await prisma.publicPlan.findUnique({ where: { id: publication.id } })).toMatchObject({
+      sourceTripId: trip.id,
+    });
+
+    const publicationOnlyAuthor = await user("PublicationOnlyAuthor");
+    const detached = await prisma.publicPlan.create({
+      data: {
+        sourceTripId: null,
+        authorId: publicationOnlyAuthor.id,
+        authorNameSnapshot: "Publication author",
+        title: "Detached authored publication",
+        destination: "Hue",
+        durationDays: 1,
+        status: PublicPlanStatus.UNPUBLISHED,
+        snapshot,
+        publishedAt: new Date(),
+      },
+    });
+    await expect(prisma.user.delete({ where: { id: publicationOnlyAuthor.id } })).rejects.toThrow();
+    expect(
+      await prisma.user.findUnique({ where: { id: publicationOnlyAuthor.id } }),
+    ).not.toBeNull();
+    expect(await prisma.publicPlan.findUnique({ where: { id: detached.id } })).not.toBeNull();
+
+    const cloner = await user("RestrictCloner");
+    const lineageAuthor = await user("RestrictLineageAuthor");
+    const clone = await prisma.trip.create({
+      data: {
+        name: "Clone lineage",
+        destination: "Da Nang",
+        startDate: new Date("2026-07-01T00:00:00.000Z"),
+        endDate: new Date("2026-07-01T00:00:00.000Z"),
+        createdBy: cloner.id,
+        sourcePublicPlanId: publication.id,
+        sourceAuthorId: lineageAuthor.id,
+        sourceAuthorNameSnapshot: "Lineage author",
+      },
+    });
+    await expect(prisma.publicPlan.delete({ where: { id: publication.id } })).rejects.toThrow();
+    await expect(prisma.user.delete({ where: { id: lineageAuthor.id } })).rejects.toThrow();
+    expect(await prisma.trip.findUnique({ where: { id: clone.id } })).toMatchObject({
+      sourcePublicPlanId: publication.id,
+      sourceAuthorId: lineageAuthor.id,
+    });
+    expect(await prisma.publicPlan.findUnique({ where: { id: publication.id } })).not.toBeNull();
+    expect(await prisma.user.findUnique({ where: { id: lineageAuthor.id } })).not.toBeNull();
+  });
 });
