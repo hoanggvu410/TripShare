@@ -56,6 +56,13 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   test.setTimeout(120_000);
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
+  const runtimeErrors: string[] = [];
+  ownerPage.on("pageerror", (error) => runtimeErrors.push(error.message));
+  ownerPage.on("console", (message) => {
+    if (message.type() === "error" && /hydrat|server rendered/i.test(message.text())) {
+      runtimeErrors.push(message.text());
+    }
+  });
   await registerVerifyAndLogin(ownerPage, "M6 Owner", "m6-owner@example.com");
 
   await ownerPage.getByRole("link", { name: "New Trip" }).first().click();
@@ -113,6 +120,23 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   expect(republish.status()).toBe(200);
   const republished = (await republish.json()) as { id: string; status: string };
   expect(republished).toMatchObject({ id: firstPublication.id, status: "PUBLISHED" });
+
+  await ownerPage.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await ownerPage.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
+  await ownerPage.emulateMedia({ colorScheme: "dark" });
+  await ownerPage.reload();
+  await expect(ownerPage.getByRole("heading", { name: "Share this trip plan" })).toBeVisible();
+  expect(
+    await ownerPage
+      .locator("html")
+      .evaluate((element) => getComputedStyle(element).backgroundColor),
+  ).toBe("rgb(17, 25, 29)");
+  expect(runtimeErrors).toEqual([]);
+  await ownerPage.setViewportSize({ width: 1280, height: 900 });
 
   await ownerPage.getByRole("tab", { name: /^Members/ }).click();
   await ownerPage.getByRole("button", { name: "Create invite link" }).click();
