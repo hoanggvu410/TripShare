@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/layout/page-container";
 export default function PublicPlanLoading() {
   return (
     <>
-      <GlobalNavbar />
+      <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main" className="py-5 sm:py-8">
         <div role="status" aria-label="Loading public plan" aria-busy="true" className="space-y-8">
           <span className="sr-only">Loading public plan…</span>

@@ -31,7 +31,7 @@ export default async function PublicPlanPage({
 
   return (
     <>
-      <GlobalNavbar />
+      <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main" className="pt-5 sm:pt-8">
         <PublicPlanDetail plan={plan} />
       </PageContainer>

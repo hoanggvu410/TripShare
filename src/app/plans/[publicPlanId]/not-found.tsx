@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 export default function PublicPlanNotFound() {
   return (
     <>
-      <GlobalNavbar />
+      <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main" className="py-10 sm:py-16">
         <Card
           variant="dashed"

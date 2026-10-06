@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 export default function PublicPlanError({ reset }: { reset: () => void }) {
   return (
     <>
-      <GlobalNavbar />
+      <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main" className="py-10 sm:py-16">
         <Card
           role="alert"
