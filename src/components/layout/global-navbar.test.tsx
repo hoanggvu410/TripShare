@@ -41,15 +41,33 @@ describe("GlobalNavbar", () => {
     }
   });
 
-  it("does not add deferred navigation items", () => {
+  it("exposes Discover while keeping deferred navigation items hidden", () => {
     render(<GlobalNavbar dashboardHref="/trips/japan-spring-2027" />);
 
-    expect(screen.queryByRole("link", { name: "Discover" })).not.toBeInTheDocument();
+    for (const link of screen.getAllByRole("link", { name: "Discover" })) {
+      expect(link).toHaveAttribute("href", "/discover");
+      expect(link).not.toHaveAttribute("aria-current");
+    }
     expect(screen.queryByRole("link", { name: "Archive" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Search" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Notifications" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "New Trip" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
+  });
+
+  it("marks Discover active on desktop and mobile for its route prefix", async () => {
+    const user = userEvent.setup();
+    usePathname.mockReturnValue("/discover/curated");
+    render(<GlobalNavbar />);
+
+    for (const link of screen.getAllByRole("link", { name: "Discover" })) {
+      expect(link).toHaveAttribute("aria-current", "page");
+    }
+
+    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    expect(
+      within(screen.getByRole("dialog")).getByRole("link", { name: "Discover" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   it("preserves milestone-gated actions when explicit routes are supplied", async () => {

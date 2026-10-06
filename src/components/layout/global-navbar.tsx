@@ -55,6 +55,7 @@ export function GlobalNavbar({
     defaultNavItems.push({ label: "Dashboard", href: dashboardHref, activeMatch: "exact" });
   }
   defaultNavItems.push({ label: "Your Trips", href: "/trips", activeMatch: "exact" });
+  defaultNavItems.push({ label: "Discover", href: "/discover", activeMatch: "prefix" });
 
   const resolvedNavItems = navItems ?? defaultNavItems;
 
@@ -157,7 +158,7 @@ export function GlobalNavbar({
                 <SheetHeader>
                   <SheetTitle>Navigate TripShare</SheetTitle>
                   <SheetDescription>
-                    Open your private trips or the current Trip dashboard.
+                    Open public plans, your private trips or the current Trip dashboard.
                   </SheetDescription>
                 </SheetHeader>
                 <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
