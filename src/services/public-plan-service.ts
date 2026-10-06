@@ -2,9 +2,20 @@ import "server-only";
 
 import { Prisma, PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { decodePlanSnapshot } from "@/domain/plan/yjs-document";
-import type { PublicPlanManagementDto, PublicPlanSnapshotV1 } from "@/domain/public-plan/dto";
+import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/domain/public-plan/cursor";
+import type {
+  PublicPlanDetailDto,
+  PublicPlanListDto,
+  PublicPlanListItemDto,
+  PublicPlanManagementDto,
+  PublicPlanSnapshotV1,
+} from "@/domain/public-plan/dto";
 import { projectPublicPlanSnapshot, referencedPlaceIds } from "@/domain/public-plan/projector";
-import { publicPlanSnapshotV1Schema, type PublishPlanInput } from "@/domain/public-plan/validation";
+import {
+  publicPlanSnapshotV1Schema,
+  type PublicPlanListQueryInput,
+  type PublishPlanInput,
+} from "@/domain/public-plan/validation";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/http/errors";
 import { syncItinerary } from "@/services/itinerary-sync-service";
@@ -24,6 +35,19 @@ const publicPlanSelect = {
 } satisfies Prisma.PublicPlanSelect;
 
 type PublicPlanRow = Prisma.PublicPlanGetPayload<{ select: typeof publicPlanSelect }>;
+
+const publicReadSelect = {
+  id: true,
+  title: true,
+  description: true,
+  destination: true,
+  durationDays: true,
+  authorNameSnapshot: true,
+  publishedAt: true,
+} satisfies Prisma.PublicPlanSelect;
+
+type PublicReadRow = Prisma.PublicPlanGetPayload<{ select: typeof publicReadSelect }>;
+type PublicDetailRow = PublicReadRow & { snapshot: Prisma.JsonValue };
 
 export interface PublicationServiceDependencies {
   now?: () => Date;
@@ -51,6 +75,14 @@ function invalidPublicationSnapshot(): AppError {
   });
 }
 
+function publicPlanNotFound(): AppError {
+  return new AppError({
+    code: "PUBLIC_PLAN_NOT_FOUND",
+    message: "Public plan was not found.",
+    status: 404,
+  });
+}
+
 function normalizeAuthorName(name: string | null): string {
   return name?.trim() || "Traveler";
 }
@@ -71,6 +103,24 @@ function toManagementDto(publication: PublicPlanRow): PublicPlanManagementDto {
     updatedAt: publication.updatedAt.toISOString(),
     snapshot: snapshot.data,
   };
+}
+
+function toPublicListItem(publication: PublicReadRow): PublicPlanListItemDto {
+  return {
+    id: publication.id,
+    title: publication.title,
+    description: publication.description,
+    destination: publication.destination,
+    durationDays: publication.durationDays,
+    author: { name: publication.authorNameSnapshot },
+    publishedAt: publication.publishedAt.toISOString(),
+  };
+}
+
+function toPublicDetail(publication: PublicDetailRow): PublicPlanDetailDto {
+  const snapshot = publicPlanSnapshotV1Schema.safeParse(publication.snapshot);
+  if (!snapshot.success) throw new Error("Stored PublicPlan snapshot is invalid.");
+  return { ...toPublicListItem(publication), snapshot: snapshot.data };
 }
 
 async function lockTrip(transaction: Prisma.TransactionClient, tripId: string): Promise<void> {
@@ -248,4 +298,67 @@ export async function unpublishPlan(userId: string, tripId: string): Promise<voi
       });
     }
   });
+}
+
+export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<PublicPlanListDto> {
+  const cursor = input.cursor ? decodePublicPlanCursor(input.cursor) : null;
+  const conditions: Prisma.Sql[] = [Prisma.sql`p."status" = 'PUBLISHED'::"PublicPlanStatus"`];
+
+  if (input.q) {
+    conditions.push(Prisma.sql`
+      to_tsvector(
+        'simple',
+        p."title" || ' ' || p."destination" || ' ' || coalesce(p."description", '')
+      ) @@ plainto_tsquery('simple', ${input.q})
+    `);
+  }
+  if (input.destination) {
+    conditions.push(Prisma.sql`lower(p."destination") = lower(${input.destination})`);
+  }
+  if (input.durationDays) {
+    conditions.push(Prisma.sql`p."durationDays" = ${input.durationDays}`);
+  }
+  if (cursor) {
+    conditions.push(Prisma.sql`
+      (
+        p."publishedAt" < ${cursor.publishedAt}
+        OR (p."publishedAt" = ${cursor.publishedAt} AND p."id" < ${cursor.id})
+      )
+    `);
+  }
+
+  const rows = await prisma.$queryRaw<PublicReadRow[]>(Prisma.sql`
+    SELECT
+      p."id",
+      p."title",
+      p."description",
+      p."destination",
+      p."durationDays",
+      p."authorNameSnapshot",
+      p."publishedAt"
+    FROM "PublicPlan" AS p
+    WHERE ${Prisma.join(conditions, " AND ")}
+    ORDER BY p."publishedAt" DESC, p."id" DESC
+    LIMIT ${input.limit + 1}
+  `);
+
+  const hasMore = rows.length > input.limit;
+  const page = rows.slice(0, input.limit);
+  const last = page.at(-1);
+  return {
+    items: page.map(toPublicListItem),
+    nextCursor:
+      hasMore && last
+        ? encodePublicPlanCursor({ publishedAt: last.publishedAt, id: last.id })
+        : null,
+  };
+}
+
+export async function getPublicPlan(publicPlanId: string): Promise<PublicPlanDetailDto> {
+  const publication = await prisma.publicPlan.findFirst({
+    where: { id: publicPlanId, status: PublicPlanStatus.PUBLISHED },
+    select: { ...publicReadSelect, snapshot: true },
+  });
+  if (!publication) throw publicPlanNotFound();
+  return toPublicDetail(publication);
 }
