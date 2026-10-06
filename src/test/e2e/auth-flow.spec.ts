@@ -92,7 +92,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await page.getByLabel("Password").fill(originalPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your Trips" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Discover" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Discover" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Archive" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Open Linh's profile" }).click();

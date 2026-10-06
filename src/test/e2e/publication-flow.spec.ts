@@ -159,7 +159,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
     memberPage.getByRole("heading", { name: "Da Nang Highlights" }).first(),
   ).toBeVisible();
   await expect(memberPage.getByRole("heading", { name: "Share this trip plan" })).toHaveCount(0);
-  await expect(memberPage.getByRole("link", { name: "Discover" })).toHaveCount(0);
+  await expect(memberPage.getByRole("link", { name: "Discover" })).toBeVisible();
 
   await memberContext.close();
   await ownerContext.close();
