@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import type { PublicPlanListItemDto } from "@/domain/public-plan/dto";
 import { cn } from "@/lib/utils";
-import type { PublicPlanListItemMock } from "@/mocks/public-plans";
 
 export type PublicPlanVisualTone = "primary" | "yellow" | "coral" | "soft";
 
@@ -19,7 +19,7 @@ const visualToneClasses: Record<PublicPlanVisualTone, string> = {
   soft: "bg-primary-soft text-primary-hover",
 };
 
-const selectClasses =
+const filterInputClasses =
   "h-12 w-full rounded-control border border-border bg-surface px-3 text-sm font-medium text-foreground shadow-xs outline-none transition-[border-color,box-shadow] hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25";
 
 function formatPublishedContext(publishedAt: string, referenceDate: string) {
@@ -55,16 +55,12 @@ export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
   query: string;
   destination: string;
   durationDays: string;
-  destinations: string[];
-  durations: number[];
 }
 
 export function DiscoverHero({
   query,
   destination,
   durationDays,
-  destinations,
-  durations,
   className,
   ...props
 }: DiscoverHeroProps) {
@@ -115,18 +111,13 @@ export function DiscoverHero({
               className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            <select
+            <Input
+              type="text"
               name="destination"
               defaultValue={destination}
-              className={cn(selectClasses, "pl-9")}
-            >
-              <option value="">Any destination</option>
-              {destinations.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+              placeholder="Any destination"
+              className={cn(filterInputClasses, "pl-9")}
+            />
           </label>
 
           <label className="relative block text-left">
@@ -135,18 +126,16 @@ export function DiscoverHero({
               className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
-            <select
+            <Input
+              type="number"
               name="durationDays"
               defaultValue={durationDays}
-              className={cn(selectClasses, "pl-9")}
-            >
-              <option value="">Any duration</option>
-              {durations.map((item) => (
-                <option key={item} value={item}>
-                  {item} days
-                </option>
-              ))}
-            </select>
+              min={1}
+              step={1}
+              inputMode="numeric"
+              placeholder="Any duration"
+              className={cn(filterInputClasses, "pl-9")}
+            />
           </label>
 
           <Button type="submit" size="lg" className="w-full rounded-full px-6 lg:w-auto">
@@ -159,88 +148,92 @@ export function DiscoverHero({
   );
 }
 
-export interface DiscoverFilterOption {
-  value: string;
-  label: string;
-  count: number;
-  href: string;
+export interface DiscoverHrefInput {
+  query?: string;
+  destination?: string;
+  durationDays?: string;
+  cursor?: string;
+}
+
+export function buildDiscoverHref({
+  query,
+  destination,
+  durationDays,
+  cursor,
+}: DiscoverHrefInput = {}) {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (destination) params.set("destination", destination);
+  if (durationDays) params.set("durationDays", durationDays);
+  if (cursor) params.set("cursor", cursor);
+  const serialized = params.toString();
+  return serialized ? `/discover?${serialized}` : "/discover";
 }
 
 export interface PublicPlanFiltersProps extends React.HTMLAttributes<HTMLElement> {
-  destinationOptions: DiscoverFilterOption[];
-  durationOptions: DiscoverFilterOption[];
-  activeDestination: string;
-  activeDuration: string;
+  query: string;
+  destination: string;
+  durationDays: string;
 }
 
 export function PublicPlanFilters({
-  destinationOptions,
-  durationOptions,
-  activeDestination,
-  activeDuration,
+  query,
+  destination,
+  durationDays,
   className,
   ...props
 }: PublicPlanFiltersProps) {
   return (
-    <section className={cn("space-y-3", className)} aria-label="Public plan filters" {...props}>
-      <nav aria-label="Filter by destination" className="overflow-x-auto pb-1">
+    <section
+      className={cn(
+        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+        className,
+      )}
+      aria-label="Active public plan filters"
+      {...props}
+    >
+      <div className="overflow-x-auto pb-1">
         <div className="flex min-w-max items-center gap-2">
-          {destinationOptions.map((option) => {
-            const selected = option.value === activeDestination;
-            return (
-              <Button
-                key={option.value || "all"}
-                asChild
-                size="sm"
-                variant={selected ? "primary" : "secondary"}
+          {destination ? (
+            <Button asChild size="sm" variant="secondary">
+              <Link
+                href={buildDiscoverHref({ query, durationDays })}
+                aria-label={`Remove destination filter ${destination}`}
               >
-                <Link href={option.href} aria-current={selected ? "true" : undefined}>
-                  {option.label}
-                  <span
-                    className={cn(
-                      "text-[10px]",
-                      selected ? "text-primary-foreground/70" : "text-muted-foreground",
-                    )}
-                  >
-                    {option.count}
-                  </span>
-                </Link>
-              </Button>
-            );
-          })}
+                {destination}
+                <span aria-hidden="true">x</span>
+              </Link>
+            </Button>
+          ) : null}
+          {durationDays ? (
+            <Button asChild size="sm" variant="secondary">
+              <Link
+                href={buildDiscoverHref({ query, destination })}
+                aria-label={`Remove duration filter ${durationDays} days`}
+              >
+                {durationDays} days
+                <span aria-hidden="true">x</span>
+              </Link>
+            </Button>
+          ) : null}
+          {query || destination || durationDays ? (
+            <Button asChild size="sm" variant="ghost">
+              <Link href="/discover">Clear all</Link>
+            </Button>
+          ) : (
+            <p className="text-sm text-muted-foreground">Showing all destinations and durations</p>
+          )}
         </div>
-      </nav>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <nav aria-label="Filter by duration" className="overflow-x-auto pb-1">
-          <div className="flex min-w-max items-center gap-2">
-            {durationOptions.map((option) => {
-              const selected = option.value === activeDuration;
-              return (
-                <Button
-                  key={option.value || "any"}
-                  asChild
-                  size="sm"
-                  variant={selected ? "primary" : "ghost"}
-                >
-                  <Link href={option.href} aria-current={selected ? "true" : undefined}>
-                    {option.label}
-                  </Link>
-                </Button>
-              );
-            })}
-          </div>
-        </nav>
-        <Badge variant="outline" className="shrink-0">
-          Sorted by latest
-        </Badge>
       </div>
+      <Badge variant="outline" className="shrink-0 self-start sm:self-auto">
+        Sorted by latest
+      </Badge>
     </section>
   );
 }
 
 export interface PublicPlanCardProps extends React.HTMLAttributes<HTMLElement> {
-  plan: PublicPlanListItemMock;
+  plan: PublicPlanListItemDto;
   referenceDate: string;
   tone?: PublicPlanVisualTone;
 }
@@ -302,9 +295,11 @@ export function PublicPlanCard({
               </p>
             </div>
           </div>
-          <p className="mt-4 line-clamp-3 text-sm leading-6 text-muted-foreground">
-            {plan.description}
-          </p>
+          {plan.description ? (
+            <p className="mt-4 line-clamp-3 text-sm leading-6 text-muted-foreground">
+              {plan.description}
+            </p>
+          ) : null}
           <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-5">
             <span className="text-xs font-medium text-muted-foreground">Community plan</span>
             <Button asChild variant="link" size="sm">
@@ -321,13 +316,15 @@ export function PublicPlanCard({
 }
 
 export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElement> {
-  plans: PublicPlanListItemMock[];
+  plans: PublicPlanListItemDto[];
   referenceDate: string;
+  nextHref?: string;
 }
 
 export function LatestPlansSection({
   plans,
   referenceDate,
+  nextHref,
   className,
   ...props
 }: LatestPlansSectionProps) {
@@ -355,7 +352,7 @@ export function LatestPlansSection({
             Recently published and republished itineraries, newest first.
           </p>
         </div>
-        <Badge variant="primary">{plans.length} plans</Badge>
+        <Badge variant="primary">{plans.length} on this page</Badge>
       </div>
 
       {plans.length > 0 ? (
@@ -384,6 +381,16 @@ export function LatestPlansSection({
           </Button>
         </Card>
       )}
+      {nextHref ? (
+        <div className="mt-8 flex justify-center">
+          <Button asChild variant="secondary" size="lg">
+            <Link href={nextHref}>
+              Load more plans
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }
