@@ -17,6 +17,30 @@ export const publishPlanSchema = z
 
 export type PublishPlanInput = z.output<typeof publishPlanSchema>;
 
+const optionalTrimmedQuery = z
+  .string()
+  .trim()
+  .transform((value) => value || undefined)
+  .optional();
+
+const positiveIntegerQuery = z
+  .string()
+  .regex(/^[1-9]\d*$/)
+  .transform(Number)
+  .refine(Number.isSafeInteger);
+
+export const publicPlanListQuerySchema = z
+  .object({
+    q: optionalTrimmedQuery,
+    destination: optionalTrimmedQuery,
+    durationDays: positiveIntegerQuery.optional(),
+    cursor: z.string().min(1).optional(),
+    limit: positiveIntegerQuery.refine((value) => value <= 50).default(20),
+  })
+  .strict();
+
+export type PublicPlanListQueryInput = z.output<typeof publicPlanListQuerySchema>;
+
 const publicPlanSnapshotPlaceSchema = z
   .object({
     key: z.string().regex(/^place_[1-9]\d*$/),

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
+import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/domain/public-plan/cursor";
 import { projectPublicPlanSnapshot } from "@/domain/public-plan/projector";
-import { publishPlanSchema } from "@/domain/public-plan/validation";
+import { publicPlanListQuerySchema, publishPlanSchema } from "@/domain/public-plan/validation";
 
 const plan: PlanDocumentSnapshot = {
   schemaVersion: 1,
@@ -193,5 +194,66 @@ describe("M6 PublicPlan domain", () => {
     expect(() =>
       projectPublicPlanSnapshot("trip-1", { schemaVersion: 1, days: [] }, places),
     ).toThrowError(expect.objectContaining(expected));
+  });
+});
+
+describe("M7 PublicPlan public-read domain", () => {
+  it("normalizes list queries and enforces positive integer filters and limits", () => {
+    expect(publicPlanListQuerySchema.parse({ q: "  lantern  ", destination: " Da Nang " })).toEqual(
+      { q: "lantern", destination: "Da Nang", limit: 20 },
+    );
+    expect(publicPlanListQuerySchema.parse({ q: "   ", destination: " " })).toEqual({
+      limit: 20,
+    });
+    expect(publicPlanListQuerySchema.parse({ durationDays: "3", limit: "50" })).toEqual({
+      durationDays: 3,
+      limit: 50,
+    });
+
+    for (const input of [
+      { durationDays: "0" },
+      { durationDays: "1.5" },
+      { durationDays: "-1" },
+      { limit: "0" },
+      { limit: "51" },
+      { limit: "1.5" },
+    ]) {
+      expect(() => publicPlanListQuerySchema.parse(input)).toThrow();
+    }
+  });
+
+  it("round-trips a versioned opaque cursor", () => {
+    const publishedAt = new Date("2026-10-06T01:02:03.004Z");
+    const encoded = encodePublicPlanCursor({ publishedAt, id: "plan_123" });
+    expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(decodePublicPlanCursor(encoded)).toEqual({ publishedAt, id: "plan_123" });
+  });
+
+  it("rejects malformed, non-canonical, or contract-mismatched cursors", () => {
+    const cursors = [
+      "",
+      "not+base64url",
+      Buffer.from("not json").toString("base64url"),
+      Buffer.from(
+        JSON.stringify({ v: 2, publishedAt: "2026-10-06T01:02:03.004Z", id: "x" }),
+      ).toString("base64url"),
+      Buffer.from(
+        JSON.stringify({
+          v: 1,
+          publishedAt: "2026-10-06T01:02:03Z",
+          id: "x",
+          extra: true,
+        }),
+      ).toString("base64url"),
+      Buffer.from(
+        JSON.stringify({ v: 1, publishedAt: "2026-10-06T01:02:03.004Z", id: "" }),
+      ).toString("base64url"),
+    ];
+
+    for (const cursor of cursors) {
+      expect(() => decodePublicPlanCursor(cursor)).toThrowError(
+        expect.objectContaining({ code: "INVALID_CURSOR", status: 400 }),
+      );
+    }
   });
 });

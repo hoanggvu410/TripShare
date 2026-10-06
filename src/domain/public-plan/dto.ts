@@ -39,3 +39,22 @@ export interface PublicPlanManagementDto {
   updatedAt: string;
   snapshot: PublicPlanSnapshotV1;
 }
+
+export interface PublicPlanListItemDto {
+  id: string;
+  title: string;
+  description: string | null;
+  destination: string;
+  durationDays: number;
+  author: { name: string };
+  publishedAt: string;
+}
+
+export interface PublicPlanListDto {
+  items: PublicPlanListItemDto[];
+  nextCursor: string | null;
+}
+
+export interface PublicPlanDetailDto extends PublicPlanListItemDto {
+  snapshot: PublicPlanSnapshotV1;
+}

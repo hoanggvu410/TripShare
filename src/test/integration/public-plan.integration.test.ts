@@ -10,12 +10,16 @@ vi.mock("@/lib/liveblocks/server", () => ({
 }));
 
 import { encodePlanDocument, type PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
-import { publishPlanSchema } from "@/domain/public-plan/validation";
+import { publicPlanListQuerySchema, publishPlanSchema } from "@/domain/public-plan/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { GET as getPublicPlanRoute } from "@/app/api/v1/public-plans/[publicPlanId]/route";
+import { GET as listPublicPlansRoute } from "@/app/api/v1/public-plans/route";
 import { banUser, softDeleteUser } from "@/services/auth-service";
 import {
+  getPublicPlan,
   getTripPublication,
+  listPublicPlans,
   publishPlan,
   unpublishPlan,
   type PublicationServiceDependencies,
@@ -134,6 +138,68 @@ function metadata(title = "Da Nang highlights") {
     description: "Food and city highlights",
     destination: "Da Nang",
   });
+}
+
+const publicSnapshot = {
+  schemaVersion: 1 as const,
+  places: [
+    {
+      key: "place_1",
+      name: "Public market",
+      address: "Riverfront",
+      latitude: 16.0678,
+      longitude: 108.223,
+      category: "market",
+    },
+  ],
+  days: [
+    {
+      dayIndex: 1,
+      notes: "Public notes",
+      items: [{ placeKey: "place_1", order: 0, startTime: "08:30", notes: "Breakfast" }],
+    },
+  ],
+};
+
+interface PublicSeed {
+  id: string;
+  title: string;
+  description?: string | null;
+  destination?: string;
+  durationDays?: number;
+  status?: PublicPlanStatus;
+  publishedAt: Date;
+}
+
+async function seedPublicPlans(seeds: PublicSeed[]) {
+  const author = await user("PublicAuthor");
+  const nonce = crypto.randomUUID();
+  const trips = seeds.map((seed, index) => ({
+    id: `trip-public-${nonce}-${index}`,
+    name: `Private source ${index}`,
+    description: "Private source description",
+    destination: seed.destination ?? "Da Nang",
+    startDate: new Date("2026-06-10T00:00:00.000Z"),
+    endDate: new Date("2026-06-10T00:00:00.000Z"),
+    createdBy: author.id,
+  }));
+  await prisma.trip.createMany({ data: trips });
+  await prisma.publicPlan.createMany({
+    data: seeds.map((seed, index) => ({
+      id: seed.id,
+      sourceTripId: trips[index].id,
+      authorId: author.id,
+      authorNameSnapshot: "Public Author",
+      title: seed.title,
+      description: seed.description ?? null,
+      destination: seed.destination ?? "Da Nang",
+      durationDays: seed.durationDays ?? 1,
+      status: seed.status ?? PublicPlanStatus.PUBLISHED,
+      snapshot: publicSnapshot,
+      publishedAt: seed.publishedAt,
+    })),
+  });
+  return { author, trips };
 }
 
 beforeEach(clearM6Tables);
@@ -625,5 +691,191 @@ describe("M6 PostgreSQL PublicPlan publication management", () => {
     });
     expect(await prisma.publicPlan.findUnique({ where: { id: publication.id } })).not.toBeNull();
     expect(await prisma.user.findUnique({ where: { id: lineageAuthor.id } })).not.toBeNull();
+  });
+});
+
+describe("M7 PostgreSQL public PublicPlan reads", () => {
+  it("serves anonymous allowlisted list results with full-text and combined exact filters", async () => {
+    const publishedAt = new Date("2026-10-06T08:00:00.000Z");
+    await seedPublicPlans([
+      {
+        id: "plan-lanterns",
+        title: "Hoi An lantern walk",
+        description: "A riverside evening route",
+        destination: "Da Nang",
+        durationDays: 3,
+        publishedAt,
+      },
+      {
+        id: "plan-wrong-duration",
+        title: "Lantern riverside tour",
+        destination: "Da Nang",
+        durationDays: 2,
+        publishedAt,
+      },
+      {
+        id: "plan-hidden",
+        title: "Lantern riverside hidden",
+        destination: "Da Nang",
+        durationDays: 3,
+        status: PublicPlanStatus.UNPUBLISHED,
+        publishedAt,
+      },
+      {
+        id: "plan-other-destination",
+        title: "Lantern riverside Hue",
+        destination: "Hue",
+        durationDays: 3,
+        publishedAt,
+      },
+    ]);
+
+    const response = await listPublicPlansRoute(
+      new Request(
+        "http://localhost/api/v1/public-plans?q=lantern+riverside&destination=da+nang&durationDays=3",
+      ),
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toEqual({
+      items: [
+        {
+          id: "plan-lanterns",
+          title: "Hoi An lantern walk",
+          description: "A riverside evening route",
+          destination: "Da Nang",
+          durationDays: 3,
+          author: { name: "Public Author" },
+          publishedAt: publishedAt.toISOString(),
+        },
+      ],
+      nextCursor: null,
+    });
+    expect(body.items[0]).not.toHaveProperty("snapshot");
+    expect(body.items[0]).not.toHaveProperty("status");
+    expect(body.items[0]).not.toHaveProperty("sourceTripId");
+    expect(body.items[0]).not.toHaveProperty("authorId");
+  });
+
+  it("uses deterministic latest keyset pagination without duplicates and default limit 20", async () => {
+    const sameTime = new Date("2026-10-06T08:00:00.000Z");
+    await seedPublicPlans(
+      Array.from({ length: 21 }, (_, index) => ({
+        id: `plan-page-${String(index).padStart(2, "0")}`,
+        title: `Plan ${index}`,
+        publishedAt: sameTime,
+      })),
+    );
+
+    const first = await listPublicPlans(publicPlanListQuerySchema.parse({}));
+    expect(first.items).toHaveLength(20);
+    expect(first.items[0].id).toBe("plan-page-20");
+    expect(first.items[19].id).toBe("plan-page-01");
+    expect(first.nextCursor).not.toBeNull();
+
+    const second = await listPublicPlans(
+      publicPlanListQuerySchema.parse({ cursor: first.nextCursor ?? undefined }),
+    );
+    expect(second.items.map((item) => item.id)).toEqual(["plan-page-00"]);
+    expect(second.nextCursor).toBeNull();
+    expect(new Set([...first.items, ...second.items].map((item) => item.id))).toHaveLength(21);
+  });
+
+  it("returns VALIDATION_ERROR for invalid numeric queries and INVALID_CURSOR for bad cursors", async () => {
+    for (const query of ["durationDays=0", "durationDays=1.5", "limit=0", "limit=51"]) {
+      const response = await listPublicPlansRoute(
+        new Request(`http://localhost/api/v1/public-plans?${query}`),
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
+    }
+
+    const response = await listPublicPlansRoute(
+      new Request("http://localhost/api/v1/public-plans?cursor=not%2Bbase64url"),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: { code: "INVALID_CURSOR", message: "The pagination cursor is invalid." },
+    });
+  });
+
+  it("returns only persisted published detail and makes hidden and missing plans indistinguishable", async () => {
+    const publishedAt = new Date("2026-10-06T08:00:00.000Z");
+    await seedPublicPlans([
+      { id: "plan-visible-detail", title: "Visible", publishedAt },
+      {
+        id: "plan-hidden-detail",
+        title: "Hidden",
+        status: PublicPlanStatus.UNPUBLISHED,
+        publishedAt,
+      },
+    ]);
+
+    const response = await getPublicPlanRoute(new Request("http://localhost"), {
+      params: Promise.resolve({ publicPlanId: "plan-visible-detail" }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      id: "plan-visible-detail",
+      title: "Visible",
+      description: null,
+      destination: "Da Nang",
+      durationDays: 1,
+      author: { name: "Public Author" },
+      publishedAt: publishedAt.toISOString(),
+      snapshot: publicSnapshot,
+    });
+
+    for (const publicPlanId of ["plan-hidden-detail", "plan-missing-detail"]) {
+      const hidden = await getPublicPlanRoute(new Request("http://localhost"), {
+        params: Promise.resolve({ publicPlanId }),
+      });
+      expect(hidden.status).toBe(404);
+      expect(await hidden.json()).toEqual({
+        error: { code: "PUBLIC_PLAN_NOT_FOUND", message: "Public plan was not found." },
+      });
+    }
+    await expect(getPublicPlan("plan-hidden-detail")).rejects.toMatchObject({
+      code: "PUBLIC_PLAN_NOT_FOUND",
+      status: 404,
+    });
+
+    await prisma.publicPlan.update({
+      where: { id: "plan-visible-detail" },
+      data: { snapshot: { schemaVersion: 2, privateTripId: "must-not-leak" } },
+    });
+    const malformed = await getPublicPlanRoute(new Request("http://localhost"), {
+      params: Promise.resolve({ publicPlanId: "plan-visible-detail" }),
+    });
+    expect(malformed.status).toBe(500);
+    expect(await malformed.json()).toEqual({
+      error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." },
+    });
+  });
+
+  it("moves a republished plan to the front of latest ordering", async () => {
+    await seedPublicPlans([
+      {
+        id: "plan-originally-old",
+        title: "Old",
+        publishedAt: new Date("2026-10-06T08:00:00.000Z"),
+      },
+      {
+        id: "plan-originally-new",
+        title: "New",
+        publishedAt: new Date("2026-10-06T09:00:00.000Z"),
+      },
+    ]);
+    expect(
+      (await listPublicPlans(publicPlanListQuerySchema.parse({}))).items.map((item) => item.id),
+    ).toEqual(["plan-originally-new", "plan-originally-old"]);
+
+    await prisma.publicPlan.update({
+      where: { id: "plan-originally-old" },
+      data: { publishedAt: new Date("2026-10-06T10:00:00.000Z") },
+    });
+    expect(
+      (await listPublicPlans(publicPlanListQuerySchema.parse({}))).items.map((item) => item.id),
+    ).toEqual(["plan-originally-old", "plan-originally-new"]);
   });
 });
