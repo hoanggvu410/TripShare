@@ -87,6 +87,7 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   await memberPage.getByLabel("Password").fill(memberPassword);
   await memberPage.getByRole("button", { name: "Sign in" }).click();
   await memberPage.getByRole("button", { name: "Join Trip" }).click();
+  await expect(memberPage.getByRole("heading", { name: "M5 Expense Trip" }).first()).toBeVisible();
   await memberPage.goto(`${tripUrl}/expenses`);
 
   await memberPage.getByRole("button", { name: "Add Expense" }).click();
