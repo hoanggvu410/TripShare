@@ -41,6 +41,7 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
   await page.getByRole("button", { name: "Create account" }).click();
   await page.goto(await verificationLink(email));
   await page.getByRole("button", { name: "Verify email" }).click();
+  await expect(page.getByRole("status")).toContainText("Your email has been verified.");
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
