@@ -1,6 +1,6 @@
 # TripShare — Master Implementation Plan M4–M8
 
-**Trạng thái (2026-10-05):** M0–M6 đã hoàn tất. M6 Publish PublicPlan, migration `006_public_plan`, OWNER management API/UI, privacy projector và source/author lifecycle đã triển khai; fresh 001→006 và upgrade 005→006 trên `tripshare_test` cùng toàn bộ regression gate đều đạt. **M6 exit gate PASSED.** M7–M8 chưa bắt đầu. D-M4-01/02/03 vẫn là quyết định đã duyệt.
+**Trạng thái (2026-10-07):** M0–M7 đã hoàn tất. M7 cung cấp public read API, PostgreSQL search/filter/keyset pagination, responsive Discover/detail UI và navigation thật trên persisted `PUBLISHED` snapshots; toàn bộ regression gate đều đạt. **M7 exit gate PASSED.** M8 chưa bắt đầu. D-M4-01/02/03 vẫn là quyết định đã duyệt.
 
 ## 1. Phạm vi và nguồn quyết định
 
@@ -156,6 +156,8 @@ Thêm `PublicPlan`, publication status, ba Trip lineage fields, FK/unique/check 
 - `GET /api/v1/public-plans/:id`: public detail từ persisted snapshot; hidden/missing cùng 404.
 - Sau khi public list/detail hoạt động thật tại M7, mới bật Discover navigation, `/discover` và `/plans/[publicPlanId]` dùng approved responsive UI; không Liveblocks join, cover, likes, comments, tags, featured/popular hoặc social feature.
 - Không migration mới nếu M6 indexes đúng. Unit cursor/filter, PostgreSQL privacy/pagination, E2E anonymous list/detail và no private leakage.
+
+**Completed 2026-10-07:** public list/detail DTO allowlists, `PUBLISHED`-only reads, full-text search, exact destination/duration filters, deterministic latest keyset pagination, responsive Discover/public detail pages, desktop/mobile navigation and independent verification passed. Final evidence: 92 unit, 70 PostgreSQL integration, 15 Liveblocks provider and 9 Playwright tests; frozen install, Prisma generate, format/lint/typecheck/build/diff/credential/scope gates also passed. No migration was added and M8 Clone remains absent.
 
 ## 10. M8 — Clone PublicPlan
 

@@ -1723,7 +1723,7 @@ current repository UI is the visual source of truth
 validate/cleanup/normalize in M0.2; one design system only
 
 Discover navigation:
-hidden in M0–M3; expose only when M6 Community has real implementation
+hidden through M6; expose only in M7 when real public-plan list/detail is implemented
 ```
 
 ---
@@ -1757,7 +1757,7 @@ Protected routes:
 
 `/trips` is the authenticated landing. `/trips/[tripId]` is Trip Overview. V1 has no `/dashboard`, `/archive`, `/notifications` or global `/search` route.
 
-Route availability is milestone-aware: `/discover` and `/plans/[publicPlanId]` are v1 Community routes but must not be exposed by M0–M3 navigation or production routing. Existing Discover visual components remain approved design references but are not evidence that M6/M7 is complete; M0 cleanup keeps them unused until real Community data and permissions exist.
+Route availability is milestone-aware: `/discover` and `/plans/[publicPlanId]` are v1 Community routes exposed only from M7, after real public list/detail exists. Existing Discover visual components remain approved design references; their prior presence was not evidence that Community implementation was complete.
 
 ---
 

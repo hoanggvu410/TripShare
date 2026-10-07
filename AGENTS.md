@@ -14,9 +14,9 @@ This file governs AI-assisted development in this repository. It is a developmen
 
 ## Current milestone boundary
 
-- M0–M5 are complete.
-- M6 has not started.
-- An example M6 DAG in `docs/agents/orchestrator.md` is illustrative only; it does not authorize M6 implementation.
+- M0–M7 are complete.
+- M8 has not started.
+- The M6 DAG in `docs/agents/orchestrator.md` remains a worked orchestration example; it does not authorize M8 implementation.
 
 ## Roles and communication
 

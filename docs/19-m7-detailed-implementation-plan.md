@@ -15,7 +15,7 @@ Canonical sources, in precedence order for M7:
 - `docs/13-ui-ux-spec.md`, `docs/ui/component-map.md`, and the approved repository UI foundation;
 - current Prisma schema and M6 PublicPlan implementation.
 
-No unresolved M7 product or architecture decision exists. The older UI wording that says Discover may be exposed when M6 starts conflicts with the later locked boundary: Discover activates only with real list/detail in M7. M7 will correct that stale wording. The Public Plan detail design names Clone as its primary CTA, but clone behavior is explicitly M8; M7 must not expose an inert or fake Clone action.
+No unresolved M7 product or architecture decision exists. The older UI wording that said Discover may be exposed when M6 starts conflicted with the later locked boundary: Discover activates only with real list/detail in M7. M7 closeout corrects that stale wording. The Public Plan detail design names Clone as its primary CTA, but clone behavior is explicitly M8; M7 must not expose an inert or fake Clone action.
 
 ## 2. Scope
 
@@ -180,3 +180,13 @@ git diff --check
 ```
 
 Run the repository credential-pattern scan and a scope scan for clone/M8 exposure. M7 passes only when all gates pass, docs reflect observed evidence, the worktree is clean, and M8 remains unstarted.
+
+## 9. Completion evidence
+
+**Completed 2026-10-07. M7 EXIT GATE PASSED.**
+
+- Public API integration coverage passed for visibility, privacy allowlists, search/filter combinations, cursor validation, deterministic pagination, republish ordering, and hidden/missing equivalence.
+- Discover and public detail use real persisted public data with responsive loading, empty, invalid, error, not-found, light/dark, keyboard and reduced-motion behavior.
+- Independent verification found no remaining Blocker, Major, or Minor issue after reduced-motion remediation.
+- Final gates passed: 92 unit tests, 70 PostgreSQL integration tests, 15 Liveblocks provider tests, 9 Playwright E2E tests, production build, frozen install, Prisma generate, format, lint, typecheck, diff, credential-pattern and M8 scope scans.
+- No Prisma schema or migration change was made. M8 route, action, clone CTA, lineage writes and behavior remain unimplemented.

@@ -13,7 +13,7 @@ Planning document only. No application code is implemented by this document.
 
 ### Current implementation status
 
-M0.2 completed on 2026-09-27 using the current repository UI as the approved foundation. Development retains the approved mock-backed Trip previews for visual work. Production isolates those previews until real M1+ data/auth exists, and does not expose `/discover`, `/trips/[tripId]/expenses`, `/ui-kit`, or unfinished navigation. Useful Discover/Expenses components remain unmounted for their later milestones rather than being deleted.
+M0.2 completed on 2026-09-27 using the current repository UI as the approved foundation. Development retained the approved mock-backed Trip previews for visual work while production isolated them until real milestone data/auth existed. Expenses became real in M5 and `/discover` became real in M7; `/ui-kit` and unfinished navigation remain unexposed. Useful later-milestone components may remain unused rather than being deleted.
 
 ### Frame-to-screen normalization
 
@@ -217,7 +217,7 @@ TripWorkspaceShell
   TripPageContent
 ```
 
-`GlobalNavbar`, `TripHeader`, and `TripTabs` are shared components. Figma variations are visual inconsistencies, not permission to duplicate them per page. The Figma reference/current approved implementation contains Discover, Dashboard, Your Trips, New Trip, and Profile, but production navigation is milestone-aware: M0–M3 expose only implemented Trip/Profile flows, and Discover returns only when M6 Community has real implementation. Dashboard links to the current Trip Overview at `/trips/[tripId]`; it is not a separate `/dashboard` route.
+`GlobalNavbar`, `TripHeader`, and `TripTabs` are shared components. Figma variations are visual inconsistencies, not permission to duplicate them per page. The Figma reference/current approved implementation contains Discover, Dashboard, Your Trips, New Trip, and Profile, but production navigation is milestone-aware: Discover activates only in M7 with real public-plan list/detail. Dashboard links to the current Trip Overview at `/trips/[tripId]`; it is not a separate `/dashboard` route.
 
 ### Trip domain components
 
@@ -359,7 +359,7 @@ All viewports reuse the same component tree and data contracts.
 | Area | 1440px desktop | 1024px tablet review target | 390px mobile |
 |---|---|---|---|
 | Container | Center a max-width 1280px composition with about 80px outer space; internal gutters 24–40px. | 24px gutters; reduce gaps and columns without shrinking touch targets. | 16px gutters; edge-to-edge sections only for map/scroll regions when useful. |
-| Global navigation | Floating rounded navbar. M0–M3: implemented Trip/Profile flows only; M6+ may add Discover when backed by real Community data. | Keep a compact desktop row if it fits; remove decorative/search controls and milestone-inactive items. | Compact header with menu button, brand, avatar; menu follows the same milestone gates. |
+| Global navigation | Floating rounded navbar. Discover is active from M7 because it is backed by real public list/detail data. | Keep a compact desktop row if it fits; remove decorative/search controls and milestone-inactive items. | Compact header with menu button, brand, avatar; menu follows the same milestone gates. |
 | Your Trips | Four metric cards; three-column Trip card grid. | Metrics 2×2; Trip cards two columns. | Metrics become compact 2×2 or horizontal scroll; Trip cards one column; filters scroll horizontally. |
 | Trip shell | Full Trip header and horizontal tabs. | Wrap metadata/actions carefully; keep tabs one row and horizontally scrollable if needed. | Stack title/meta and actions; avatars truncate; tabs horizontally scroll with visible active tab. |
 | Trip Overview | Asymmetric bento: hero/metrics above, map and itinerary as primary lower row. | Two-column reduced bento; preserve hero, route, itinerary priority. | Single column: hero, route map, upcoming itinerary, expense summary, companions. No desktop bento geometry. |
@@ -408,7 +408,7 @@ This order follows both component dependency and the product milestones. States,
 
 ### Navigation and scope conflicts
 
-9. Dashboard is the current Trip Overview at `/trips/[tripId]`, not a separate `/dashboard` route. The implemented repository UI is the approved visual foundation. M0 cleanup preserves that visual system while hiding/removing Discover route/navigation exposure until M6 Community has real implementation. Archive, global Search, and Notifications remain excluded from v1 and must not ship even if their spacing influences the Figma navbar composition.
+9. Dashboard is the current Trip Overview at `/trips/[tripId]`, not a separate `/dashboard` route. The implemented repository UI is the approved visual foundation. M0 cleanup preserved that visual system while hiding Discover through M6; M7 activates it with real public list/detail. Archive, global Search, and Notifications remain excluded from v1 and must not ship even if their spacing influences the Figma navbar composition.
 10. Figma Plan includes Packing and Settings tabs. The v1 Trip tabs are only Overview, Plan, Expenses, and Members.
 11. The Figma Plan shows route preview/route lines. Route optimization is M10 and its controls must be hidden before that feature is enabled.
 12. The exact 1024px breakpoint is inconsistent: Markdown starts desktop at 1024px, while this task calls 1024px tablet.

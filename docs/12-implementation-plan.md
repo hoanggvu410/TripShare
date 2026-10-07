@@ -120,7 +120,7 @@ Các rule bắt buộc:
 
 - Inventory App Router/tooling/approved UI hiện có; không scaffold trùng phần đã phù hợp.
 - Audit/normalize approved foundation: giữ layout/visual/navbar/page structure đã duyệt, hợp nhất component/theme/routing/layout primitive trùng lặp và loại fake production data mà không redesign.
-- Coi `/discover` và navigation Discover hiện có là milestone-inactive scaffolding: M0 cleanup phải ẩn/remove khỏi production route/navigation M0–M3. Giữ useful visual components unused và chỉ expose lại khi M6 Community có implementation thật.
+- Coi `/discover` và navigation Discover hiện có là milestone-inactive scaffolding: M0 cleanup phải ẩn/remove khỏi production route/navigation M0–M6. Giữ useful visual components unused và chỉ expose lại tại M7 khi public list/detail hoạt động thật.
 - Chọn một package manager, commit đúng một lockfile và dùng cùng package manager trong CI/Vercel.
 - Tạo cấu trúc tối thiểu:
 
@@ -328,7 +328,7 @@ Tạo `Expense`, `ExpenseSplit`, unique/index/cascade theo ERD.
 
 # 11. M6 — Publish PublicPlan
 
-**Implementation status (2026-10-05): COMPLETE.** Migration `006_public_plan`, OWNER publication management API/UI, privacy-safe snapshot projection, Trip/account lifecycle integration, and the full M6 exit gate passed. M7 Explore and M8 Clone have not started.
+**Implementation status (2026-10-05): COMPLETE.** Migration `006_public_plan`, OWNER publication management API/UI, privacy-safe snapshot projection, Trip/account lifecycle integration, and the full M6 exit gate passed. M7 Explore subsequently completed on 2026-10-07; M8 Clone has not started.
 
 ## Migration 006: Community schema
 
@@ -360,6 +360,8 @@ Tạo `Expense`, `ExpenseSplit`, unique/index/cascade theo ERD.
 ---
 
 # 12. M7 — Explore Public Plans
+
+**Implementation status (2026-10-07): COMPLETE.** Anonymous public list/detail, privacy-safe DTOs, PostgreSQL search/filter/keyset pagination, real responsive Discover/detail UI, navigation activation, and the full M7 exit gate passed. M8 Clone has not started.
 
 ## Deliverables
 

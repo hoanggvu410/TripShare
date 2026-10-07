@@ -167,7 +167,7 @@ Server Components có thể gọi service trực tiếp với trusted actor đã
 
 **Làm:** audit, cleanup và normalize UI foundation hiện có, không redesign hoặc xây foundation song song. Giữ visual direction/layout/navbar/page structure đã duyệt; loại mock data khỏi production behavior; hợp nhất component/theme/routing/layout primitives; xóa duplicate design system; chuẩn hóa App Router, strict TypeScript, Tailwind/shadcn, Geist/Lucide và semantic tokens; sau đó nối feature thật theo milestone.
 
-**Milestone cleanup:** M0 phải ẩn/remove navigation tới `/discover` và mọi feature chưa đến milestone khỏi production shell. Không xóa component trực quan hữu ích chỉ vì thuộc milestone sau nếu nó có thể nằm unused an toàn, nhưng không expose Discover như feature hoạt động trong M0–M3. Discover chỉ được expose lại khi M6 Community đã bắt đầu có implementation thật và route dùng dữ liệu/permission thật.
+**Milestone cleanup:** M0 phải ẩn/remove navigation tới `/discover` và mọi feature chưa đến milestone khỏi production shell. Không xóa component trực quan hữu ích chỉ vì thuộc milestone sau nếu nó có thể nằm unused an toàn, nhưng không expose Discover như feature hoạt động trước milestone. Discover được giữ ẩn through M6 và chỉ expose tại M7 khi public list/detail dùng dữ liệu/permission thật.
 
 **Deliverable:** UI hiện có được normalize thành một foundation duy nhất; root layout, global style, button/input/card/dialog foundations và layout responsive tối thiểu không phụ thuộc mock production data. Root redirect policy: authenticated → `/trips`, guest → `/login` cho M0–M3; Community landing chỉ mở theo milestone.
 

@@ -67,7 +67,7 @@ If any answer is no, keep the work sequential.
 
 ## Worked example: M6 Publish PublicPlan (planning only)
 
-M6 remains unimplemented. Source contracts are the approved ERD/API/auth/service/testing docs and `docs/15-m4-m8-implementation-plan.md`. M6 exposes OWNER publication management only; Discover and `/discover` remain disabled until M7.
+This worked example models the repository state before M6 implementation. Source contracts are the approved ERD/API/auth/service/testing docs and `docs/15-m4-m8-implementation-plan.md`. M6 exposes OWNER publication management only; Discover and `/discover` remain disabled until M7.
 
 ```text
 M6-O1 Contract audit and freeze [ORCHESTRATOR, sequential]
