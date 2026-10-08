@@ -58,3 +58,25 @@ export interface PublicPlanListDto {
 export interface PublicPlanDetailDto extends PublicPlanListItemDto {
   snapshot: PublicPlanSnapshotV1;
 }
+
+export interface ClonePublicPlanRequest {
+  startDate: string;
+  name?: string;
+  currency?: string;
+}
+
+export interface CloneTripDto {
+  id: string;
+  name: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  currency: string;
+  planMode: "EDIT";
+  currentUserRole: "OWNER";
+  attribution: {
+    publicPlanId: string;
+    authorName: string;
+    publicLinkAvailable: true;
+  };
+}

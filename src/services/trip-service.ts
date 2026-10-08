@@ -30,17 +30,35 @@ const tripProjection = {
   createdBy: true,
   createdAt: true,
   updatedAt: true,
+  sourcePublicPlanId: true,
+  sourceAuthorNameSnapshot: true,
+  sourcePublicPlan: { select: { status: true } },
 } satisfies Prisma.TripSelect;
 
 type ProjectedTrip = Prisma.TripGetPayload<{ select: typeof tripProjection }>;
 
 function tripDto(trip: ProjectedTrip) {
   return {
-    ...trip,
+    id: trip.id,
+    name: trip.name,
+    description: trip.description,
+    destination: trip.destination,
     startDate: serializeCalendarDate(trip.startDate),
     endDate: serializeCalendarDate(trip.endDate),
+    currency: trip.currency,
+    planMode: trip.planMode,
+    createdBy: trip.createdBy,
     createdAt: trip.createdAt.toISOString(),
     updatedAt: trip.updatedAt.toISOString(),
+  };
+}
+
+function tripAttribution(trip: ProjectedTrip) {
+  if (!trip.sourcePublicPlanId || !trip.sourceAuthorNameSnapshot) return null;
+  return {
+    publicPlanId: trip.sourcePublicPlanId,
+    authorName: trip.sourceAuthorNameSnapshot,
+    publicLinkAvailable: trip.sourcePublicPlan?.status === PublicPlanStatus.PUBLISHED,
   };
 }
 
@@ -137,7 +155,11 @@ export async function getTripForUser(userId: string, tripId: string) {
       where: { id: tripId },
       select: tripProjection,
     });
-    return { ...tripDto(trip), currentUserRole: membership.role, attribution: null };
+    return {
+      ...tripDto(trip),
+      currentUserRole: membership.role,
+      attribution: tripAttribution(trip),
+    };
   });
 }
 
@@ -175,7 +197,11 @@ export async function updateTrip(userId: string, tripId: string, input: UpdateTr
       },
       select: tripProjection,
     });
-    return { ...tripDto(trip), currentUserRole: TripRole.OWNER, attribution: null };
+    return {
+      ...tripDto(trip),
+      currentUserRole: TripRole.OWNER,
+      attribution: tripAttribution(trip),
+    };
   });
 }
 

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isCalendarDate } from "@/domain/trip/calendar-date";
+
 const nullableTrimmedDescription = z
   .string()
   .trim()
@@ -79,3 +81,22 @@ export const publicPlanSnapshotV1Schema = z
     days: z.array(publicPlanSnapshotDaySchema).min(1),
   })
   .strict();
+
+const supportedCurrencies = new Set(Intl.supportedValuesOf("currency"));
+
+const cloneCurrency = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{3}$/)
+  .refine((value) => supportedCurrencies.has(value), "Use a supported ISO 4217 currency code.");
+
+export const clonePublicPlanSchema = z
+  .object({
+    startDate: z.string().refine(isCalendarDate, "Use a valid YYYY-MM-DD calendar date."),
+    name: z.string().trim().min(1).optional(),
+    currency: cloneCurrency.default("VND"),
+  })
+  .strict();
+
+export type ClonePublicPlanInput = z.output<typeof clonePublicPlanSchema>;

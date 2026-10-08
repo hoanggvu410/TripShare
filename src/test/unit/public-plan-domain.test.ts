@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
 import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/domain/public-plan/cursor";
 import { projectPublicPlanSnapshot } from "@/domain/public-plan/projector";
-import { publicPlanListQuerySchema, publishPlanSchema } from "@/domain/public-plan/validation";
+import {
+  clonePublicPlanSchema,
+  publicPlanListQuerySchema,
+  publishPlanSchema,
+} from "@/domain/public-plan/validation";
 
 const plan: PlanDocumentSnapshot = {
   schemaVersion: 1,
@@ -254,6 +258,39 @@ describe("M7 PublicPlan public-read domain", () => {
       expect(() => decodePublicPlanCursor(cursor)).toThrowError(
         expect.objectContaining({ code: "INVALID_CURSOR", status: 400 }),
       );
+    }
+  });
+});
+
+describe("M8 PublicPlan clone domain", () => {
+  it("strictly validates clone input and applies its frozen defaults", () => {
+    expect(clonePublicPlanSchema.parse({ startDate: "2027-02-28" })).toEqual({
+      startDate: "2027-02-28",
+      currency: "VND",
+    });
+    expect(
+      clonePublicPlanSchema.parse({
+        startDate: "2028-02-29",
+        name: "  My public-plan clone  ",
+        currency: " usd ",
+      }),
+    ).toEqual({
+      startDate: "2028-02-29",
+      name: "My public-plan clone",
+      currency: "USD",
+    });
+  });
+
+  it("rejects malformed dates, blank names, unsupported currencies, and extra fields", () => {
+    for (const input of [
+      {},
+      { startDate: "2027-02-29" },
+      { startDate: "2027-01-01T00:00:00Z" },
+      { startDate: "2027-01-01", name: "  " },
+      { startDate: "2027-01-01", currency: "ZZZ" },
+      { startDate: "2027-01-01", destination: "Private override" },
+    ]) {
+      expect(() => clonePublicPlanSchema.parse(input)).toThrow();
     }
   });
 });
