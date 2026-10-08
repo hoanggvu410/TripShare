@@ -104,7 +104,8 @@ The existing public detail page gains the approved `Clone this Plan` primary act
 ```text
 M8-O1 Contract audit and freeze [ORCHESTRATOR, sequential]
   └─ M8-B1 Clone domain/service/API/attribution/tests [BACKEND, exclusive contract owner]
-       └─ M8-F1 Clone dialog/detail/Trip attribution UI [FRONTEND]
+       └─ M8-B2 Safe public-detail auth callback [BACKEND, exclusive auth/security owner]
+            └─ M8-F1 Clone dialog/detail/Trip attribution UI [FRONTEND]
             └─ M8-I1 Cross-layer clone E2E/compatibility [FRONTEND, sequential]
                  └─ M8-V1 Independent verification [VERIFIER]
                       └─ M8-O2 Full regression, docs/status, closeout [ORCHESTRATOR]
@@ -115,10 +116,15 @@ M8 remains sequential because the frontend consumes B1's shared DTO/API contract
 ## 7. Ownership
 
 - M8-B1 exclusively owns clone request/response DTOs, validation, service, route, Trip attribution mapping, and backend tests.
+- M8-B2 exclusively owns the safe internal auth-callback allowlist and its unit test. It adds `/plans` only; external, protocol-relative, API, and unrelated paths remain rejected.
 - M8-F1 owns Clone UI components, public-detail integration, Trip Overview attribution presentation, and component tests.
 - M8-I1 owns M8 E2E and explicitly assigned compatibility-test changes only.
 - M8-V1 independently reviews the integrated diff and may not silently edit production code.
-- No task may modify Prisma schema/migrations, package/config, authentication/security behavior, global navigation/theme/layout, M9 files, or unrelated milestones.
+- Except for the explicit M8-B2 allowlist amendment, no task may modify Prisma schema/migrations, package/config, authentication/security behavior, global navigation/theme/layout, M9 files, or unrelated milestones.
+
+### M8-O1-A1 implementation amendment — 2026-10-09
+
+F1 discovered that the existing safe redirect allowlist accepted `/trips`, `/profile`, and `/invites/accept` but not the now-real public detail route `/plans/:publicPlanId`. Without an allowlist change, anonymous Clone login cannot return to the source detail as required by the frozen UX. This is an implementation dependency, not a new product decision. M8-B2 adds the narrow `/plans` prefix with unit coverage before F1 resumes; all other redirect safety behavior remains frozen.
 
 ## 8. Verification and exit gate
 
