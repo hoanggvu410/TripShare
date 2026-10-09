@@ -30,8 +30,6 @@ interface ApiErrorBody {
   error?: { message?: string };
 }
 
-const currencyOptions = ["VND", "USD", "EUR", "JPY", "KRW"] as const;
-
 async function readResponse(response: Response): Promise<ApiErrorBody & Partial<CloneTripDto>> {
   return ((await response.json().catch(() => null)) ?? {}) as ApiErrorBody & Partial<CloneTripDto>;
 }
@@ -191,20 +189,20 @@ function AuthenticatedClonePlanDialog({
             </label>
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={currencyId}>
               Currency
-              <select
+              <Input
                 id={currencyId}
                 name="currency"
                 defaultValue="VND"
+                minLength={3}
+                maxLength={3}
+                pattern="[A-Za-z]{3}"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                title="Three-letter ISO 4217 currency code"
                 disabled={pending}
                 aria-describedby={error ? errorId : undefined}
-                className="h-10 w-full rounded-control border border-border bg-surface px-3 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow,background-color] hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60"
-              >
-                {currencyOptions.map((currency) => (
-                  <option key={currency} value={currency}>
-                    {currency}
-                  </option>
-                ))}
-              </select>
+              />
             </label>
           </div>
 

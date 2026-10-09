@@ -62,6 +62,7 @@ describe("ClonePlanDialog", () => {
     expect(within(dialog).getByLabelText("Trip name")).toHaveValue(props.title);
     expect(within(dialog).getByLabelText("Start date")).toBeRequired();
     expect(within(dialog).getByLabelText("Currency")).toHaveValue("VND");
+    expect(within(dialog).getByLabelText("Currency")).toHaveAttribute("pattern", "[A-Za-z]{3}");
   });
 
   it("submits only the frozen fields and redirects to the new private Trip", async () => {
@@ -73,7 +74,8 @@ describe("ClonePlanDialog", () => {
     await user.clear(screen.getByLabelText("Trip name"));
     await user.type(screen.getByLabelText("Trip name"), "  My Kyoto spring  ");
     await user.type(screen.getByLabelText("Start date"), "2027-04-10");
-    await user.selectOptions(screen.getByLabelText("Currency"), "JPY");
+    await user.clear(screen.getByLabelText("Currency"));
+    await user.type(screen.getByLabelText("Currency"), "cad");
     await user.click(screen.getByRole("button", { name: "Create private Trip" }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/trips/new-trip"));
@@ -84,7 +86,7 @@ describe("ClonePlanDialog", () => {
       body: JSON.stringify({
         startDate: "2027-04-10",
         name: "My Kyoto spring",
-        currency: "JPY",
+        currency: "cad",
       }),
     });
   });
