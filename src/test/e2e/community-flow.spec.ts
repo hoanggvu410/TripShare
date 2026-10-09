@@ -375,8 +375,11 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
     (await unchangedPublicPlan.json()) as { snapshot: { places: PlaceResponse[] } },
   ).toMatchObject({ snapshot: { places: [{ name: "Nanzen-ji Temple" }] } });
 
-  await anonymousPage.goto(`/plans/${publication.id}`);
   await anonymousPage.setViewportSize({ width: 390, height: 844 });
+  await anonymousPage.goto(`/plans/${publication.id}`);
+  await expect(
+    anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
+  ).toBeVisible();
   expect(
     await anonymousPage.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
