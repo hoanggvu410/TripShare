@@ -1,5 +1,5 @@
 const DEFAULT_AUTH_REDIRECT = "/trips";
-const ALLOWED_AUTH_PATHS = ["/trips", "/profile", "/invites/accept"] as const;
+const ALLOWED_AUTH_PATHS = ["/trips", "/profile", "/invites/accept", "/plans"] as const;
 
 function isAllowedPath(pathname: string): boolean {
   return ALLOWED_AUTH_PATHS.some(
