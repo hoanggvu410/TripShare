@@ -430,6 +430,9 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   });
 
   await clonerPage.goto(`/trips/${cloned.id}/plan`);
+  await expect(clonerPage.getByRole("status").getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(
     clonerPage.getByRole("button", { name: "Remove Clone-only tea stop from Day 1" }),
   ).toBeVisible();
