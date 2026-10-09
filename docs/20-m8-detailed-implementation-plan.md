@@ -1,8 +1,8 @@
 # TripShare — M8 Detailed Implementation Plan
 
-**Contract freeze:** M8-O1, 2026-10-09.  
-**Baseline:** `main` at `1e31354`.  
-**Entry gate:** M0–M7 complete; M7 exit gate passed.  
+**Contract freeze:** M8-O1, 2026-10-09.
+**Baseline:** `main` at `1e31354`.
+**Entry gate:** M0–M7 complete; M7 exit gate passed.
 **Scope:** Clone a persisted `PUBLISHED` PublicPlan snapshot into a new independent private Trip. M9 is not started.
 
 ## 1. Sources and decision audit
