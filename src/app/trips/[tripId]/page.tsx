@@ -6,6 +6,7 @@ import { GlobalNavbar } from "@/components/layout/global-navbar";
 import { PageContainer } from "@/components/layout/page-container";
 import { PublicationManagement } from "@/components/publication/publication-management";
 import { TripOwnerActions } from "@/components/trips/trip-actions";
+import { TripAttribution } from "@/components/trips/trip-attribution";
 import { TripHeader } from "@/components/trips/trip-header";
 import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
 import { TripTabs } from "@/components/trips/trip-tabs";
@@ -50,6 +51,7 @@ export default async function TripOverviewPage({
           }))}
         />
         <TripTabs items={tabs} activeValue="overview" />
+        <TripAttribution attribution={trip.attribution} />
         <section aria-label="Trip overview" className="mt-8 grid gap-6 lg:grid-cols-3">
           <Card variant="hero" className="lg:col-span-2">
             <Badge variant="yellow">

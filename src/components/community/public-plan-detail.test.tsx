@@ -52,7 +52,7 @@ const plan: PublicPlanDetailDto = {
 
 describe("PublicPlanDetail", () => {
   it("renders allowlisted metadata and a relative-day itinerary", () => {
-    render(<PublicPlanDetail plan={plan} />);
+    render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
 
     expect(screen.getByRole("heading", { name: plan.title })).toBeVisible();
     expect(screen.getByText(plan.destination)).toBeVisible();
@@ -64,7 +64,7 @@ describe("PublicPlanDetail", () => {
   });
 
   it("renders a read-only OpenStreetMap view and linked snapshot places", () => {
-    render(<PublicPlanDetail plan={plan} />);
+    render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
 
     expect(screen.getByTitle("Map of places in this public plan")).toHaveAttribute(
       "src",
@@ -77,11 +77,14 @@ describe("PublicPlanDetail", () => {
     ).toHaveAttribute("target", "_blank");
   });
 
-  it("does not expose private workspace or M8 clone controls", () => {
-    render(<PublicPlanDetail plan={plan} />);
+  it("offers anonymous readers a safe login boundary without private workspace controls", () => {
+    render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /clone/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Clone this Plan" })).toHaveAttribute(
+      "href",
+      "/login?callbackUrl=%2Fplans%2Fpublic-plan-1",
+    );
     expect(
       screen.queryByText(/expense|member|comment|realtime|liveblocks/i),
     ).not.toBeInTheDocument();
@@ -99,6 +102,7 @@ describe("PublicPlanDetail", () => {
             days: [{ dayIndex: 1, notes: null, items: [] }],
           },
         }}
+        isAuthenticated={false}
       />,
     );
 

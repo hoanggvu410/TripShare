@@ -1,6 +1,7 @@
 import { CalendarDays, Clock3, Compass, MapPin, NotebookText, Route } from "lucide-react";
 
 import { PublicPlanMap } from "@/components/community/public-plan-map";
+import { ClonePlanDialog } from "@/components/community/clone-plan-dialog";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -8,9 +9,10 @@ import type { PublicPlanDetailDto, PublicPlanSnapshotPlaceV1 } from "@/domain/pu
 
 export interface PublicPlanDetailProps {
   plan: PublicPlanDetailDto;
+  isAuthenticated: boolean;
 }
 
-function PublishedBy({ plan }: PublicPlanDetailProps) {
+function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
   const publishedAt = new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeZone: "UTC",
@@ -61,7 +63,7 @@ function PlaceCard({ place, number }: { place: PublicPlanSnapshotPlaceV1; number
   );
 }
 
-export function PublicPlanDetail({ plan }: PublicPlanDetailProps) {
+export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProps) {
   const placeByKey = new Map(plan.snapshot.places.map((place) => [place.key, place]));
 
   return (
@@ -98,6 +100,18 @@ export function PublicPlanDetail({ plan }: PublicPlanDetailProps) {
               {plan.description}
             </p>
           ) : null}
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <ClonePlanDialog
+              publicPlanId={plan.id}
+              title={plan.title}
+              destination={plan.destination}
+              durationDays={plan.durationDays}
+              isAuthenticated={isAuthenticated}
+            />
+            <p className="text-sm text-primary-foreground/75">
+              Create an independent private Trip from this published plan.
+            </p>
+          </div>
           <div className="mt-8 border-t border-primary-foreground/20 pt-6">
             <PublishedBy plan={plan} />
           </div>
