@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { auth } from "@/auth";
 import { PublicPlanDetail } from "@/components/community/public-plan-detail";
 import { GlobalNavbar } from "@/components/layout/global-navbar";
 import { PageContainer } from "@/components/layout/page-container";
@@ -26,14 +27,14 @@ export default async function PublicPlanPage({
 }: {
   params: Promise<{ publicPlanId: string }>;
 }) {
-  const { publicPlanId } = await params;
+  const [{ publicPlanId }, session] = await Promise.all([params, auth()]);
   const plan = await loadPublicPlan(publicPlanId);
 
   return (
     <>
       <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main" className="pt-5 sm:pt-8">
-        <PublicPlanDetail plan={plan} />
+        <PublicPlanDetail plan={plan} isAuthenticated={Boolean(session?.user?.id)} />
       </PageContainer>
     </>
   );
