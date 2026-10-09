@@ -34,7 +34,7 @@ interface ClonePublicPlanRequest {
 }
 ```
 
-Destination is never accepted from the client; the clone uses `PublicPlan.destination`. Invalid JSON/input uses the existing `400 VALIDATION_ERROR` envelope. Authentication and disabled-account errors use the existing `AUTH_REQUIRED` and `ACCOUNT_DISABLED` contracts.
+Destination is never accepted from the client; the clone uses `PublicPlan.destination`. Malformed JSON uses the canonical `400 INVALID_JSON` envelope; a valid JSON body that violates the request schema uses `400 VALIDATION_ERROR`. Authentication and disabled-account errors use the existing `AUTH_REQUIRED` and `ACCOUNT_DISABLED` contracts.
 
 Success is `201 Created` with the allowlisted clone result:
 
@@ -62,17 +62,18 @@ At clone commit time the source is locked and still `PUBLISHED`, so the create r
 
 One PostgreSQL transaction performs all clone work:
 
-1. lock/recheck the cloner row and require `ACTIVE`;
-2. lock/recheck the source PublicPlan row and require `PUBLISHED`;
-3. validate its versioned snapshot;
-4. calculate `endDate = startDate + durationDays - 1` using calendar-date arithmetic;
-5. create a Trip with `planMode = EDIT`, destination from PublicPlan, and all three lineage fields;
-6. create exactly one OWNER TripMember for the cloner;
-7. create new Place rows and remap snapshot-local place keys;
-8. create new itinerary day/item IDs, map relative days to clone dates, and preserve local `HH:mm`;
-9. create a fresh YjsDocument whose remapped canonical state matches the relational itinerary read model.
+1. read the candidate source PublicPlan only to discover its author identity; this read grants no authorization and does not establish clone eligibility;
+2. lock/recheck the cloner and source-author User rows in deterministic ID order and require the cloner to remain `ACTIVE`;
+3. lock/recheck the source PublicPlan row and require `PUBLISHED`;
+4. validate its versioned snapshot;
+5. calculate `endDate = startDate + durationDays - 1` using calendar-date arithmetic;
+6. create a Trip with `planMode = EDIT`, destination from PublicPlan, and all three lineage fields;
+7. create exactly one OWNER TripMember for the cloner;
+8. create new Place rows and remap snapshot-local place keys;
+9. create new itinerary day/item IDs, map relative days to clone dates, and preserve local `HH:mm`;
+10. create a fresh YjsDocument whose remapped canonical state matches the relational itinerary read model.
 
-The source PublicPlan lock serializes clone against unpublish, source Trip deletion, and author-disable publication updates. The cloner lock serializes clone against account disable. The operation either commits every Trip/member/place/itinerary/item/Yjs row or rolls back all of them. It never copies source IDs, source Yjs bytes/room identity, expenses, splits, source members, comments, or private ownership metadata.
+The User-before-PublicPlan lock order matches account-disable ordering and prevents clone/author-disable deadlocks. The source PublicPlan lock serializes clone against unpublish and source Trip deletion; the cloner lock serializes clone against cloner disable. After every lock, authoritative state is rechecked. The operation either commits every Trip/member/place/itinerary/item/Yjs row or rolls back all of them. It never copies source IDs, source Yjs bytes/room identity, expenses, splits, source members, comments, or private ownership metadata.
 
 Every cloned Trip/Place/Itinerary/ItineraryItem identity is new. Editing or deleting the clone never mutates the PublicPlan or source Trip. Later source unpublish, republish, Trip deletion, or author disable never mutates an existing clone or its author-name snapshot.
 
@@ -108,7 +109,9 @@ M8-O1 Contract audit and freeze [ORCHESTRATOR, sequential]
             └─ M8-F1 Clone dialog/detail/Trip attribution UI [FRONTEND]
             └─ M8-I1 Cross-layer clone E2E/compatibility [FRONTEND, sequential]
                  └─ M8-V1 Independent verification [VERIFIER]
-                      └─ M8-O2 Full regression, docs/status, closeout [ORCHESTRATOR]
+                      └─ M8-B3 Clone/author-disable lock-order remediation [BACKEND]
+                           └─ M8-V1-R Independent remediation review [VERIFIER]
+                                └─ M8-O2 Full regression, docs/status, closeout [ORCHESTRATOR]
 ```
 
 M8 remains sequential because the frontend consumes B1's shared DTO/API contract, integration exposes the completed feature, and verification must review the integrated diff. There is no safe schema or shared-contract parallel branch.
@@ -119,12 +122,17 @@ M8 remains sequential because the frontend consumes B1's shared DTO/API contract
 - M8-B2 exclusively owns the safe internal auth-callback allowlist and its unit test. It adds `/plans` only; external, protocol-relative, API, and unrelated paths remain rejected.
 - M8-F1 owns Clone UI components, public-detail integration, Trip Overview attribution presentation, and component tests.
 - M8-I1 owns M8 E2E and explicitly assigned compatibility-test changes only.
+- M8-B3 owns only clone locking and its concurrency regression test after the independent verifier finding.
 - M8-V1 independently reviews the integrated diff and may not silently edit production code.
 - Except for the explicit M8-B2 allowlist amendment, no task may modify Prisma schema/migrations, package/config, authentication/security behavior, global navigation/theme/layout, M9 files, or unrelated milestones.
 
 ### M8-O1-A1 implementation amendment — 2026-10-09
 
 F1 discovered that the existing safe redirect allowlist accepted `/trips`, `/profile`, and `/invites/accept` but not the now-real public detail route `/plans/:publicPlanId`. Without an allowlist change, anonymous Clone login cannot return to the source detail as required by the frozen UX. This is an implementation dependency, not a new product decision. M8-B2 adds the narrow `/plans` prefix with unit coverage before F1 resumes; all other redirect safety behavior remains frozen.
+
+### M8-O1-A2 verification remediation — 2026-10-10
+
+Independent verification found that locking the source PublicPlan before PostgreSQL acquired the source-author foreign-key lock inverted the account-disable order (`User` then authored `PublicPlan`) and could deadlock. This is a concurrency defect, not a new product decision. M8-B3 must discover the source author without trusting the unlocked source for eligibility, lock the cloner/source-author User rows in deterministic order, then lock and recheck the PublicPlan. It must add a real author-disable race test. The canonical malformed-JSON contract is also corrected to `INVALID_JSON`; schema-valid JSON errors remain `VALIDATION_ERROR`.
 
 ## 8. Verification and exit gate
 
