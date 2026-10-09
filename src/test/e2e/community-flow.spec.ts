@@ -10,6 +10,27 @@ interface CapturedEmail {
   link: string;
 }
 
+interface CloneTripResponse {
+  id: string;
+  name: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  currency: string;
+  planMode: "EDIT";
+  currentUserRole: "OWNER";
+  attribution: {
+    publicPlanId: string;
+    authorName: string;
+    publicLinkAvailable: boolean;
+  };
+}
+
+interface PlaceResponse {
+  id: string;
+  name: string;
+}
+
 const captureFile = path.resolve(process.cwd(), ".tripshare/e2e-auth-emails.jsonl");
 
 async function verificationLink(email: string) {
@@ -68,7 +89,7 @@ async function seedPaginationFixtures(authorEmail: string) {
       [authorEmail],
     );
     const authorId = author.rows[0]?.id;
-    if (!authorId) throw new Error("M7 E2E author was not found.");
+    if (!authorId) throw new Error("M8 E2E author was not found.");
 
     const snapshot = JSON.stringify({
       schemaVersion: 1,
@@ -77,7 +98,7 @@ async function seedPaginationFixtures(authorEmail: string) {
     });
 
     for (let index = 0; index < 20; index += 1) {
-      const tripId = `m7-pagination-trip-${index.toString().padStart(2, "0")}`;
+      const tripId = `m8-pagination-trip-${index.toString().padStart(2, "0")}`;
       const publishedAt = new Date(Date.UTC(2025, 0, 1, 0, index));
       await client.query(
         `INSERT INTO "Trip" (
@@ -92,10 +113,10 @@ async function seedPaginationFixtures(authorEmail: string) {
           "destination", "durationDays", "status", "snapshot", "publishedAt", "createdAt", "updatedAt"
         ) VALUES ($1, $2, $3, $4, $5, NULL, $6, 1, 'PUBLISHED', $7::jsonb, $8, $8, $8)`,
         [
-          `m7-pagination-${index.toString().padStart(2, "0")}`,
+          `m8-pagination-${index.toString().padStart(2, "0")}`,
           tripId,
           authorId,
-          "M7 Publisher",
+          "M8 Publisher",
           `Pagination fixture ${index + 1}`,
           "Pagination Bay",
           snapshot,
@@ -112,14 +133,15 @@ async function seedPaginationFixtures(authorEmail: string) {
   }
 }
 
-test("anonymous visitors discover, filter and read a published plan until it is unpublished", async ({
+test("a visitor authenticates, clones a public plan, and keeps an independent private Trip", async ({
   browser,
 }) => {
-  test.setTimeout(180_000);
-  const ownerEmail = "m7-publisher@example.com";
+  test.setTimeout(420_000);
+  const ownerEmail = "m8-publisher@example.com";
   const ownerContext = await browser.newContext();
+  await ownerContext.route("**/tile.openstreetmap.org/**", (route) => route.abort());
   const ownerPage = await ownerContext.newPage();
-  await registerVerifyAndLogin(ownerPage, "M7 Publisher", ownerEmail);
+  await registerVerifyAndLogin(ownerPage, "M8 Publisher", ownerEmail);
 
   await ownerPage.getByRole("link", { name: "New Trip" }).first().click();
   await ownerPage.getByLabel("Trip name").fill("Kyoto Temple Walks");
@@ -133,6 +155,47 @@ test("anonymous visitors discover, filter and read a published plan until it is 
 
   const tripId = new URL(ownerPage.url()).pathname.split("/").pop();
   if (!tripId) throw new Error("Trip ID was not present in the overview URL.");
+
+  await ownerPage.getByRole("tab", { name: "Plan" }).click();
+  await expect(ownerPage.getByRole("status").getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await ownerPage.getByRole("button", { name: "Add place" }).click();
+  await ownerPage.getByLabel("Name").fill("Nanzen-ji Temple");
+  await ownerPage.getByLabel("Address").fill("Kyoto, Japan");
+  await ownerPage.getByLabel("Category").fill("Temple");
+  await ownerPage.getByLabel("Latitude").fill("35.0114");
+  await ownerPage.getByLabel("Longitude").fill("135.7945");
+  const [createPlaceResponse] = await Promise.all([
+    ownerPage.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/v1/trips/${tripId}/places`) &&
+        response.request().method() === "POST",
+    ),
+    ownerPage.getByRole("button", { name: "Save place" }).click(),
+  ]);
+  expect(createPlaceResponse.status()).toBe(201);
+  await ownerPage.getByRole("button", { name: "Close sheet" }).click();
+
+  const ownerItinerary = ownerPage.getByRole("region", { name: "Collaborative itinerary" });
+  await ownerItinerary
+    .getByLabel("Choose an active place for Day 1")
+    .selectOption({ label: "Nanzen-ji Temple" });
+  await ownerItinerary.getByRole("button", { name: "Add to day" }).first().click();
+  await ownerItinerary.getByLabel("Start time").first().fill("09:30");
+  await ownerItinerary.getByLabel("Start time").first().blur();
+  await ownerItinerary.getByLabel("Item notes").first().fill("Walk through the quiet garden.");
+  await ownerItinerary.getByLabel("Item notes").first().blur();
+  await expect(ownerPage.getByRole("status").getByText("Saved", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  const sourcePlacesResponse = await ownerPage.request.get(`/api/v1/trips/${tripId}/places`);
+  expect(sourcePlacesResponse.status()).toBe(200);
+  const [sourcePlace] = (await sourcePlacesResponse.json()) as PlaceResponse[];
+  expect(sourcePlace?.name).toBe("Nanzen-ji Temple");
+
+  await ownerPage.goto(`/trips/${tripId}`);
 
   await expect(ownerPage.getByRole("heading", { name: "Share this trip plan" })).toBeVisible();
   await ownerPage.getByLabel("Public title").fill("Three peaceful temple days in Kyoto");
@@ -195,9 +258,124 @@ test("anonymous visitors discover, filter and read a published plan until it is 
     "aria-current",
     "page",
   );
-  await expect(anonymousPage.getByRole("button", { name: /clone/i })).toHaveCount(0);
-  await expect(anonymousPage.getByRole("link", { name: /clone/i })).toHaveCount(0);
+  const anonymousCloneResponse = await anonymousPage.request.post(
+    `/api/v1/public-plans/${publication.id}/clone`,
+    {
+      data: { startDate: "2028-04-15" },
+      headers: { origin: "http://localhost:3000" },
+    },
+  );
+  expect(anonymousCloneResponse.status()).toBe(401);
 
+  await anonymousPage.getByRole("link", { name: "Clone this Plan" }).click();
+  await expect(anonymousPage.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  const loginUrl = new URL(anonymousPage.url());
+  expect(loginUrl.pathname).toBe("/login");
+  expect(loginUrl.searchParams.get("callbackUrl")).toBe(`/plans/${publication.id}`);
+
+  const clonerContext = await browser.newContext();
+  await clonerContext.route("**/tile.openstreetmap.org/**", (route) => route.abort());
+  const clonerPage = await clonerContext.newPage();
+  await registerVerifyAndLogin(clonerPage, "M8 Cloner", "m8-cloner@example.com");
+  await clonerPage.goto(`/plans/${publication.id}`);
+  await clonerPage.getByRole("button", { name: "Clone this Plan" }).click();
+  const cloneDialog = clonerPage.getByRole("dialog", { name: "Create your private Trip" });
+  await expect(cloneDialog.getByText("Kyoto, Japan")).toBeVisible();
+  await expect(cloneDialog.getByText("3 days")).toBeVisible();
+  await cloneDialog.getByLabel("Trip name").fill("My independent Kyoto plan");
+  await cloneDialog.getByLabel("Start date").fill("2028-04-15");
+  await cloneDialog.getByLabel("Currency").fill("usd");
+
+  const [cloneResponse] = await Promise.all([
+    clonerPage.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/v1/public-plans/${publication.id}/clone`) &&
+        response.request().method() === "POST",
+    ),
+    cloneDialog.getByRole("button", { name: "Create private Trip" }).click(),
+  ]);
+  expect(cloneResponse.status()).toBe(201);
+  const cloned = (await cloneResponse.json()) as CloneTripResponse;
+  expect(cloned).toMatchObject({
+    name: "My independent Kyoto plan",
+    destination: "Kyoto, Japan",
+    startDate: "2028-04-15",
+    endDate: "2028-04-17",
+    currency: "USD",
+    planMode: "EDIT",
+    currentUserRole: "OWNER",
+    attribution: {
+      publicPlanId: publication.id,
+      authorName: "M8 Publisher",
+      publicLinkAvailable: true,
+    },
+  });
+  await expect(clonerPage).toHaveURL(`/trips/${cloned.id}`);
+  await expect(
+    clonerPage.getByRole("heading", { name: "My independent Kyoto plan" }).first(),
+  ).toBeVisible();
+  await expect(clonerPage.getByText("1 traveler")).toBeVisible();
+  await expect(clonerPage.getByText("Originally published by M8 Publisher")).toBeVisible();
+  await expect(clonerPage.getByRole("link", { name: "View original plan" })).toHaveAttribute(
+    "href",
+    `/plans/${publication.id}`,
+  );
+
+  const cloneTripResponse = await clonerPage.request.get(`/api/v1/trips/${cloned.id}`);
+  expect(cloneTripResponse.status()).toBe(200);
+  expect((await cloneTripResponse.json()) as CloneTripResponse).toMatchObject({
+    id: cloned.id,
+    name: cloned.name,
+    destination: cloned.destination,
+    startDate: cloned.startDate,
+    endDate: cloned.endDate,
+    currency: cloned.currency,
+    planMode: cloned.planMode,
+    currentUserRole: cloned.currentUserRole,
+    attribution: cloned.attribution,
+  });
+
+  await clonerPage.goto(`/trips/${cloned.id}/plan`);
+  await expect(clonerPage.getByRole("status").getByText("Connected", { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  const clonedItinerary = clonerPage.getByRole("region", { name: "Collaborative itinerary" });
+  await expect(
+    clonedItinerary.getByRole("button", { name: "Remove Nanzen-ji Temple from Day 1" }),
+  ).toBeVisible();
+  await expect(clonedItinerary.getByLabel("Start time").first()).toHaveValue("09:30");
+  await expect(clonedItinerary.getByLabel("Item notes").first()).toHaveValue(
+    "Walk through the quiet garden.",
+  );
+
+  const clonedPlacesResponse = await clonerPage.request.get(`/api/v1/trips/${cloned.id}/places`);
+  expect(clonedPlacesResponse.status()).toBe(200);
+  const [clonedPlace] = (await clonedPlacesResponse.json()) as PlaceResponse[];
+  expect(clonedPlace).toMatchObject({ name: "Nanzen-ji Temple" });
+  expect(clonedPlace.id).not.toBe(sourcePlace.id);
+
+  const cloneEditResponse = await clonerPage.request.patch(
+    `/api/v1/trips/${cloned.id}/places/${clonedPlace.id}`,
+    {
+      data: { name: "Clone-only tea stop" },
+      headers: { origin: "http://localhost:3000" },
+    },
+  );
+  expect(cloneEditResponse.status()).toBe(200);
+  const unchangedSourcePlaces = await ownerPage.request.get(`/api/v1/trips/${tripId}/places`);
+  expect(unchangedSourcePlaces.status()).toBe(200);
+  expect(((await unchangedSourcePlaces.json()) as PlaceResponse[])[0]?.name).toBe(
+    "Nanzen-ji Temple",
+  );
+  const unchangedPublicPlan = await clonerPage.request.get(
+    `/api/v1/public-plans/${publication.id}`,
+  );
+  expect(unchangedPublicPlan.status()).toBe(200);
+  expect(
+    (await unchangedPublicPlan.json()) as { snapshot: { places: PlaceResponse[] } },
+  ).toMatchObject({ snapshot: { places: [{ name: "Nanzen-ji Temple" }] } });
+
+  await anonymousPage.goto(`/plans/${publication.id}`);
   await anonymousPage.setViewportSize({ width: 390, height: 844 });
   expect(
     await anonymousPage.evaluate(
@@ -234,12 +412,35 @@ test("anonymous visitors discover, filter and read a published plan until it is 
   ]);
   expect(unpublishResponse.status()).toBe(204);
 
+  await clonerPage.goto(`/trips/${cloned.id}`);
+  await expect(
+    clonerPage.getByRole("heading", { name: "My independent Kyoto plan" }).first(),
+  ).toBeVisible();
+  await expect(clonerPage.getByText("Originally published by M8 Publisher")).toBeVisible();
+  await expect(clonerPage.getByRole("link", { name: "View original plan" })).toHaveCount(0);
+  const hiddenSourceTripResponse = await clonerPage.request.get(`/api/v1/trips/${cloned.id}`);
+  expect(hiddenSourceTripResponse.status()).toBe(200);
+  expect((await hiddenSourceTripResponse.json()) as CloneTripResponse).toMatchObject({
+    id: cloned.id,
+    attribution: {
+      publicPlanId: publication.id,
+      authorName: "M8 Publisher",
+      publicLinkAvailable: false,
+    },
+  });
+
+  await clonerPage.goto(`/trips/${cloned.id}/plan`);
+  await expect(
+    clonerPage.getByRole("button", { name: "Remove Clone-only tea stop from Day 1" }),
+  ).toBeVisible();
+
   await anonymousPage.reload();
   await expect(anonymousPage.getByRole("heading", { name: "Public plan not found" })).toBeVisible();
   await anonymousPage.goto("/discover?q=temple&destination=Kyoto%2C+Japan&durationDays=3");
   await expect(anonymousPage.getByRole("heading", { name: "No public plans found" })).toBeVisible();
   expect(runtimeErrors).toEqual([]);
 
+  await clonerContext.close();
   await anonymousContext.close();
   await ownerContext.close();
 });
