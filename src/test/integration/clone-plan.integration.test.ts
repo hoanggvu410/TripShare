@@ -3,6 +3,14 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/lib/liveblocks/server", () => ({
+  canonicalRoomId: (tripId: string) => `trip:${tripId}`,
+  quarantineRoomId: (tripId: string) => `trip:${tripId}:quarantine`,
+  getRoomOrNull: vi.fn(async () => null),
+  liveblocksServer: vi.fn(() => {
+    throw new Error("Unexpected provider call in clone integration test.");
+  }),
+}));
 
 import { POST as clonePublicPlanRoute } from "@/app/api/v1/public-plans/[publicPlanId]/clone/route";
 import { decodePlanSnapshot, encodePlanDocument } from "@/domain/plan/yjs-document";
@@ -10,6 +18,7 @@ import { clonePublicPlanSchema } from "@/domain/public-plan/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { getAuthEnvironment } from "@/lib/env/server";
+import { banUser } from "@/services/auth-service";
 import { clonePublicPlan } from "@/services/clone-plan-service";
 import { getTripForUser } from "@/services/trip-service";
 
@@ -144,7 +153,7 @@ async function sourceFixture(status: PublicPlanStatus = PublicPlanStatus.PUBLISH
   return { author, sourceMember, sourceTrip, privatePlace, publication };
 }
 
-function cloneRequest(publicPlanId: string, body: unknown) {
+function rawCloneRequest(publicPlanId: string, body: string) {
   return clonePublicPlanRoute(
     new Request(`http://localhost/api/v1/public-plans/${publicPlanId}/clone`, {
       method: "POST",
@@ -152,10 +161,41 @@ function cloneRequest(publicPlanId: string, body: unknown) {
         "content-type": "application/json",
         origin: new URL(getAuthEnvironment().APP_URL).origin,
       },
-      body: JSON.stringify(body),
+      body,
     }),
     { params: Promise.resolve({ publicPlanId }) },
   );
+}
+
+function cloneRequest(publicPlanId: string, body: unknown) {
+  return rawCloneRequest(publicPlanId, JSON.stringify(body));
+}
+
+async function waitForBlockedSessions(
+  observer: Client,
+  rootBlockerProcessId: number,
+  minimumCount: number,
+) {
+  const deadline = Date.now() + 5_000;
+  while (Date.now() < deadline) {
+    const result = await observer.query<{ blockedCount: number }>(
+      `WITH RECURSIVE "blockingChain"("processId") AS (
+         SELECT activity.pid
+         FROM pg_stat_activity AS activity
+         WHERE $1::int = ANY(pg_blocking_pids(activity.pid))
+         UNION
+         SELECT activity.pid
+         FROM pg_stat_activity AS activity
+         JOIN "blockingChain" AS blocker
+           ON blocker."processId" = ANY(pg_blocking_pids(activity.pid))
+       )
+       SELECT COUNT(*)::int AS "blockedCount" FROM "blockingChain"`,
+      [rootBlockerProcessId],
+    );
+    if ((result.rows[0]?.blockedCount ?? 0) >= minimumCount) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`Timed out waiting for ${minimumCount} blocked PostgreSQL sessions.`);
 }
 
 beforeEach(async () => {
@@ -192,6 +232,10 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
     const { publication } = await sourceFixture();
     const cloner = await user("Cloner");
     authMock.mockResolvedValue({ user: { id: cloner.id } });
+
+    const malformed = await rawCloneRequest(publication.id, '{"startDate":');
+    expect(malformed.status).toBe(400);
+    expect(await malformed.json()).toMatchObject({ error: { code: "INVALID_JSON" } });
 
     for (const body of [
       {},
@@ -390,6 +434,63 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
       await blocker.end();
     }
     expect(await prisma.trip.count({ where: { sourcePublicPlanId: publication.id } })).toBe(0);
+  });
+
+  it("serializes clone against source-author disable without a deadlock or raw error", async () => {
+    const { author, publication } = await sourceFixture();
+    const cloner = await user("Concurrent Cloner");
+    const connectionString = getAuthEnvironment().DATABASE_URL;
+    const blocker = new Client({ connectionString });
+    const observer = new Client({ connectionString });
+    await Promise.all([blocker.connect(), observer.connect()]);
+    let blockerOpen = false;
+    try {
+      const blockerProcessId = (
+        await blocker.query<{ processId: number }>('SELECT pg_backend_pid() AS "processId"')
+      ).rows[0]!.processId;
+
+      await blocker.query("BEGIN");
+      blockerOpen = true;
+      await blocker.query('SELECT "id" FROM "PublicPlan" WHERE "id" = $1 FOR UPDATE', [
+        publication.id,
+      ]);
+
+      const clone = clonePublicPlan(
+        cloner.id,
+        publication.id,
+        clonePublicPlanSchema.parse({ startDate: "2027-01-01" }),
+      );
+      await waitForBlockedSessions(observer, blockerProcessId, 1);
+
+      const disableAuthor = banUser(author.id);
+      await waitForBlockedSessions(observer, blockerProcessId, 2);
+
+      await blocker.query("COMMIT");
+      blockerOpen = false;
+      const [cloneResult, disableResult] = await Promise.allSettled([clone, disableAuthor]);
+
+      expect(disableResult.status).toBe("fulfilled");
+      if (disableResult.status === "rejected") throw disableResult.reason;
+
+      if (cloneResult.status === "rejected") {
+        expect(cloneResult.reason).toMatchObject({ code: "PUBLIC_PLAN_NOT_FOUND", status: 404 });
+      } else {
+        expect(cloneResult.value.attribution.publicPlanId).toBe(publication.id);
+      }
+
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: author.id } })).toMatchObject({
+        status: UserStatus.BANNED,
+      });
+      expect(
+        await prisma.publicPlan.findUniqueOrThrow({ where: { id: publication.id } }),
+      ).toMatchObject({ status: PublicPlanStatus.UNPUBLISHED });
+      expect(await prisma.trip.count({ where: { sourcePublicPlanId: publication.id } })).toBe(
+        cloneResult.status === "fulfilled" ? 1 : 0,
+      );
+    } finally {
+      if (blockerOpen) await blocker.query("ROLLBACK").catch(() => undefined);
+      await Promise.all([blocker.end(), observer.end()]);
+    }
   });
 
   it("rolls back the whole clone graph when final Yjs persistence fails", async () => {

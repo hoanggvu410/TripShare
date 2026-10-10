@@ -31,6 +31,15 @@ interface LockedPublicPlan {
   snapshot: Prisma.JsonValue;
 }
 
+interface CandidatePublicPlan {
+  authorId: string;
+}
+
+interface LockedUser {
+  id: string;
+  status: UserStatus;
+}
+
 function publicPlanNotFound(): AppError {
   return new AppError({
     code: "PUBLIC_PLAN_NOT_FOUND",
@@ -83,10 +92,21 @@ export async function clonePublicPlan(
 ): Promise<CloneTripDto> {
   return prisma.$transaction(
     async (transaction) => {
-      const users = await transaction.$queryRaw<Array<{ status: UserStatus }>>`
-        SELECT "status" FROM "User" WHERE "id" = ${userId} FOR UPDATE
+      const candidates = await transaction.$queryRaw<CandidatePublicPlan[]>`
+        SELECT "authorId"
+        FROM "PublicPlan"
+        WHERE "id" = ${publicPlanId}
       `;
-      const actor = users[0];
+      const candidate = candidates[0];
+      const sourceAuthorId = candidate?.authorId ?? userId;
+      const users = await transaction.$queryRaw<LockedUser[]>`
+        SELECT "id", "status"
+        FROM "User"
+        WHERE "id" IN (${userId}, ${sourceAuthorId})
+        ORDER BY "id" ASC
+        FOR UPDATE
+      `;
+      const actor = users.find((user) => user.id === userId);
       if (!actor) {
         throw new AppError({
           code: "AUTH_REQUIRED",
@@ -100,6 +120,9 @@ export async function clonePublicPlan(
           message: "This account is not active.",
           status: 403,
         });
+      }
+      if (!candidate || !users.some((user) => user.id === candidate.authorId)) {
+        throw publicPlanNotFound();
       }
 
       const sources = await transaction.$queryRaw<LockedPublicPlan[]>`
@@ -115,6 +138,7 @@ export async function clonePublicPlan(
           "snapshot"
         FROM "PublicPlan"
         WHERE "id" = ${publicPlanId}
+          AND "authorId" = ${candidate.authorId}
         FOR UPDATE
       `;
       const source = sources[0];
