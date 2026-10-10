@@ -1221,7 +1221,7 @@ M4 Yjs realtime — COMPLETE
 M5 Expense + Settlement — COMPLETE (2026-10-04)
 M6 Publish Plan — COMPLETE (2026-10-05)
 M7 Explore Public Plans — COMPLETE (2026-10-07)
-M8 Clone Public Plan
+M8 Clone Public Plan — COMPLETE (2026-10-10)
 M9 Hardening + Release
 M10 Route Optimization (optional stretch)
 Future AI (later phase)
@@ -1229,7 +1229,7 @@ Future AI (later phase)
 
 M0.1–M0.4 passed their local exit gates. The approved repository UI remains the visual foundation; M0 cleanup consolidated shared navigation/tabs/tokens and retained useful later-milestone components without routing them. `/discover` remained hidden through M6 and is now the real M7 public list; `/trips/[tripId]/expenses` is the real M5 screen.
 
-M0–M7 are COMPLETE locally/automated as of 2026-10-07. M4 Liveblocks/Yjs behavior and webhook recovery remain intact. M5 provides exact private Expense CRUD and deterministic live settlement. M6 adds migration `006_public_plan`, privacy-safe authoritative Plan publication, ACTIVE OWNER publish/republish/management/unpublish, atomic source Trip and author-disable lifecycle handling, and real responsive Trip Overview controls. M7 adds anonymous `PUBLISHED` public list/detail APIs, privacy-safe DTO allowlists, PostgreSQL full-text search, exact filters, deterministic keyset pagination, real responsive Discover/detail pages and desktop/mobile Discover navigation. Final M7 gates passed with 92 unit, 70 PostgreSQL integration, 15 Liveblocks provider and 9 Playwright tests, plus frozen install, Prisma generate, format/lint/typecheck/build/diff/credential/scope scans. No M7 migration was added; M8 Clone was not started. `tripshare_dev` was not reset or modified. Real Google callback/link and Resend delivery smoke remain pending external credentials/domain; remote CI has not run because no remote repository is configured.
+M0–M8 are COMPLETE locally/automated as of 2026-10-10. M4 Liveblocks/Yjs behavior and webhook recovery remain intact. M5 provides exact private Expense CRUD and deterministic live settlement. M6 adds migration `006_public_plan`, privacy-safe authoritative Plan publication, ACTIVE OWNER publication management and atomic lifecycle handling. M7 adds anonymous `PUBLISHED` public list/detail APIs, PostgreSQL search/filter/keyset pagination, responsive Discover/detail pages and Discover navigation. M8 adds authenticated atomic PublicPlan clone into an independent private Trip, fresh remapped SQL/Yjs identities, safe attribution, clone configuration UI and source/clone lifecycle independence. The verifier-discovered clone/author-disable lock inversion was remediated with deterministic User-before-PublicPlan locking and a real `banUser` race regression. Final M8 gates passed with 101 unit, 79 PostgreSQL integration, 15 Liveblocks provider and 9 Playwright tests, plus frozen install, Prisma generate, format/lint/typecheck/build/diff/credential/M9-scope scans. M8 added no schema, migration or dependency; M9 was not started. `tripshare_dev` was not reset or modified. Real Google callback/link and Resend delivery smoke remain pending external credentials/domain; remote CI has not run because no remote repository is configured.
 
 ---
 

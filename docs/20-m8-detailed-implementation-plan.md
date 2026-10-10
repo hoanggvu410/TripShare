@@ -168,3 +168,21 @@ git diff --check
 ```
 
 Run the repository credential-pattern scan and an M9/scope scan. M8 passes only when all applicable gates pass, docs reflect observed evidence, the worktree is clean, and M9 remains unstarted.
+
+## 9. Completion evidence — 2026-10-10
+
+**M8 EXIT GATE PASSED.** The Orchestrator integrated M8-B1, M8-B2, M8-F1 and M8-I1 in dependency order. M8-V1 found the clone/author-disable lock inversion; M8-B3 remediated it and M8-V1-R independently returned PASS with no remaining findings.
+
+Observed final evidence:
+
+- frozen install and Prisma Client generation: PASS;
+- Prettier, ESLint and TypeScript: PASS;
+- unit: 26 files, 101 tests PASS;
+- PostgreSQL integration: 7 files, 79 tests PASS, including 9 clone tests and the real `banUser` race;
+- Liveblocks provider: 2 files, 15 tests PASS on the final retry; the first attempt had one transient C07 socket-disconnect timeout and made no code change;
+- production build: PASS on Next.js 16.3.6 in the Linux validation environment;
+- Playwright: 9 tests PASS, including the full anonymous-to-authenticated Clone journey, independence, unpublish attribution, mobile navigation and dark theme;
+- milestone-range and worktree `git diff --check`: PASS;
+- credential-pattern, forbidden schema/migration/package and M9 production-scope scans: zero findings.
+
+No Prisma schema, migration, package, dependency, M9 behavior or `tripshare_dev` reset/change was introduced. M9 remains unstarted.

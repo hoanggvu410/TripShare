@@ -328,7 +328,7 @@ Tạo `Expense`, `ExpenseSplit`, unique/index/cascade theo ERD.
 
 # 11. M6 — Publish PublicPlan
 
-**Implementation status (2026-10-05): COMPLETE.** Migration `006_public_plan`, OWNER publication management API/UI, privacy-safe snapshot projection, Trip/account lifecycle integration, and the full M6 exit gate passed. M7 Explore subsequently completed on 2026-10-07; M8 Clone has not started.
+**Implementation status (2026-10-05): COMPLETE.** Migration `006_public_plan`, OWNER publication management API/UI, privacy-safe snapshot projection, Trip/account lifecycle integration, and the full M6 exit gate passed. M7 Explore subsequently completed on 2026-10-07 and M8 Clone on 2026-10-10.
 
 ## Migration 006: Community schema
 
@@ -361,7 +361,7 @@ Tạo `Expense`, `ExpenseSplit`, unique/index/cascade theo ERD.
 
 # 12. M7 — Explore Public Plans
 
-**Implementation status (2026-10-07): COMPLETE.** Anonymous public list/detail, privacy-safe DTOs, PostgreSQL search/filter/keyset pagination, real responsive Discover/detail UI, navigation activation, and the full M7 exit gate passed. M8 Clone has not started.
+**Implementation status (2026-10-07): COMPLETE.** Anonymous public list/detail, privacy-safe DTOs, PostgreSQL search/filter/keyset pagination, real responsive Discover/detail UI, navigation activation, and the full M7 exit gate passed. M8 Clone subsequently completed on 2026-10-10.
 
 ## Deliverables
 
@@ -384,6 +384,8 @@ Tạo `Expense`, `ExpenseSplit`, unique/index/cascade theo ERD.
 ---
 
 # 13. M8 — Clone PublicPlan
+
+**Implementation status (2026-10-10): COMPLETE.** Authenticated ACTIVE users can clone a persisted `PUBLISHED` snapshot into an independent private Trip through the real API and responsive UI. The atomic transaction creates fresh Trip/member/place/itinerary/item/Yjs identities, preserves relative-day content and attribution, and serializes source/cloner/author lifecycle races with deterministic User-before-PublicPlan locking. Independent verification and the full M8 exit gate passed; no migration or dependency was added. M9 has not started.
 
 ## Deliverables
 

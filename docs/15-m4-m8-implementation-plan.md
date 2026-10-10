@@ -1,6 +1,6 @@
 # TripShare — Master Implementation Plan M4–M8
 
-**Trạng thái (2026-10-07):** M0–M7 đã hoàn tất. M7 cung cấp public read API, PostgreSQL search/filter/keyset pagination, responsive Discover/detail UI và navigation thật trên persisted `PUBLISHED` snapshots; toàn bộ regression gate đều đạt. **M7 exit gate PASSED.** M8 chưa bắt đầu. D-M4-01/02/03 vẫn là quyết định đã duyệt.
+**Trạng thái (2026-10-10):** M0–M8 đã hoàn tất. M8 cung cấp atomic independent clone từ persisted `PUBLISHED` snapshot, UI clone/redirect/attribution thật, fresh SQL/Yjs identities và lifecycle-race serialization; toàn bộ regression gate đều đạt. **M8 exit gate PASSED.** M9 chưa bắt đầu. D-M4-01/02/03 vẫn là quyết định đã duyệt.
 
 ## 1. Phạm vi và nguồn quyết định
 
@@ -157,7 +157,7 @@ Thêm `PublicPlan`, publication status, ba Trip lineage fields, FK/unique/check 
 - Sau khi public list/detail hoạt động thật tại M7, mới bật Discover navigation, `/discover` và `/plans/[publicPlanId]` dùng approved responsive UI; không Liveblocks join, cover, likes, comments, tags, featured/popular hoặc social feature.
 - Không migration mới nếu M6 indexes đúng. Unit cursor/filter, PostgreSQL privacy/pagination, E2E anonymous list/detail và no private leakage.
 
-**Completed 2026-10-07:** public list/detail DTO allowlists, `PUBLISHED`-only reads, full-text search, exact destination/duration filters, deterministic latest keyset pagination, responsive Discover/public detail pages, desktop/mobile navigation and independent verification passed. Final evidence: 92 unit, 70 PostgreSQL integration, 15 Liveblocks provider and 9 Playwright tests; frozen install, Prisma generate, format/lint/typecheck/build/diff/credential/scope gates also passed. No migration was added and M8 Clone remains absent.
+**Completed 2026-10-07:** public list/detail DTO allowlists, `PUBLISHED`-only reads, full-text search, exact destination/duration filters, deterministic latest keyset pagination, responsive Discover/public detail pages, desktop/mobile navigation and independent verification passed. Final evidence: 92 unit, 70 PostgreSQL integration, 15 Liveblocks provider and 9 Playwright tests; frozen install, Prisma generate, format/lint/typecheck/build/diff/credential/scope gates also passed. No M7 migration was added. M8 Clone subsequently completed on 2026-10-10.
 
 ## 10. M8 — Clone PublicPlan
 
@@ -167,6 +167,8 @@ Thêm `PublicPlan`, publication status, ba Trip lineage fields, FK/unique/check 
 - Remap snapshot-local place keys; map relative days vào dates; preserve local `HH:mm`; SQL projection và encoded Yjs phải khớp.
 - Không copy source Yjs bytes/room, members, expenses/splits, comments hoặc private metadata.
 - Không migration mới ngoài Migration 006. Test transaction rollback, new IDs, attribution, independence và source lifecycle.
+
+**Completed 2026-10-10:** strict clone DTO/API, one-transaction independent graph creation, snapshot-local ID remap, matching SQL/Yjs state, safe current-status attribution, anonymous login callback, responsive clone dialog and redirect all passed. Independent verification found and the backend owner fixed a clone/author-disable lock-order inversion by locking cloner/source-author Users deterministically before the authoritative PublicPlan lock; the real `banUser` race regression passes. Final evidence: 101 unit, 79 PostgreSQL integration, 15 Liveblocks provider and 9 Playwright tests, plus frozen install, Prisma generate, format/lint/typecheck/build/diff/credential/M9-scope gates. No schema, migration, package or dependency change was added; M9 remains unstarted.
 
 ## 11. Migration roadmap
 
