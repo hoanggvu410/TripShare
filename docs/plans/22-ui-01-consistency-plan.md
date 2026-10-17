@@ -2,7 +2,7 @@
 
 - Task family: UI-01 (post-REF-01 maintenance; **not** M9)
 - Baseline: `main` @ `63daec4` + `docs/plans-folder` @ `12eade7` (merge trước khi bắt đầu)
-- Status: **P0 implemented (T0–T4) on `ui/ui-01-p0`, 2026-10-17; verifier review pending. P1/P2 duyệt lại sau P0.**
+- Status: **P0 implemented (T0–T4) on `ui/ui-01-p0`, 2026-10-17; verifier PASS (gates full: typecheck, lint, format, 164 unit, client boundary, build), 1 Major (stale E2E selectors) fixed in `a99f074`. E2E chưa chạy. P1/P2 duyệt lại sau P0.**
 - Owner: Orchestrator; thực hiện bởi `frontend` agent theo Task Contract từng task, `verifier` cuối mỗi đợt
 - Bằng chứng gốc: review 2026-10-17 trên dev data (3 trip seed, 3 user, 2 public plan), desktop 1440, mobile 390, light/dark. Ảnh chụp local tại `.tripshare/playwright-mcp/ui-*.png` (gitignored).
 
@@ -65,7 +65,7 @@ Task Contract: `docs/agents/tasks/ui-01-t1-formatters.md`
 - Cập nhật `src/shared/money/format-money.ts` theo D2.
 - Thay mọi formatter cục bộ ở các file liệt kê trong §2 bằng module chung; xóa `formatTripDates` riêng của `trip-directory.tsx` hoặc biến nó thành re-export.
 - Ngày khoản chi theo D3.
-- Test phải cập nhật: `format-money.test.ts`, `expense-dashboard.test.tsx`, `trip-directory.test.ts`, `trip-overview-bento.test.tsx`, `trip-overview-data.test.ts`; E2E `expense-flow.spec.ts` có 5 chuỗi số tiền/ngày.
+- Test phải cập nhật: `format-money.test.ts`, `expense-dashboard.test.tsx`, `trip-directory.test.ts`, `trip-overview-bento.test.tsx`, `trip-overview-data.test.ts`; E2E `expense-flow.spec.ts` ~~có 5 chuỗi số tiền/ngày~~ — kiểm lại khi làm T1: mọi số tiền < 1.000 và không assert ngày, nên không cần đổi.
 
 ### UI-01-T2 — Workspace shell nhất quán (D6, D7)
 
@@ -126,7 +126,7 @@ Thêm từ quá trình làm P0:
 - Mỗi task là một Task Contract cho `frontend` agent (allowed files theo §4–§6), làm tuần tự trên nhánh `ui/ui-01-p0` (P1, P2 nhánh riêng sau). Không sửa `prisma/**`, `src/modules/*/server/**` logic, `package.json`.
 - Mỗi task: skill `gates` mode `full`; test cập nhật kèm code, không xóa assertion để cho qua.
 - Cuối mỗi đợt: `verifier` review diff; ảnh chụp trước/sau bằng Playwright MCP cho các màn hình bị đụng ở 1440 và 390, light và dark, lưu ở `.tripshare/playwright-mcp/` (không commit).
-- `test:integration` chỉ khi đụng server; `test:e2e` chỉ khi user duyệt (truncate bảng `User` của DB test). `expense-flow.spec.ts` chắc chắn phải cập nhật ở T1.
+- `test:integration` chỉ khi đụng server; `test:e2e` chỉ khi user duyệt (truncate bảng `User` của DB test). ~~`expense-flow.spec.ts` chắc chắn phải cập nhật ở T1~~ (sai, xem T1). Thực tế T4 làm hỏng `trip-flow.spec.ts` và `plan-flow.spec.ts` (nút plan-mode đổi tên); đã sửa ở `a99f074`.
 
 ## 8. Rủi ro
 
