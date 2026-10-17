@@ -2,7 +2,7 @@
 
 - Task family: REF-01 (post-M8 maintenance; **not** M9)
 - Baseline: `main` @ `b1f750a` (`feat(ui): refresh trip overview, navigation, palette and brand`)
-- Status: **R0–R8 implemented on `refactor/ref-01-modules` (2026-10-17); R9 independent verification pending**
+- Status: **Implemented R0–R8; R9 pending**
 - Owner: Orchestrator (single sequential branch `refactor/ref-01-modules`)
 
 ## 1. Mục tiêu và phạm vi
@@ -84,12 +84,13 @@ Khuyến nghị: **xóa trong REF-01 ở một commit riêng** (R0b) trước kh
 
 ```text
 src/
-  app/                         # Next routing only; page/route gọi module public API
+  app/                         # Next routing; page/route gọi module public API
+    trips/[tripId]/_components/{overview,management}/   # tầng composition (ghép UI nhiều module)
   auth.ts                      # NextAuth config (giữ vị trí, import từ identity)
   modules/
     collaboration/ { domain/ server/ server.ts }
     identity/  { domain/ server/ ui/ server.ts session.ts }
-    trips/     { domain/ server/ ui/{directory,overview,management,members}/ server.ts }
+    trips/     { domain/ server/ ui/{directory,management,members}/ server.ts }
     expenses/  { domain/ server/ ui/ server.ts }
     planning/  { domain/ server/ ui/ server.ts }
     community/ { domain/ server/ ui/{explore,detail,publication}/ server.ts }
@@ -107,17 +108,21 @@ src/
 ```text
 shared ← collaboration ← identity ← trips ← { expenses, planning } ← community
                                               planning ← community
-app/ → mọi module (server qua server.ts / identity/session.ts; domain/ui theo đường dẫn)
-ui/ → ui/ và domain/ của mọi module (ghép giao diện: Trip Overview dùng expenses/planning, management dialog nhúng publication)
+app/ (gồm app/**/_components) → mọi module (server qua server.ts / identity/session.ts; domain/ui theo đường dẫn)
+module X → chỉ module xếp thấp hơn X, ở MỌI tầng: domain/, server/, ui/ và entrypoint ở gốc module (server.ts, session.ts); kể cả `import type`
 ```
+
+Thứ hạng: `collaboration` < `identity` < `trips` < `expenses`, `planning` < `community`. `expenses` và `planning` cùng hạng nên không import lẫn nhau.
+
+**Tầng composition:** `src/app/**/_components/` (private folder của Next, không tham gia routing) là nơi duy nhất được ghép UI của nhiều module. Chỉ file thực sự ghép UI của nhiều module mới đặt ở đây; file chỉ thuộc một module ở lại `ui/` của module đó. Hiện tại: `src/app/trips/[tripId]/_components/overview/*` (Trip Overview dùng dữ liệu expenses/planning) và `src/app/trips/[tripId]/_components/management/trip-management-dialog.tsx` (nhúng `PublicationManagement` của community).
 
 Quy tắc:
 
-1. Code server của module khác chỉ import qua `@/modules/<m>/server` (hoặc `@/modules/identity/session`), không deep import `server/*`. `domain/`/`ui/` import theo đường dẫn file.
-2. `domain/` không import `server/`, `ui/`, `@/shared/db`, React, Next, và không import module xếp cao hơn. Được phép dùng kiểu/`Decimal` từ `@/generated/prisma/client` (hiện `expenses/domain/money.ts`).
-3. `ui/` không import runtime từ `server/` của bất kỳ module nào; `import type` được phép (bị xóa khi compile; hiện `trip-overview-bento.tsx` dùng `import type` từ trip/member service). ESLint dùng `allowTypeImports`.
-4. `shared/` (trừ `shared/layout`) không import `modules/`.
-5. Chỉ `server/` và `app/api` được import `@/shared/db`.
+1. Chiều phụ thuộc trên áp cho mọi tầng của module, ESLint chặn cả `import type`. `import()` động không bị ESLint kiểm tra; các ngoại lệ hiện có được liệt kê ở §8 và trong `AGENTS.md`.
+2. Code server của module khác chỉ import qua `@/modules/<m>/server` (hoặc `@/modules/identity/session`), không deep import `server/*`. `domain/`/`ui/` import theo đường dẫn file.
+3. `domain/` không import `server/`, `ui/`, `session`, `@/shared/db`, `@/shared/env/server`, `@/shared/ui`, `@/shared/layout`, React, Next. Được phép dùng kiểu/`Decimal` từ `@/generated/prisma/client` (hiện `expenses/domain/money.ts`).
+4. `ui/` không import runtime từ `server`, `server/*`, `session`, `@/shared/db`, `@/shared/env/server`; `import type` từ các nguồn này được phép (`allowTypeImports`). `server/` không import `ui/` và `session`.
+5. `shared/` (trừ `shared/layout`) không import `@/modules/**`. `src/app/**` và `shared/layout` chỉ import server code qua entrypoint, không deep import `server/*`.
 
 ## 5. Bảng mapping file
 
@@ -263,7 +268,17 @@ Task contract chung (áp cho mỗi Rn, thay `<m>`):
 | R5 | `3d7e947` | `expenses` |
 | R6 | `2821378` | `planning` |
 | R7 | `b16021d` | `community` |
-| R8 | (commit này) | ESLint boundaries + docs |
+| R8 | `dc702f3` | ESLint boundaries + docs |
+| R8a | `c7d196b` | Ghi ngoại lệ đã biết; chặn `identity/session` ở tầng `server/` |
+| R8b | `2dc799b` | Chuyển Trip Overview + management dialog sang `src/app/trips/[tripId]/_components`; ESLint ép chiều ở mọi tầng |
+| R8c | (commit này) | Đưa `trip-form`, `trip-actions` về `trips/ui/management`; đồng bộ plan với luật ranh giới |
+
+### Thay đổi so với plan ban đầu
+
+- **Bỏ `index.ts`:** client barrel kéo Prisma vào browser chunk qua `trips/index.ts` và làm `next build` thất bại (R4).
+- **Thêm `identity/session.ts`:** `current-user`/`request-auth` phụ thuộc NextAuth nên phải tách khỏi `identity/server.ts` để service vẫn chạy được trong integration test Node (R3).
+- **Thêm tầng composition `src/app/**/_components`:** Trip Overview và management dialog ghép UI của expenses/planning/community, nên không thể nằm trong `trips/ui` mà không phá chiều phụ thuộc (R8b).
+- **ESLint ép chiều phụ thuộc ở mọi tầng:** plan ban đầu chỉ ép ở server/domain, nên `ui/` vẫn import ngược lên các module xếp cao hơn (R8b).
 
 ### Sai khác so với mapping ban đầu
 
@@ -275,6 +290,7 @@ Task contract chung (áp cho mỗi Rn, thay `<m>`):
 ### Ngoại lệ đã biết (không sửa trong REF-01 vì cần đổi logic)
 
 - `collaboration/server/realtime-service.ts` dùng `import()` động tới `planning/server/itinerary-sync-service`, và `trips/server/trip-service.ts` dùng `import()` động tới `planning/server/date-change-service`. Hai phụ thuộc ngược chiều này đã tồn tại trước refactor (lazy import để né vòng); ESLint không kiểm tra `import()`. Ứng viên cho việc đảo phụ thuộc bằng callback/event sau này.
+- `identity/server/request-auth.ts:3` và `identity/server/current-user.ts:5` import `@/auth` (`src/auth.ts`, cấu hình NextAuth của identity nằm ngoài module). Hai file này chỉ dùng được qua `identity/session`, mà chỉ `src/app` được import `session`. Backlog: dời cấu hình NextAuth vào module.
 
 ### Bằng chứng kiểm tra (Orchestrator, mỗi bước)
 
