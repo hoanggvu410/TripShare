@@ -17,6 +17,8 @@
 - Favicon: `src/app/icon.svg` (new)
 - Logo label: `src/shared/layout/brand.tsx` and any test asserting its label
 
+- Amendment (Orchestrator, after UI-01 P0 verification): `src/test/e2e/trip-flow.spec.ts` and `src/test/e2e/plan-flow.spec.ts`, selectors and assertions only. Both specs clicked "Switch to view-only" / "Switch to collaborative editing", which T4 replaced with the "Plan editing" segmented control; they now click "View-only" / "Everyone can edit" and assert `aria-pressed="true"`.
+
 ## Forbidden files
 
 - `prisma/**`, `src/generated/**`, any `src/modules/*/server/**` or `domain/**` file, `package.json`, `eslint.config.mjs`

@@ -144,15 +144,20 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
       response.request().method() === "PATCH",
     { timeout: 60_000 },
   );
-  await ownerPage.getByRole("button", { name: "Switch to view-only" }).click();
+  await ownerPage
+    .getByRole("group", { name: "Plan editing" })
+    .getByRole("button", { name: "View-only" })
+    .click();
   const modeResponse = await modeResponsePromise;
   expect(modeResponse.status()).toBe(200);
   if (!(await ownerPage.getByRole("dialog", { name: "Manage trip" }).isVisible())) {
     await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   }
   await expect(
-    ownerPage.getByRole("button", { name: "Switch to collaborative editing" }),
-  ).toBeVisible({
+    ownerPage
+      .getByRole("group", { name: "Plan editing" })
+      .getByRole("button", { name: "View-only" }),
+  ).toHaveAttribute("aria-pressed", "true", {
     timeout: 30_000,
   });
 
@@ -186,8 +191,15 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   if (!(await ownerPage.getByRole("dialog", { name: "Manage trip" }).isVisible())) {
     await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   }
-  await ownerPage.getByRole("button", { name: "Switch to collaborative editing" }).click();
-  await expect(ownerPage.getByRole("button", { name: "Switch to view-only" })).toBeVisible({
+  await ownerPage
+    .getByRole("group", { name: "Plan editing" })
+    .getByRole("button", { name: "Everyone can edit" })
+    .click();
+  await expect(
+    ownerPage
+      .getByRole("group", { name: "Plan editing" })
+      .getByRole("button", { name: "Everyone can edit" }),
+  ).toHaveAttribute("aria-pressed", "true", {
     timeout: 30_000,
   });
   await memberPage.reload();
