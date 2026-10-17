@@ -2,7 +2,7 @@
 
 - Task family: UI-01 (post-REF-01 maintenance; **not** M9)
 - Baseline: `main` @ `63daec4` + `docs/plans-folder` @ `12eade7` (merge trước khi bắt đầu)
-- Status: **Approved by user (2026-10-17): D1–D8 theo khuyến nghị; P0 frozen, P1/P2 duyệt lại sau P0**
+- Status: **P0 implemented (T0–T4) on `ui/ui-01-p0`, 2026-10-17; verifier review pending. P1/P2 duyệt lại sau P0.**
 - Owner: Orchestrator; thực hiện bởi `frontend` agent theo Task Contract từng task, `verifier` cuối mỗi đợt
 - Bằng chứng gốc: review 2026-10-17 trên dev data (3 trip seed, 3 user, 2 public plan), desktop 1440, mobile 390, light/dark. Ảnh chụp local tại `.tripshare/playwright-mcp/ui-*.png` (gitignored).
 
@@ -107,6 +107,13 @@ Task Contract: `docs/agents/tasks/ui-01-t4-small-fixes.md`
 6. Sau khi publish: link "View public page" trong Manage dialog; public detail bỏ nhãn "ITINERARY" lặp lại ở mỗi ngày, bỏ một trong ba danh sách địa điểm trùng, map sticky trên desktop.
 
 ## 6. Đợt P2 — hoàn thiện
+
+Thêm từ quá trình làm P0:
+
+- `src/app/trips/[tripId]/error.tsx` có copy riêng của Overview ("Could not load the trip overview") nhưng áp cho mọi tab (T2).
+- Publication panel: "Shared on 17 Oct 2026, 19:15" bị ngắt dòng giữa "Shared" và "on" ở desktop (T4).
+- `/favicon.ico` gọi trực tiếp vẫn 404 (trình duyệt dùng `/icon.svg` qua `<link rel="icon">` nên không gọi); chỉ ảnh hưởng client không đọc thẻ link (T4).
+- Trang `ui-kit` còn ngày mẫu viết cứng kiểu Mỹ ("Mar 12, 2027") (T1).
 
 - Hero card Overview: chấm trang trí đè chữ, nửa vòng tròn cam bị cắt mép.
 - Mobile: tab bar có dấu hiệu cuộn ngang (fade/mask) khi bị tràn.
