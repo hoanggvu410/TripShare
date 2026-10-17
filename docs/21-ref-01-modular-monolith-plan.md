@@ -2,7 +2,7 @@
 
 - Task family: REF-01 (post-M8 maintenance; **not** M9)
 - Baseline: `main` @ `b1f750a` (`feat(ui): refresh trip overview, navigation, palette and brand`)
-- Status: **Implemented R0–R8; R9 pending**
+- Status: **R9 PASS WITH NOTES (2026-10-17)**
 - Owner: Orchestrator (single sequential branch `refactor/ref-01-modules`)
 
 ## 1. Mục tiêu và phạm vi
@@ -90,7 +90,7 @@ src/
   modules/
     collaboration/ { domain/ server/ server.ts }
     identity/  { domain/ server/ ui/ server.ts session.ts }
-    trips/     { domain/ server/ ui/{directory,management,members}/ server.ts }
+    trips/     { domain/ server/ ui/{directory,management,members}/ + file ở gốc (trip-header, trip-tabs, summary-card, …) server.ts }
     expenses/  { domain/ server/ ui/ server.ts }
     planning/  { domain/ server/ ui/ server.ts }
     community/ { domain/ server/ ui/{explore,detail,publication}/ server.ts }
@@ -123,6 +123,8 @@ Quy tắc:
 3. `domain/` không import `server/`, `ui/`, `session`, `@/shared/db`, `@/shared/env/server`, `@/shared/ui`, `@/shared/layout`, React, Next. Được phép dùng kiểu/`Decimal` từ `@/generated/prisma/client` (hiện `expenses/domain/money.ts`).
 4. `ui/` không import runtime từ `server`, `server/*`, `session`, `@/shared/db`, `@/shared/env/server`; `import type` từ các nguồn này được phép (`allowTypeImports`). `server/` không import `ui/` và `session`.
 5. `shared/` (trừ `shared/layout`) không import `@/modules/**`. `src/app/**` và `shared/layout` chỉ import server code qua entrypoint, không deep import `server/*`.
+6. **Quy ước chưa được ESLint ép (backlog):** quy tắc 2 cấm deep import `server/*`, nhưng ESLint chưa chặn `import type` sâu vào `@/modules/<m>/server/*` từ `ui/` (group có `allowTypeImports`), và entrypoint (`server.ts`, `session.ts`) chỉ bị ép chiều phụ thuộc. Hiện chưa có vi phạm trong code.
+7. **Test được miễn luật chiều phụ thuộc:** `**/*.test.ts`, `**/*.test.tsx` và `src/test/**` không chịu các luật `no-restricted-imports` ở trên, để test có thể `vi.mock` module ở tầng cao hơn. Ví dụ hiện có: `collaboration/server/liveblocks-webhook.test.ts` mock `@/modules/planning/server`.
 
 ## 5. Bảng mapping file
 
@@ -170,7 +172,7 @@ Quy tắc:
 | `domain/trip/{validation,permissions}.ts` | `trips/domain/*` |
 | `domain/trip/invite-token.ts` | `trips/server/invite-token.ts` (có `server-only`; chỉ `member-service` dùng) |
 | `services/{trip,member}-service.ts`, `trip-currency-guard.ts` | `trips/server/*` |
-| `components/trips/*`, `components/members/*` | `trips/ui/{directory,overview,management,members}/` |
+| `components/trips/*`, `components/members/*` | `trips/ui/{directory,management,members}/` (overview đã chuyển sang `src/app/trips/[tripId]/_components/overview` ở R8b) |
 | `test/unit/trip-domain.test.ts` | `trips/domain/` |
 
 ### expenses (R5)
@@ -230,7 +232,7 @@ Task contract chung (áp cho mỗi Rn, thay `<m>`):
 - Frozen contracts: `docs/02`, `03`, `04`, `05`, `11`, `13`.
 - Required tests (mỗi bước): `corepack pnpm typecheck`, `lint`, `format:check`, `test:unit`; với R2–R4, R6–R7 thêm `test:integration` nếu DB test khả dụng.
 - Stop conditions: phát hiện vòng phụ thuộc không cắt được bằng di chuyển; cần đổi logic để tách file; test đổi kết quả; cần sửa file forbidden.
-- Acceptance: không còn file nào của `<m>` ở vị trí cũ; module chỉ được import qua `index.ts`/`server.ts`; số test pass không giảm; `git diff -M --stat` cho thấy rename thay vì delete+add.
+- Acceptance: không còn file nào của `<m>` ở vị trí cũ; server code của module chỉ được import qua `server.ts` (hoặc `identity/session.ts`), `domain/`/`ui/` theo đường dẫn file (xem D3 amendment); số test pass không giảm; `git diff -M --stat` cho thấy rename thay vì delete+add.
 
 ### R8 — Boundaries + docs (Orchestrator, exclusive owner của config/docs)
 
@@ -271,7 +273,7 @@ Task contract chung (áp cho mỗi Rn, thay `<m>`):
 | R8 | `dc702f3` | ESLint boundaries + docs |
 | R8a | `c7d196b` | Ghi ngoại lệ đã biết; chặn `identity/session` ở tầng `server/` |
 | R8b | `2dc799b` | Chuyển Trip Overview + management dialog sang `src/app/trips/[tripId]/_components`; ESLint ép chiều ở mọi tầng |
-| R8c | (commit này) | Đưa `trip-form`, `trip-actions` về `trips/ui/management`; đồng bộ plan với luật ranh giới |
+| R8c | `aa6f2b7` | Đưa `trip-form`, `trip-actions` về `trips/ui/management`; đồng bộ plan với luật ranh giới |
 
 ### Thay đổi so với plan ban đầu
 
@@ -304,3 +306,11 @@ Task contract chung (áp cho mỗi Rn, thay `<m>`):
 ### Còn lại cho R9 (Verifier độc lập)
 
 `test:provider:liveblocks` (cần credential), `test:e2e` (xác nhận DB đích trước vì global-setup truncate `User`), credential scan, so sánh rename-only bằng `git diff -M main...`.
+
+### Phát hiện từ R9 (backlog, không thuộc REF-01)
+
+Verifier độc lập kết luận **PASS WITH NOTES** trên `aa6f2b7`: không regression, không dòng đổi logic, bundle First Load JS lệch tối đa 9 B so với `b1f750a`. Các mục dưới đây là backlog, không sửa trong REF-01:
+
+- **E2E: 4 lỗi có sẵn từ trước refactor.** `auth-flow:85` và `community-flow:135` (không thấy heading `My Trips`), `expense-flow:52` (`getByLabel('Expense')` khớp 4 phần tử), `trip-flow:51` (`getByText('M2 Member')` khớp 3 phần tử). Chạy `test:e2e` trên `b1f750a` cho đúng 4 lỗi này với cùng thông điệp.
+- **Integration: 1 lỗi redirect.** `auth.integration.test.ts > server-allowlists callback destinations embedded in verification links` mong `/trips`, code trả `/discover` (xem "Bằng chứng kiểm tra" ở trên).
+- **Khoảng hở ESLint còn lại:** `import()` động không bị `no-restricted-imports` kiểm tra; `src/auth.ts` không thuộc luật nào; các pattern dựa trên alias `@/` nên không bắt import tương đối (`../`; hiện có 0 trong `src/modules`, `src/shared`, `src/app`). Xem thêm §4 quy tắc 6–7.
