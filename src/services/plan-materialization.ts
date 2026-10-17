@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
-import type { PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
+import type { PlanDocumentSnapshot } from "@/modules/collaboration";
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 import { AppError } from "@/shared/http/errors";
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { Prisma, PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
-import { decodePlanSnapshot } from "@/domain/plan/yjs-document";
+import { decodePlanSnapshot } from "@/modules/collaboration";
 import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/domain/public-plan/cursor";
 import type {
   PublicPlanDetailDto,

@@ -15,13 +15,21 @@ import {
   decodePlanSnapshot,
   encodePlanDocument,
   type PlanDocumentSnapshot,
-} from "@/domain/plan/yjs-document";
+} from "@/modules/collaboration";
 import { applyCalendarTransformation } from "@/domain/plan/yjs-mutations";
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 import type { UpdateTripInput } from "@/domain/trip/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
-import { canonicalRoomId, liveblocksServer, quarantineRoomId } from "@/lib/liveblocks/server";
+import {
+  canonicalRoomId,
+  liveblocksServer,
+  quarantineRoomId,
+  lockTripRealtime,
+  ensureRoomUnderLock,
+  fetchRoomSnapshot,
+  roomAccesses,
+} from "@/modules/collaboration/server";
 import {
   assertDateState,
   clearDateIntent,
@@ -30,8 +38,6 @@ import {
   writeDateIntent,
 } from "@/services/date-intent-service";
 import { materializePlan } from "@/services/plan-materialization";
-import { lockTripRealtime } from "@/services/realtime-lock";
-import { ensureRoomUnderLock, fetchRoomSnapshot, roomAccesses } from "@/services/realtime-service";
 import { assertTripCurrencyChangeAllowed } from "@/services/trip-currency-guard";
 
 const pendingError = () =>

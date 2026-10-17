@@ -10,7 +10,7 @@ import {
 } from "@/domain/plan/date-intent";
 import { serializeCalendarDate } from "@/shared/calendar/calendar-date";
 import { AppError } from "@/shared/http/errors";
-import { canonicalRoomId, liveblocksServer } from "@/lib/liveblocks/server";
+import { canonicalRoomId, liveblocksServer } from "@/modules/collaboration/server";
 
 function invalid(): never {
   throw new AppError({

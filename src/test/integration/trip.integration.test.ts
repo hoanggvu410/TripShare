@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { decodePlanDocument } from "@/domain/plan/yjs-document";
+import { decodePlanDocument } from "@/modules/collaboration";
 import { createInviteToken } from "@/domain/trip/invite-token";
 import { createTripSchema } from "@/domain/trip/validation";
 import { PlanMode, TripRole } from "@/generated/prisma/client";

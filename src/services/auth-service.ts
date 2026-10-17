@@ -26,7 +26,7 @@ import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
 import { emailDelivery, type AuthEmail, type EmailDelivery } from "@/services/email-service";
-import { withAccountPermissionCutover } from "@/services/permission-cutover-service";
+import { withAccountPermissionCutover } from "@/modules/collaboration/server";
 
 interface AuthServiceDependencies {
   now?: () => Date;

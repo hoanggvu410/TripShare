@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: authMock }));
-vi.mock("@/lib/liveblocks/server", () => ({
+vi.mock("@/modules/collaboration/server/liveblocks", () => ({
   canonicalRoomId: (tripId: string) => `trip:${tripId}`,
   quarantineRoomId: (tripId: string) => `trip:${tripId}:quarantine`,
   getRoomOrNull: vi.fn(async () => null),
@@ -13,7 +13,7 @@ vi.mock("@/lib/liveblocks/server", () => ({
 }));
 
 import { POST as clonePublicPlanRoute } from "@/app/api/v1/public-plans/[publicPlanId]/clone/route";
-import { decodePlanSnapshot, encodePlanDocument } from "@/domain/plan/yjs-document";
+import { decodePlanSnapshot, encodePlanDocument } from "@/modules/collaboration";
 import { clonePublicPlanSchema } from "@/domain/public-plan/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";

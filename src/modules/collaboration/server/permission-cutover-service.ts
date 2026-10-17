@@ -1,7 +1,10 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
-import { decodePlanSnapshot, encodePlanDocument } from "@/domain/plan/yjs-document";
+import {
+  decodePlanSnapshot,
+  encodePlanDocument,
+} from "@/modules/collaboration/domain/yjs-document";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import {
@@ -9,9 +12,9 @@ import {
   getRoomOrNull,
   liveblocksServer,
   quarantineRoomId,
-} from "@/lib/liveblocks/server";
-import { lockTripRealtime } from "@/services/realtime-lock";
-import { ensureRoomUnderLock, roomAccesses } from "@/services/realtime-service";
+} from "@/modules/collaboration/server/liveblocks";
+import { lockTripRealtime } from "@/modules/collaboration/server/realtime-lock";
+import { ensureRoomUnderLock, roomAccesses } from "@/modules/collaboration/server/realtime-service";
 
 function clearedAccesses(room: {
   usersAccesses: Record<string, unknown>;

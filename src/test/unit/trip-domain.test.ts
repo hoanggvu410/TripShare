@@ -6,7 +6,7 @@ import {
   createEmptyPlanDocument,
   decodePlanDocument,
   PLAN_SCHEMA_VERSION,
-} from "@/domain/plan/yjs-document";
+} from "@/modules/collaboration";
 import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
 import { createInviteToken, InviteTokenError, verifyInviteToken } from "@/domain/trip/invite-token";
 import { canPerformTripAction } from "@/domain/trip/permissions";

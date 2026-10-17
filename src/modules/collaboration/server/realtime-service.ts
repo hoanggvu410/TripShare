@@ -10,7 +10,7 @@ import {
   decodePlanSnapshot,
   encodePlanDocument,
   type PlanDocumentSnapshot,
-} from "@/domain/plan/yjs-document";
+} from "@/modules/collaboration/domain/yjs-document";
 import { serializeCalendarDate } from "@/shared/calendar/calendar-date";
 import { AppError } from "@/shared/http/errors";
 import {
@@ -18,7 +18,7 @@ import {
   getRoomOrNull,
   liveblocksServer,
   quarantineRoomId,
-} from "@/lib/liveblocks/server";
+} from "@/modules/collaboration/server/liveblocks";
 
 function calendarDays(startDate: Date, endDate: Date): PlanDocumentSnapshot {
   const days: PlanDocumentSnapshot["days"] = [];

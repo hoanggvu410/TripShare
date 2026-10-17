@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
+import type { PlanDocumentSnapshot } from "@/modules/collaboration";
 import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/domain/public-plan/cursor";
 import { projectPublicPlanSnapshot } from "@/domain/public-plan/projector";
 import {

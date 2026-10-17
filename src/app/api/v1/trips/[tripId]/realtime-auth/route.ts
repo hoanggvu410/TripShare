@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
 import { errorResponse } from "@/shared/http/route";
-import { authorizeRealtime } from "@/services/realtime-service";
+import { authorizeRealtime } from "@/modules/collaboration/server";
 
 export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {

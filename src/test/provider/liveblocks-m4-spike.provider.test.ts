@@ -10,7 +10,7 @@ import {
   decodePlanSnapshot,
   encodePlanDocument,
   type PlanDocumentSnapshot,
-} from "@/domain/plan/yjs-document";
+} from "@/modules/collaboration";
 import { prisma } from "@/shared/db";
 
 const secret = process.env.LIVEBLOCKS_SECRET_KEY;

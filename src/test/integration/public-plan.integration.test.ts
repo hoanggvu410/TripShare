@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/liveblocks/server", () => ({
+vi.mock("@/modules/collaboration/server/liveblocks", () => ({
   canonicalRoomId: (tripId: string) => `trip:${tripId}`,
   quarantineRoomId: (tripId: string) => `trip:${tripId}:quarantine`,
   getRoomOrNull: vi.fn(async () => null),
@@ -9,7 +9,7 @@ vi.mock("@/lib/liveblocks/server", () => ({
   }),
 }));
 
-import { encodePlanDocument, type PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
+import { encodePlanDocument, type PlanDocumentSnapshot } from "@/modules/collaboration";
 import { publicPlanListQuerySchema, publishPlanSchema } from "@/domain/public-plan/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";

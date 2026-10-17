@@ -6,7 +6,7 @@ import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
 import { assertActiveUser } from "@/services/auth-service";
-import { withPermissionCutover } from "@/services/permission-cutover-service";
+import { withPermissionCutover } from "@/modules/collaboration/server";
 import { getTripForUser } from "@/services/trip-service";
 
 async function requireOwner(userId: string, tripId: string) {

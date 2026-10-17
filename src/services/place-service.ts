@@ -6,8 +6,7 @@ import type { CreatePlaceInput, UpdatePlaceInput } from "@/domain/plan/validatio
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { requirePlanAccess } from "@/services/plan-access";
-import { lockTripRealtime } from "@/services/realtime-lock";
-import { ensureRoomUnderLock } from "@/services/realtime-service";
+import { lockTripRealtime, ensureRoomUnderLock } from "@/modules/collaboration/server";
 
 const placeProjection = {
   id: true,

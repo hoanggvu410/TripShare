@@ -3,14 +3,18 @@ import * as Y from "yjs";
 
 import { newDateIntent, encodeDateIntent } from "@/domain/plan/date-intent";
 import { transformDateRange } from "@/domain/plan/date-transform";
-import { decodePlanDocument, decodePlanSnapshot } from "@/domain/plan/yjs-document";
+import { decodePlanDocument, decodePlanSnapshot } from "@/modules/collaboration";
 import { applyCalendarTransformation, setPlanDayNotes } from "@/domain/plan/yjs-mutations";
 import { TripRole } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
-import { canonicalRoomId, getRoomOrNull, liveblocksServer } from "@/lib/liveblocks/server";
+import {
+  canonicalRoomId,
+  getRoomOrNull,
+  liveblocksServer,
+  authorizeRealtime,
+} from "@/modules/collaboration/server";
 import { banUser } from "@/services/auth-service";
 import { syncItinerary } from "@/services/itinerary-sync-service";
-import { authorizeRealtime } from "@/services/realtime-service";
 import { createTrip, deleteTrip, updateTrip } from "@/services/trip-service";
 
 const rooms: string[] = [];

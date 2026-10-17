@@ -6,7 +6,7 @@ import {
   type PlanDay,
   type PlanDocumentSnapshot,
   type PlanItem,
-} from "@/domain/plan/yjs-document";
+} from "@/modules/collaboration";
 
 function daysOf(document: Y.Doc): Y.Array<Y.Map<unknown>> {
   const root = document.getMap("root");

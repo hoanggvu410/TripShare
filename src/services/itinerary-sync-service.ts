@@ -1,11 +1,16 @@
 import "server-only";
 
 import { matchesAuthorizedDateTarget, planMatchesDateRange } from "@/domain/plan/date-transform";
-import { decodePlanSnapshot } from "@/domain/plan/yjs-document";
+import { decodePlanSnapshot } from "@/modules/collaboration";
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
-import { canonicalRoomId, liveblocksServer } from "@/lib/liveblocks/server";
+import {
+  canonicalRoomId,
+  liveblocksServer,
+  lockTripRealtime,
+  ensureRoomUnderLock,
+} from "@/modules/collaboration/server";
 import { applyPendingDateUnderLock } from "@/services/date-change-service";
 import {
   assertDateState,
@@ -15,8 +20,6 @@ import {
 } from "@/services/date-intent-service";
 import { requirePlanAccess } from "@/services/plan-access";
 import { materializePlan } from "@/services/plan-materialization";
-import { lockTripRealtime } from "@/services/realtime-lock";
-import { ensureRoomUnderLock } from "@/services/realtime-service";
 
 function sameDates(
   left: { startDate: string; endDate: string },

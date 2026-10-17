@@ -13,7 +13,7 @@ import {
   encodePlanDocument,
   PLAN_SCHEMA_VERSION,
   type PlanDocumentSnapshot,
-} from "@/domain/plan/yjs-document";
+} from "@/modules/collaboration";
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 
 describe("M3 Plan domain", () => {

@@ -16,11 +16,14 @@ import {
 import { createTrip, deleteTrip, updateTripPlanMode } from "@/services/trip-service";
 import { PlanMode, Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
 import { addPlanItem } from "@/domain/plan/yjs-mutations";
-import { decodePlanDocument, decodePlanSnapshot } from "@/domain/plan/yjs-document";
+import { decodePlanDocument, decodePlanSnapshot } from "@/modules/collaboration";
 import { prisma } from "@/shared/db";
-import { canonicalRoomId, liveblocksServer } from "@/lib/liveblocks/server";
-import { ensureRoomUnderLock } from "@/services/realtime-service";
-import { lockTripRealtime } from "@/services/realtime-lock";
+import {
+  canonicalRoomId,
+  liveblocksServer,
+  ensureRoomUnderLock,
+  lockTripRealtime,
+} from "@/modules/collaboration/server";
 import * as Y from "yjs";
 
 async function clearTables() {
