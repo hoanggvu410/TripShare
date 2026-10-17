@@ -16,6 +16,8 @@
 - `src/modules/trips/ui/trip-header.tsx`, `trip-tabs.tsx`, `trip-navigation.ts` and their tests
 - Colocated tests for any new component
 
+- Amendment (Orchestrator, during T2, with evidence): `src/app/trips/[tripId]/page.tsx` and `loading.tsx` move into the route group `src/app/trips/[tripId]/(overview)/` (URL unchanged). On a full page load the parent `loading.tsx` streamed the Overview skeleton before each tab's own skeleton, because it wraps every child segment. Inside the group it wraps only the Overview page. `src/app/trips/[tripId]/error.tsx` stays (its copy is Overview-specific but moving it would drop the tabs back to the My Trips error boundary) — backlog for P2.
+
 ## Forbidden files
 
 - `prisma/**`, `src/generated/**`, any `src/modules/*/server/**` or `domain/**` file

@@ -9,8 +9,11 @@ import {
   RemoveMemberButton,
 } from "@/modules/trips/ui/members/member-actions";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
-import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
-import { TripTabs } from "@/modules/trips/ui/trip-tabs";
+import {
+  TripWorkspaceTabs,
+  TripWorkspaceTopBar,
+} from "@/app/trips/[tripId]/_components/workspace/trip-workspace-shell";
+import { loadTripWorkspaceCounts } from "@/app/trips/[tripId]/_components/workspace/workspace-counts";
 import { Avatar } from "@/shared/ui/avatar";
 import { formatCalendarRange } from "@/shared/format/date";
 import { LocalTime } from "@/shared/format/local-time";
@@ -27,8 +30,11 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
   ]);
-  const routeBase: `/trips/${string}` = `/trips/${tripId}`;
-  const tabs = createCoreTripNavigation({ routeBase, memberCount: members.length });
+  const counts = await loadTripWorkspaceCounts(
+    user.id,
+    { id: tripId, currency: trip.currency },
+    { members },
+  );
   return (
     <>
       <GlobalNavbar
@@ -38,7 +44,10 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
         user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
+        <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
         <TripHeader
+          className="pt-2"
+          showBackLink={false}
           title={trip.name}
           destination={trip.destination}
           dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
@@ -47,7 +56,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
             src: member.image ?? undefined,
           }))}
         />
-        <TripTabs items={tabs} activeValue="members" />
+        <TripWorkspaceTabs tripId={tripId} counts={counts} active="members" />
         <section
           className="mt-8 grid gap-7 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"
           aria-labelledby="members-heading"
