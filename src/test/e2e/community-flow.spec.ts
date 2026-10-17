@@ -255,7 +255,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await expect(
     anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
   ).toBeVisible();
-  await expect(anonymousPage.getByRole("link", { name: "Explore" })).toHaveAttribute(
+  await expect(anonymousPage.getByRole("link", { name: "Explore", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );

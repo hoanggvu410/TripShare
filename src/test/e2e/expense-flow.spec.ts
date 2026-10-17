@@ -92,7 +92,7 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
 
   await memberPage.getByRole("button", { name: "Add expense" }).click();
   const dialog = memberPage.getByRole("dialog", { name: "Add expense" });
-  await dialog.getByLabel("Expense").fill("Dinner");
+  await dialog.getByRole("textbox", { name: "Expense", exact: true }).fill("Dinner");
   await dialog.getByLabel("Amount (₫)").fill("101");
   await dialog.getByLabel("Paid by").selectOption({ label: "Expense Owner" });
   await dialog.getByRole("button", { name: "Save expense" }).click();
@@ -143,7 +143,7 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
 
   await memberPage.getByRole("button", { name: "Add expense" }).click();
   const second = memberPage.getByRole("dialog", { name: "Add expense" });
-  await second.getByLabel("Expense").fill("Taxi");
+  await second.getByRole("textbox", { name: "Expense", exact: true }).fill("Taxi");
   await second.getByLabel("Amount (₫)").fill("20");
   await second.getByRole("button", { name: "Save expense" }).click();
   await memberPage.getByRole("button", { name: "Edit expense Taxi" }).click();
@@ -160,11 +160,15 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   await expect(ownerPage.getByText("Dinner", { exact: true })).toBeVisible();
   await expect(ownerPage.getByText(/-101\s*₫/).first()).toBeVisible();
   await ownerPage.setViewportSize({ width: 390, height: 844 });
-  await expect(ownerPage.getByRole("heading", { name: "Expenses chung" })).toBeVisible();
+  await expect(
+    ownerPage.getByRole("heading", { name: "Shared expenses", exact: true }),
+  ).toBeVisible();
   await ownerPage.evaluate(() => localStorage.setItem("tripshare-theme", "dark"));
   await ownerPage.reload();
   await expect(ownerPage.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(ownerPage.getByRole("heading", { name: "Expenses chung" })).toBeVisible();
+  await expect(
+    ownerPage.getByRole("heading", { name: "Shared expenses", exact: true }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
   await memberContext.close();
   await ownerContext.close();
