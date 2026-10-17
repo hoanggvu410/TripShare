@@ -87,5 +87,14 @@ describe("Expense dashboard", () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByText("View split"));
     expect(screen.getAllByText(/6,240,000\s*₫/).length).toBeGreaterThan(0);
+
+    // Who-owes-whom comes before the expense list in reading order (mobile shows it first).
+    const balances = screen.getByRole("complementary", {
+      name: "Balances and suggested transfers",
+    });
+    const firstExpense = screen.getByText("Tiền homestay");
+    expect(
+      balances.compareDocumentPosition(firstExpense) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

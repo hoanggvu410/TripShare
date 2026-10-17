@@ -1,5 +1,5 @@
 import * as React from "react";
-import { MoreHorizontal, Receipt, type LucideIcon } from "lucide-react";
+import { ChevronRight, MoreHorizontal, Receipt, type LucideIcon } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -48,7 +48,7 @@ export function ExpenseItem({
   return (
     <div
       className={cn(
-        "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-4 transition-colors last:border-b-0 hover:bg-surface-muted/65 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4",
+        "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-4 transition-colors last:border-b-0 hover:bg-surface-muted/65 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4",
         className,
       )}
       {...props}
@@ -72,6 +72,18 @@ export function ExpenseItem({
             </>
           ) : null}
         </p>
+        {splitDetails ? (
+          <details className="group mt-1.5">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-sm text-xs font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <ChevronRight
+                className="size-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
+              View split
+            </summary>
+            <div className="mt-2 border-l-2 border-primary-soft pl-3">{splitDetails}</div>
+          </details>
+        ) : null}
       </div>
 
       <div className="col-span-2 flex items-center justify-between gap-2 pl-14 text-left sm:col-span-1 sm:justify-end sm:pl-0 sm:text-right">
@@ -97,14 +109,6 @@ export function ExpenseItem({
           </Button>
         ) : null}
       </div>
-      {splitDetails ? (
-        <details className="col-span-2 rounded-control bg-surface-muted px-3 py-2 sm:col-span-3">
-          <summary className="cursor-pointer rounded-sm py-1 text-xs font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            View split
-          </summary>
-          {splitDetails}
-        </details>
-      ) : null}
     </div>
   );
 }
