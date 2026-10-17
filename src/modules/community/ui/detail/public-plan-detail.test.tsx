@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PublicPlanDetail } from "@/components/community/public-plan-detail";
-import type { PublicPlanDetailDto } from "@/domain/public-plan/dto";
+import { PublicPlanDetail } from "@/modules/community/ui/detail/public-plan-detail";
+import type { PublicPlanDetailDto } from "@/modules/community/domain/dto";
 
 const plan: PublicPlanDetailDto = {
   id: "public-plan-1",

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const { listPublicPlans } = vi.hoisted(() => ({ listPublicPlans: vi.fn() }));
 
-vi.mock("@/services/public-plan-service", () => ({ listPublicPlans }));
+vi.mock("@/modules/community/server", () => ({ listPublicPlans }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/discover" }));
 
 import DiscoverPage from "@/app/discover/page";

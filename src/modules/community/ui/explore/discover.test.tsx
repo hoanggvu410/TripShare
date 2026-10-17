@@ -7,8 +7,8 @@ import {
   LatestPlansSection,
   PublicPlanCard,
   PublicPlanFilters,
-} from "@/components/community/discover";
-import type { PublicPlanListItemDto } from "@/domain/public-plan/dto";
+} from "@/modules/community/ui/explore/discover";
+import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 
 const publicPlan: PublicPlanListItemDto = {
   id: "kyoto-cultural-escape",

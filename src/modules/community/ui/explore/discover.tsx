@@ -6,7 +6,7 @@ import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
-import type { PublicPlanListItemDto } from "@/domain/public-plan/dto";
+import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 import { cn } from "@/shared/utils";
 
 export type PublicPlanVisualTone = "primary" | "yellow" | "coral" | "soft";

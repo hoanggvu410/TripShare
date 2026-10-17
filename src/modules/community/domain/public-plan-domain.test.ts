@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-document";
-import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/domain/public-plan/cursor";
-import { projectPublicPlanSnapshot } from "@/domain/public-plan/projector";
+import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/modules/community/domain/cursor";
+import { projectPublicPlanSnapshot } from "@/modules/community/domain/projector";
 import {
   clonePublicPlanSchema,
   publicPlanListQuerySchema,
   publishPlanSchema,
-} from "@/domain/public-plan/validation";
+} from "@/modules/community/domain/validation";
 
 const plan: PlanDocumentSnapshot = {
   schemaVersion: 1,

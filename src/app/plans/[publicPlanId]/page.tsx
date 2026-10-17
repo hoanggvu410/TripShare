@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
-import { PublicPlanDetail } from "@/components/community/public-plan-detail";
+import { PublicPlanDetail } from "@/modules/community/ui/detail/public-plan-detail";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { AppError } from "@/shared/http/errors";
-import { getPublicPlan } from "@/services/public-plan-service";
+import { getPublicPlan } from "@/modules/community/server";
 
 export const metadata: Metadata = {
   title: "Community itinerary · TripShare",

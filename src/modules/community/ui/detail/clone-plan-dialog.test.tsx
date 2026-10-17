@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ClonePlanDialog } from "@/components/community/clone-plan-dialog";
+import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
 
 const { pushMock, refreshMock } = vi.hoisted(() => ({
   pushMock: vi.fn(),

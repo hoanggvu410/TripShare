@@ -17,12 +17,12 @@ import {
   decodePlanSnapshot,
   encodePlanDocument,
 } from "@/modules/collaboration/domain/yjs-document";
-import { clonePublicPlanSchema } from "@/domain/public-plan/validation";
+import { clonePublicPlanSchema } from "@/modules/community/domain/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { banUser } from "@/modules/identity/server";
-import { clonePublicPlan } from "@/services/clone-plan-service";
+import { clonePublicPlan } from "@/modules/community/server";
 import { getTripForUser } from "@/modules/trips/server";
 
 const publicSnapshot = {

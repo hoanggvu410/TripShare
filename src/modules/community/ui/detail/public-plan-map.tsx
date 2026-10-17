@@ -1,6 +1,6 @@
 import { ExternalLink, MapPinned } from "lucide-react";
 
-import type { PublicPlanSnapshotPlaceV1 } from "@/domain/public-plan/dto";
+import type { PublicPlanSnapshotPlaceV1 } from "@/modules/community/domain/dto";
 
 export interface PublicPlanMapProps {
   places: PublicPlanSnapshotPlaceV1[];

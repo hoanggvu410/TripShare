@@ -1,6 +1,6 @@
 import type { PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-document";
-import type { PublicPlanSnapshotV1 } from "@/domain/public-plan/dto";
-import { publicPlanSnapshotV1Schema } from "@/domain/public-plan/validation";
+import type { PublicPlanSnapshotV1 } from "@/modules/community/domain/dto";
+import { publicPlanSnapshotV1Schema } from "@/modules/community/domain/validation";
 import { AppError } from "@/shared/http/errors";
 
 export interface PublicSnapshotPlaceSource {

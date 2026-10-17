@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { clonePublicPlanSchema } from "@/domain/public-plan/validation";
+import { clonePublicPlanSchema } from "@/modules/community/domain/validation";
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { clonePublicPlan } from "@/services/clone-plan-service";
+import { clonePublicPlan } from "@/modules/community/server";
 
 type Context = { params: Promise<{ publicPlanId: string }> };
 

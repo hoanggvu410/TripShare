@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import type { PublicPlanManagementDto } from "@/domain/public-plan/dto";
+import type { PublicPlanManagementDto } from "@/modules/community/domain/dto";
 import { cn } from "@/shared/utils";
 
 export interface PublicationManagementProps extends React.HTMLAttributes<HTMLElement> {

@@ -2,20 +2,23 @@ import "server-only";
 
 import { Prisma, PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { decodePlanSnapshot } from "@/modules/collaboration/domain/yjs-document";
-import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/domain/public-plan/cursor";
+import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/modules/community/domain/cursor";
 import type {
   PublicPlanDetailDto,
   PublicPlanListDto,
   PublicPlanListItemDto,
   PublicPlanManagementDto,
   PublicPlanSnapshotV1,
-} from "@/domain/public-plan/dto";
-import { projectPublicPlanSnapshot, referencedPlaceIds } from "@/domain/public-plan/projector";
+} from "@/modules/community/domain/dto";
+import {
+  projectPublicPlanSnapshot,
+  referencedPlaceIds,
+} from "@/modules/community/domain/projector";
 import {
   publicPlanSnapshotV1Schema,
   type PublicPlanListQueryInput,
   type PublishPlanInput,
-} from "@/domain/public-plan/validation";
+} from "@/modules/community/domain/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { syncItinerary } from "@/modules/planning/server";

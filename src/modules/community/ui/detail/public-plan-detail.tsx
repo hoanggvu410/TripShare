@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, Clock3, MapPin, NotebookText, Route } from "lucide-react";
 
-import { PublicPlanMap } from "@/components/community/public-plan-map";
-import { ClonePlanDialog } from "@/components/community/clone-plan-dialog";
+import { PublicPlanMap } from "@/modules/community/ui/detail/public-plan-map";
+import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
-import type { PublicPlanDetailDto, PublicPlanSnapshotPlaceV1 } from "@/domain/public-plan/dto";
+import type {
+  PublicPlanDetailDto,
+  PublicPlanSnapshotPlaceV1,
+} from "@/modules/community/domain/dto";
 
 export interface PublicPlanDetailProps {
   plan: PublicPlanDetailDto;

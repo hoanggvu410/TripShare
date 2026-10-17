@@ -13,7 +13,10 @@ import {
   encodePlanDocument,
   type PlanDocumentSnapshot,
 } from "@/modules/collaboration/domain/yjs-document";
-import { publicPlanListQuerySchema, publishPlanSchema } from "@/domain/public-plan/validation";
+import {
+  publicPlanListQuerySchema,
+  publishPlanSchema,
+} from "@/modules/community/domain/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
 import { GET as getPublicPlanRoute } from "@/app/api/v1/public-plans/[publicPlanId]/route";
@@ -26,7 +29,7 @@ import {
   publishPlan,
   unpublishPlan,
   type PublicationServiceDependencies,
-} from "@/services/public-plan-service";
+} from "@/modules/community/server";
 import { deleteTrip } from "@/modules/trips/server";
 
 const plan: PlanDocumentSnapshot = {

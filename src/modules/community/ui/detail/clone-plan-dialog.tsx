@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import type { ClonePublicPlanRequest, CloneTripDto } from "@/domain/public-plan/dto";
+import type { ClonePublicPlanRequest, CloneTripDto } from "@/modules/community/domain/dto";
 
 export interface ClonePlanDialogProps {
   publicPlanId: string;
