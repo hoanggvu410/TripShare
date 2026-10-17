@@ -59,6 +59,17 @@ The Orchestrator must designate one owner at a time for:
 
 Frozen contracts are read-only to every other parallel task. A required change pauses dependents and returns control to the Orchestrator for re-planning.
 
+## Module structure
+
+Source is a modular monolith (REF-01, `docs/21-ref-01-modular-monolith-plan.md`):
+
+- `src/app/` — Next routing only; pages and route handlers call module APIs.
+- `src/modules/<module>/{domain,server,ui}` for `collaboration`, `identity`, `trips`, `expenses`, `planning`, `community`. No repository layer; services call Prisma directly.
+- `src/shared/` — db, env, http, calendar, money, UI primitives, global layout. `shared/` (except `layout/`) never imports modules.
+- Server code is imported from outside its module only via `@/modules/<module>/server`; request/session helpers via `@/modules/identity/session`. `domain/` and `ui/` files are imported by path; there are no client barrels because they leak server code into browser chunks.
+- `domain/` is pure; `ui/` imports server code as types only; at the server/domain layers a module may depend only on modules ranked below it: `collaboration` < `identity` < `trips` < `expenses`, `planning` < `community`. `ui/` may compose other modules' `ui/` and `domain/`.
+- `eslint.config.mjs` enforces these rules. Unit tests are colocated; integration, provider and E2E tests stay in `src/test/`.
+
 ## Safety and scope
 
 - Preserve user-owned and pre-existing worktree changes. Never reset, overwrite, or auto-stash them.

@@ -2,7 +2,7 @@
 
 - Task family: REF-01 (post-M8 maintenance; **not** M9)
 - Baseline: `main` @ `b1f750a` (`feat(ui): refresh trip overview, navigation, palette and brand`)
-- Status: **Approved by user (2026-10-17); D1–D4 approved**
+- Status: **R0–R8 implemented on `refactor/ref-01-modules` (2026-10-17); R9 independent verification pending**
 - Owner: Orchestrator (single sequential branch `refactor/ref-01-modules`)
 
 ## 1. Mục tiêu và phạm vi
@@ -17,7 +17,7 @@ Chuyển codebase từ chia theo layer (`app/ components/ domain/ services/ lib/
 - dependency mới trong `package.json`;
 - bất kỳ hạng mục M9/M10.
 
-Mọi bước chỉ được: di chuyển file (`git mv`), sửa đường dẫn import, thêm file `index.ts`/`server.ts` re-export, tách file khi cần cắt vòng phụ thuộc (không đổi logic), và cập nhật config/docs nêu rõ trong contract.
+Mọi bước chỉ được: di chuyển file (`git mv`), sửa đường dẫn import, thêm file entrypoint `server.ts` (và `identity/session.ts`) re-export, tách file khi cần cắt vòng phụ thuộc (không đổi logic), và cập nhật config/docs nêu rõ trong contract.
 
 ## 2. Hiện trạng (inventory tại `b1f750a`)
 
@@ -56,9 +56,15 @@ Năm module nghiệp vụ đã được duyệt giữ nguyên; thêm **một mod
 
 Ba layer `domain / server / ui` là đủ cho quy mô hiện tại (~3.2k dòng service) và tuân thủ quyết định đã khóa "function-based services gọi Prisma trực tiếp, không repository layer". Thêm repository/use-case/adapter sẽ nhân đôi số file mà không tăng khả năng test (integration test đã chạy trên PostgreSQL thật). Bên trong một layer được phép có thư mục con khi lớn lên (ví dụ `planning/server/realtime-sync/`), không cần layer mới.
 
-### D3 — Hai entrypoint mỗi module — **APPROVED**
+### D3 — Entrypoint mỗi module — **APPROVED, amended in R4**
 
-`index.ts` (client-safe: domain types, DTO, pure functions, UI) và `server.ts` (`import "server-only"`; services). Lý do: một barrel duy nhất re-export service sẽ kéo `server-only`/Prisma vào client bundle.
+Ban đầu: `index.ts` (client-safe) + `server.ts` (`import "server-only"`).
+
+**Amendment (R4, bằng chứng build):** `next build` thất bại — client boundary `app/trips/[tripId]/error.tsx` import một component qua `trips/index.ts`, barrel kéo `trip-overview-data → expenses/domain/money → @/generated/prisma/client` vào browser chunk (`node:module`). Client barrel làm mất tính chọn lọc của import. Vì vậy:
+
+- **Không có `index.ts`.** `domain/` và `ui/` được import theo đường dẫn file (`@/modules/trips/ui/trip-header`).
+- **`server.ts` là cửa duy nhất vào `server/`** từ ngoài module; chỉ re-export các file thực sự được dùng từ bên ngoài.
+- **`identity/session.ts`** (thêm ở R3): `current-user` + `request-auth` phụ thuộc NextAuth/Next runtime; tách khỏi `identity/server.ts` để service (`auth-service`) vẫn import được trong integration test Node (trước đó 5 file integration lỗi `Cannot find module next/server`). Chỉ `src/app` dùng `session`.
 
 ### D4 — Code chết phát hiện khi inventory — **APPROVED: xóa ở R0b**
 
@@ -81,12 +87,12 @@ src/
   app/                         # Next routing only; page/route gọi module public API
   auth.ts                      # NextAuth config (giữ vị trí, import từ identity)
   modules/
-    identity/  { domain/ server/ ui/ index.ts server.ts }
-    collaboration/ { domain/ server/ index.ts server.ts }
-    trips/     { domain/ server/ ui/ index.ts server.ts }
-    expenses/  { domain/ server/ ui/ index.ts server.ts }
-    planning/  { domain/ server/ ui/ index.ts server.ts }
-    community/ { domain/ server/ ui/ index.ts server.ts }
+    collaboration/ { domain/ server/ server.ts }
+    identity/  { domain/ server/ ui/ server.ts session.ts }
+    trips/     { domain/ server/ ui/{directory,overview,management,members}/ server.ts }
+    expenses/  { domain/ server/ ui/ server.ts }
+    planning/  { domain/ server/ ui/ server.ts }
+    community/ { domain/ server/ ui/{explore,detail,publication}/ server.ts }
   shared/
     db/  env/  http/  calendar/  money/  utils.ts
     ui/          # primitives: button, card, dialog, input, sheet, badge, avatar, sonner
@@ -101,14 +107,14 @@ src/
 ```text
 shared ← collaboration ← identity ← trips ← { expenses, planning } ← community
                                               planning ← community
-app/ → mọi module (chỉ qua index.ts / server.ts)
-shared/layout → module index.ts (ngoại lệ có kiểm soát: navbar cần identity + trips picker)
+app/ → mọi module (server qua server.ts / identity/session.ts; domain/ui theo đường dẫn)
+ui/ → ui/ và domain/ của mọi module (ghép giao diện: Trip Overview dùng expenses/planning, management dialog nhúng publication)
 ```
 
 Quy tắc:
 
-1. Module chỉ import module khác qua `@/modules/<m>` hoặc `@/modules/<m>/server`, không deep import.
-2. `domain/` không import `server/`, `ui/`, Prisma, React, Next.
+1. Code server của module khác chỉ import qua `@/modules/<m>/server` (hoặc `@/modules/identity/session`), không deep import `server/*`. `domain/`/`ui/` import theo đường dẫn file.
+2. `domain/` không import `server/`, `ui/`, `@/shared/db`, React, Next, và không import module xếp cao hơn. Được phép dùng kiểu/`Decimal` từ `@/generated/prisma/client` (hiện `expenses/domain/money.ts`).
 3. `ui/` không import runtime từ `server/` của bất kỳ module nào; `import type` được phép (bị xóa khi compile; hiện `trip-overview-bento.tsx` dùng `import type` từ trip/member service). ESLint dùng `allowTypeImports`.
 4. `shared/` (trừ `shared/layout`) không import `modules/`.
 5. Chỉ `server/` và `app/api` được import `@/shared/db`.
@@ -241,3 +247,44 @@ Task contract chung (áp cho mỗi Rn, thay `<m>`):
 | Next route segment config / `"use client"` bị mất khi tách file | Chỉ `git mv`, không tách file client |
 | E2E xóa dữ liệu DB | Chỉ chạy ở R9 sau khi xác nhận DB đích |
 | Diff lớn khó review | Một commit mỗi module, rename-only |
+
+## 8. Kết quả thực hiện (2026-10-17)
+
+### Commits trên `refactor/ref-01-modules`
+
+| Bước | Commit | Nội dung |
+|---|---|---|
+| R0 | `e32e19b` (main) | Freeze plan |
+| R0b | `e253370` | Xóa 3 component chết + test + 5 mock (D4) |
+| R1 | `6f55bb9` | `src/shared` |
+| R2 | `12fb87d` | `collaboration` |
+| R3 | `07dfeb0` | `identity` + `identity/session` |
+| R4 | `8da218e` | `trips` + bỏ client barrels (D3 amendment) |
+| R5 | `3d7e947` | `expenses` |
+| R6 | `2821378` | `planning` |
+| R7 | `b16021d` | `community` |
+| R8 | (commit này) | ESLint boundaries + docs |
+
+### Sai khác so với mapping ban đầu
+
+- `lib/auth/notifications.ts` → `identity/ui/` (dùng `sessionStorage`, không thuần domain).
+- `src/auth.ts` import trực tiếp file trong identity (không qua `server.ts`) để tránh vòng `auth.ts → identity/server.ts → current-user → auth.ts`.
+- Hai unit test đổi `vi.mock` sang entrypoint mà code được test thực sự import: `collaboration/server/liveblocks-webhook.test.ts` (`@/modules/planning/server`) và `app/discover/page.test.tsx` (`@/modules/community/server`).
+- `components.json` (shadcn aliases) trỏ `ui`/`utils` sang `@/shared/ui`, `@/shared/utils`.
+
+### Ngoại lệ đã biết (không sửa trong REF-01 vì cần đổi logic)
+
+- `collaboration/server/realtime-service.ts` dùng `import()` động tới `planning/server/itinerary-sync-service`, và `trips/server/trip-service.ts` dùng `import()` động tới `planning/server/date-change-service`. Hai phụ thuộc ngược chiều này đã tồn tại trước refactor (lazy import để né vòng); ESLint không kiểm tra `import()`. Ứng viên cho việc đảo phụ thuộc bằng callback/event sau này.
+
+### Bằng chứng kiểm tra (Orchestrator, mỗi bước)
+
+- `corepack pnpm typecheck`, `lint`, `format:check`: pass sau mỗi bước R1–R8.
+- `corepack pnpm test:unit`: 146 pass tại baseline → 142 pass từ R0b trở đi (giảm đúng 4 test của `member-management.test.tsx` bị xóa).
+- `corepack pnpm test:integration` (DB `tripshare_test` local): baseline và sau R2, R3, R4, R6, R7 đều **79 pass / 1 fail**; R5 chạy riêng `expense.integration.test.ts` 14/14 pass. Lỗi duy nhất có sẵn từ trước refactor: `auth.integration.test.ts > server-allowlists callback destinations embedded in verification links` mong đợi `/trips` nhưng code mặc định `/discover` — chính là mâu thuẫn chưa chốt giữa `docs/13` (landing Your Trips) và quyết định Explore-first. Không sửa trong REF-01.
+- `corepack pnpm build`: fail ở R4 trước amendment D3, pass sau amendment và sau R7.
+- Script kiểm tra đồ thị import từ mọi file `"use client"` (27 file) không tìm thấy đường tới `server-only`, Prisma client hay `node:*` sau R4–R7.
+- ESLint boundaries được thử bằng 5 file vi phạm tạm thời (domain→react/db, server→module cao hơn, ui→server runtime, app→server deep, shared→module): cả 6 lỗi đều bị bắt; `import type` trong `ui/` không bị chặn.
+
+### Còn lại cho R9 (Verifier độc lập)
+
+`test:provider:liveblocks` (cần credential), `test:e2e` (xác nhận DB đích trước vì global-setup truncate `User`), credential scan, so sánh rename-only bằng `git diff -M main...`.

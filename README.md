@@ -78,8 +78,8 @@ pnpm test:e2e
 ## Environment boundaries
 
 - Next.js development reads local values from `.env.local`.
-- Browser-visible values must be explicitly added to `src/lib/env/public.ts`; never expose server secrets through `NEXT_PUBLIC_` names.
-- Server values are parsed through the server-only module in `src/lib/env/server.ts`.
+- Browser-visible values must be explicitly added to `src/shared/env/public.ts`; never expose server secrets through `NEXT_PUBLIC_` names.
+- Server values are parsed through the server-only module in `src/shared/env/server.ts`.
 - M1 requires `DATABASE_URL`, `AUTH_SECRET`, and `APP_URL`. M2 also requires an independent `TRIP_INVITE_SECRET`. Integration/Playwright require `DATABASE_URL_TEST` and must target a separate test database.
 - `prisma.config.ts` explicitly loads `.env.local` for development and `.env.test.local` when `NODE_ENV=test`; environment variables supplied by CI take precedence.
 - Google is enabled only when both `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are present.
