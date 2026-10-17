@@ -1,5 +1,5 @@
-import type { ExpenseDto } from "@/domain/expense/dto";
-import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/domain/expense/money";
+import type { ExpenseDto } from "@/modules/expenses/domain/dto";
+import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/modules/expenses/domain/money";
 
 export type TripCalendarState =
   | { status: "upcoming"; daysUntilStart: number }

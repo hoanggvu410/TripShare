@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { createExpenseSchema } from "@/domain/expense/validation";
+import { createExpenseSchema } from "@/modules/expenses/domain/validation";
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { createExpense, listExpenses } from "@/services/expense-service";
+import { createExpense, listExpenses } from "@/modules/expenses/server";
 
 type Context = { params: Promise<{ tripId: string }> };
 

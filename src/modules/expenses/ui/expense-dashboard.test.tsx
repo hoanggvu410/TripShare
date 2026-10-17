@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { ExpenseDashboard } from "@/components/expenses/expense-dashboard";
-import type { ExpenseDto, SettlementDto } from "@/domain/expense/dto";
+import { ExpenseDashboard } from "@/modules/expenses/ui/expense-dashboard";
+import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 
 const props = {
   tripId: "trip-1",

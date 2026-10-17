@@ -1,5 +1,5 @@
 import { Prisma } from "@/generated/prisma/client";
-import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/domain/expense/money";
+import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/modules/expenses/domain/money";
 import { AppError } from "@/shared/http/errors";
 
 export type SplitType = "EQUAL" | "PERCENTAGE" | "CUSTOM";

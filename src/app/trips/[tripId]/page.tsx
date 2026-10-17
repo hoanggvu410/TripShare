@@ -13,9 +13,9 @@ import {
 import { TripOverviewStyles } from "@/modules/trips/ui/overview/trip-overview-styles";
 import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
 import { TripTabs } from "@/modules/trips/ui/trip-tabs";
-import { currencyPrecision } from "@/domain/expense/money";
+import { currencyPrecision } from "@/modules/expenses/domain/money";
 import { requireCurrentUser } from "@/modules/identity/session";
-import { listExpenses } from "@/services/expense-service";
+import { listExpenses } from "@/modules/expenses/server";
 import { getMaterializedItinerary } from "@/services/itinerary-service";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 import { listPlaces } from "@/services/place-service";

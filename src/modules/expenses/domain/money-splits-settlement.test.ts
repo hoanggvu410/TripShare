@@ -4,10 +4,13 @@ import {
   currencyPrecision,
   decimalToMinorUnits,
   minorUnitsToDecimalString,
-} from "@/domain/expense/money";
-import { calculateSettlement, countBaselineObligations } from "@/domain/expense/settlement";
-import { normalizeSplits } from "@/domain/expense/splits";
-import { createExpenseSchema } from "@/domain/expense/validation";
+} from "@/modules/expenses/domain/money";
+import {
+  calculateSettlement,
+  countBaselineObligations,
+} from "@/modules/expenses/domain/settlement";
+import { normalizeSplits } from "@/modules/expenses/domain/splits";
+import { createExpenseSchema } from "@/modules/expenses/domain/validation";
 
 describe("M5 exact currency and split arithmetic", () => {
   it("uses the explicit precision map and rejects unknown currency", () => {

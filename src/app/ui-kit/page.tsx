@@ -12,7 +12,7 @@ import {
   WalletCards,
 } from "lucide-react";
 
-import { ExpenseItem } from "@/components/expenses/expense-item";
+import { ExpenseItem } from "@/modules/expenses/ui/expense-item";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { ItineraryItem } from "@/components/plan/itinerary-item";

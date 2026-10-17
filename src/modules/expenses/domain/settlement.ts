@@ -1,4 +1,4 @@
-import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/domain/expense/money";
+import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/modules/expenses/domain/money";
 import { AppError } from "@/shared/http/errors";
 
 export interface AccountingExpense {

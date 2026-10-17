@@ -1,9 +1,9 @@
 import "server-only";
 
 import { Prisma, UserStatus } from "@/generated/prisma/client";
-import type { SettlementDto } from "@/domain/expense/dto";
-import { currencyPrecision } from "@/domain/expense/money";
-import { calculateSettlement } from "@/domain/expense/settlement";
+import type { SettlementDto } from "@/modules/expenses/domain/dto";
+import { currencyPrecision } from "@/modules/expenses/domain/money";
+import { calculateSettlement } from "@/modules/expenses/domain/settlement";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 

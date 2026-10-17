@@ -1,15 +1,15 @@
 import "server-only";
 
 import { Prisma, UserStatus } from "@/generated/prisma/client";
-import type { ExpenseDto } from "@/domain/expense/dto";
+import type { ExpenseDto } from "@/modules/expenses/domain/dto";
 import {
   currencyPrecision,
   decimalToMinorUnits,
   minorUnitsToDecimal,
   minorUnitsToDecimalString,
-} from "@/domain/expense/money";
-import { normalizeSplits, type SplitInput } from "@/domain/expense/splits";
-import type { CreateExpenseInput, UpdateExpenseInput } from "@/domain/expense/validation";
+} from "@/modules/expenses/domain/money";
+import { normalizeSplits, type SplitInput } from "@/modules/expenses/domain/splits";
+import type { CreateExpenseInput, UpdateExpenseInput } from "@/modules/expenses/domain/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 

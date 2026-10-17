@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 
-import { ExpenseDashboard } from "@/components/expenses/expense-dashboard";
+import { ExpenseDashboard } from "@/modules/expenses/ui/expense-dashboard";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
 import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
 import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { Card } from "@/shared/ui/card";
-import { currencyPrecision } from "@/domain/expense/money";
+import { currencyPrecision } from "@/modules/expenses/domain/money";
 import { requireCurrentUser } from "@/modules/identity/session";
-import { getExpenseDisplayNames, listExpenses } from "@/services/expense-service";
+import { getExpenseDisplayNames, listExpenses, getSettlement } from "@/modules/expenses/server";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
-import { getSettlement } from "@/services/settlement-service";
 
 export const metadata: Metadata = { title: "Expenses · TripShare" };
 
