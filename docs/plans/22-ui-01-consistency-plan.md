@@ -54,6 +54,7 @@ Task Contract: `docs/agents/tasks/ui-01-t0-typography.md`
 - `src/app/globals.css`: token theo vai trò `--font-display`, `--font-sans` trong `@theme inline`; body dùng `--font-sans`; xóa `--font-editorial` và `.font-editorial`.
 - Thay `font-editorial` và gắn `font-display` theo vị trí (h1 trang, h2 mục ≥ 20px, tên trip, hero Explore, hero auth); h3 đang dùng serif ở Expenses chuyển về sans. Không đổi cấp heading, cấu trúc HTML, copy hay logic.
 - Số tiền: thêm `tabular-nums` ở những chỗ hiển thị tiền chưa có.
+- Follow-up (user chọn phương án A, 2026-10-17): Plus Jakarta Sans có dấu cách hẹp (~0.17em) → `body { word-spacing: 0.06em }`; tiêu đề thẻ bento nới `letter-spacing` từ `-0.035em` lên `-0.015em`.
 - `docs/13-ui-ux-spec.md` §7 Typography và bảng tóm tắt: font, token, font theo vị trí, ngày 2026-10-17.
 
 ### UI-01-T1 — Formatter dùng chung (D1, D2, D3)

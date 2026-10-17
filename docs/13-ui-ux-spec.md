@@ -318,6 +318,8 @@ font-sans      card/dialog titles (h3), member names, labels, body, buttons,
 money          font-sans + tabular-nums
 ```
 
+Spacing: Plus Jakarta Sans has a narrow word space (~0.17em), so `body` sets `word-spacing: 0.06em`. Avoid tracking tighter than `-0.015em` on sans text below 24px.
+
 Suggested scale:
 
 ```text

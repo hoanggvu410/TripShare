@@ -89,6 +89,8 @@ body {
   background: var(--background);
   color: var(--text);
   font-family: var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
+  /* Plus Jakarta Sans ships a narrow space (~0.17em); widen it for readability. */
+  word-spacing: 0.06em;
   text-rendering: optimizeLegibility;
 }
 

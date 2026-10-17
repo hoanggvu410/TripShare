@@ -14,7 +14,7 @@ export function TripOverviewStyles() {
       .trip-overview-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,.95fr) minmax(0,1fr) minmax(0,1.25fr); grid-template-areas:"hero spend recent departure" "map itinerary itinerary people"; grid-template-rows:minmax(285px,auto) minmax(450px,auto); gap:18px; }
       .ov-card { min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--ov-line); border-radius:25px; padding:22px; background:var(--ov-panel); }
       .ov-card-heading { display:flex; align-items:center; gap:9px; min-width:0; }
-      .ov-card-heading h2 { min-width:0; overflow-wrap:anywhere; font-size:clamp(1rem,1.2vw,1.22rem); font-weight:750; line-height:1.25; letter-spacing:-.035em; }
+      .ov-card-heading h2 { min-width:0; overflow-wrap:anywhere; font-size:clamp(1rem,1.2vw,1.22rem); font-weight:750; line-height:1.25; letter-spacing:-.015em; }
       .ov-heading-icon { display:inline-flex; flex:none; align-items:center; justify-content:center; width:25px; height:25px; color:var(--ov-blue); }
       .ov-heading-count { margin-left:auto; flex:none; font-size:12px; color:var(--ov-muted); }
       .ov-overline { font-size:11px; font-weight:800; letter-spacing:.16em; }
