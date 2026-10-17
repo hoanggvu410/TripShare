@@ -12,7 +12,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 
-import type { PlaceDto } from "@/domain/plan/dto";
+import type { PlaceDto } from "@/modules/planning/domain/dto";
 
 const DEFAULT_CENTER: LatLngExpression = [16.0544, 108.2022];
 

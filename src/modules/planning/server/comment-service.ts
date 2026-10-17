@@ -1,12 +1,12 @@
 import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
-import type { CommentDto } from "@/domain/plan/dto";
-import { canDeleteComment } from "@/domain/plan/permissions";
-import type { CreateCommentInput } from "@/domain/plan/validation";
+import type { CommentDto } from "@/modules/planning/domain/dto";
+import { canDeleteComment } from "@/modules/planning/domain/permissions";
+import type { CreateCommentInput } from "@/modules/planning/domain/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
-import { requirePlanAccess } from "@/services/plan-access";
+import { requirePlanAccess } from "@/modules/planning/server/plan-access";
 
 const commentProjection = {
   id: true,

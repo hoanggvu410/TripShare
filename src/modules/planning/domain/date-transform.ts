@@ -1,5 +1,5 @@
 import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
-import type { DateOperationKind } from "@/domain/plan/date-intent";
+import type { DateOperationKind } from "@/modules/planning/domain/date-intent";
 import type { PlanDay, PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-document";
 
 export class DateShrinkConflict extends Error {}

@@ -1,6 +1,9 @@
 import "server-only";
 
-import { matchesAuthorizedDateTarget, planMatchesDateRange } from "@/domain/plan/date-transform";
+import {
+  matchesAuthorizedDateTarget,
+  planMatchesDateRange,
+} from "@/modules/planning/domain/date-transform";
 import { decodePlanSnapshot } from "@/modules/collaboration/domain/yjs-document";
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 import { prisma } from "@/shared/db";
@@ -11,15 +14,15 @@ import {
   lockTripRealtime,
   ensureRoomUnderLock,
 } from "@/modules/collaboration/server";
-import { applyPendingDateUnderLock } from "@/services/date-change-service";
+import { applyPendingDateUnderLock } from "@/modules/planning/server/date-change-service";
 import {
   assertDateState,
   clearDateIntent,
   readValidatedDateIntent,
   sqlDateBounds,
-} from "@/services/date-intent-service";
-import { requirePlanAccess } from "@/services/plan-access";
-import { materializePlan } from "@/services/plan-materialization";
+} from "@/modules/planning/server/date-intent-service";
+import { requirePlanAccess } from "@/modules/planning/server/plan-access";
+import { materializePlan } from "@/modules/planning/server/plan-materialization";
 
 function sameDates(
   left: { startDate: string; endDate: string },

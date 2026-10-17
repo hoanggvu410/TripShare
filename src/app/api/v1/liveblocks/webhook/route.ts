@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { AppError } from "@/shared/http/errors";
 import { errorResponse } from "@/shared/http/route";
-import { syncItinerary } from "@/services/itinerary-sync-service";
+import { syncItinerary } from "@/modules/planning/server";
 
 export async function POST(request: Request) {
   try {

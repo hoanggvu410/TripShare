@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { PlaceMapLoader } from "@/components/plan/place-map-loader";
-import type { PlaceDto } from "@/domain/plan/dto";
+import { PlaceMapLoader } from "@/modules/planning/ui/place-map-loader";
+import type { PlaceDto } from "@/modules/planning/domain/dto";
 
 export function TripOverviewMap({
   places,

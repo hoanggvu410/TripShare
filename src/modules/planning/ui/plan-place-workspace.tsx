@@ -12,15 +12,15 @@ import {
   Trash2,
 } from "lucide-react";
 
-import { PlaceMapLoader } from "@/components/plan/place-map-loader";
-import { RealtimePlanBoundary } from "@/components/plan/realtime-plan-boundary";
+import { PlaceMapLoader } from "@/modules/planning/ui/place-map-loader";
+import { RealtimePlanBoundary } from "@/modules/planning/ui/realtime-plan-boundary";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import type { CommentDto, PlaceDto } from "@/domain/plan/dto";
+import type { CommentDto, PlaceDto } from "@/modules/planning/domain/dto";
 import { cn } from "@/shared/utils";
 
 interface PlanAccessState {

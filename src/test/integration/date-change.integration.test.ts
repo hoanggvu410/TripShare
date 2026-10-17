@@ -1,13 +1,16 @@
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
-import { newDateIntent, encodeDateIntent } from "@/domain/plan/date-intent";
-import { transformDateRange } from "@/domain/plan/date-transform";
+import { newDateIntent, encodeDateIntent } from "@/modules/planning/domain/date-intent";
+import { transformDateRange } from "@/modules/planning/domain/date-transform";
 import {
   decodePlanDocument,
   decodePlanSnapshot,
 } from "@/modules/collaboration/domain/yjs-document";
-import { applyCalendarTransformation, setPlanDayNotes } from "@/domain/plan/yjs-mutations";
+import {
+  applyCalendarTransformation,
+  setPlanDayNotes,
+} from "@/modules/planning/domain/yjs-mutations";
 import { TripRole } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
 import {
@@ -17,7 +20,7 @@ import {
   authorizeRealtime,
 } from "@/modules/collaboration/server";
 import { banUser } from "@/modules/identity/server";
-import { syncItinerary } from "@/services/itinerary-sync-service";
+import { syncItinerary } from "@/modules/planning/server";
 import { createTrip, deleteTrip, updateTrip } from "@/modules/trips/server";
 
 const rooms: string[] = [];

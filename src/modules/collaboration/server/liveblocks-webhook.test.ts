@@ -3,7 +3,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { sync } = vi.hoisted(() => ({ sync: vi.fn().mockResolvedValue({ tripId: "trip-1" }) }));
-vi.mock("@/services/itinerary-sync-service", () => ({ syncItinerary: sync }));
+vi.mock("@/modules/planning/server", () => ({ syncItinerary: sync }));
 
 import { POST } from "@/app/api/v1/liveblocks/webhook/route";
 

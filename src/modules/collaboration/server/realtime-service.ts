@@ -183,7 +183,7 @@ export async function ensureRoomUnderLock(
 export async function authorizeRealtime(userId: string, tripId: string) {
   // Repair any server-proven pending date operation before issuing fresh room
   // credentials. A bare Yjs/SQL mismatch without intent fails closed.
-  const { syncItinerary } = await import("@/services/itinerary-sync-service");
+  const { syncItinerary } = await import("@/modules/planning/server/itinerary-sync-service");
   await syncItinerary(tripId, userId);
   // identifyUser issues identity only. Provider room ACLs remain authoritative
   // if a permission cutover races immediately after the serialized sync.

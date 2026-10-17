@@ -2,12 +2,12 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { TripRole } from "@/generated/prisma/client";
-import { classifyDateChange } from "@/domain/plan/date-transform";
+import { classifyDateChange } from "@/modules/planning/domain/date-transform";
 import {
   decodeDateIntent,
   encodeDateIntent,
   type PendingDateChange,
-} from "@/domain/plan/date-intent";
+} from "@/modules/planning/domain/date-intent";
 import { serializeCalendarDate } from "@/shared/calendar/calendar-date";
 import { AppError } from "@/shared/http/errors";
 import { canonicalRoomId, liveblocksServer } from "@/modules/collaboration/server";

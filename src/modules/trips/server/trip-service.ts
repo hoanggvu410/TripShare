@@ -162,7 +162,7 @@ export async function getTripForUser(userId: string, tripId: string) {
 
 export async function updateTrip(userId: string, tripId: string, input: UpdateTripInput) {
   if (input.startDate !== undefined || input.endDate !== undefined) {
-    const { changeTripDates } = await import("@/services/date-change-service");
+    const { changeTripDates } = await import("@/modules/planning/server/date-change-service");
     await changeTripDates(userId, tripId, input);
     return getTripForUser(userId, tripId);
   }

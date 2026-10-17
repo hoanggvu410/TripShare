@@ -5,7 +5,7 @@ import { AppError } from "@/shared/http/errors";
 const { transaction } = vi.hoisted(() => ({ transaction: vi.fn() }));
 vi.mock("@/shared/db", () => ({ prisma: { $transaction: transaction } }));
 
-import { syncItinerary } from "@/services/itinerary-sync-service";
+import { syncItinerary } from "@/modules/planning/server/itinerary-sync-service";
 
 afterEach(() => {
   vi.useRealTimers();

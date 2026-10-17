@@ -1,6 +1,6 @@
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse } from "@/shared/http/route";
-import { deleteComment } from "@/services/comment-service";
+import { deleteComment } from "@/modules/planning/server";
 
 type Context = {
   params: Promise<{ tripId: string; placeId: string; commentId: string }>;

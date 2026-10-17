@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
-import { PlanPlaceWorkspace } from "@/components/plan/plan-place-workspace";
+import { PlanPlaceWorkspace } from "@/modules/planning/ui/plan-place-workspace";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
 import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
 import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
-import { listPlaces } from "@/services/place-service";
+import { listPlaces } from "@/modules/planning/server";
 
 export const metadata: Metadata = { title: "Plan · TripShare" };
 

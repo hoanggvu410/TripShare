@@ -18,7 +18,7 @@ import {
 } from "@/domain/public-plan/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
-import { syncItinerary } from "@/services/itinerary-sync-service";
+import { syncItinerary } from "@/modules/planning/server";
 
 const publicPlanSelect = {
   id: true,

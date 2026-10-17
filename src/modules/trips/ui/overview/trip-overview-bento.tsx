@@ -13,7 +13,7 @@ import { TripOverviewMap } from "@/modules/trips/ui/overview/trip-overview-map";
 import { formatTripDates } from "@/modules/trips/ui/directory/trip-directory";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ExpenseDto } from "@/modules/expenses/domain/dto";
-import type { ItineraryDto, PlaceDto } from "@/domain/plan/dto";
+import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
 import { formatMoney } from "@/shared/money/format-money";
 import type { listTripMembers } from "@/modules/trips/server/member-service";
 import type { getTripForUser } from "@/modules/trips/server/trip-service";

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { createCommentSchema } from "@/domain/plan/validation";
+import { createCommentSchema } from "@/modules/planning/domain/validation";
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { createComment, listComments } from "@/services/comment-service";
+import { createComment, listComments } from "@/modules/planning/server";
 
 type Context = { params: Promise<{ tripId: string; placeId: string }> };
 

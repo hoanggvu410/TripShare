@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { syncItinerary } from "@/services/itinerary-sync-service";
+import { syncItinerary } from "@/modules/planning/server";
 
 const emptyHint = z.object({}).strict();
 

@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
-import { decodeDateIntent, encodeDateIntent, newDateIntent } from "@/domain/plan/date-intent";
+import {
+  decodeDateIntent,
+  encodeDateIntent,
+  newDateIntent,
+} from "@/modules/planning/domain/date-intent";
 import {
   DateShrinkConflict,
   matchesAuthorizedDateTarget,
   transformDateRange,
-} from "@/domain/plan/date-transform";
+} from "@/modules/planning/domain/date-transform";
 import {
   decodePlanSnapshot,
   encodePlanDocument,
@@ -20,7 +24,7 @@ import {
   setPlanDayNotes,
   setPlanItemNotes,
   setPlanItemStartTime,
-} from "@/domain/plan/yjs-mutations";
+} from "@/modules/planning/domain/yjs-mutations";
 
 const source: PlanDocumentSnapshot = {
   schemaVersion: 1,

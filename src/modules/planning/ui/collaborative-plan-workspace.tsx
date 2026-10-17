@@ -16,7 +16,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
-import type { PlaceDto } from "@/domain/plan/dto";
+import type { PlaceDto } from "@/modules/planning/domain/dto";
 import type { PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-document";
 import {
   addPlanItem,
@@ -25,7 +25,7 @@ import {
   setPlanDayNotes,
   setPlanItemNotes,
   setPlanItemStartTime,
-} from "@/domain/plan/yjs-mutations";
+} from "@/modules/planning/domain/yjs-mutations";
 
 export function CollaborativePlanWorkspace({
   document,

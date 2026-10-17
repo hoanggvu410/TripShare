@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { isItineraryDateInRange } from "@/domain/plan/itinerary";
-import { canCreateComment, canDeleteComment, canWritePlan } from "@/domain/plan/permissions";
+import { isItineraryDateInRange } from "@/modules/planning/domain/itinerary";
+import {
+  canCreateComment,
+  canDeleteComment,
+  canWritePlan,
+} from "@/modules/planning/domain/permissions";
 import {
   createCommentSchema,
   createPlaceSchema,
   updatePlaceSchema,
-} from "@/domain/plan/validation";
+} from "@/modules/planning/domain/validation";
 import {
   createEmptyPlanDocument,
   decodePlanSnapshot,

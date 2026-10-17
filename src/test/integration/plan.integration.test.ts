@@ -3,23 +3,25 @@ import path from "node:path";
 
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createComment, deleteComment, listComments } from "@/services/comment-service";
-import { getMaterializedItinerary } from "@/services/itinerary-service";
+import {
+  createComment,
+  deleteComment,
+  listComments,
+  getMaterializedItinerary,
+  createPlace,
+  deletePlace,
+  getPlace,
+  listPlaces,
+  updatePlace,
+} from "@/modules/planning/server";
 import {
   removeTripMember,
   createTrip,
   deleteTrip,
   updateTripPlanMode,
 } from "@/modules/trips/server";
-import {
-  createPlace,
-  deletePlace,
-  getPlace,
-  listPlaces,
-  updatePlace,
-} from "@/services/place-service";
 import { PlanMode, Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
-import { addPlanItem } from "@/domain/plan/yjs-mutations";
+import { addPlanItem } from "@/modules/planning/domain/yjs-mutations";
 import {
   decodePlanDocument,
   decodePlanSnapshot,

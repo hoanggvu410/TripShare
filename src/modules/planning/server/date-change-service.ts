@@ -8,15 +8,19 @@ import {
   DateShrinkConflict,
   planMatchesDateRange,
   transformDateRange,
-} from "@/domain/plan/date-transform";
-import { encodeDateIntent, newDateIntent, type PendingDateChange } from "@/domain/plan/date-intent";
+} from "@/modules/planning/domain/date-transform";
+import {
+  encodeDateIntent,
+  newDateIntent,
+  type PendingDateChange,
+} from "@/modules/planning/domain/date-intent";
 import {
   decodePlanDocument,
   decodePlanSnapshot,
   encodePlanDocument,
   type PlanDocumentSnapshot,
 } from "@/modules/collaboration/domain/yjs-document";
-import { applyCalendarTransformation } from "@/domain/plan/yjs-mutations";
+import { applyCalendarTransformation } from "@/modules/planning/domain/yjs-mutations";
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 import type { UpdateTripInput } from "@/modules/trips/domain/validation";
 import { prisma } from "@/shared/db";
@@ -36,8 +40,8 @@ import {
   readValidatedDateIntent,
   sqlDateBounds,
   writeDateIntent,
-} from "@/services/date-intent-service";
-import { materializePlan } from "@/services/plan-materialization";
+} from "@/modules/planning/server/date-intent-service";
+import { materializePlan } from "@/modules/planning/server/plan-materialization";
 import { assertTripCurrencyChangeAllowed } from "@/modules/trips/server";
 
 const pendingError = () =>

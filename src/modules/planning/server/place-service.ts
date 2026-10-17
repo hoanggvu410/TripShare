@@ -1,11 +1,11 @@
 import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
-import type { PlaceDto } from "@/domain/plan/dto";
-import type { CreatePlaceInput, UpdatePlaceInput } from "@/domain/plan/validation";
+import type { PlaceDto } from "@/modules/planning/domain/dto";
+import type { CreatePlaceInput, UpdatePlaceInput } from "@/modules/planning/domain/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
-import { requirePlanAccess } from "@/services/plan-access";
+import { requirePlanAccess } from "@/modules/planning/server/plan-access";
 import { lockTripRealtime, ensureRoomUnderLock } from "@/modules/collaboration/server";
 
 const placeProjection = {

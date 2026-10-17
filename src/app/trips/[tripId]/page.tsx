@@ -16,9 +16,8 @@ import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { currencyPrecision } from "@/modules/expenses/domain/money";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listExpenses } from "@/modules/expenses/server";
-import { getMaterializedItinerary } from "@/services/itinerary-service";
+import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
-import { listPlaces } from "@/services/place-service";
 
 export const metadata: Metadata = { title: "Trip Overview · TripShare" };
 

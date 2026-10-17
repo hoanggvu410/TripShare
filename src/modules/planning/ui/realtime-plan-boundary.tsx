@@ -5,12 +5,12 @@ import { createClient } from "@liveblocks/client";
 import { getYjsProviderForRoom } from "@liveblocks/yjs";
 import * as Y from "yjs";
 
-import { CollaborativePlanWorkspace } from "@/components/plan/collaborative-plan-workspace";
-import { SyncHintController, type SyncState } from "@/components/plan/sync-hint-controller";
+import { CollaborativePlanWorkspace } from "@/modules/planning/ui/collaborative-plan-workspace";
+import { SyncHintController, type SyncState } from "@/modules/planning/ui/sync-hint-controller";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
-import type { PlaceDto } from "@/domain/plan/dto";
+import type { PlaceDto } from "@/modules/planning/domain/dto";
 import {
   decodePlanSnapshot,
   type PlanDocumentSnapshot,
