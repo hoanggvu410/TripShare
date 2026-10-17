@@ -454,6 +454,8 @@ Explore (/discover)
 
 Decision 2026-10-17: after a successful sign-in, and when an authenticated user opens `/`, TripShare lands on Explore (`/discover`). `/trips` is My Trips and remains reachable from the navbar.
 
+Sau đăng xuất: /discover (2026-10-17).
+
 There is no separate global Dashboard in v1. Selecting a Trip opens its Trip Overview, which acts as that Trip's bento dashboard.
 
 Trip Overview visual model:
