@@ -1,71 +1,69 @@
 import type { Metadata } from "next";
-import { Map } from "lucide-react";
-
 import { GlobalNavbar } from "@/components/layout/global-navbar";
 import { PageContainer } from "@/components/layout/page-container";
-import { CreateTripPromptCard, TripCard } from "@/components/trips/trip-directory";
-import { Card } from "@/components/ui/card";
+import { EmptyTrips, getTripTiming, TripRow } from "@/components/trips/trip-directory";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { listTripsForUser } from "@/services/trip-service";
 
 export const metadata: Metadata = {
-  title: "Your Trips · TripShare",
-  description: "Your private TripShare journeys.",
+  title: "My Trips · TripShare",
+  description: "Trips you created or were invited to join.",
 };
 
 export default async function TripsPage() {
   const user = await requireCurrentUser();
   const trips = await listTripsForUser(user.id);
-  const tones = ["primary", "coral", "yellow", "deep"] as const;
+  const todayParts = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).formatToParts(new Date());
+  const today = Object.fromEntries(todayParts.map((part) => [part.type, part.value]));
+  const referenceDate = `${today.year}-${today.month}-${today.day}`;
+  const sections = [
+    { key: "ongoing", label: "Ongoing" },
+    { key: "upcoming", label: "Upcoming" },
+    { key: "completed", label: "Completed" },
+  ] as const;
   return (
     <>
       <GlobalNavbar
         activeHref="/trips"
-        newTripHref="/trips/new"
+        newTripHref={trips.length ? "/trips/new" : undefined}
         profileHref="/profile"
         user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
-        <header className="border-b border-border py-8 sm:py-10">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-            Private workspace
-          </p>
-          <h1 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">Your Trips</h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
-            Trips you create or join, ordered by their latest update.
-          </p>
+        <header className="border-b border-border py-8 sm:py-12">
+          <h1 className="font-editorial text-[clamp(2.75rem,5vw,4.5rem)] leading-[1.12] tracking-[-0.035em]">
+            My Trips
+          </h1>
         </header>
         {trips.length ? (
-          <section
-            aria-label="Your trips"
-            className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3"
-          >
-            {trips.map((trip, index) => (
-              <TripCard
-                key={trip.id}
-                trip={trip}
-                referenceDate={new Date().toISOString().slice(0, 10)}
-                visualTone={tones[index % tones.length]}
-              />
-            ))}
-            <CreateTripPromptCard createHref="/trips/new" />
-          </section>
+          <div className="pb-8">
+            {sections.map(({ key, label }) => {
+              const group = trips.filter((trip) => getTripTiming(trip, referenceDate) === key);
+              if (!group.length) return null;
+              return (
+                <section key={key} className="pt-8" aria-labelledby={`${key}-trips-title`}>
+                  <h2 id={`${key}-trips-title`} className="mb-3 text-lg font-bold">
+                    {label}{" "}
+                    <span className="ml-1 text-sm font-normal text-muted-foreground">
+                      {group.length}
+                    </span>
+                  </h2>
+                  <ul className="rounded-card border border-border bg-surface px-2 sm:px-3">
+                    {group.map((trip) => (
+                      <TripRow key={trip.id} trip={trip} referenceDate={referenceDate} />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         ) : (
-          <Card
-            variant="dashed"
-            className="mt-8 flex min-h-72 flex-col items-center justify-center text-center"
-          >
-            <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
-              <Map className="size-6" aria-hidden />
-            </span>
-            <h2 className="mt-4 text-xl font-bold">No trips yet</h2>
-            <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
-              Create your first private trip to start planning together.
-            </p>
-            <div className="mt-5">
-              <CreateTripPromptCard createHref="/trips/new" className="max-w-md" />
-            </div>
-          </Card>
+          <EmptyTrips createHref="/trips/new" />
         )}
       </PageContainer>
     </>

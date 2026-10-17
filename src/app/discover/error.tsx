@@ -11,9 +11,9 @@ export default function DiscoverError({ reset }: { reset: () => void }) {
       <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main" className="py-16">
         <Card variant="dashed" className="mx-auto max-w-2xl text-center" role="alert">
-          <h1 className="text-2xl font-bold">Public plans could not be loaded</h1>
+          <h1 className="font-editorial text-2xl">Couldn&apos;t load itineraries</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Discover is temporarily unavailable. Your private trips are unaffected.
+            Explore is temporarily unavailable. Your private trips are unaffected.
           </p>
           <Button className="mt-5" onClick={reset}>
             Try again

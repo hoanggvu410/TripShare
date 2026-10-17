@@ -66,31 +66,30 @@ export function TripOwnerActions({
   }
   return (
     <Card>
-      <h2 className="font-bold">Owner controls</h2>
+      <h2 className="font-bold">Trip settings</h2>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        Plan mode controls future collaborative Plan writes. The owner always retains write access.
+        Choose how the group edits the plan. The trip owner can always edit.
       </p>
       {error ? (
-        <p role="alert" className="mt-3 text-sm text-coral">
+        <p role="alert" className="mt-3 text-sm text-foreground">
           {error}
         </p>
       ) : null}
       <div className="mt-5 flex flex-wrap gap-3">
         <Button variant="secondary" onClick={changeMode} disabled={pending}>
-          Set Plan to {planMode === "EDIT" ? "view only" : "editable"}
+          Switch to {planMode === "EDIT" ? "view-only" : "collaborative editing"}
         </Button>
         <Dialog>
           <DialogTrigger asChild>
             <Button variant="destructive" disabled={pending}>
-              Delete Trip
+              Delete trip
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Delete this trip?</DialogTitle>
               <DialogDescription>
-                This permanently removes the private trip, memberships, Places, comments and Plan
-                data.
+                The trip, members, places, comments, and itinerary will be permanently deleted.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -98,7 +97,7 @@ export function TripOwnerActions({
                 <Button variant="secondary">Cancel</Button>
               </DialogClose>
               <Button variant="destructive" onClick={remove} disabled={pending}>
-                {pending ? "Deleting…" : "Delete Trip"}
+                {pending ? "Deleting…" : "Delete trip"}
               </Button>
             </DialogFooter>
           </DialogContent>

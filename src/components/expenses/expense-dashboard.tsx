@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/domain/expense/dto";
+import { currencyLabel, formatAmount, formatMoney } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 
 export interface ExpenseMemberOption {
@@ -90,11 +91,15 @@ function editDraft(expense: ExpenseDto, members: ExpenseMemberOption[]): Draft {
   };
 }
 
-function formatAmount(amount: string): string {
-  const negative = amount.startsWith("-");
-  const [whole, fraction] = (negative ? amount.slice(1) : amount).split(".");
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${negative ? "-" : ""}${grouped}${fraction === undefined ? "" : `.${fraction}`}`;
+function formatExpenseDate(value: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(new Date(value));
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("day")}/${part("month")}/${part("year")}`;
 }
 
 function canonicalToMinor(amount: string, currency: string): bigint {
@@ -112,7 +117,7 @@ function addCanonicalAmounts(amounts: string[], currency: string): string {
 
 async function readApiError(response: Response): Promise<string> {
   const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-  return body?.error?.message ?? `Request failed (${response.status}).`;
+  return body?.error?.message ?? `Could not complete the request (${response.status}).`;
 }
 
 export function ExpenseDashboard({
@@ -164,7 +169,7 @@ export function ExpenseDashboard({
       setSettlement((await settlementResponse.json()) as SettlementDto);
       setPageError(null);
     } catch (cause) {
-      setPageError(cause instanceof Error ? cause.message : "Could not refresh expenses.");
+      setPageError(cause instanceof Error ? cause.message : "Could not update expenses.");
     } finally {
       setRefreshing(false);
     }
@@ -173,7 +178,7 @@ export function ExpenseDashboard({
     event.preventDefault();
     setError(null);
     if (draft.participants.length === 0) {
-      setError("Choose at least one participant.");
+      setError("Select at least one person to share this expense.");
       return;
     }
     setBusy(true);
@@ -205,7 +210,7 @@ export function ExpenseDashboard({
       setOpen(false);
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save expense.");
+      setError(cause instanceof Error ? cause.message : "Could not save the expense.");
     } finally {
       setBusy(false);
     }
@@ -222,7 +227,7 @@ export function ExpenseDashboard({
       setOpen(false);
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete expense.");
+      setError(cause instanceof Error ? cause.message : "Could not delete the expense.");
     } finally {
       setBusy(false);
     }
@@ -242,6 +247,12 @@ export function ExpenseDashboard({
     expenses.map((expense) => expense.amount),
     currency,
   );
+  const myShare = addCanonicalAmounts(
+    expenses.flatMap((expense) =>
+      expense.splits.filter((split) => split.userId === currentUserId).map((split) => split.amount),
+    ),
+    currency,
+  );
   const totalMinor = canonicalToMinor(total, currency);
   const categoryTotals = categories.map((category) => {
     const amount = addCanonicalAmounts(
@@ -257,32 +268,50 @@ export function ExpenseDashboard({
   });
 
   return (
-    <section className={cn("mt-7", className)} aria-label="Expense dashboard" {...props}>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+    <section className={cn("mt-7", className)} aria-labelledby="expenses-heading" {...props}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
+            TRIP EXPENSES
+          </p>
+          <h2 id="expenses-heading" className="font-editorial mt-2 text-3xl sm:text-4xl">
+            Shared expenses
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Track each expense and see who owes whom.
+          </p>
+        </div>
+        <Button size="lg" className="w-full sm:w-auto" onClick={openAdd}>
+          <Plus aria-hidden="true" /> Add expense
+        </Button>
+      </div>
+
+      <div className="mt-6 grid gap-3 lg:grid-cols-3">
         <SummaryCard
-          label="Total spent"
+          label="Group total"
           icon={ReceiptText}
           tone="primary"
-          value={`${formatAmount(total)} ${currency}`}
-          helper={`Across ${expenses.length} shared expenses`}
+          value={formatMoney(total, currency)}
+          helper={`${expenses.length} expenses recorded`}
         />
         <SummaryCard
-          label="Your balance"
+          label="Your share"
           icon={Scale}
-          tone="primary"
-          value={`${formatAmount(myBalance)} ${currency}`}
-          helper={myBalance.startsWith("-") ? "You owe overall" : "Your net balance"}
+          tone="neutral"
+          value={formatMoney(myShare, currency)}
+          helper="Your total share across all expenses"
         />
         <SummaryCard
-          label="Suggested transfers"
+          label={myBalance.startsWith("-") ? "You owe" : "You are owed"}
           icon={ArrowRightLeft}
-          tone="yellow"
-          value={settlement.transfers.length}
-          helper="Calculated live from current balances"
+          tone={myBalance.startsWith("-") ? "coral" : "primary"}
+          value={formatMoney(myBalance.startsWith("-") ? myBalance.slice(1) : myBalance, currency)}
+          helper={
+            myBalance === "0" || myBalance === "0.00"
+              ? "Everything is settled"
+              : "Based on current balances"
+          }
         />
-        <Button size="lg" className="w-full self-center xl:w-auto" onClick={openAdd}>
-          <Plus aria-hidden="true" /> Add Expense
-        </Button>
       </div>
 
       {pageError ? (
@@ -292,47 +321,44 @@ export function ExpenseDashboard({
         >
           {pageError}{" "}
           <Button variant="ghost" size="sm" onClick={refresh}>
-            Retry
+            Try again
           </Button>
         </p>
       ) : null}
       {refreshing ? (
         <p role="status" className="mt-4 text-sm text-muted-foreground">
-          Refreshing expenses…
+          Updating expenses…
         </p>
       ) : null}
 
-      <div className="mt-7 grid gap-7 xl:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)]">
+      <div className="mt-8 grid gap-7 xl:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)]">
         <div className="min-w-0">
-          <Card padding="sm" className="flex flex-wrap items-center gap-2">
-            <label htmlFor="expense-category-filter" className="text-sm font-semibold">
-              Category
-            </label>
-            <select
-              id="expense-category-filter"
-              value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.target.value)}
-              className="min-h-9 rounded-control border border-border bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="all">All expenses ({expenses.length})</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            <Badge variant="outline" className="ml-auto">
-              All members
-            </Badge>
-          </Card>
-          <div className="mb-4 mt-5 flex items-end justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold tracking-tight">Expenses</h2>
+              <h3 className="font-editorial text-2xl">Expenses</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Shared costs recorded for this trip.
+                Every expense shows who paid and how it was split.
               </p>
             </div>
-            <Badge variant="neutral">{visible.length} shown</Badge>
+            <label
+              htmlFor="expense-category-filter"
+              className="flex items-center gap-2 text-sm font-medium"
+            >
+              Category
+              <select
+                id="expense-category-filter"
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+                className="min-h-11 max-w-48 rounded-control border border-border bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="all">All ({expenses.length})</option>
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           {visible.length ? (
             <Card padding="none" className="overflow-hidden">
@@ -341,13 +367,25 @@ export function ExpenseDashboard({
                   key={expense.id}
                   title={expense.description}
                   category={expense.category ?? undefined}
-                  date={new Date(expense.expenseDate).toLocaleDateString("en-US", {
-                    timeZone: "UTC",
-                  })}
+                  date={formatExpenseDate(expense.expenseDate)}
                   paidBy={names[expense.paidBy] ?? "Former member"}
                   amount={formatAmount(expense.amount)}
-                  currency={currency}
-                  splitSummary={`Split ${expense.splitType.toLowerCase()} · ${expense.splits.length} people`}
+                  currency={currencyLabel(currency)}
+                  splitSummary={`${expense.splitType === "EQUAL" ? "Split equally" : expense.splitType === "PERCENTAGE" ? "By percentage" : "By amount"} · ${expense.splits.length} people`}
+                  splitDetails={
+                    <ul className="mt-2 grid gap-1.5">
+                      {expense.splits.map((split) => (
+                        <li key={split.userId} className="flex justify-between gap-3 text-sm">
+                          <span className="min-w-0 truncate">
+                            {names[split.userId] ?? "Former member"}
+                          </span>
+                          <span className="shrink-0 font-semibold tabular-nums">
+                            {formatMoney(split.amount, currency)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  }
                   canEdit={expense.createdBy === currentUserId}
                   onMenu={expense.createdBy === currentUserId ? () => openEdit(expense) : undefined}
                 />
@@ -360,28 +398,28 @@ export function ExpenseDashboard({
             >
               <ReceiptText className="size-8 text-muted-foreground" aria-hidden="true" />
               <h3 className="mt-4 text-lg font-bold">
-                {expenses.length ? "No matching expenses" : "No expenses yet"}
+                {expenses.length ? "No expenses in this category" : "No expenses yet"}
               </h3>
               <p className="mt-2 max-w-sm text-sm text-muted-foreground">
                 {expenses.length
-                  ? "Choose another category."
-                  : "Add the first shared cost for this trip."}
+                  ? "Choose another category to view expenses."
+                  : "Add the first expense so everyone can track spending."}
               </p>
             </Card>
           )}
         </div>
-        <aside className="grid content-start gap-5" aria-label="Settlement and balance details">
+        <aside className="grid content-start gap-5" aria-label="Balances and suggested transfers">
           <Card padding="none" className="overflow-hidden">
             <section aria-labelledby="suggested-transfers-heading">
               <div className="p-5 pb-3">
                 <div className="flex items-center justify-between">
-                  <h2 id="suggested-transfers-heading" className="text-xl font-bold">
+                  <h3 id="suggested-transfers-heading" className="font-editorial text-2xl">
                     Suggested transfers
-                  </h2>
+                  </h3>
                   <Badge variant="yellow">{settlement.transfers.length}</Badge>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Simplified settlement based on live net balances.
+                  Suggested transfers are calculated from current group balances.
                 </p>
               </div>
               <ul className="divide-y divide-border px-3 pb-3">
@@ -400,22 +438,29 @@ export function ExpenseDashboard({
                       {names[transfer.toUserId] ?? "Former member"}
                     </div>
                     <p className="text-sm font-bold tabular-nums">
-                      {formatAmount(transfer.amount)} {currency}
+                      {formatMoney(transfer.amount, currency)}
                     </p>
                   </li>
                 ))}
                 {settlement.transfers.length === 0 ? (
-                  <li className="p-3 text-sm text-muted-foreground">No transfers needed.</li>
+                  <li className="p-3 text-sm text-muted-foreground">
+                    No transfers are needed right now.
+                  </li>
                 ) : null}
               </ul>
+              {settlement.transfers.length > 0 ? (
+                <p className="border-t border-border px-5 py-3 text-xs leading-5 text-muted-foreground">
+                  These are suggestions, not confirmation that money was sent or received.
+                </p>
+              ) : null}
             </section>
           </Card>
           <Card padding="none" className="overflow-hidden">
             <section aria-labelledby="group-balances-heading">
               <div className="flex items-center justify-between p-5 pb-3">
-                <h2 id="group-balances-heading" className="text-xl font-bold">
+                <h3 id="group-balances-heading" className="font-editorial text-2xl">
                   Group balances
-                </h2>
+                </h3>
                 <span className="text-sm text-muted-foreground">
                   {settlement.balances.length} people
                 </span>
@@ -440,20 +485,20 @@ export function ExpenseDashboard({
                         className={cn(
                           "text-sm font-bold tabular-nums",
                           balance.startsWith("-")
-                            ? "text-coral"
+                            ? "text-foreground"
                             : balance === "0" || balance === "0.00"
                               ? "text-muted-foreground"
                               : "text-primary",
                         )}
                       >
-                        {formatAmount(balance)} {currency}
+                        {formatMoney(balance, currency)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {balance.startsWith("-")
-                          ? "owes"
+                          ? "Owes"
                           : balance === "0" || balance === "0.00"
-                            ? "settled"
-                            : "gets back"}
+                            ? "Settled"
+                            : "Is owed"}
                       </p>
                     </div>
                   </li>
@@ -463,9 +508,9 @@ export function ExpenseDashboard({
           </Card>
           <Card>
             <section aria-labelledby="spending-category-heading">
-              <h2 id="spending-category-heading" className="text-lg font-bold">
+              <h3 id="spending-category-heading" className="font-editorial text-xl">
                 Spending by category
-              </h2>
+              </h3>
               {categoryTotals.length ? (
                 <>
                   <div
@@ -485,13 +530,15 @@ export function ExpenseDashboard({
                   <ul className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                     {categoryTotals.map(({ category, amount }) => (
                       <li key={category}>
-                        {category}: {formatAmount(amount)} {currency}
+                        {category}: {formatMoney(amount, currency)}
                       </li>
                     ))}
                   </ul>
                 </>
               ) : (
-                <p className="mt-3 text-sm text-muted-foreground">No categorized spending yet.</p>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  No expenses have been categorized yet.
+                </p>
               )}
             </section>
           </Card>
@@ -501,24 +548,25 @@ export function ExpenseDashboard({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit expense" : "Add an expense"}</DialogTitle>
+            <DialogTitle>{editing ? "Edit expense" : "Add expense"}</DialogTitle>
             <DialogDescription>
-              Record a shared cost and choose exactly how to split it.
+              Record the expense and choose how to split it among the group.
             </DialogDescription>
           </DialogHeader>
           <form id="expense-form" onSubmit={save} className="grid gap-4">
             <label className="grid gap-1 text-sm font-semibold">
-              Description
+              Expense
               <Input
                 required
                 maxLength={2000}
+                placeholder="For example: Two nights at a homestay"
                 value={draft.description}
                 onChange={(event) => setDraft({ ...draft, description: event.target.value })}
               />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1 text-sm font-semibold">
-                Amount ({currency})
+                Amount ({currencyLabel(currency)})
                 <Input
                   required
                   inputMode="decimal"
@@ -560,7 +608,7 @@ export function ExpenseDashboard({
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-semibold">
-                Split type
+                Split method
                 <select
                   className="min-h-10 rounded-control border border-border bg-surface px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={draft.splitType}
@@ -568,14 +616,14 @@ export function ExpenseDashboard({
                     setDraft({ ...draft, splitType: event.target.value as SplitMode })
                   }
                 >
-                  <option value="EQUAL">Equal</option>
-                  <option value="PERCENTAGE">Percentage</option>
-                  <option value="CUSTOM">Custom amount</option>
+                  <option value="EQUAL">Split equally</option>
+                  <option value="PERCENTAGE">By percentage</option>
+                  <option value="CUSTOM">By amount</option>
                 </select>
               </label>
             </div>
             <fieldset className="grid gap-2 rounded-card border border-border p-3">
-              <legend className="px-1 text-sm font-semibold">Participants, in split order</legend>
+              <legend className="px-1 text-sm font-semibold">People sharing this expense</legend>
               {members.map((member) => {
                 const selected = draft.participants.includes(member.userId);
                 return (
@@ -592,13 +640,13 @@ export function ExpenseDashboard({
                               : [...draft.participants, member.userId],
                           })
                         }
-                        className="accent-primary"
+                        className="size-5 accent-primary"
                       />
                       {member.name}
                     </label>
                     {selected && draft.splitType !== "EQUAL" ? (
                       <Input
-                        aria-label={`${member.name} ${draft.splitType === "PERCENTAGE" ? "percentage" : "amount"}`}
+                        aria-label={`${draft.splitType === "PERCENTAGE" ? "Percentage" : "Amount"} for ${member.name}`}
                         className="w-28"
                         required
                         inputMode="decimal"
@@ -617,7 +665,7 @@ export function ExpenseDashboard({
               })}
             </fieldset>
             {error ? (
-              <p role="alert" className="text-sm text-coral">
+              <p role="alert" className="text-sm text-foreground">
                 {error}
               </p>
             ) : null}

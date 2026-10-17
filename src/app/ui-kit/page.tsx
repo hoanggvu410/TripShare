@@ -97,7 +97,6 @@ export default function UIKitPage() {
     <>
       <GlobalNavbar
         activeHref="/trips/japan-spring-2027"
-        dashboardHref="/trips/japan-spring-2027"
         newTripHref="#buttons"
         profileHref="#avatars"
         user={uiPreviewUser}
@@ -107,20 +106,22 @@ export default function UIKitPage() {
           <Badge variant="primary">Development only</Badge>
           <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">TripShare UI kit</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
-            Palette A tokens and the reusable foundation shared by private Trip and community
+            Approved color tokens and the reusable foundation shared by private Trip and community
             experiences.
           </p>
         </div>
 
-        <Section title="Palette A">
+        <Section title="Approved palette">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               ["Background", "bg-background"],
               ["Surface", "bg-surface"],
-              ["Primary", "bg-primary text-primary-foreground"],
-              ["Primary hover", "bg-primary-hover text-primary-foreground"],
-              ["Coral accent", "bg-coral text-foreground"],
-              ["Yellow accent", "bg-yellow text-foreground"],
+              ["Deep Ocean", "bg-primary-fill text-primary-foreground"],
+              ["Deep Ocean hover", "bg-primary-fill-hover text-primary-foreground"],
+              ["Vista Blue", "bg-vista text-foreground"],
+              ["Sand Dollar", "bg-sand-dollar text-foreground"],
+              ["Crab", "bg-crab text-[#202940]"],
+              ["Butterscotch", "bg-yellow text-[#202940]"],
               ["Text", "bg-foreground text-background"],
               ["Border", "bg-border text-foreground"],
             ].map(([label, classes]) => (

@@ -22,7 +22,7 @@ async function request(path: string, method: string) {
     response.status === 204
       ? null
       : ((await response.json()) as { inviteUrl?: string; error?: { message?: string } });
-  if (!response.ok) throw new Error(payload?.error?.message ?? "Action failed.");
+  if (!response.ok) throw new Error(payload?.error?.message ?? "Could not complete this action.");
   return payload;
 }
 
@@ -36,32 +36,38 @@ export function InviteLinkButton({ tripId }: { tripId: string }) {
     setError(undefined);
     try {
       const data = await request(`/api/v1/trips/${tripId}/invites`, "POST");
-      if (!data?.inviteUrl) throw new Error("Invite link was not returned.");
+      if (!data?.inviteUrl) throw new Error("Invitation link was not received.");
       setUrl(data.inviteUrl);
+      setCopied(false);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Action failed.");
+      setError(caught instanceof Error ? caught.message : "Could not create an invitation link.");
     } finally {
       setPending(false);
     }
   }
   async function copy() {
     if (!url) return;
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setError(undefined);
+    } catch {
+      setError("Could not copy automatically. Select and copy the link shown here.");
+    }
   }
   return (
     <div className="grid gap-3">
-      <Button onClick={create} disabled={pending}>
+      <Button onClick={create} disabled={pending} className="w-full sm:w-auto">
         <Link2 aria-hidden />
-        {pending ? "Creating…" : "Create invite link"}
+        {pending ? "Creating link…" : "Create invitation link"}
       </Button>
       {url ? (
         <div className="flex gap-2">
           <input
             readOnly
             value={url}
-            aria-label="Invite link"
-            className="min-w-0 flex-1 rounded-control border border-border bg-surface-muted px-3 text-sm"
+            aria-label="Trip invitation link"
+            className="min-h-11 min-w-0 flex-1 rounded-control border border-border bg-surface-muted px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <Button variant="secondary" onClick={copy}>
             {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
@@ -70,7 +76,7 @@ export function InviteLinkButton({ tripId }: { tripId: string }) {
         </div>
       ) : null}
       {error ? (
-        <p role="alert" className="text-sm text-coral">
+        <p role="alert" className="text-sm text-foreground">
           {error}
         </p>
       ) : null}
@@ -97,7 +103,7 @@ export function RemoveMemberButton({
       await request(`/api/v1/trips/${tripId}/members/${userId}`, "DELETE");
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Action failed.");
+      setError(caught instanceof Error ? caught.message : "Could not remove the member.");
       setPending(false);
     }
   }
@@ -105,20 +111,27 @@ export function RemoveMemberButton({
     <>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${name}`}>
+          <Button variant="ghost" size="icon" aria-label={`Remove ${name} from the trip`}>
             <Trash2 aria-hidden />
           </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove {name}?</DialogTitle>
+            <DialogTitle>Remove {name} from the trip?</DialogTitle>
             <DialogDescription>
-              They will immediately lose access. Their account is not deleted.
+              This person will lose access immediately. Their account will not be deleted.
             </DialogDescription>
           </DialogHeader>
+          {error ? (
+            <p role="alert" className="text-sm text-foreground">
+              {error}
+            </p>
+          ) : null}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancel</Button>
+              <Button variant="secondary" disabled={pending}>
+                Cancel
+              </Button>
             </DialogClose>
             <Button variant="destructive" onClick={remove} disabled={pending}>
               {pending ? "Removing…" : "Remove member"}
@@ -126,11 +139,6 @@ export function RemoveMemberButton({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {error ? (
-        <p role="alert" className="text-xs text-coral">
-          {error}
-        </p>
-      ) : null}
     </>
   );
 }
@@ -147,7 +155,7 @@ export function LeaveTripButton({ tripId }: { tripId: string }) {
       router.push("/trips");
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Action failed.");
+      setError(caught instanceof Error ? caught.message : "Could not leave the trip.");
       setPending(false);
     }
   }
@@ -155,34 +163,35 @@ export function LeaveTripButton({ tripId }: { tripId: string }) {
     <>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="destructive">
+          <Button variant="secondary">
             <LogOut aria-hidden />
-            Leave Trip
+            Leave trip
           </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Leave this trip?</DialogTitle>
             <DialogDescription>
-              You will lose access immediately. A still-valid generic invite can be used to join
-              again.
+              You will lose access immediately. You can rejoin with a valid invitation link.
             </DialogDescription>
           </DialogHeader>
+          {error ? (
+            <p role="alert" className="text-sm text-foreground">
+              {error}
+            </p>
+          ) : null}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancel</Button>
+              <Button variant="secondary" disabled={pending}>
+                Cancel
+              </Button>
             </DialogClose>
             <Button variant="destructive" onClick={leave} disabled={pending}>
-              {pending ? "Leaving…" : "Leave Trip"}
+              {pending ? "Leaving…" : "Leave trip"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {error ? (
-        <p role="alert" className="text-sm text-coral">
-          {error}
-        </p>
-      ) : null}
     </>
   );
 }

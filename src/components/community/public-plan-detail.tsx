@@ -1,4 +1,5 @@
-import { CalendarDays, Clock3, Compass, MapPin, NotebookText, Route } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, CalendarDays, Clock3, MapPin, NotebookText, Route } from "lucide-react";
 
 import { PublicPlanMap } from "@/components/community/public-plan-map";
 import { ClonePlanDialog } from "@/components/community/clone-plan-dialog";
@@ -24,12 +25,12 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
         <Avatar name={plan.author.name} size="default" />
         <div>
           <p className="text-sm font-semibold">{plan.author.name}</p>
-          <p className="text-xs text-muted-foreground">Community author</p>
+          <p className="text-xs text-muted-foreground">Contributor</p>
         </div>
       </div>
       <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
       <p className="text-xs text-muted-foreground">
-        Published <time dateTime={plan.publishedAt}>{publishedAt}</time>
+        Shared <time dateTime={plan.publishedAt}>{publishedAt}</time>
       </p>
     </div>
   );
@@ -38,7 +39,7 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
 function PlaceCard({ place, number }: { place: PublicPlanSnapshotPlaceV1; number: number }) {
   return (
     <article className="h-full" data-place-key={place.key}>
-      <Card className="h-full">
+      <Card className="h-full shadow-none">
         <div className="flex items-start gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">
             {number}
@@ -68,35 +69,33 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
 
   return (
     <article className="pb-16">
-      <header className="relative overflow-hidden rounded-card-lg border border-border bg-primary px-6 py-10 text-primary-foreground shadow-elevated sm:px-10 sm:py-14 lg:px-14">
-        <span
-          className="absolute -right-16 -top-24 size-72 rounded-full border border-current opacity-10"
-          aria-hidden="true"
-        />
-        <span
-          className="absolute -bottom-24 left-1/3 size-64 rounded-full bg-yellow opacity-10 blur-3xl"
-          aria-hidden="true"
-        />
-        <div className="relative max-w-4xl">
-          <Badge className="border-primary-foreground/20 bg-surface/95 text-foreground">
-            <Compass aria-hidden="true" className="size-3.5" />
-            Community plan
-          </Badge>
-          <h1 className="mt-6 text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl lg:text-6xl">
+      <Link
+        href="/discover"
+        className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Explore itineraries
+      </Link>
+      <header className="rounded-card border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-9 lg:px-10">
+        <div className="max-w-4xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+            Community itinerary · {plan.destination}
+          </p>
+          <h1 className="mt-3 break-words text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-5xl">
             {plan.title}
           </h1>
           <div className="mt-6 flex flex-wrap gap-2">
-            <Badge className="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">
+            <Badge variant="primary">
               <MapPin aria-hidden="true" className="size-3.5" />
               {plan.destination}
             </Badge>
-            <Badge className="border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground">
+            <Badge variant="outline">
               <CalendarDays aria-hidden="true" className="size-3.5" />
               {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
             </Badge>
           </div>
           {plan.description ? (
-            <p className="mt-6 max-w-3xl text-base leading-7 text-primary-foreground/85 sm:text-lg">
+            <p className="mt-5 max-w-3xl text-base leading-7 text-muted-foreground">
               {plan.description}
             </p>
           ) : null}
@@ -108,11 +107,11 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
               durationDays={plan.durationDays}
               isAuthenticated={isAuthenticated}
             />
-            <p className="text-sm text-primary-foreground/75">
-              Create an independent private Trip from this published plan.
+            <p className="text-sm text-muted-foreground">
+              Make your own trip from this itinerary and tailor it later.
             </p>
           </div>
-          <div className="mt-8 border-t border-primary-foreground/20 pt-6">
+          <div className="mt-8 border-t border-border pt-5">
             <PublishedBy plan={plan} />
           </div>
         </div>
@@ -123,34 +122,34 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           <div className="flex items-end justify-between gap-4 border-b border-border pb-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-                Relative itinerary
+                Day by day
               </p>
               <h2
                 id="itinerary-heading"
-                className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl"
+                className="mt-1 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
               >
-                Day-by-day plan
+                Itinerary
               </h2>
             </div>
             <Badge variant="primary">
               <Route aria-hidden="true" className="size-3.5" />
-              {plan.snapshot.days.length} days
+              {plan.snapshot.days.length} {plan.snapshot.days.length === 1 ? "day" : "days"}
             </Badge>
           </div>
 
           <ol className="mt-6 space-y-5">
             {plan.snapshot.days.map((day) => (
               <li key={day.dayIndex}>
-                <Card padding="lg">
+                <Card padding="lg" className="shadow-none">
                   <div className="flex items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-yellow text-sm font-extrabold text-foreground">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-yellow text-sm font-extrabold text-[#202940]">
                       {day.dayIndex}
                     </span>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                         Itinerary
                       </p>
-                      <h3 className="text-lg font-bold">Day {day.dayIndex}</h3>
+                      <h3 className="text-lg font-semibold">Day {day.dayIndex}</h3>
                     </div>
                   </div>
 
@@ -210,7 +209,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
                     </ol>
                   ) : (
                     <p className="mt-5 rounded-control border border-dashed border-border p-4 text-sm text-muted-foreground">
-                      No stops were published for this day.
+                      No places were shared for this day.
                     </p>
                   )}
                 </Card>
@@ -219,14 +218,12 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           </ol>
         </section>
 
-        <aside className="space-y-5 xl:sticky xl:top-24" aria-label="Plan map">
+        <aside className="space-y-5 xl:sticky xl:top-24" aria-label="Itinerary map">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-              Places at a glance
-            </p>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight">Map</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Places</p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight">Map</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              A read-only view of the places saved in this published snapshot.
+              See where the stops in this shared itinerary are located.
             </p>
           </div>
           <PublicPlanMap places={plan.snapshot.places} />
@@ -235,11 +232,12 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
 
       <section className="mt-12" aria-labelledby="places-heading">
         <div className="border-b border-border pb-4">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-            Published places
-          </p>
-          <h2 id="places-heading" className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-            Places in this plan
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Stops</p>
+          <h2
+            id="places-heading"
+            className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl"
+          >
+            Places in this itinerary
           </h2>
         </div>
         {plan.snapshot.places.length > 0 ? (
@@ -250,7 +248,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           </div>
         ) : (
           <Card variant="dashed" className="mt-6 text-center text-sm text-muted-foreground">
-            This public plan does not include any places yet.
+            This itinerary has no places yet.
           </Card>
         )}
       </section>

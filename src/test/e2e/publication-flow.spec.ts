@@ -35,18 +35,17 @@ async function verificationLink(email: string) {
 async function registerVerifyAndLogin(page: Page, name: string, email: string) {
   const password = "tripshare-password";
   await page.goto("/register");
-  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.goto(await verificationLink(email));
-  await page.getByRole("button", { name: "Verify email" }).click();
-  await expect(page.getByRole("status")).toContainText("has been verified");
-  await page.goto("/login");
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByText("Email verified. Sign in to continue.")).toBeVisible();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your Trips" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Where to next/ })).toBeVisible();
   return password;
 }
 
@@ -70,7 +69,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await ownerPage.getByLabel("Destination").fill("Da Nang");
   await ownerPage.getByLabel("Start date").fill("2027-04-10");
   await ownerPage.getByLabel("End date").fill("2027-04-12");
-  await ownerPage.getByRole("button", { name: "Create Trip" }).click();
+  await ownerPage.getByRole("button", { name: "Create trip" }).click();
   await expect(
     ownerPage.getByRole("heading", { name: "Da Nang Highlights" }).first(),
   ).toBeVisible();
@@ -78,9 +77,10 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   const tripId = new URL(tripUrl).pathname.split("/").pop();
   if (!tripId) throw new Error("Trip ID was not present in the overview URL.");
 
-  await expect(ownerPage.getByRole("heading", { name: "Share this trip plan" })).toBeVisible();
-  await expect(ownerPage.getByText("Not published")).toBeVisible();
-  await ownerPage.getByLabel("Public title").fill("Three days in Da Nang");
+  await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+  await expect(ownerPage.getByRole("heading", { name: "Share this plan" })).toBeVisible();
+  await expect(ownerPage.getByText("Not shared")).toBeVisible();
+  await ownerPage.getByLabel("Public plan name").fill("Three days in Da Nang");
   await ownerPage.getByLabel(/Description/).fill("Food and city highlights");
 
   const [firstPublish] = await Promise.all([
@@ -89,25 +89,25 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
         response.url().endsWith(`/api/v1/trips/${tripId}/publication`) &&
         response.request().method() === "POST",
     ),
-    ownerPage.getByRole("button", { name: "Publish plan" }).click(),
+    ownerPage.getByRole("button", { name: "Share plan" }).click(),
   ]);
   expect(firstPublish.status()).toBe(201);
   const firstPublication = (await firstPublish.json()) as { id: string; status: string };
   expect(firstPublication.status).toBe("PUBLISHED");
-  await expect(ownerPage.getByText("Published", { exact: true }).first()).toBeVisible();
+  await expect(ownerPage.getByText("Shared", { exact: true }).first()).toBeVisible();
 
-  await ownerPage.getByRole("button", { name: "Unpublish" }).click();
-  const confirmation = ownerPage.getByRole("dialog", { name: "Unpublish this plan?" });
+  await ownerPage.getByRole("button", { name: "Stop sharing" }).click();
+  const confirmation = ownerPage.getByRole("dialog", { name: "Stop sharing this plan?" });
   const [unpublish] = await Promise.all([
     ownerPage.waitForResponse(
       (response) =>
         response.url().endsWith(`/api/v1/trips/${tripId}/publication`) &&
         response.request().method() === "DELETE",
     ),
-    confirmation.getByRole("button", { name: "Confirm unpublish" }).click(),
+    confirmation.getByRole("button", { name: "Confirm stop sharing" }).click(),
   ]);
   expect(unpublish.status()).toBe(204);
-  await expect(ownerPage.getByText("Unpublished", { exact: true })).toBeVisible();
+  await expect(ownerPage.getByText("Sharing stopped", { exact: true })).toBeVisible();
 
   const [republish] = await Promise.all([
     ownerPage.waitForResponse(
@@ -115,7 +115,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
         response.url().endsWith(`/api/v1/trips/${tripId}/publication`) &&
         response.request().method() === "POST",
     ),
-    ownerPage.getByRole("button", { name: "Republish plan" }).click(),
+    ownerPage.getByRole("button", { name: "Update plan template" }).click(),
   ]);
   expect(republish.status()).toBe(200);
   const republished = (await republish.json()) as { id: string; status: string };
@@ -129,18 +129,20 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   ).toBe(false);
   await ownerPage.emulateMedia({ colorScheme: "dark" });
   await ownerPage.reload();
-  await expect(ownerPage.getByRole("heading", { name: "Share this trip plan" })).toBeVisible();
+  await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+  await expect(ownerPage.getByRole("heading", { name: "Share this plan" })).toBeVisible();
   expect(
     await ownerPage
       .locator("html")
       .evaluate((element) => getComputedStyle(element).backgroundColor),
-  ).toBe("rgb(17, 25, 29)");
+  ).toBe("rgb(19, 27, 45)");
   expect(runtimeErrors).toEqual([]);
   await ownerPage.setViewportSize({ width: 1280, height: 900 });
 
-  await ownerPage.getByRole("tab", { name: /^Members/ }).click();
-  await ownerPage.getByRole("button", { name: "Create invite link" }).click();
-  const inviteUrl = await ownerPage.getByLabel("Invite link").inputValue();
+  await ownerPage.getByRole("button", { name: "Close dialog" }).click();
+  await ownerPage.getByRole("link", { name: /^Members/ }).click();
+  await ownerPage.getByRole("button", { name: "Create invitation link" }).click();
+  const inviteUrl = await ownerPage.getByLabel("Trip invitation link").inputValue();
 
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
@@ -152,14 +154,14 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await memberContext.clearCookies();
   await memberPage.goto(inviteUrl);
   await memberPage.getByLabel("Email").fill("m6-member@example.com");
-  await memberPage.getByLabel("Password").fill(memberPassword);
+  await memberPage.getByLabel("Password", { exact: true }).fill(memberPassword);
   await memberPage.getByRole("button", { name: "Sign in" }).click();
-  await memberPage.getByRole("button", { name: "Join Trip" }).click();
+  await memberPage.getByRole("button", { name: "Join trip" }).click();
   await expect(
     memberPage.getByRole("heading", { name: "Da Nang Highlights" }).first(),
   ).toBeVisible();
-  await expect(memberPage.getByRole("heading", { name: "Share this trip plan" })).toHaveCount(0);
-  await expect(memberPage.getByRole("link", { name: "Discover" })).toBeVisible();
+  await expect(memberPage.getByRole("heading", { name: "Share this plan" })).toHaveCount(0);
+  await expect(memberPage.getByRole("link", { name: "Explore" })).toBeVisible();
 
   await memberContext.close();
   await ownerContext.close();

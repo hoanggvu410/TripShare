@@ -44,7 +44,7 @@ describe("ClonePlanDialog", () => {
   it("uses the approved internal login callback for anonymous readers", () => {
     render(<ClonePlanDialog {...props} isAuthenticated={false} />);
 
-    expect(screen.getByRole("link", { name: "Clone this Plan" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Use this itinerary" })).toHaveAttribute(
       "href",
       "/login?callbackUrl=%2Fplans%2Fplan%252Fwith%2520slash",
     );
@@ -54,13 +54,13 @@ describe("ClonePlanDialog", () => {
     const user = userEvent.setup();
     render(<ClonePlanDialog {...props} />);
 
-    await user.click(screen.getByRole("button", { name: "Clone this Plan" }));
+    await user.click(screen.getByRole("button", { name: "Use this itinerary" }));
 
-    const dialog = screen.getByRole("dialog", { name: "Create your private Trip" });
+    const dialog = screen.getByRole("dialog", { name: "Create a trip from this itinerary" });
     expect(within(dialog).getByText("Kyoto, Japan")).toBeVisible();
     expect(within(dialog).getByText("4 days")).toBeVisible();
     expect(within(dialog).getByLabelText("Trip name")).toHaveValue(props.title);
-    expect(within(dialog).getByLabelText("Start date")).toBeRequired();
+    expect(within(dialog).getByLabelText("Departure date")).toBeRequired();
     expect(within(dialog).getByLabelText("Currency")).toHaveValue("VND");
     expect(within(dialog).getByLabelText("Currency")).toHaveAttribute("pattern", "[A-Za-z]{3}");
   });
@@ -70,13 +70,13 @@ describe("ClonePlanDialog", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "new-trip" }, 201));
     render(<ClonePlanDialog {...props} />);
 
-    await user.click(screen.getByRole("button", { name: "Clone this Plan" }));
+    await user.click(screen.getByRole("button", { name: "Use this itinerary" }));
     await user.clear(screen.getByLabelText("Trip name"));
     await user.type(screen.getByLabelText("Trip name"), "  My Kyoto spring  ");
-    await user.type(screen.getByLabelText("Start date"), "2027-04-10");
+    await user.type(screen.getByLabelText("Departure date"), "2027-04-10");
     await user.clear(screen.getByLabelText("Currency"));
     await user.type(screen.getByLabelText("Currency"), "cad");
-    await user.click(screen.getByRole("button", { name: "Create private Trip" }));
+    await user.click(screen.getByRole("button", { name: "Create private trip" }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/trips/new-trip"));
     expect(refreshMock).toHaveBeenCalledOnce();
@@ -102,14 +102,14 @@ describe("ClonePlanDialog", () => {
     );
     render(<ClonePlanDialog {...props} />);
 
-    await user.click(screen.getByRole("button", { name: "Clone this Plan" }));
-    await user.type(screen.getByLabelText("Start date"), "2027-04-10");
-    await user.click(screen.getByRole("button", { name: "Create private Trip" }));
+    await user.click(screen.getByRole("button", { name: "Use this itinerary" }));
+    await user.type(screen.getByLabelText("Departure date"), "2027-04-10");
+    await user.click(screen.getByRole("button", { name: "Create private trip" }));
 
     expect(screen.getByRole("dialog")).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Creating Trip…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Creating trip…" })).toBeDisabled();
     expect(screen.getByLabelText("Trip name")).toBeDisabled();
-    expect(screen.getByLabelText("Start date")).toBeDisabled();
+    expect(screen.getByLabelText("Departure date")).toBeDisabled();
     expect(screen.getByLabelText("Currency")).toBeDisabled();
 
     resolveRequest(
@@ -120,7 +120,7 @@ describe("ClonePlanDialog", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Plan is unavailable.");
-    expect(screen.getByRole("button", { name: "Create private Trip" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create private trip" })).toBeEnabled();
     expect(pushMock).not.toHaveBeenCalled();
   });
 });

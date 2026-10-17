@@ -15,8 +15,8 @@ describe("DiscoverPage", () => {
     });
     render(page);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("filters could not be applied");
-    expect(screen.getByRole("link", { name: "Reset filters" })).toHaveAttribute(
+    expect(screen.getByRole("alert")).toHaveTextContent("Filters couldn't be applied");
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
       "href",
       "/discover",
     );
@@ -55,7 +55,7 @@ describe("DiscoverPage", () => {
       limit: 20,
     });
     expect(screen.getByRole("heading", { name: "Kyoto Cultural Escape" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Load more plans" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(
       "href",
       "/discover?q=temple&destination=Kyoto%2C+Japan&durationDays=4&cursor=opaque-cursor",
     );

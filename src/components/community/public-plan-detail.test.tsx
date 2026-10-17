@@ -60,17 +60,17 @@ describe("PublicPlanDetail", () => {
     expect(screen.getByRole("heading", { name: "Day 1" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Day 2" })).toBeVisible();
     expect(screen.getByText("08:30")).toHaveAttribute("datetime", "08:30");
-    expect(screen.getByText("No stops were published for this day.")).toBeVisible();
+    expect(screen.getByText("No places were shared for this day.")).toBeVisible();
   });
 
   it("renders a read-only OpenStreetMap view and linked snapshot places", () => {
     render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
 
-    expect(screen.getByTitle("Map of places in this public plan")).toHaveAttribute(
+    expect(screen.getByTitle("Map of itinerary places")).toHaveAttribute(
       "src",
       expect.stringContaining("openstreetmap.org/export/embed.html"),
     );
-    const mappedPlaces = screen.getByRole("list", { name: "Mapped places" });
+    const mappedPlaces = screen.getByRole("list", { name: "Places on the map" });
     expect(within(mappedPlaces).getAllByRole("link")).toHaveLength(2);
     expect(
       within(mappedPlaces).getByRole("link", { name: /Fushimi Inari Taisha/ }),
@@ -81,7 +81,7 @@ describe("PublicPlanDetail", () => {
     render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Clone this Plan" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Use this itinerary" })).toHaveAttribute(
       "href",
       "/login?callbackUrl=%2Fplans%2Fpublic-plan-1",
     );
@@ -106,7 +106,7 @@ describe("PublicPlanDetail", () => {
       />,
     );
 
-    expect(screen.getByText("No mapped places in this plan")).toBeVisible();
-    expect(screen.getByText("This public plan does not include any places yet.")).toBeVisible();
+    expect(screen.getByText("No places to show on the map")).toBeVisible();
+    expect(screen.getByText("This itinerary has no places yet.")).toBeVisible();
   });
 });

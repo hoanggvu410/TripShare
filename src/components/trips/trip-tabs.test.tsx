@@ -10,11 +10,11 @@ const items = [
 ];
 
 describe("TripTabs", () => {
-  it("announces the selected tab", () => {
+  it("announces the current route link", () => {
     render(<TripTabs items={items} activeValue="plan" />);
 
-    expect(screen.getByRole("tab", { name: /plan/i })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("link", { name: /plan/i })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
   });
 
   it("exposes the completed M5 Expenses tab with its route", () => {

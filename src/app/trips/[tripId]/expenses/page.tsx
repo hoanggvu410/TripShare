@@ -16,6 +16,15 @@ import { getTripForUser } from "@/services/trip-service";
 
 export const metadata: Metadata = { title: "Expenses · TripShare" };
 
+function formatTripDateRange(start: string, end: string): string {
+  const [startYear, startMonth, startDay] = start.split("-");
+  const [endYear, endMonth, endDay] = end.split("-");
+  if (startYear === endYear && startMonth === endMonth) {
+    return `${startDay}–${endDay}/${endMonth}/${endYear}`;
+  }
+  return `${startDay}/${startMonth}/${startYear}–${endDay}/${endMonth}/${endYear}`;
+}
+
 export default async function TripExpensesPage({
   params,
 }: {
@@ -55,7 +64,6 @@ export default async function TripExpensesPage({
     <>
       <GlobalNavbar
         activeHref={routeBase}
-        dashboardHref={routeBase}
         newTripHref="/trips/new"
         profileHref="/profile"
         user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
@@ -64,10 +72,10 @@ export default async function TripExpensesPage({
         <TripHeader
           title={trip.name}
           destination={trip.destination}
-          dateRange={`${trip.startDate} – ${trip.endDate}`}
-          status={trip.currentUserRole === "OWNER" ? "Owner" : "Member"}
+          dateRange={formatTripDateRange(trip.startDate, trip.endDate)}
+          status={trip.currentUserRole === "OWNER" ? "Trip owner" : "Member"}
           members={members.map((member) => ({
-            name: member.nickname ?? member.name ?? "Traveler",
+            name: member.nickname ?? member.name ?? "Member",
             src: member.image ?? undefined,
           }))}
         />
@@ -86,7 +94,7 @@ export default async function TripExpensesPage({
             currency={trip.currency}
             members={members.map((member) => ({
               userId: member.userId,
-              name: member.nickname ?? member.name ?? "Traveler",
+              name: member.nickname ?? member.name ?? "Member",
             }))}
             names={names}
             initialExpenses={expenses}
@@ -94,10 +102,9 @@ export default async function TripExpensesPage({
           />
         ) : (
           <Card className="mt-7" role="status">
-            <h2 className="text-xl font-bold">Expenses unavailable for {trip.currency}</h2>
+            <h2 className="text-xl font-bold">Expenses in {trip.currency} are not supported yet</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              This Trip currency is not supported for shared expenses. The Trip owner can change it
-              before any expenses are recorded.
+              The trip owner can choose a supported currency before recording the first expense.
             </p>
           </Card>
         )}

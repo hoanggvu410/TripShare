@@ -1,9 +1,8 @@
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Compass, MapPin, Search, Sparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, Compass, MapPin, Search, X } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,10 +12,10 @@ import { cn } from "@/lib/utils";
 export type PublicPlanVisualTone = "primary" | "yellow" | "coral" | "soft";
 
 const visualToneClasses: Record<PublicPlanVisualTone, string> = {
-  primary: "bg-primary text-primary-foreground",
-  yellow: "bg-yellow text-foreground",
-  coral: "bg-coral text-foreground",
-  soft: "bg-primary-soft text-primary-hover",
+  primary: "bg-primary-soft text-primary",
+  yellow: "bg-yellow-soft text-foreground",
+  coral: "bg-coral-soft text-foreground",
+  soft: "bg-surface-muted text-primary",
 };
 
 const filterInputClasses =
@@ -38,17 +37,17 @@ function formatPublishedContext(publishedAt: string, referenceDate: string) {
   );
   const days = Math.max(0, Math.floor((referenceDay - publishedDay) / millisecondsPerDay));
 
-  if (days === 0) return "Published today";
-  if (days === 1) return "Published yesterday";
-  if (days < 30) return `Published ${days} days ago`;
+  if (days === 0) return "Shared today";
+  if (days === 1) return "Shared yesterday";
+  if (days < 30) return `Shared ${days} days ago`;
 
   const formatted = new Intl.DateTimeFormat("en-US", {
-    month: "short",
     day: "numeric",
+    month: "numeric",
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(publishedAt));
-  return `Published ${formatted}`;
+  return `Shared ${formatted}`;
 }
 
 export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
@@ -65,43 +64,29 @@ export function DiscoverHero({
   ...props
 }: DiscoverHeroProps) {
   return (
-    <section className={cn("py-14 text-center sm:py-20 xl:py-24", className)} {...props}>
-      <Badge
-        variant="outline"
-        className="border-primary/15 bg-surface px-4 py-2 text-primary shadow-xs"
-      >
-        <Sparkles aria-hidden="true" className="size-3.5" />
-        Published by travelers worldwide
-      </Badge>
-      <h1 className="mx-auto mt-7 max-w-4xl text-4xl font-extrabold tracking-[-0.04em] sm:text-5xl xl:text-6xl">
-        Where will you{" "}
-        <span className="italic text-primary underline decoration-yellow decoration-4 underline-offset-8">
-          go next?
-        </span>
+    <section className={cn("pb-10 pt-10 sm:pb-12 sm:pt-14", className)} {...props}>
+      <h1 className="mx-auto max-w-4xl text-center text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
+        Where to next?
       </h1>
-      <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-        Explore community-published itineraries, preview their day-by-day ideas and start a journey
-        of your own.
-      </p>
 
-      <Card variant="elevated" className="mx-auto mt-10 max-w-5xl rounded-nav p-3 sm:p-4">
+      <Card variant="default" className="mt-7 rounded-card p-3 sm:p-4">
         <form
           action="/discover"
-          className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.25fr)_minmax(0,1fr)_auto]"
+          className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_auto]"
           role="search"
         >
-          <label className="relative block text-left">
-            <span className="sr-only">Search public plans</span>
+          <label className="relative block">
+            <span className="sr-only">Search itineraries</span>
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-primary"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
               type="search"
               name="q"
               defaultValue={query}
-              placeholder="Where do you want to go?"
-              className="h-12 border-transparent bg-surface-muted pl-11 shadow-none"
+              placeholder="Trip name or place…"
+              className="h-12 pl-11"
             />
           </label>
 
@@ -121,7 +106,7 @@ export function DiscoverHero({
           </label>
 
           <label className="relative block text-left">
-            <span className="sr-only">Duration</span>
+            <span className="sr-only">Days</span>
             <CalendarDays
               className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -133,14 +118,14 @@ export function DiscoverHero({
               min={1}
               step={1}
               inputMode="numeric"
-              placeholder="Any duration"
+              placeholder="Days"
               className={cn(filterInputClasses, "pl-9")}
             />
           </label>
 
-          <Button type="submit" size="lg" className="w-full rounded-full px-6 lg:w-auto">
+          <Button type="submit" size="lg" className="w-full px-6 md:w-auto">
             <Search aria-hidden="true" />
-            Explore Plans
+            Search itineraries
           </Button>
         </form>
       </Card>
@@ -183,15 +168,10 @@ export function PublicPlanFilters({
   className,
   ...props
 }: PublicPlanFiltersProps) {
+  if (!query && !destination && !durationDays) return null;
+
   return (
-    <section
-      className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
-        className,
-      )}
-      aria-label="Active public plan filters"
-      {...props}
-    >
+    <section className={className} aria-label="Active filters" {...props}>
       <div className="overflow-x-auto pb-1">
         <div className="flex min-w-max items-center gap-2">
           {destination ? (
@@ -201,7 +181,7 @@ export function PublicPlanFilters({
                 aria-label={`Remove destination filter ${destination}`}
               >
                 {destination}
-                <span aria-hidden="true">x</span>
+                <X aria-hidden="true" className="size-3.5" />
               </Link>
             </Button>
           ) : null}
@@ -209,25 +189,18 @@ export function PublicPlanFilters({
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ query, destination })}
-                aria-label={`Remove duration filter ${durationDays} days`}
+                aria-label={`Remove ${durationDays}-day filter`}
               >
-                {durationDays} days
-                <span aria-hidden="true">x</span>
+                {durationDays} {durationDays === "1" ? "day" : "days"}
+                <X aria-hidden="true" className="size-3.5" />
               </Link>
             </Button>
           ) : null}
-          {query || destination || durationDays ? (
-            <Button asChild size="sm" variant="ghost">
-              <Link href="/discover">Clear all</Link>
-            </Button>
-          ) : (
-            <p className="text-sm text-muted-foreground">Showing all destinations and durations</p>
-          )}
+          <Button asChild size="sm" variant="ghost">
+            <Link href="/discover">Clear filters</Link>
+          </Button>
         </div>
       </div>
-      <Badge variant="outline" className="shrink-0 self-start sm:self-auto">
-        Sorted by latest
-      </Badge>
     </section>
   );
 }
@@ -250,64 +223,52 @@ export function PublicPlanCard({
       <Card
         variant="interactive"
         padding="none"
-        className="group flex h-full flex-col overflow-hidden"
+        className="group relative flex h-full flex-col overflow-hidden"
       >
         <div
           className={cn(
-            "relative flex min-h-44 flex-col overflow-hidden p-5",
+            "flex min-h-28 items-end justify-between gap-4 border-b border-border p-5",
             visualToneClasses[tone],
           )}
         >
-          <span
-            className="absolute -right-10 -top-14 size-44 rounded-full border border-current opacity-15"
-            aria-hidden="true"
-          />
-          <span
-            className="absolute -bottom-24 -left-8 size-52 rounded-full border border-current opacity-10"
-            aria-hidden="true"
-          />
-          <span
-            className="absolute bottom-12 right-8 size-16 rotate-12 rounded-card border border-current opacity-10"
-            aria-hidden="true"
-          />
-          <div className="relative z-10 flex items-center justify-between gap-3">
-            <Badge className="border-current/15 bg-surface/90 text-foreground">
-              {plan.durationDays} days
-            </Badge>
-            <Compass className="size-5 opacity-70" aria-hidden="true" />
-          </div>
-          <div className="relative z-10 mt-auto">
-            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] opacity-80">
-              <MapPin className="size-3.5" aria-hidden="true" />
-              {plan.destination}
-            </p>
-          </div>
+          <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+            <MapPin className="size-4 shrink-0" aria-hidden="true" />
+            <span className="break-words">{plan.destination}</span>
+          </p>
+          <span className="shrink-0 text-xs font-semibold">
+            {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
+          </span>
         </div>
 
         <div className="flex flex-1 flex-col p-5">
-          <h2 className="text-lg font-bold tracking-tight">{plan.title}</h2>
+          <h3 className="text-lg font-semibold leading-snug tracking-[-0.01em]">
+            <Link
+              href={`/plans/${encodeURIComponent(plan.id)}`}
+              className="rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {plan.title}
+            </Link>
+          </h3>
+          {plan.description ? (
+            <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">
+              {plan.description}
+            </p>
+          ) : null}
           <div className="mt-3 flex items-center gap-2">
             <Avatar name={plan.author.name} size="sm" />
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold">by {plan.author.name}</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="truncate text-xs font-semibold">Shared by {plan.author.name}</p>
+              <p className="text-xs text-muted-foreground">
                 {formatPublishedContext(plan.publishedAt, referenceDate)}
               </p>
             </div>
           </div>
-          {plan.description ? (
-            <p className="mt-4 line-clamp-3 text-sm leading-6 text-muted-foreground">
-              {plan.description}
-            </p>
-          ) : null}
-          <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-5">
-            <span className="text-xs font-medium text-muted-foreground">Community plan</span>
-            <Button asChild variant="link" size="sm">
-              <Link href={`/plans/${plan.id}`}>
-                View Plan
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
+          <div
+            className="mt-auto flex items-center justify-end gap-1 pt-5 text-sm font-semibold text-primary"
+            aria-hidden="true"
+          >
+            View itinerary
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </div>
         </div>
       </Card>
@@ -337,26 +298,15 @@ export function LatestPlansSection({
       aria-labelledby="latest-plans-heading"
       {...props}
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-            Community collection
-          </p>
-          <h2
-            id="latest-plans-heading"
-            className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl"
-          >
-            Latest public plans
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Recently published and republished itineraries, newest first.
-          </p>
-        </div>
-        <Badge variant="primary">{plans.length} on this page</Badge>
-      </div>
+      <h2
+        id="latest-plans-heading"
+        className="border-b border-border pb-4 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
+      >
+        Community itineraries
+      </h2>
 
       {plans.length > 0 ? (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {plans.map((plan, index) => (
             <PublicPlanCard
               key={plan.id}
@@ -372,9 +322,9 @@ export function LatestPlansSection({
           className="mt-6 flex min-h-72 flex-col items-center justify-center text-center"
         >
           <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
-          <h3 className="mt-4 text-xl font-bold">No public plans found</h3>
+          <h3 className="mt-4 text-xl font-semibold">No matching itineraries</h3>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            Try a broader search, another destination or a different trip duration.
+            Try a broader search, another destination, or a different trip length.
           </p>
           <Button asChild variant="secondary" className="mt-5">
             <Link href="/discover">Clear filters</Link>
@@ -385,7 +335,7 @@ export function LatestPlansSection({
         <div className="mt-8 flex justify-center">
           <Button asChild variant="secondary" size="lg">
             <Link href={nextHref}>
-              Load more plans
+              More itineraries
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
@@ -406,31 +356,21 @@ export function DiscoverCreatorCallout({
 }: DiscoverCreatorCalloutProps) {
   return (
     <section
-      className={cn(
-        "relative overflow-hidden rounded-card-lg border border-border bg-surface p-7 shadow-card sm:p-10",
-        className,
-      )}
+      className={cn("rounded-card border border-border bg-surface-muted p-6 sm:p-8", className)}
       {...props}
     >
-      <span
-        className="absolute -right-16 top-1/2 size-64 -translate-y-1/2 rounded-full bg-yellow-soft opacity-75 blur-2xl"
-        aria-hidden="true"
-      />
-      <div className="relative z-10 max-w-3xl">
-        <Badge variant="primary">
-          <Sparkles aria-hidden="true" className="size-3.5" />
-          TripShare creators
-        </Badge>
-        <h2 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Have a travel plan you&apos;re <span className="italic text-primary">proud of?</span>
+      <div className="max-w-3xl">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Share</p>
+        <h2 className="mt-2 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl">
+          Have an itinerary worth sharing?
         </h2>
-        <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">
-          Publication starts from a Trip you own, so private expenses, members and comments always
-          stay out of the public snapshot.
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+          Choose a trip you created to share an itinerary. Expenses, members, and private comments
+          won&apos;t appear in the public version.
         </p>
-        <Button asChild className="mt-6">
+        <Button asChild variant="secondary" className="mt-5">
           <Link href={tripsHref}>
-            Choose an owned trip
+            Go to your trips
             <ArrowRight aria-hidden="true" />
           </Link>
         </Button>

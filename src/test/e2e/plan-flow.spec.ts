@@ -35,17 +35,17 @@ async function verificationLink(email: string) {
 async function registerVerifyAndLogin(page: Page, name: string, email: string) {
   const password = "tripshare-password";
   await page.goto("/register");
-  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.goto(await verificationLink(email));
-  await page.getByRole("button", { name: "Verify email" }).click();
-  await page.goto("/login");
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByText("Email verified. Sign in to continue.")).toBeVisible();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your Trips" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Where to next/ })).toBeVisible();
   return password;
 }
 
@@ -60,14 +60,14 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await ownerPage.getByLabel("Destination").fill("Da Nang");
   await ownerPage.getByLabel("Start date").fill("2026-11-12");
   await ownerPage.getByLabel("End date").fill("2026-11-15");
-  await ownerPage.getByRole("button", { name: "Create Trip" }).click();
+  await ownerPage.getByRole("button", { name: "Create trip" }).click();
   await expect(ownerPage.getByRole("heading", { name: "Da Nang Plan" }).first()).toBeVisible();
   const tripUrl = ownerPage.url();
   const tripId = new URL(tripUrl).pathname.split("/").pop()!;
 
-  await ownerPage.getByRole("tab", { name: /^Members/ }).click();
-  await ownerPage.getByRole("button", { name: "Create invite link" }).click();
-  const inviteUrl = await ownerPage.getByLabel("Invite link").inputValue();
+  await ownerPage.getByRole("link", { name: /^Members/ }).click();
+  await ownerPage.getByRole("button", { name: "Create invitation link" }).click();
+  const inviteUrl = await ownerPage.getByLabel("Trip invitation link").inputValue();
 
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
@@ -80,31 +80,31 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await memberContext.clearCookies();
   await memberPage.goto(inviteUrl);
   await memberPage.getByLabel("Email").fill("m3-member@example.com");
-  await memberPage.getByLabel("Password").fill(memberPassword);
+  await memberPage.getByLabel("Password", { exact: true }).fill(memberPassword);
   await memberPage.getByRole("button", { name: "Sign in" }).click();
-  await memberPage.getByRole("button", { name: "Join Trip" }).click();
+  await memberPage.getByRole("button", { name: "Join trip" }).click();
 
   await ownerPage.goto(`${tripUrl}/plan`);
   await expect(ownerPage.getByText("No places yet")).toBeVisible();
   await ownerPage.getByRole("button", { name: "Add place" }).click();
   await expect(ownerPage.getByRole("dialog")).toBeVisible();
-  await expect(ownerPage.getByLabel("Name")).toBeFocused();
-  await ownerPage.getByLabel("Name").fill("My Khe Beach");
+  await expect(ownerPage.getByLabel("Place name")).toBeFocused();
+  await ownerPage.getByLabel("Place name").fill("My Khe Beach");
   await ownerPage.getByLabel("Address").fill("Da Nang, Vietnam");
-  await ownerPage.getByLabel("Category").fill("ATTRACTION");
+  await ownerPage.getByLabel("Place type").fill("ATTRACTION");
   await ownerPage.getByLabel("Latitude").fill("16.0544");
   await ownerPage.getByLabel("Longitude").fill("108.2461");
   await ownerPage.getByRole("button", { name: "Save place" }).click();
   await expect(ownerPage.getByText("My Khe Beach").first()).toBeVisible();
-  await ownerPage.getByRole("button", { name: "Close sheet" }).click();
+  await ownerPage.getByRole("button", { name: "Close panel" }).click();
   await ownerPage.locator(".leaflet-marker-icon").click();
   await expect(ownerPage.getByRole("dialog")).toBeVisible();
-  await ownerPage.getByRole("button", { name: "Close sheet" }).click();
+  await ownerPage.getByRole("button", { name: "Close panel" }).click();
 
   await memberPage.goto(`${tripUrl}/plan`);
   await expect(memberPage.getByText("My Khe Beach").first()).toBeVisible();
-  const ownerItinerary = ownerPage.getByRole("region", { name: "Collaborative itinerary" });
-  const memberItinerary = memberPage.getByRole("region", { name: "Collaborative itinerary" });
+  const ownerItinerary = ownerPage.getByRole("region", { name: "Collaborative plan" });
+  const memberItinerary = memberPage.getByRole("region", { name: "Collaborative plan" });
   await expect(ownerPage.getByRole("status").getByText("Connected", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -112,18 +112,23 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
     timeout: 30_000,
   });
   await ownerItinerary
-    .getByLabel("Choose an active place for Day 1")
+    .getByLabel("Choose a place for day 1")
     .selectOption({ label: "My Khe Beach" });
   await ownerItinerary.getByRole("button", { name: "Add to day" }).first().click();
   await expect(memberItinerary.locator("ol").first().getByText("My Khe Beach")).toBeVisible();
+  await ownerItinerary.locator("details > summary").first().click();
   await ownerItinerary.getByRole("button", { name: "Move to next day" }).first().click();
+  await memberItinerary.getByRole("button", { name: /^Day 2/ }).click();
   await expect(
-    memberItinerary.getByRole("button", { name: "Remove My Khe Beach from Day 2" }),
+    memberItinerary.getByRole("button", { name: "Remove My Khe Beach from day 2" }),
   ).toBeVisible();
-  const memberItemNotes = memberItinerary.getByLabel("Item notes").first();
+  await memberItinerary.locator("details > summary").first().click();
+  const memberItemNotes = memberItinerary.getByLabel("Place notes").first();
   await memberItemNotes.fill("Two-browser note");
   await memberItemNotes.blur();
-  await expect(ownerItinerary.getByLabel("Item notes").first()).toHaveValue("Two-browser note");
+  await ownerItinerary.getByRole("button", { name: /^Day 2/ }).click();
+  await ownerItinerary.locator("details > summary").first().click();
+  await expect(ownerItinerary.getByLabel("Place notes").first()).toHaveValue("Two-browser note");
   await memberPage
     .getByRole("button", { name: /My Khe Beach/ })
     .last()
@@ -132,27 +137,33 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await expect(memberPage.getByRole("button", { name: "Edit" })).toBeVisible();
 
   await ownerPage.goto(tripUrl);
+  await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   const modeResponsePromise = ownerPage.waitForResponse(
     (response) =>
       response.url().endsWith(`/api/v1/trips/${tripId}/plan-mode`) &&
       response.request().method() === "PATCH",
     { timeout: 60_000 },
   );
-  await ownerPage.getByRole("button", { name: "Set Plan to view only" }).click();
+  await ownerPage.getByRole("button", { name: "Switch to view-only" }).click();
   const modeResponse = await modeResponsePromise;
   expect(modeResponse.status()).toBe(200);
-  await expect(ownerPage.getByRole("button", { name: "Set Plan to editable" })).toBeVisible({
+  if (!(await ownerPage.getByRole("dialog", { name: "Manage trip" }).isVisible())) {
+    await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+  }
+  await expect(
+    ownerPage.getByRole("button", { name: "Switch to collaborative editing" }),
+  ).toBeVisible({
     timeout: 30_000,
   });
 
   await memberPage.getByRole("button", { name: "Edit" }).click();
   await memberPage.getByLabel("Address").fill("Stale update");
   await memberPage.getByRole("button", { name: "Save place" }).click();
-  await expect(memberPage.getByRole("alert")).toContainText("read-only");
+  await expect(memberPage.getByRole("alert")).toContainText("view-only");
   await expect(memberPage.getByRole("button", { name: "Edit" })).toHaveCount(0);
   await expect(memberPage.getByRole("button", { name: "Add place" })).toHaveCount(0);
 
-  await memberPage.getByLabel("Add a comment").fill("Best before sunrise");
+  await memberPage.getByLabel("Write a comment").fill("Best before sunrise");
   await memberPage.getByLabel("Rating (optional)").selectOption("5");
   await memberPage.getByRole("button", { name: "Post comment" }).click();
   await expect(memberPage.getByText("Best before sunrise")).toBeVisible();
@@ -172,20 +183,20 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await memberPage.getByRole("button", { name: "Delete your comment" }).click();
   await expect(memberPage.getByText("Best before sunrise")).toHaveCount(0);
 
-  await ownerPage.getByRole("button", { name: "Set Plan to editable" }).click();
-  await expect(ownerPage.getByRole("button", { name: "Set Plan to view only" })).toBeVisible({
+  if (!(await ownerPage.getByRole("dialog", { name: "Manage trip" }).isVisible())) {
+    await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+  }
+  await ownerPage.getByRole("button", { name: "Switch to collaborative editing" }).click();
+  await expect(ownerPage.getByRole("button", { name: "Switch to view-only" })).toBeVisible({
     timeout: 30_000,
   });
   await memberPage.reload();
   await expect(memberPage.getByRole("button", { name: "Add place" })).toBeVisible();
 
   await memberPage.setViewportSize({ width: 390, height: 844 });
-  await memberPage
-    .getByRole("button", { name: /My Khe Beach/ })
-    .last()
-    .click();
+  await memberPage.locator(".leaflet-marker-icon").click();
   await expect(memberPage.getByRole("dialog")).toBeVisible();
-  await expect(memberPage.getByLabel("Add a comment")).toBeVisible();
+  await expect(memberPage.getByLabel("Write a comment")).toBeVisible();
 
   await memberContext.close();
   await ownerContext.close();

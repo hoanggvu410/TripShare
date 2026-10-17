@@ -41,10 +41,10 @@ export function TripHeader({
       {showBackLink ? (
         <Link
           href={backHref}
-          className="mb-3 inline-flex items-center gap-1 rounded-control text-sm font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+          className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
-          Back to Trips
+          Back to My Trips
         </Link>
       ) : null}
 

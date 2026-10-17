@@ -65,11 +65,11 @@ describe("PublicationManagement", () => {
 
     render(<PublicationManagement {...defaultProps} />);
 
-    expect(screen.getByLabelText("Loading publication settings")).toHaveAttribute(
+    expect(screen.getByLabelText("Loading sharing information")).toHaveAttribute(
       "aria-busy",
       "true",
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Loading publication settings");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading sharing information");
   });
 
   it("prefills a never-published form and sends only the frozen request fields", async () => {
@@ -80,17 +80,17 @@ describe("PublicationManagement", () => {
 
     render(<PublicationManagement {...defaultProps} />);
 
-    expect(await screen.findByText("Not published")).toBeVisible();
-    expect(screen.getByLabelText("Public title")).toHaveValue("Japan Spring 2027");
+    expect(await screen.findByText("Not shared")).toBeVisible();
+    expect(screen.getByLabelText("Public plan name")).toHaveValue("Japan Spring 2027");
     expect(screen.getByLabelText("Destination")).toHaveValue("Tokyo, Japan");
     expect(screen.getByLabelText(/Description/)).toHaveValue("Private trip description");
 
-    await user.clear(screen.getByLabelText("Public title"));
-    await user.type(screen.getByLabelText("Public title"), "  Public Japan route  ");
+    await user.clear(screen.getByLabelText("Public plan name"));
+    await user.type(screen.getByLabelText("Public plan name"), "  Public Japan route  ");
     await user.clear(screen.getByLabelText(/Description/));
-    await user.click(screen.getByRole("button", { name: "Publish plan" }));
+    await user.click(screen.getByRole("button", { name: "Share plan" }));
 
-    await waitFor(() => expect(screen.getByText("Published")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Shared")).toBeVisible());
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
       "/api/v1/trips/trip%2Fone/publication",
@@ -111,10 +111,10 @@ describe("PublicationManagement", () => {
 
     render(<PublicationManagement {...defaultProps} />);
 
-    expect(await screen.findByRole("button", { name: "Republish plan" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Unpublish" })).toBeEnabled();
-    expect(screen.getByText("7 days · by Traveler")).toBeVisible();
-    expect(screen.getByLabelText("Public title")).toHaveValue("Seven days in Japan");
+    expect(await screen.findByRole("button", { name: "Update plan template" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Stop sharing" })).toBeEnabled();
+    expect(screen.getByText("7 days · Traveler shared")).toBeVisible();
+    expect(screen.getByLabelText("Public plan name")).toHaveValue("Seven days in Japan");
   });
 
   it("renders retained metadata for an unpublished plan without an unpublish action", async () => {
@@ -124,10 +124,10 @@ describe("PublicationManagement", () => {
 
     render(<PublicationManagement {...defaultProps} />);
 
-    expect(await screen.findByText("Unpublished")).toBeVisible();
-    expect(screen.getByText(/Last published/)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Republish plan" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "Unpublish" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Sharing stopped")).toBeVisible();
+    expect(screen.getByText(/Last shared on/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Update plan template" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Stop sharing" })).not.toBeInTheDocument();
   });
 
   it("disables editable controls while a publish mutation is pending", async () => {
@@ -142,15 +142,15 @@ describe("PublicationManagement", () => {
 
     render(<PublicationManagement {...defaultProps} />);
 
-    await user.click(await screen.findByRole("button", { name: "Publish plan" }));
+    await user.click(await screen.findByRole("button", { name: "Share plan" }));
 
-    expect(screen.getByRole("button", { name: "Publishing…" })).toBeDisabled();
-    expect(screen.getByLabelText("Public title")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Sharing…" })).toBeDisabled();
+    expect(screen.getByLabelText("Public plan name")).toBeDisabled();
     expect(screen.getByLabelText("Destination")).toBeDisabled();
     expect(screen.getByLabelText(/Description/)).toBeDisabled();
 
     resolvePublish(jsonResponse(publication, 201));
-    expect(await screen.findByRole("button", { name: "Republish plan" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Update plan template" })).toBeEnabled();
   });
 
   it("shows load errors in an alert and retries the management request", async () => {
@@ -167,9 +167,9 @@ describe("PublicationManagement", () => {
     render(<PublicationManagement {...defaultProps} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Temporarily unavailable.");
-    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByText("Not published")).toBeVisible();
+    expect(await screen.findByText("Not shared")).toBeVisible();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -186,11 +186,11 @@ describe("PublicationManagement", () => {
 
     render(<PublicationManagement {...defaultProps} />);
 
-    await user.click(await screen.findByRole("button", { name: "Republish plan" }));
+    await user.click(await screen.findByRole("button", { name: "Update plan template" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Plan cannot be published.");
-    expect(screen.getByRole("button", { name: "Republish plan" })).toBeEnabled();
-    expect(screen.getByLabelText("Public title")).toHaveValue("Seven days in Japan");
+    expect(screen.getByRole("button", { name: "Update plan template" })).toBeEnabled();
+    expect(screen.getByLabelText("Public plan name")).toHaveValue("Seven days in Japan");
   });
 
   it("requires confirmation before unpublishing and updates to the retained state", async () => {
@@ -201,15 +201,15 @@ describe("PublicationManagement", () => {
 
     render(<PublicationManagement {...defaultProps} />);
 
-    await user.click(await screen.findByRole("button", { name: "Unpublish" }));
-    const dialog = screen.getByRole("dialog", { name: "Unpublish this plan?" });
-    expect(within(dialog).getByRole("button", { name: "Keep published" })).toBeEnabled();
+    await user.click(await screen.findByRole("button", { name: "Stop sharing" }));
+    const dialog = screen.getByRole("dialog", { name: "Stop sharing this plan?" });
+    expect(within(dialog).getByRole("button", { name: "Keep sharing" })).toBeEnabled();
 
-    await user.click(within(dialog).getByRole("button", { name: "Confirm unpublish" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm stop sharing" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByText("Unpublished")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Republish plan" })).toBeEnabled();
+    expect(screen.getByText("Sharing stopped")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Update plan template" })).toBeEnabled();
     expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/v1/trips/trip%2Fone/publication", {
       method: "DELETE",
     });

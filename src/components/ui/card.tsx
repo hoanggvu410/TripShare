@@ -9,7 +9,7 @@ const cardVariants = cva("rounded-card border p-5", {
       default: "border-border bg-surface shadow-xs",
       elevated: "border-border bg-surface shadow-card",
       muted: "border-border bg-surface-muted",
-      hero: "border-transparent bg-primary text-primary-foreground shadow-elevated",
+      hero: "border-transparent bg-primary-fill text-primary-foreground shadow-elevated",
       interactive:
         "border-border bg-surface shadow-xs transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-card focus-within:border-primary/50 focus-within:shadow-card",
       dashed: "border-dashed border-border bg-surface/70",

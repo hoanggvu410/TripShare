@@ -9,5 +9,5 @@ export default async function HomePage() {
   } catch {
     user = null;
   }
-  redirect(user ? "/trips" : "/login");
+  redirect(user ? "/discover" : "/login");
 }

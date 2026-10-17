@@ -13,6 +13,13 @@ import { getTripForUser } from "@/services/trip-service";
 
 export const metadata: Metadata = { title: "Plan · TripShare" };
 
+function shortDate(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", { day: "2-digit", month: "2-digit", year: "numeric" })
+    .format(new Date(year, month - 1, day))
+    .replaceAll("-", "/");
+}
+
 export default async function TripPlanPage({ params }: { params: Promise<{ tripId: string }> }) {
   const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const [trip, members, places] = await Promise.all([
@@ -26,7 +33,6 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
     <>
       <GlobalNavbar
         activeHref={routeBase}
-        dashboardHref={routeBase}
         newTripHref="/trips/new"
         profileHref="/profile"
         user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
@@ -35,8 +41,8 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
         <TripHeader
           title={trip.name}
           destination={trip.destination}
-          dateRange={`${trip.startDate} – ${trip.endDate}`}
-          status={trip.currentUserRole === "OWNER" ? "Owner" : "Member"}
+          dateRange={`${shortDate(trip.startDate)} – ${shortDate(trip.endDate)}`}
+          status={trip.currentUserRole === "OWNER" ? "Trip owner" : "Member"}
           members={members.map((member) => ({
             name: member.nickname ?? member.name ?? "Traveler",
             src: member.image ?? undefined,

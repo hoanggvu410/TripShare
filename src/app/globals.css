@@ -2,24 +2,33 @@
 
 :root {
   color-scheme: light dark;
-  --background: light-dark(#f6f2ea, #11191d);
-  --surface: light-dark(#ffffff, #182126);
-  --surface-muted: color-mix(in srgb, var(--background) 68%, var(--surface));
-  --primary: light-dark(#0b4f6c, #78c5e1);
-  --primary-hover: light-dark(#073b4c, #a2d8eb);
-  --primary-foreground: light-dark(#ffffff, #073b4c);
-  --primary-soft: color-mix(in srgb, var(--primary) 10%, var(--surface));
-  --accent-coral: light-dark(#f05d3e, #ff8065);
-  --accent-coral-soft: color-mix(in srgb, var(--accent-coral) 12%, var(--surface));
-  --accent-yellow: light-dark(#f2c14e, #e8c85a);
-  --accent-yellow-soft: color-mix(in srgb, var(--accent-yellow) 22%, var(--surface));
-  --text: light-dark(#17242a, #f4f6f7);
-  --text-muted: light-dark(#66747a, #aab5ba);
-  --border: light-dark(#ded8cd, #334147);
+  --background: light-dark(#fff9f6, #131b2d);
+  --surface: light-dark(#ffffff, #1d2940);
+  --surface-muted: light-dark(#f2f5ff, #202f4c);
+  --surface-raised: light-dark(#e6ecfc, #2a3b5b);
+  --primary: light-dark(#204ecf, #a9beff);
+  --primary-hover: light-dark(#173fae, #d4dfff);
+  --primary-fill: #204ecf;
+  --primary-fill-hover: light-dark(#173fae, #315fdb);
+  --primary-foreground: #ffffff;
+  --primary-soft: light-dark(#e6ecfc, #2b3f68);
+  --vista-blue: light-dark(#83a5f2, #4869b0);
+  --sand-dollar: light-dark(#fcded6, #5b3b3a);
+  --accent-coral: #f26749;
+  --accent-coral-text: light-dark(#c14530, #f26749);
+  --accent-coral-fill: light-dark(#f26749, #9b3f30);
+  --accent-coral-soft: light-dark(#fcded6, #50312f);
+  --accent-yellow: #ea9836;
+  --accent-yellow-soft: light-dark(#fff0da, #4b3729);
+  --text: light-dark(#202940, #f6f4f3);
+  --text-secondary: light-dark(#4a5870, #d4dceb);
+  --text-muted: light-dark(#65718a, #aebbd3);
+  --border: light-dark(#dce3f2, #3c4c69);
+  --border-strong: light-dark(#91a1c2, #7484a6);
   --ring: var(--primary);
-  --shadow-xs: 0 1px 2px light-dark(rgb(23 36 42 / 0.05), rgb(0 0 0 / 0.24));
-  --shadow-card: 0 8px 24px -12px light-dark(rgb(23 36 42 / 0.18), rgb(0 0 0 / 0.48));
-  --shadow-elevated: 0 18px 48px -20px light-dark(rgb(23 36 42 / 0.28), rgb(0 0 0 / 0.62));
+  --shadow-xs: 0 1px 2px light-dark(rgb(30 47 95 / 0.08), rgb(3 9 24 / 0.28));
+  --shadow-card: 0 12px 32px -24px light-dark(rgb(30 47 95 / 0.32), rgb(3 9 24 / 0.62));
+  --shadow-elevated: 0 20px 50px -32px light-dark(rgb(30 47 95 / 0.4), rgb(3 9 24 / 0.72));
 }
 
 :root[data-theme="light"] {
@@ -31,29 +40,39 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
+  --font-editorial: var(--font-lora), Georgia, serif;
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
+  --color-surface-raised: var(--surface-raised);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-fill: var(--primary-fill);
+  --color-primary-fill-hover: var(--primary-fill-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
-  --color-coral: var(--accent-coral);
+  --color-vista: var(--vista-blue);
+  --color-sand-dollar: var(--sand-dollar);
+  --color-coral: var(--accent-coral-text);
+  --color-crab: var(--accent-coral);
+  --color-coral-fill: var(--accent-coral-fill);
   --color-coral-soft: var(--accent-coral-soft);
   --color-yellow: var(--accent-yellow);
   --color-yellow-soft: var(--accent-yellow-soft);
   --color-foreground: var(--text);
+  --color-secondary-foreground: var(--text-secondary);
   --color-muted-foreground: var(--text-muted);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-ring: var(--ring);
   --shadow-xs: var(--shadow-xs);
   --shadow-card: var(--shadow-card);
   --shadow-elevated: var(--shadow-elevated);
-  --radius-control: 0.625rem;
-  --radius-card: 0.875rem;
-  --radius-card-lg: 1.125rem;
-  --radius-nav: 1.5rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.625rem;
+  --radius-card-lg: 0.875rem;
+  --radius-nav: 0.75rem;
 }
 
 * {
@@ -67,16 +86,24 @@ html {
 
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(
-      circle at 8% 0%,
-      color-mix(in srgb, var(--accent-yellow) 11%, transparent),
-      transparent 28rem
-    ),
-    var(--background);
+  background: var(--background);
   color: var(--text);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
   text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.font-editorial {
+  font-family: var(--font-lora), Georgia, serif;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 ::selection {
@@ -103,13 +130,15 @@ input {
   justify-content: center;
   border: 3px solid var(--surface);
   border-radius: 999px 999px 999px 0.25rem;
-  background: var(--primary);
+  background: var(--primary-fill);
   color: var(--primary-foreground);
   font-size: 0.75rem;
   font-weight: 800;
   box-shadow: var(--shadow-card);
   transform: rotate(-45deg);
-  transition: transform 180ms ease, background 180ms ease;
+  transition:
+    transform 180ms ease,
+    background 180ms ease;
 }
 
 .tripshare-map-marker b {
@@ -118,11 +147,11 @@ input {
 }
 
 .tripshare-map-marker span.is-selected {
-  background: var(--accent-coral);
+  background: var(--accent-coral-fill);
   transform: rotate(-45deg) scale(1.15);
 }
 
 .leaflet-container {
   background: var(--primary-soft);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
 }

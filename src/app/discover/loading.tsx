@@ -17,14 +17,14 @@ export default function DiscoverLoading() {
             />
           </span>
           <h1 id="discover-loading-heading" className="mt-5 text-3xl font-bold tracking-tight">
-            Finding public plans
+            Finding itineraries
           </h1>
           <p className="mt-2 text-sm text-muted-foreground" role="status" aria-live="polite">
-            Loading the latest community itineraries…
+            Loading new itineraries from the community…
           </p>
         </section>
         <section
-          aria-label="Loading public plans"
+          aria-label="Loading itineraries"
           className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
         >
           {Array.from({ length: 4 }, (_, index) => (

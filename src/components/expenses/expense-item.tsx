@@ -13,6 +13,7 @@ export interface ExpenseItemProps extends React.HTMLAttributes<HTMLDivElement> {
   amount: string;
   currency: string;
   splitSummary?: string;
+  splitDetails?: React.ReactNode;
   balanceLabel?: string;
   balanceTone?: "positive" | "negative" | "neutral";
   icon?: LucideIcon;
@@ -22,7 +23,7 @@ export interface ExpenseItemProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const balanceClasses = {
   positive: "text-primary",
-  negative: "text-coral",
+  negative: "text-foreground",
   neutral: "text-muted-foreground",
 };
 
@@ -34,6 +35,7 @@ export function ExpenseItem({
   amount,
   currency,
   splitSummary,
+  splitDetails,
   balanceLabel,
   balanceTone = "neutral",
   icon: Icon = Receipt,
@@ -45,22 +47,22 @@ export function ExpenseItem({
   return (
     <div
       className={cn(
-        "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-border bg-surface px-4 py-4 transition-colors last:border-b-0 hover:bg-surface-muted/65 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-4",
+        "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-4 transition-colors last:border-b-0 hover:bg-surface-muted/65 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4",
         className,
       )}
       {...props}
     >
-      <span className="flex size-10 items-center justify-center rounded-control bg-primary-soft text-primary">
+      <span className="flex size-11 items-center justify-center rounded-control bg-primary-soft text-primary">
         <Icon className="size-5" aria-hidden="true" />
       </span>
 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate text-sm font-bold">{title}</h3>
+          <h4 className="min-w-0 text-sm font-bold leading-5">{title}</h4>
           {category ? <Badge variant="neutral">{category}</Badge> : null}
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {date} <span aria-hidden="true">•</span> Paid by {paidBy}
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          {paidBy} paid <span aria-hidden="true">·</span> <time>{date}</time>
           {splitSummary ? (
             <>
               {" "}
@@ -70,7 +72,7 @@ export function ExpenseItem({
         </p>
       </div>
 
-      <div className="col-span-2 flex items-center justify-between gap-2 pl-[3.25rem] text-left sm:col-span-1 sm:justify-end sm:pl-0 sm:text-right">
+      <div className="col-span-2 flex items-center justify-between gap-2 pl-14 text-left sm:col-span-1 sm:justify-end sm:pl-0 sm:text-right">
         <div>
           <p className="text-sm font-bold tabular-nums">
             {amount} <span className="text-xs font-medium text-muted-foreground">{currency}</span>
@@ -87,13 +89,20 @@ export function ExpenseItem({
             size="icon-sm"
             onClick={onMenu}
             disabled={!onMenu}
-            title={onMenu ? undefined : "Editing is unavailable in this frontend preview"}
-            aria-label={`Edit ${title}`}
+            aria-label={`Edit expense ${title}`}
           >
             <MoreHorizontal aria-hidden="true" />
           </Button>
         ) : null}
       </div>
+      {splitDetails ? (
+        <details className="col-span-2 rounded-control bg-surface-muted px-3 py-2 sm:col-span-3">
+          <summary className="cursor-pointer rounded-sm py-1 text-xs font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            View split
+          </summary>
+          {splitDetails}
+        </details>
+      ) : null}
     </div>
   );
 }

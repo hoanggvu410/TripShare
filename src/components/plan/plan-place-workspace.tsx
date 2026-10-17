@@ -1,7 +1,16 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { MapPin, MessageCircle, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+} from "lucide-react";
 
 import { PlaceMapLoader } from "@/components/plan/place-map-loader";
 import { RealtimePlanBoundary } from "@/components/plan/realtime-plan-boundary";
@@ -50,7 +59,15 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
     const payload = (await response.json().catch(() => null)) as {
       error?: { code?: string; message?: string };
     } | null;
-    const error = new Error(payload?.error?.message ?? "The request could not be completed.");
+    const message =
+      response.status === 403
+        ? "You do not have permission for this action. The plan may now be view-only."
+        : response.status === 404
+          ? "This content no longer exists. Please reload the page."
+          : response.status === 400
+            ? "Some information is invalid. Check the fields and try again."
+            : "Could not complete the action. Please try again.";
+    const error = new Error(message);
     Object.assign(error, { code: payload?.error?.code, status: response.status });
     throw error;
   }
@@ -97,9 +114,14 @@ export function PlanPlaceWorkspace({
   const [rating, setRating] = useState("");
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const [mobileListOpen, setMobileListOpen] = useState(false);
+  const [routePlaceIds, setRoutePlaceIds] = useState<string[]>([]);
 
   const selected = places.find((place) => place.id === selectedId);
   const canWrite = access.currentUserRole === "OWNER" || access.planMode === "EDIT";
+  const onRouteChange = useCallback((ids: string[]) => {
+    setRoutePlaceIds((current) => (current.join("|") === ids.join("|") ? current : ids));
+  }, []);
 
   const refreshAccess = useCallback(async () => {
     try {
@@ -188,14 +210,14 @@ export function PlanPlaceWorkspace({
         await refreshAccess();
         setEditing(false);
       }
-      setError(cause instanceof Error ? cause.message : "Could not save this place.");
+      setError(cause instanceof Error ? cause.message : "Could not save the place.");
     } finally {
       setPending(false);
     }
   }
 
   async function removePlace() {
-    if (!selected || !window.confirm(`Delete ${selected.name}?`)) return;
+    if (!selected || !window.confirm(`Remove ${selected.name} from the trip?`)) return;
     setPending(true);
     setError(undefined);
     try {
@@ -205,7 +227,7 @@ export function PlanPlaceWorkspace({
       setSheetOpen(false);
     } catch (cause) {
       if (isForbidden(cause)) await refreshAccess();
-      setError(cause instanceof Error ? cause.message : "Could not delete this place.");
+      setError(cause instanceof Error ? cause.message : "Could not remove the place.");
     } finally {
       setPending(false);
     }
@@ -228,7 +250,7 @@ export function PlanPlaceWorkspace({
       setComment("");
       setRating("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not add your comment.");
+      setError(cause instanceof Error ? cause.message : "Could not post the comment.");
     } finally {
       setPending(false);
     }
@@ -244,7 +266,7 @@ export function PlanPlaceWorkspace({
       });
       setComments((current) => current.filter((item) => item.id !== commentId));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete your comment.");
+      setError(cause instanceof Error ? cause.message : "Could not delete the comment.");
     } finally {
       setPending(false);
     }
@@ -254,14 +276,19 @@ export function PlanPlaceWorkspace({
     <>
       <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Places & map</h2>
+          <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">
+            PLAN TOGETHER
+          </p>
+          <h2 className="mt-1 font-editorial text-2xl tracking-tight sm:text-3xl">
+            Where to, and when?
+          </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Select a marker or place to view details and comments.
+            Select a place on the map or in the list to view details and comments.
           </p>
         </div>
         <div className="flex items-center gap-3">
           {access.planMode === "VIEW" && access.currentUserRole === "MEMBER" ? (
-            <Badge variant="neutral">Read-only places</Badge>
+            <Badge variant="neutral">View places only</Badge>
           ) : null}
           {canWrite ? (
             <Button onClick={() => openCreate()}>
@@ -273,25 +300,122 @@ export function PlanPlaceWorkspace({
 
       {!canWrite ? (
         <p className="mt-4 rounded-control border border-border bg-surface-muted px-4 py-3 text-sm">
-          You can view this Plan, but Place editing is disabled. Comments remain available.
+          You can view the plan and comments; place editing is currently disabled.
         </p>
       ) : null}
 
-      <RealtimePlanBoundary tripId={tripId} places={places} />
+      <div className="relative mt-5 h-[min(75vh,42rem)] min-h-[34rem] md:grid md:h-auto md:min-h-[40rem] md:grid-cols-[minmax(0,1.05fr)_minmax(20rem,.95fr)] md:items-start md:gap-5">
+        <section
+          aria-label="Plan list"
+          className={cn(
+            "absolute inset-x-0 bottom-0 z-[500] flex flex-col overflow-hidden rounded-t-card-lg border border-border bg-surface shadow-elevated transition-[height] duration-200 md:static md:h-auto md:overflow-visible md:rounded-card-lg md:shadow-card",
+            mobileListOpen ? "h-[min(72vh,39rem)]" : "h-36",
+          )}
+        >
+          <button
+            type="button"
+            className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 border-b border-border text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:hidden"
+            aria-expanded={mobileListOpen}
+            aria-controls="plan-list-content"
+            onClick={() => setMobileListOpen((open) => !open)}
+          >
+            {mobileListOpen ? (
+              <ChevronDown className="size-4" aria-hidden />
+            ) : (
+              <ChevronUp className="size-4" aria-hidden />
+            )}
+            {mobileListOpen ? "Collapse list" : "Open plan list"}
+          </button>
+          <div className="px-4 py-3 md:px-5 md:py-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold">Group plan</h3>
+                <p className="text-sm text-muted-foreground">{places.length} saved places</p>
+              </div>
+              <MapPin className="size-5 text-primary" aria-hidden />
+            </div>
+          </div>
+          <div
+            id="plan-list-content"
+            className={cn(
+              "min-h-0 flex-1 overflow-y-auto px-4 pb-5 md:overflow-visible md:px-5",
+              !mobileListOpen && "hidden md:block",
+            )}
+          >
+            <RealtimePlanBoundary
+              tripId={tripId}
+              places={places}
+              onPlaceSelect={openPlace}
+              onRouteChange={onRouteChange}
+            />
+            <section
+              className="mt-6 border-t border-border pt-5"
+              aria-labelledby="saved-places-heading"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 id="saved-places-heading" className="font-bold">
+                  Saved places
+                </h3>
+                <span className="text-xs text-muted-foreground">{places.length} places</span>
+              </div>
+              {places.length ? (
+                <ul className="mt-3 space-y-2">
+                  {places.map((place, index) => (
+                    <li key={place.id}>
+                      <button
+                        type="button"
+                        onClick={() => openPlace(place.id)}
+                        className={cn(
+                          "flex min-h-11 w-full items-center gap-3 rounded-control border p-3 text-left outline-none transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring",
+                          selectedId === place.id
+                            ? "border-primary bg-primary-soft"
+                            : "border-border",
+                        )}
+                      >
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-fill text-xs font-bold text-primary-foreground">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{place.name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {place.address ?? place.category ?? "Saved places"}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="mt-3 rounded-card border border-dashed border-border bg-surface-muted p-6 text-center">
+                  <MapPin className="mx-auto size-7 text-muted-foreground" aria-hidden />
+                  <p className="mt-2 font-semibold">No places yet</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {canWrite
+                      ? "Add your first place or select a location on the map."
+                      : "Members with edit access can add places."}
+                  </p>
+                </div>
+              )}
+            </section>
+          </div>
+        </section>
 
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(20rem,.95fr)]">
-        <Card padding="none" className="overflow-hidden">
-          <div className="border-b border-border px-4 py-3">
+        <Card
+          padding="none"
+          className="absolute inset-0 overflow-hidden md:sticky md:top-20 md:inset-auto"
+        >
+          <div className="hidden border-b border-border px-4 py-3 md:block">
             <p className="font-semibold">Trip map</p>
             <p className="text-xs text-muted-foreground">
               {canWrite
-                ? "Click the map to start a Place at that location."
-                : "Map markers use saved Place coordinates."}
+                ? "Select a map location to add a place."
+                : "Pins show saved place locations."}
             </p>
           </div>
-          <div className="min-h-[32rem] lg:min-h-[40rem]">
+          <div className="h-[min(75vh,42rem)] min-h-[34rem] md:h-[40rem] md:min-h-0">
             <PlaceMapLoader
               places={places}
+              routePlaceIds={routePlaceIds}
               selectedId={selectedId}
               onSelect={openPlace}
               onLocationSelect={
@@ -300,68 +424,16 @@ export function PlanPlaceWorkspace({
             />
           </div>
         </Card>
-
-        <div className="space-y-5">
-          <Card>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h3 className="font-bold">Saved places</h3>
-                <p className="mt-1 text-xs text-muted-foreground">{places.length} in this Trip</p>
-              </div>
-              <MapPin className="size-5 text-primary" aria-hidden />
-            </div>
-            {places.length ? (
-              <ul className="mt-4 space-y-2">
-                {places.map((place, index) => (
-                  <li key={place.id}>
-                    <button
-                      type="button"
-                      onClick={() => openPlace(place.id)}
-                      className={cn(
-                        "flex w-full items-start gap-3 rounded-control border p-3 text-left outline-none transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring",
-                        selectedId === place.id
-                          ? "border-primary bg-primary-soft"
-                          : "border-border",
-                      )}
-                    >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                        {index + 1}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{place.name}</span>
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          {place.address ?? place.category ?? "Saved coordinates"}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="mt-5 rounded-card border border-dashed border-border p-7 text-center">
-                <MapPin className="mx-auto size-7 text-muted-foreground" aria-hidden />
-                <p className="mt-3 font-semibold">No places yet</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {canWrite
-                    ? "Add the first Place or click the map."
-                    : "A collaborator can add Places when editing is enabled."}
-                </p>
-              </div>
-            )}
-          </Card>
-        </div>
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="right" className="w-full overflow-y-auto sm:w-[min(90vw,30rem)]">
           <SheetHeader>
-            <SheetTitle>
-              {creating ? "Add a place" : (selected?.name ?? "Place details")}
-            </SheetTitle>
+            <SheetTitle>{creating ? "Add place" : (selected?.name ?? "Place details")}</SheetTitle>
             <SheetDescription>
               {creating
-                ? "Save a real location to this Trip."
-                : (selected?.address ?? "Saved coordinates and Trip comments.")}
+                ? "Save a real location to your group's trip."
+                : (selected?.address ?? "Saved location and group comments.")}
             </SheetDescription>
           </SheetHeader>
 
@@ -377,7 +449,7 @@ export function PlanPlaceWorkspace({
           {editing ? (
             <form className="space-y-4" onSubmit={savePlace}>
               <label className="block text-sm font-medium">
-                Name
+                Place name
                 <Input
                   className="mt-1.5"
                   required
@@ -397,7 +469,7 @@ export function PlanPlaceWorkspace({
                 />
               </label>
               <label className="block text-sm font-medium">
-                Category
+                Place type
                 <Input
                   className="mt-1.5"
                   maxLength={80}
@@ -450,7 +522,7 @@ export function PlanPlaceWorkspace({
             <>
               <dl className="grid grid-cols-2 gap-3 rounded-card bg-surface-muted p-4 text-sm">
                 <div>
-                  <dt className="text-muted-foreground">Category</dt>
+                  <dt className="text-muted-foreground">Place type</dt>
                   <dd className="mt-1 font-medium">{selected.category ?? "—"}</dd>
                 </div>
                 <div>
@@ -523,7 +595,7 @@ export function PlanPlaceWorkspace({
                 </ul>
                 <form onSubmit={addComment} className="mt-5 space-y-3">
                   <label className="block text-sm font-medium">
-                    Add a comment
+                    Write a comment
                     <textarea
                       required
                       maxLength={2000}

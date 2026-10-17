@@ -15,84 +15,110 @@ describe("GlobalNavbar", () => {
     usePathname.mockReturnValue("/trips/japan-spring-2027");
   });
 
-  it("links Dashboard to the current Trip Overview and marks only it active", () => {
-    render(<GlobalNavbar dashboardHref="/trips/japan-spring-2027" />);
+  it("uses one shared set of real global destinations on Trip Overview", () => {
+    render(<GlobalNavbar user={{ name: "Hoang Nguyen" }} />);
 
-    for (const link of screen.getAllByRole("link", { name: "Dashboard" })) {
-      expect(link).toHaveAttribute("href", "/trips/japan-spring-2027");
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
-
-    for (const link of screen.getAllByRole("link", { name: "Your Trips" })) {
-      expect(link).not.toHaveAttribute("aria-current");
-    }
+    const desktop = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(desktop).getByRole("link", { name: "Explore" })).toHaveAttribute(
+      "href",
+      "/discover",
+    );
+    expect(within(desktop).getByRole("link", { name: "My Trips" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    const expenseTab = within(desktop).getByRole("button", { name: "Expenses" });
+    expect(expenseTab).not.toHaveAttribute("aria-current");
+    expect(expenseTab).toHaveClass("min-h-10", "rounded-full");
+    expect(expenseTab).not.toHaveClass("bg-transparent");
+    expect(desktop).not.toHaveTextContent("Dashboard");
+    expect(desktop).not.toHaveTextContent("Overview");
+    expect(desktop).not.toHaveTextContent("Archive");
+    const createLink = screen.getByRole("link", { name: "New Trip" });
+    expect(createLink).toHaveAttribute("href", "/trips/new");
+    expect(desktop).not.toContainElement(createLink);
+    expect(desktop.nextElementSibling).toBe(createLink);
+    expect(createLink).toHaveClass("border-yellow", "bg-surface");
+    expect(createLink.querySelector("span")).toHaveClass("bg-yellow");
+    expect(screen.getAllByRole("link", { name: /open hoang nguyen's profile/i })).toHaveLength(2);
   });
 
-  it("keeps Your Trips active on the authenticated landing route", () => {
-    usePathname.mockReturnValue("/trips");
-    render(<GlobalNavbar dashboardHref="/trips/japan-spring-2027" />);
+  it("marks Expenses as the current area, not Your Trips, even with a legacy activeHref", () => {
+    usePathname.mockReturnValue("/trips/japan-spring-2027/expenses");
+    render(<GlobalNavbar activeHref="/trips/japan-spring-2027" />);
 
-    for (const link of screen.getAllByRole("link", { name: "Your Trips" })) {
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
-
-    for (const link of screen.getAllByRole("link", { name: "Dashboard" })) {
-      expect(link).not.toHaveAttribute("aria-current");
-    }
+    const desktop = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(desktop).getByRole("button", { name: "Expenses" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(desktop).getByRole("link", { name: "My Trips" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
-  it("exposes Discover while keeping deferred navigation items hidden", () => {
-    render(<GlobalNavbar dashboardHref="/trips/japan-spring-2027" />);
-
-    for (const link of screen.getAllByRole("link", { name: "Discover" })) {
-      expect(link).toHaveAttribute("href", "/discover");
-      expect(link).not.toHaveAttribute("aria-current");
-    }
-    expect(screen.queryByRole("link", { name: "Archive" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Search" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Notifications" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "New Trip" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
-  });
-
-  it("marks Discover active on desktop and mobile for its route prefix", async () => {
-    const user = userEvent.setup();
-    usePathname.mockReturnValue("/discover/curated");
+  it.each([
+    ["/discover", "Explore"],
+    ["/plans/public-plan-1", "Explore"],
+    ["/trips", "My Trips"],
+    ["/trips/new", "My Trips"],
+    ["/trips/japan-spring-2027/plan", "My Trips"],
+    ["/trips/japan-spring-2027/members", "My Trips"],
+  ])("marks %s under %s", (path, currentLabel) => {
+    usePathname.mockReturnValue(path);
     render(<GlobalNavbar />);
-
-    for (const link of screen.getAllByRole("link", { name: "Discover" })) {
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
-
-    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
     expect(
-      within(screen.getByRole("dialog")).getByRole("link", { name: "Discover" }),
+      within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("link", {
+        name: currentLabel,
+      }),
     ).toHaveAttribute("aria-current", "page");
   });
 
-  it("preserves milestone-gated actions when explicit routes are supplied", async () => {
+  it("keeps a neutral account link on routes that do not supply user props", () => {
+    usePathname.mockReturnValue("/discover");
+    render(<GlobalNavbar />);
+    expect(screen.getAllByRole("link", { name: "Account" })).toHaveLength(2);
+    for (const link of screen.getAllByRole("link", { name: "Account" })) {
+      expect(link).toHaveAttribute("href", "/profile");
+    }
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
+  it("keeps Expenses inside the mobile Sheet instead of opening a nested dialog", async () => {
     const user = userEvent.setup();
-    render(
-      <GlobalNavbar
-        newTripHref="/trips/new"
-        profileHref="/profile"
-        user={{ name: "Hoang Nguyen" }}
-      />,
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => [{ id: "trip-a", name: "Hà Giang", destination: "Hà Giang" }],
+      }),
     );
+    render(<GlobalNavbar />);
 
-    expect(screen.getByRole("link", { name: "New Trip" })).toHaveAttribute("href", "/trips/new");
-    expect(screen.getAllByRole("link", { name: /open hoang nguyen's profile/i })).toHaveLength(2);
-
-    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
-    const mobileMenu = screen.getByRole("dialog");
-
-    expect(within(mobileMenu).getByRole("link", { name: "New Trip" })).toHaveAttribute(
-      "href",
-      "/trips/new",
+    const menuTrigger = screen.getByRole("button", { name: "Open navigation menu" });
+    await user.click(menuTrigger);
+    const mobileMenu = screen.getByRole("dialog", { name: "TripShare navigation" });
+    const mobileNav = within(mobileMenu).getByRole("navigation", { name: "Mobile navigation" });
+    expect(within(mobileNav).getByRole("link", { name: "My Trips" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    expect(within(mobileMenu).getByRole("link", { name: "Profile" })).toHaveAttribute(
-      "href",
-      "/profile",
+    const mobileCreateLink = within(mobileNav).getByRole("link", { name: "New Trip" });
+    expect(mobileCreateLink).toHaveAttribute("href", "/trips/new");
+    expect(mobileCreateLink).toHaveClass("border-yellow", "bg-surface");
+    await user.click(within(mobileNav).getByRole("button", { name: "Expenses" }));
+    expect(within(mobileNav).getByRole("button", { name: "Expenses" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
     );
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    const tripLink = await within(mobileNav).findByRole("link", { name: /Hà Giang/ });
+    await user.tab();
+    expect(tripLink).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(menuTrigger).toHaveFocus();
+    vi.unstubAllGlobals();
   });
 });

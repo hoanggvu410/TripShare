@@ -5,7 +5,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { CreateTripForm } from "@/components/trips/trip-form";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 
-export const metadata: Metadata = { title: "Create Trip · TripShare" };
+export const metadata: Metadata = { title: "New Trip · TripShare" };
 
 export default async function NewTripPage() {
   const user = await requireCurrentUser();
@@ -17,13 +17,13 @@ export default async function NewTripPage() {
         user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
-        <header className="py-8 text-center sm:py-10">
+        <header className="py-8 text-center sm:py-12">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-            New private workspace
+            PLAN TOGETHER, GO TOGETHER
           </p>
-          <h1 className="mt-2 text-4xl font-bold tracking-tight">Create a Trip</h1>
-          <p className="mt-3 text-muted-foreground">
-            Set the destination and calendar dates. You can invite companions afterward.
+          <h1 className="font-editorial mt-3 text-4xl">Create a new trip</h1>
+          <p className="mx-auto mt-3 max-w-xl text-secondary-foreground">
+            Choose a destination and dates, then invite your group to plan together.
           </p>
         </header>
         <CreateTripForm />

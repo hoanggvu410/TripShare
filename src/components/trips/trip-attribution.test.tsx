@@ -13,7 +13,7 @@ describe("TripAttribution", () => {
   it("links to a source that is still publicly available", () => {
     render(<TripAttribution attribution={attribution} />);
 
-    expect(screen.getByText("Originally published by Ari Traveler")).toBeVisible();
+    expect(screen.getByText("Original author: Ari Traveler")).toBeVisible();
     expect(screen.getByRole("link", { name: "View original plan" })).toHaveAttribute(
       "href",
       "/plans/public-plan%2Fone",
@@ -23,7 +23,7 @@ describe("TripAttribution", () => {
   it("keeps the author snapshot without exposing a link when the source is hidden", () => {
     render(<TripAttribution attribution={{ ...attribution, publicLinkAvailable: false }} />);
 
-    expect(screen.getByText("Originally published by Ari Traveler")).toBeVisible();
+    expect(screen.getByText("Original author: Ari Traveler")).toBeVisible();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 

@@ -9,8 +9,8 @@ import { AppError } from "@/lib/http/errors";
 import { getPublicPlan } from "@/services/public-plan-service";
 
 export const metadata: Metadata = {
-  title: "Public Plan · TripShare",
-  description: "Explore a community-published TripShare itinerary.",
+  title: "Community itinerary · TripShare",
+  description: "Explore an itinerary shared by the TripShare community.",
 };
 
 async function loadPublicPlan(publicPlanId: string) {

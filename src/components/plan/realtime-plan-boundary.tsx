@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@liveblocks/client";
 import { getYjsProviderForRoom } from "@liveblocks/yjs";
 import * as Y from "yjs";
@@ -20,13 +20,37 @@ interface ConnectedPlan {
   onlineCount: number;
 }
 
-export function RealtimePlanBoundary({ tripId, places }: { tripId: string; places: PlaceDto[] }) {
+export function RealtimePlanBoundary({
+  tripId,
+  places,
+  onPlaceSelect,
+  onRouteChange,
+}: {
+  tripId: string;
+  places: PlaceDto[];
+  onPlaceSelect: (placeId: string) => void;
+  onRouteChange: (placeIds: string[]) => void;
+}) {
   const [generation, setGeneration] = useState(0);
   const [connected, setConnected] = useState<ConnectedPlan | null>(null);
+  const lastKnown = useRef<ConnectedPlan | null>(null);
+  const [stale, setStale] = useState<ConnectedPlan | null>(null);
   const [connectionStatus, setConnectionStatus] = useState("Connecting…");
   const [syncState, setSyncState] = useState<SyncState>("saved");
   const [uncertainEdits, setUncertainEdits] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
   const onSyncState = useCallback((state: SyncState) => setSyncState(state), []);
+
+  useEffect(() => {
+    const updateOnline = () => setIsOffline(!navigator.onLine);
+    updateOnline();
+    window.addEventListener("online", updateOnline);
+    window.addEventListener("offline", updateOnline);
+    return () => {
+      window.removeEventListener("online", updateOnline);
+      window.removeEventListener("offline", updateOnline);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -71,33 +95,44 @@ export function RealtimePlanBoundary({ tripId, places }: { tripId: string; place
           if (!active || !provider.synced) return;
           try {
             const snapshot = decodePlanSnapshot(Y.encodeStateAsUpdate(document));
+            if (lastKnown.current?.document === document) {
+              lastKnown.current = { ...lastKnown.current, snapshot };
+            }
             setConnected((current) =>
               current
                 ? { ...current, snapshot, document, canWrite: room.getSelf()?.canWrite === true }
                 : current,
             );
           } catch {
-            setConnectionStatus("The collaborative Plan is invalid.");
+            setConnectionStatus("Could not load the shared plan.");
           }
         };
         document.on("update", onUpdate);
         const unsubscribeStatus = room.subscribe("status", (status) => {
           if (!active) return;
           setConnectionStatus(status === "connected" ? "Connected" : "Reconnecting…");
-          if (status !== "connected") setConnected(null);
+          if (status !== "connected") {
+            setStale(lastKnown.current);
+            setConnected(null);
+          }
         });
         const unsubscribeError = room.subscribe("error", (error) => {
           if (!active) return;
           if (error.context.code === 4006) {
             setUncertainEdits(true);
-            setConnectionStatus("Reconnecting to the latest plan…");
+            setConnectionStatus("Loading the latest plan…");
+            lastKnown.current = null;
+            setStale(null);
             setConnected(null);
             setGeneration((value) => value + 1);
           } else if (error.context.code === 4001) {
-            setConnectionStatus("Access to this Trip was removed.");
+            setConnectionStatus("You no longer have access to this trip.");
+            lastKnown.current = null;
+            setStale(null);
             setConnected(null);
           } else {
-            setConnectionStatus("Realtime connection needs attention.");
+            setConnectionStatus("Collaborative connection was interrupted.");
+            setStale(lastKnown.current);
             setConnected(null);
           }
         });
@@ -105,9 +140,11 @@ export function RealtimePlanBoundary({ tripId, places }: { tripId: string; place
           if (!active || !provider.synced || room.getStatus() !== "connected") return;
           try {
             const snapshot = decodePlanSnapshot(Y.encodeStateAsUpdate(document));
+            const canWrite = room.getSelf()?.canWrite === true;
+            const onlineCount = room.getOthers().length + 1;
+            lastKnown.current = { document, snapshot, canWrite, onlineCount };
+            setStale(null);
             setConnected((current) => {
-              const canWrite = room.getSelf()?.canWrite === true;
-              const onlineCount = room.getOthers().length + 1;
               if (
                 current?.document === document &&
                 current.canWrite === canWrite &&
@@ -118,7 +155,7 @@ export function RealtimePlanBoundary({ tripId, places }: { tripId: string; place
               return { document, snapshot, canWrite, onlineCount };
             });
           } catch {
-            setConnectionStatus("The collaborative Plan is invalid.");
+            setConnectionStatus("Could not load the shared plan.");
           }
         }, 250);
         disposeRoom = () => {
@@ -130,7 +167,7 @@ export function RealtimePlanBoundary({ tripId, places }: { tripId: string; place
           leave();
         };
       } catch {
-        if (active) setConnectionStatus("Realtime connection needs attention.");
+        if (active) setConnectionStatus("Collaborative connection was interrupted.");
       }
     }
     void connect();
@@ -143,23 +180,21 @@ export function RealtimePlanBoundary({ tripId, places }: { tripId: string; place
 
   return (
     <div>
-      <div
-        className="mt-5 flex flex-wrap items-center gap-2 text-xs"
-        role="status"
-        aria-live="polite"
-      >
-        <Badge variant={connected ? "primary" : "yellow"}>{connectionStatus}</Badge>
-        {connected ? <Badge variant="outline">{connected.onlineCount} online</Badge> : null}
-        {connected ? (
+      <div className="flex flex-wrap items-center gap-2 text-xs" role="status" aria-live="polite">
+        <Badge variant={connected && !isOffline ? "primary" : "yellow"}>
+          {isOffline ? "You are offline" : connectionStatus}
+        </Badge>
+        {connected ? <Badge variant="outline">{connected.onlineCount} people online</Badge> : null}
+        {connected && !isOffline ? (
           <Badge variant={syncState === "delayed" ? "coral" : "outline"}>
             {syncState === "saved"
               ? "Saved"
               : syncState === "saving"
-                ? "Syncing changes…"
-                : "Saving delayed"}
+                ? "Syncing…"
+                : "Changes are taking longer to save"}
           </Badge>
         ) : null}
-        {syncState === "delayed" && connected ? (
+        {syncState === "delayed" && connected && !isOffline ? (
           <Button
             type="button"
             size="sm"
@@ -172,8 +207,7 @@ export function RealtimePlanBoundary({ tripId, places }: { tripId: string; place
       </div>
       {uncertainEdits ? (
         <p className="mt-3 rounded-control border border-yellow/35 bg-yellow-soft p-3 text-sm">
-          Reconnected after a permission change. Local edits that were not acknowledged may need to
-          be retried.
+          Access permissions changed. You may need to repeat some unconfirmed edits.
         </p>
       ) : null}
       {connected ? (
@@ -183,24 +217,42 @@ export function RealtimePlanBoundary({ tripId, places }: { tripId: string; place
             document={connected.document}
             snapshot={connected.snapshot}
             places={places}
-            canWrite={connected.canWrite}
+            canWrite={connected.canWrite && !isOffline}
+            onPlaceSelect={onPlaceSelect}
+            onRouteChange={onRouteChange}
           />
         </>
       ) : (
-        <Card
-          variant="muted"
-          className="mt-6 flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
-        >
-          <span>{connectionStatus}</span>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setGeneration((value) => value + 1)}
+        <>
+          <Card
+            variant="muted"
+            className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
           >
-            Retry connection
-          </Button>
-        </Card>
+            <span>
+              {isOffline
+                ? "You are offline. The plan below has not received your group's latest changes."
+                : connectionStatus}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setGeneration((value) => value + 1)}
+            >
+              Reconnect
+            </Button>
+          </Card>
+          {stale ? (
+            <CollaborativePlanWorkspace
+              document={stale.document}
+              snapshot={stale.snapshot}
+              places={places}
+              canWrite={false}
+              onPlaceSelect={onPlaceSelect}
+              onRouteChange={onRouteChange}
+            />
+          ) : null}
+        </>
       )}
     </div>
   );

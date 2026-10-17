@@ -45,10 +45,10 @@ export function ClonePlanDialog({
 
   if (!isAuthenticated) {
     return (
-      <Button asChild variant="accent" size="lg" className="w-full sm:w-auto">
+      <Button asChild size="lg" className="w-full sm:w-auto">
         <Link href={`/login?callbackUrl=${encodeURIComponent(publicDetailPath)}`}>
           <Copy aria-hidden="true" />
-          Clone this Plan
+          Use this itinerary
         </Link>
       </Button>
     );
@@ -103,13 +103,15 @@ function AuthenticatedClonePlanDialog({
       );
       const body = await readResponse(response);
       if (!response.ok || !body.id) {
-        throw new Error(body.error?.message ?? "This plan could not be cloned.");
+        throw new Error(body.error?.message ?? "Couldn't create a trip from this itinerary.");
       }
 
       router.push(`/trips/${body.id}`);
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "This plan could not be cloned.");
+      setError(
+        cause instanceof Error ? cause.message : "Couldn't create a trip from this itinerary.",
+      );
       setPending(false);
     }
   }
@@ -124,17 +126,16 @@ function AuthenticatedClonePlanDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="accent" size="lg" className="w-full sm:w-auto">
+        <Button size="lg" className="w-full sm:w-auto">
           <Copy aria-hidden="true" />
-          Clone this Plan
+          Use this itinerary
         </Button>
       </DialogTrigger>
       <DialogContent aria-busy={pending || undefined}>
         <DialogHeader>
-          <DialogTitle>Create your private Trip</DialogTitle>
+          <DialogTitle>Create a trip from this itinerary</DialogTitle>
           <DialogDescription>
-            Choose when to begin. TripShare will copy this published itinerary into a new,
-            independent workspace that you own.
+            Choose a departure date. TripShare will create a private trip for your group to edit.
           </DialogDescription>
         </DialogHeader>
 
@@ -177,7 +178,7 @@ function AuthenticatedClonePlanDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={startDateId}>
-              Start date
+              Departure date
               <Input
                 id={startDateId}
                 name="startDate"
@@ -199,7 +200,7 @@ function AuthenticatedClonePlanDialog({
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
-                title="Three-letter ISO 4217 currency code"
+                title="Three-letter currency code, such as VND"
                 disabled={pending}
                 aria-describedby={error ? errorId : undefined}
               />
@@ -234,7 +235,7 @@ function AuthenticatedClonePlanDialog({
               ) : (
                 <Copy aria-hidden="true" />
               )}
-              {pending ? "Creating Trip…" : "Create private Trip"}
+              {pending ? "Creating trip…" : "Create private trip"}
             </Button>
           </DialogFooter>
         </form>

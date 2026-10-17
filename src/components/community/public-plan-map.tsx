@@ -49,9 +49,9 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
     return (
       <div className="flex min-h-72 flex-col items-center justify-center rounded-card border border-dashed border-border bg-surface-muted p-6 text-center">
         <MapPinned aria-hidden="true" className="size-8 text-muted-foreground" />
-        <p className="mt-3 text-sm font-semibold">No mapped places in this plan</p>
+        <p className="mt-3 text-sm font-semibold">No places to show on the map</p>
         <p className="mt-1 max-w-xs text-sm leading-6 text-muted-foreground">
-          The published itinerary does not include any place coordinates yet.
+          No place coordinates were shared in this itinerary.
         </p>
       </div>
     );
@@ -60,7 +60,7 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface shadow-xs">
       <iframe
-        title="Map of places in this public plan"
+        title="Map of itinerary places"
         src={buildEmbedUrl(places)}
         className="h-72 w-full border-0 sm:h-80 xl:h-96"
         loading="lazy"
@@ -70,7 +70,7 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           OpenStreetMap
         </p>
-        <ul className="mt-3 space-y-2" aria-label="Mapped places">
+        <ul className="mt-3 space-y-2" aria-label="Places on the map">
           {places.map((place, index) => (
             <li key={place.key}>
               <a
@@ -79,7 +79,7 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
                 rel="noreferrer"
                 className="flex min-h-10 items-center gap-3 rounded-control px-2 text-sm font-medium outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-fill text-xs font-bold text-primary-foreground">
                   {index + 1}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{place.name}</span>

@@ -33,11 +33,13 @@ export function CreateTripForm() {
       });
       const payload = (await response.json()) as { id?: string; error?: { message?: string } };
       if (!response.ok || !payload.id)
-        throw new Error(payload.error?.message ?? "Trip could not be created.");
+        throw new Error(payload.error?.message ?? "Could not create this trip. Please try again.");
       router.push(`/trips/${payload.id}`);
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Trip could not be created.");
+      setError(
+        caught instanceof Error ? caught.message : "Could not create this trip. Please try again.",
+      );
       setPending(false);
     }
   }
@@ -48,11 +50,11 @@ export function CreateTripForm() {
       <form className="grid gap-5" onSubmit={onSubmit}>
         <label className={fieldClass}>
           Trip name
-          <Input name="name" required autoFocus />
+          <Input name="name" required placeholder="For example: A weekend in Da Lat" />
         </label>
         <label className={fieldClass}>
           Destination
-          <Input name="destination" required />
+          <Input name="destination" required placeholder="For example: Da Lat" />
         </label>
         <div className="grid gap-5 sm:grid-cols-2">
           <label className={fieldClass}>
@@ -65,7 +67,7 @@ export function CreateTripForm() {
           </label>
         </div>
         <label className={fieldClass}>
-          Description <span className="font-normal text-muted-foreground">Optional</span>
+          Description <span className="font-normal text-muted-foreground">(optional)</span>
           <textarea
             name="description"
             rows={4}
@@ -104,7 +106,7 @@ export function CreateTripForm() {
             Cancel
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? "Creating…" : "Create Trip"}
+            {pending ? "Creating…" : "Create trip"}
           </Button>
         </div>
       </form>

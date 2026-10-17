@@ -40,7 +40,7 @@ import {
 const avatarToneClasses: Record<MemberAvatarTone, string> = {
   primary: "border-primary-soft bg-primary text-primary-foreground",
   yellow: "border-yellow-soft bg-yellow text-foreground",
-  coral: "border-coral-soft bg-coral text-white",
+  coral: "border-coral-soft bg-coral text-[#202940]",
   neutral: "border-surface-muted bg-muted-foreground text-white",
 };
 
@@ -54,7 +54,7 @@ export interface MemberFilterOption {
 }
 
 function formatJoinedAt(value: string) {
-  return new Intl.DateTimeFormat("en", {
+  return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -71,7 +71,7 @@ export interface InviteMemberDialogProps extends React.HTMLAttributes<HTMLDivEle
 
 export function InviteMemberDialog({
   tripName,
-  triggerLabel = "Invite member",
+  triggerLabel = "Invite members",
   triggerVariant = "primary",
   triggerClassName,
   className,
@@ -88,10 +88,10 @@ export function InviteMemberDialog({
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Invite a trip member</DialogTitle>
+            <DialogTitle>Invite companions</DialogTitle>
             <DialogDescription>
-              Create a time-limited link for {tripName}. Anyone who accepts it while signed in joins
-              as a member.
+              Create a time-limited invitation link for {tripName}. Signed-in people can use it to
+              join.
             </DialogDescription>
           </DialogHeader>
 
@@ -100,14 +100,14 @@ export function InviteMemberDialog({
               <div className="flex items-start gap-3">
                 <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
                 <p>
-                  The v1 invite is a reusable signed link until it expires. It does not reserve a
-                  seat for one email address.
+                  The link can be used by multiple people before it expires; it is not tied to one
+                  email address.
                 </p>
               </div>
             </div>
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor="invite-note">
-              Optional message
-              <Input id="invite-note" placeholder="Add a note for your travel companion" />
+              Message (optional)
+              <Input id="invite-note" placeholder="Write a note for your companions" />
             </label>
           </div>
 
@@ -117,8 +117,8 @@ export function InviteMemberDialog({
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="button" disabled title="Invite API is outside this frontend-only screen">
-              Generate invite link
+            <Button type="button" disabled title="This action is unavailable in the preview">
+              Create invitation link
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -136,16 +136,15 @@ export function RemoveMemberDialog({ member, className, ...props }: RemoveMember
     <div className={className} {...props}>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${member.name} from trip`}>
+          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${member.name} from the trip`}>
             <Trash2 aria-hidden="true" />
           </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove {member.name}?</DialogTitle>
+            <DialogTitle>Remove {member.name} from the trip?</DialogTitle>
             <DialogDescription>
-              They will lose access to this trip. Their historical expenses and itinerary activity
-              will be retained.
+              This person will lose access. Their past expenses and plan activity will be retained.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -158,7 +157,7 @@ export function RemoveMemberDialog({ member, className, ...props }: RemoveMember
               variant="destructive"
               type="button"
               disabled
-              title="Member API is outside this frontend-only screen"
+              title="This action is unavailable in the preview"
             >
               Remove member
             </Button>
@@ -208,7 +207,7 @@ export function MemberCard({
           {isCurrentUser ? <span className="text-sm text-muted-foreground">(You)</span> : null}
           <Badge variant={isOwner ? "yellow" : "neutral"}>
             {isOwner ? <Crown className="size-3" aria-hidden="true" /> : null}
-            {isOwner ? "Trip owner" : "Member"}
+            {isOwner ? "Owner" : "Member"}
           </Badge>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -219,10 +218,10 @@ export function MemberCard({
               <UserRoundCheck className="size-4" aria-hidden="true" />
             )}
             {isOwner
-              ? "Full trip management"
+              ? "Manage trip"
               : planMode === "EDIT"
-                ? "Can collaborate on the plan"
-                : "Plan is view only"}
+                ? "Edit plan together"
+                : "View plan only"}
           </span>
           <span aria-hidden="true">•</span>
           <span>Joined {formatJoinedAt(member.joinedAt)}</span>
@@ -231,14 +230,14 @@ export function MemberCard({
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border pt-3 sm:justify-end sm:border-0 sm:pt-0">
         <Badge variant={isOwner ? "yellow" : planMode === "EDIT" ? "primary" : "outline"}>
-          {isOwner ? "Owner" : planMode === "EDIT" ? "Trip plan: edit" : "Trip plan: view"}
+          {isOwner ? "Owner" : planMode === "EDIT" ? "Can edit" : "View only"}
         </Badge>
         {canRemove ? (
           <RemoveMemberDialog member={member} />
         ) : (
           <LockKeyhole
             className="size-4 text-muted-foreground"
-            aria-label="Owner cannot be removed"
+            aria-label="Cannot remove the owner"
           />
         )}
       </div>
@@ -269,7 +268,7 @@ export function MembersToolbar({
     >
       <form action={action} role="search" className="flex min-w-0 items-center gap-2">
         <label className="relative min-w-0 flex-1" htmlFor="member-search">
-          <span className="sr-only">Search members by name</span>
+          <span className="sr-only">Find members by name</span>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -289,7 +288,7 @@ export function MembersToolbar({
         </Button>
       </form>
 
-      <nav aria-label="Filter trip members" className="min-w-0 overflow-x-auto">
+      <nav aria-label="Filter members" className="min-w-0 overflow-x-auto">
         <div className="flex min-w-max items-center gap-2">
           {options.map((option) => {
             const selected = option.value === activeFilter;
@@ -327,13 +326,13 @@ export function MemberList({
       <div className="mb-4 flex items-end justify-between gap-3">
         <div>
           <h2 id="member-list-heading" className="text-xl font-bold tracking-tight">
-            Travel companions
+            Companions
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Everyone with access to this private trip.
+            People who can access this private trip.
           </p>
         </div>
-        <Badge variant="outline">{members.length} shown</Badge>
+        <Badge variant="outline">Viewing {members.length} people</Badge>
       </div>
 
       {members.length > 0 ? (
@@ -354,9 +353,9 @@ export function MemberList({
           className="flex min-h-56 flex-col items-center justify-center text-center"
         >
           <UsersRound className="size-8 text-muted-foreground" aria-hidden="true" />
-          <h3 className="mt-4 text-lg font-bold">No matching members</h3>
+          <h3 className="mt-4 text-lg font-semibold">No members found</h3>
           <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
-            Try another name or choose a different role filter.
+            Try another name or role filter.
           </p>
         </Card>
       )}
@@ -386,17 +385,16 @@ export function InviteLinkPanel({
           </span>
           <div>
             <h2 id="invite-link-heading" className="font-bold">
-              Invite link
+              Invitation link
             </h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Generate a signed link that expires. More than one authenticated user may accept it
-              before expiry.
+              Create a time-limited link. Multiple signed-in people can use it before it expires.
             </p>
           </div>
         </div>
         <InviteMemberDialog
           tripName={tripName}
-          triggerLabel="Create invite link"
+          triggerLabel="Create invitation link"
           triggerVariant="secondary"
           triggerClassName="mt-5 w-full"
         />
@@ -425,28 +423,30 @@ export function MemberPermissionHelp({
               <ShieldCheck className="size-5" aria-hidden="true" />
             </span>
             <h2 id="member-permissions-heading" className="font-bold">
-              Roles & access
+              Roles and access
             </h2>
           </div>
-          <Badge variant={planMode === "EDIT" ? "primary" : "outline"}>Plan: {planMode}</Badge>
+          <Badge variant={planMode === "EDIT" ? "primary" : "outline"}>
+            Plan: {planMode === "EDIT" ? "collaborative editing" : "view-only"}
+          </Badge>
         </div>
 
         <ul className="mt-5 grid gap-4 text-sm">
           <li className="flex gap-3">
             <Crown className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Trip owner</p>
+              <p className="font-semibold">Owner</p>
               <p className="mt-1 leading-5 text-muted-foreground">
-                Manages trip details, invite links, members and the trip-wide Plan mode.
+                Manages trip details, invitations, members, and plan editing permissions.
               </p>
             </div>
           </li>
           <li className="flex gap-3">
             <UserRoundCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Members</p>
+              <p className="font-semibold">Member</p>
               <p className="mt-1 leading-5 text-muted-foreground">
-                Can use expenses. Plan editing follows the single setting for the whole trip.
+                Can help manage expenses. Plan editing permissions apply to the whole group.
               </p>
             </div>
           </li>
@@ -457,11 +457,11 @@ export function MemberPermissionHelp({
             <div className="flex items-start gap-3">
               <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
               <p className="text-sm leading-5 text-muted-foreground">
-                Plan access changes are preview-only until the trip settings API is connected.
+                Cannot change plan editing permissions here right now.
               </p>
             </div>
             <Button className="mt-4 w-full" variant="outline" disabled>
-              Change Plan mode
+              Change plan editing permissions
             </Button>
           </div>
         ) : null}
@@ -492,16 +492,15 @@ export function MemberManagement({
   ...props
 }: MemberManagementProps) {
   return (
-    <section className={cn("mt-7", className)} aria-label="Trip member management" {...props}>
+    <section className={cn("mt-7", className)} aria-label="Manage trip members" {...props}>
       <Card
         className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between"
         padding="lg"
       >
         <div>
-          <h2 className="text-xl font-bold tracking-tight">Trip companions & permissions</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Trip members</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Manage who is traveling and collaborating on {tripName} ({data.members.length}{" "}
-            companions enrolled).
+            Manage people planning {tripName} together ({data.members.length} joined).
           </p>
         </div>
         {data.currentUserRole === "OWNER" ? (
@@ -526,7 +525,7 @@ export function MemberManagement({
           />
         </div>
 
-        <aside className="grid content-start gap-5" aria-label="Member access details">
+        <aside className="grid content-start gap-5" aria-label="Member access">
           <InviteLinkPanel tripName={tripName} viewerRole={data.currentUserRole} />
           <MemberPermissionHelp planMode={data.planMode} viewerRole={data.currentUserRole} />
         </aside>

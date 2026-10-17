@@ -24,15 +24,14 @@ export function TripTabs({ items, activeValue, className, ...props }: TripTabsPr
       className={cn("overflow-x-auto border-b border-border", className)}
       {...props}
     >
-      <div role="tablist" className="flex min-w-max items-end gap-7">
+      <div className="flex min-w-max items-end gap-7">
         {items.map((item) => {
           const active = item.value === activeValue;
           return (
             <Link
               key={item.value}
               href={item.disabled ? "#" : item.href}
-              role="tab"
-              aria-selected={active}
+              aria-current={active ? "page" : undefined}
               aria-disabled={item.disabled || undefined}
               tabIndex={item.disabled ? -1 : undefined}
               className={cn(

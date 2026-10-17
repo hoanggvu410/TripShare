@@ -14,3 +14,12 @@ next-env.d.ts
 .vercel/
 *.log
 .DS_Store
+
+# Local AI handoff and orchestration artifacts
+/CLAUDE-HANDOFF.md
+/docs/18-auth-ux-01-implementation-plan.md
+/docs/agents/tasks/ui-r*.md
+/docs/ui/design-review-report.md
+/docs/ui/design-system-audit.md
+/docs/ui/trip-overview-refresh-audit.md
+/docs/ui/trip-overview-refresh-report.md

@@ -19,14 +19,14 @@ export default function PublicPlanNotFound() {
             <Compass aria-hidden="true" className="size-7" />
           </span>
           <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
-            Public plan not found
+            Itinerary not found
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            This plan may no longer be public, or the link may be incorrect. Explore other community
-            plans instead.
+            This itinerary may no longer be shared, or the link may be incorrect. You can still
+            explore other community itineraries.
           </p>
           <Button asChild className="mt-6">
-            <Link href="/discover">Explore public plans</Link>
+            <Link href="/discover">Explore itineraries</Link>
           </Button>
         </Card>
       </PageContainer>

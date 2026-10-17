@@ -18,8 +18,8 @@ import { AppError } from "@/lib/http/errors";
 import { listPublicPlans } from "@/services/public-plan-service";
 
 export const metadata: Metadata = {
-  title: "Discover public plans · TripShare",
-  description: "Explore public travel plans shared by the TripShare community.",
+  title: "Explore itineraries · TripShare",
+  description: "Find itineraries shared by the TripShare community.",
 };
 
 type DiscoverSearchParams = Record<string, string | string[] | undefined>;
@@ -36,12 +36,12 @@ function InvalidQueryState() {
       role="alert"
     >
       <AlertCircle className="size-9 text-coral" aria-hidden="true" />
-      <h2 className="mt-4 text-xl font-bold">These filters could not be applied</h2>
+      <h2 className="mt-4 text-xl font-semibold">Filters couldn&apos;t be applied</h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-        The search URL contains an invalid or expired value. Reset the filters and try again.
+        A filter is invalid or has expired. Clear the filters and try again.
       </p>
       <Button asChild variant="secondary" className="mt-5">
-        <Link href="/discover">Reset filters</Link>
+        <Link href="/discover">Clear filters</Link>
       </Button>
     </Card>
   );

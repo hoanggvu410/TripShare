@@ -34,18 +34,17 @@ async function verificationLink(email: string) {
 async function registerVerifyAndLogin(page: Page, name: string, email: string) {
   const password = "tripshare-password";
   await page.goto("/register");
-  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.goto(await verificationLink(email));
-  await page.getByRole("button", { name: "Verify email" }).click();
-  await expect(page.getByRole("status")).toContainText("has been verified");
-  await page.goto("/login");
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByText("Email verified. Sign in to continue.")).toBeVisible();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your Trips" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Where to next/ })).toBeVisible();
   return password;
 }
 
@@ -61,12 +60,12 @@ test("two users create, join, manage, remove, and reuse a generic Trip invite", 
   await ownerPage.getByLabel("Destination").fill("Hoi An");
   await ownerPage.getByLabel("Start date").fill("2026-11-12");
   await ownerPage.getByLabel("End date").fill("2026-11-15");
-  await ownerPage.getByRole("button", { name: "Create Trip" }).click();
+  await ownerPage.getByRole("button", { name: "Create trip" }).click();
   await expect(ownerPage.getByRole("heading", { name: "Hoi An Weekend" }).first()).toBeVisible();
   const tripUrl = ownerPage.url();
-  await ownerPage.getByRole("tab", { name: /^Members/ }).click();
-  await ownerPage.getByRole("button", { name: "Create invite link" }).click();
-  const inviteUrl = await ownerPage.getByLabel("Invite link").inputValue();
+  await ownerPage.getByRole("link", { name: /^Members/ }).click();
+  await ownerPage.getByRole("button", { name: "Create invitation link" }).click();
+  const inviteUrl = await ownerPage.getByLabel("Trip invitation link").inputValue();
 
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
@@ -79,21 +78,28 @@ test("two users create, join, manage, remove, and reuse a generic Trip invite", 
   await memberPage.goto(inviteUrl);
   await expect(memberPage.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await memberPage.getByLabel("Email").fill("m2-member@example.com");
-  await memberPage.getByLabel("Password").fill(memberPassword);
+  await memberPage.getByLabel("Password", { exact: true }).fill(memberPassword);
   await memberPage.getByRole("button", { name: "Sign in" }).click();
-  await expect(memberPage.getByRole("button", { name: "Join Trip" })).toBeVisible();
-  await memberPage.getByRole("button", { name: "Join Trip" }).click();
+  await expect(memberPage.getByRole("button", { name: "Join trip" })).toBeVisible();
+  await memberPage.getByRole("button", { name: "Join trip" }).click();
   await expect(memberPage.getByRole("heading", { name: "Hoi An Weekend" }).first()).toBeVisible();
   await memberPage.goto("/trips");
   await expect(memberPage.getByText("Hoi An Weekend")).toBeVisible();
 
   await ownerPage.reload();
-  await expect(ownerPage.getByRole("heading", { name: "M2 Member", level: 3 })).toBeVisible();
+  await expect(ownerPage.getByText("M2 Member", { exact: true })).toBeVisible();
   await ownerPage.goto(tripUrl);
-  await ownerPage.getByRole("button", { name: "Set Plan to view only" }).click();
-  await expect(ownerPage.getByText("View-only Plan")).toBeVisible();
-  await ownerPage.getByRole("tab", { name: /^Members/ }).click();
-  await ownerPage.getByRole("button", { name: "Remove M2 Member" }).click();
+  await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+  await ownerPage.getByRole("button", { name: "Switch to view-only" }).click();
+  if (!(await ownerPage.getByRole("dialog", { name: "Manage trip" }).isVisible())) {
+    await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+  }
+  await expect(
+    ownerPage.getByRole("button", { name: "Switch to collaborative editing" }),
+  ).toBeVisible();
+  await ownerPage.getByRole("button", { name: "Close dialog" }).click();
+  await ownerPage.getByRole("link", { name: /^Members/ }).click();
+  await ownerPage.getByRole("button", { name: "Remove M2 Member from the trip" }).click();
   const [removeResponse] = await Promise.all([
     ownerPage.waitForResponse(
       (response) =>
@@ -108,7 +114,7 @@ test("two users create, join, manage, remove, and reuse a generic Trip invite", 
   const denied = await memberPage.request.get(`/api/v1/trips/${tripId}`);
   expect(denied.status()).toBe(403);
   await memberPage.goto(inviteUrl);
-  await memberPage.getByRole("button", { name: "Join Trip" }).click();
+  await memberPage.getByRole("button", { name: "Join trip" }).click();
   await expect(memberPage.getByRole("heading", { name: "Hoi An Weekend" }).first()).toBeVisible();
 
   await memberContext.close();

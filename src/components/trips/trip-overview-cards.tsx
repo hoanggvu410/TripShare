@@ -283,7 +283,7 @@ const itineraryToneClasses: Record<ItineraryIconName, string> = {
   plane: "bg-primary-soft text-primary",
   hotel: "bg-yellow-soft text-foreground",
   food: "bg-coral-soft text-foreground",
-  landmark: "bg-coral-soft text-coral",
+  landmark: "bg-coral-soft text-foreground",
 };
 
 export interface UpcomingItinerarySummaryProps extends React.HTMLAttributes<HTMLDivElement> {

@@ -17,7 +17,7 @@ export function TripAttribution({ attribution }: TripAttributionProps) {
   if (!attribution) return null;
 
   return (
-    <aside className="mt-6" aria-label="Trip source attribution">
+    <aside className="mt-6" aria-label="Plan template source">
       <Card
         padding="sm"
         className="flex flex-col gap-3 border-primary/15 bg-primary-soft sm:flex-row sm:items-center sm:justify-between"
@@ -27,9 +27,9 @@ export function TripAttribution({ attribution }: TripAttributionProps) {
             <Sparkles className="size-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Inspired by a TripShare community plan</p>
+            <p className="text-sm font-semibold">Started from a TripShare community plan</p>
             <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-              Originally published by {attribution.authorName}
+              Original author: {attribution.authorName}
             </p>
           </div>
         </div>

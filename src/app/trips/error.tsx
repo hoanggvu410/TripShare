@@ -10,11 +10,11 @@ export default function TripsError({
   reset: () => void;
 }) {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16">
+    <main id="main-content" className="mx-auto max-w-2xl px-4 py-16">
       <Card variant="dashed" className="text-center">
-        <h1 className="text-2xl font-bold">Trips could not be loaded</h1>
+        <h1 className="font-editorial text-2xl">Could not load your trips</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          The private workspace is temporarily unavailable.
+          Your trips are temporarily unavailable. Please try again.
         </p>
         <Button className="mt-5" onClick={reset}>
           Try again

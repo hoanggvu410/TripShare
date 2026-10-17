@@ -21,10 +21,10 @@ export default function PublicPlanError({ reset }: { reset: () => void }) {
             <CircleAlert aria-hidden="true" className="size-7" />
           </span>
           <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
-            We couldn&apos;t load this plan
+            Couldn&apos;t load this itinerary
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            A temporary error interrupted this public plan. Try loading it again.
+            There was a temporary problem loading this itinerary. Please try again.
           </p>
           <Button type="button" className="mt-6" onClick={reset}>
             <RotateCcw aria-hidden="true" />
