@@ -70,6 +70,21 @@ Source is a modular monolith (REF-01, `docs/21-ref-01-modular-monolith-plan.md`)
 - `domain/` is pure; `ui/` imports server code as types only; at the server/domain layers a module may depend only on modules ranked below it: `collaboration` < `identity` < `trips` < `expenses`, `planning` < `community`. `ui/` may compose other modules' `ui/` and `domain/`.
 - `eslint.config.mjs` enforces these rules. Unit tests are colocated; integration, provider and E2E tests stay in `src/test/`.
 
+### Known exceptions
+
+Two dynamic `import()` calls point from a lower module up to `planning`. Both predate REF-01 and are lazy to avoid a static import cycle:
+
+- `src/modules/collaboration/server/realtime-service.ts:186` → `planning` (`itinerary-sync-service`): `authorizeRealtime` repairs pending date operations via `syncItinerary` before issuing room credentials.
+- `src/modules/trips/server/trip-service.ts:165` → `planning` (`date-change-service`): `updateTrip` delegates start/end date changes to `changeTripDates`, which itself depends on trips.
+
+ESLint `no-restricted-imports` does not check dynamic `import()`. Do not add new exceptions without user approval. The count must not grow; it is currently 1 per file:
+
+```sh
+rg -c "import\(\"@/modules/planning" src/modules/collaboration src/modules/trips
+```
+
+Backlog (after M9, not now): have `src/app` pass these collaborators into the services as callbacks instead of the services importing upward.
+
 ## Safety and scope
 
 - Preserve user-owned and pre-existing worktree changes. Never reset, overwrite, or auto-stash them.

@@ -40,6 +40,10 @@ const moduleRules = MODULES.flatMap((m) => [
           "Import other modules' server code via @/modules/<m>/server; keep dependencies pointing to lower modules.",
       },
       { group: [`@/modules/*/ui/*`, "@/modules/*/ui/**"], message: "server/ must not import ui/." },
+      {
+        group: ["@/modules/*/session"],
+        message: "identity/session is request-bound; import it only from src/app.",
+      },
     ],
   ),
   restrict(
