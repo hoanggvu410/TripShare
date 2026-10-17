@@ -43,16 +43,16 @@ describe("GlobalNavbar", () => {
     expect(screen.getAllByRole("link", { name: /open hoang nguyen's profile/i })).toHaveLength(2);
   });
 
-  it("marks Expenses as the current area, not Your Trips, even with a legacy activeHref", () => {
+  it("keeps My Trips current on a trip's Expenses tab, even with a legacy activeHref", () => {
     usePathname.mockReturnValue("/trips/japan-spring-2027/expenses");
     render(<GlobalNavbar activeHref="/trips/japan-spring-2027" />);
 
     const desktop = screen.getByRole("navigation", { name: "Main navigation" });
-    expect(within(desktop).getByRole("button", { name: "Expenses" })).toHaveAttribute(
+    expect(within(desktop).getByRole("link", { name: "My Trips" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(within(desktop).getByRole("link", { name: "My Trips" })).not.toHaveAttribute(
+    expect(within(desktop).getByRole("button", { name: "Expenses" })).not.toHaveAttribute(
       "aria-current",
     );
   });
@@ -64,6 +64,7 @@ describe("GlobalNavbar", () => {
     ["/trips/new", "My Trips"],
     ["/trips/japan-spring-2027/plan", "My Trips"],
     ["/trips/japan-spring-2027/members", "My Trips"],
+    ["/trips/japan-spring-2027/expenses", "My Trips"],
   ])("marks %s under %s", (path, currentLabel) => {
     usePathname.mockReturnValue(path);
     render(<GlobalNavbar />);

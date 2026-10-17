@@ -53,17 +53,16 @@ export function GlobalNavbar({
   ...props
 }: GlobalNavbarProps) {
   const pathname = usePathname();
-  // Public plan detail belongs to Explore; Trip expenses is identified by the
-  // dedicated picker, even when an older page supplies activeHref=/trips/:id.
+  // Public plan detail belongs to Explore. Every /trips/** route, including a trip's Expenses
+  // tab, belongs to My Trips (UI-01 D4); the Expenses picker is only a shortcut and is never
+  // shown as the current area.
   const currentPath = pathname.startsWith("/plans/") ? "/discover" : pathname;
-  const expenseActive = /^\/trips\/[^/]+\/expenses(?:\/|$)/.test(pathname);
   const resolvedNewTripHref = newTripHref === undefined ? "/trips/new" : newTripHref;
   // Some public routes do not pass user. Do not infer that the visitor is signed out.
   const accountHref = profileHref === undefined ? "/profile" : profileHref;
 
   const isActive = ({ href, activeMatch = "prefix" }: GlobalNavItem) => {
     if (activeMatch === "none") return false;
-    if (href === "/trips" && expenseActive) return false;
     const path =
       activeHref && !currentPath.startsWith("/trips") && currentPath !== "/discover"
         ? activeHref
@@ -124,7 +123,7 @@ export function GlobalNavbar({
               className="flex items-center gap-1 rounded-full border border-border bg-surface-muted p-1"
             >
               {navigation.map((item) => navLink(item))}
-              <ExpenseTripPicker active={expenseActive} />
+              <ExpenseTripPicker />
             </nav>
             {resolvedNewTripHref ? (
               <Link href={resolvedNewTripHref} className={cn(newTripClasses, "min-h-10")}>
@@ -155,7 +154,7 @@ export function GlobalNavbar({
                 </SheetHeader>
                 <nav aria-label="Mobile navigation" className="flex flex-col gap-2 overflow-y-auto">
                   {navigation.map((item) => navLink(item, true))}
-                  <ExpenseTripPicker active={expenseActive} variant="inline" />
+                  <ExpenseTripPicker variant="inline" />
                   {resolvedNewTripHref ? (
                     <Link
                       href={resolvedNewTripHref}
