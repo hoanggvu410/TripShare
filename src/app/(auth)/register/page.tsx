@@ -17,8 +17,8 @@ export default async function RegisterPage({
   const safeCallback = getSafeAuthRedirect(callback);
   return (
     <AuthShell
-      title="Create your account"
-      description="Start a private workspace for the trips you plan together."
+      title="Plan your next trip together"
+      description="Make a private space for plans and shared expenses with friends."
       footer={
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}
@@ -31,7 +31,7 @@ export default async function RegisterPage({
         </p>
       }
     >
-      <RegisterForm />
+      <RegisterForm redirectTo={safeCallback} />
     </AuthShell>
   );
 }

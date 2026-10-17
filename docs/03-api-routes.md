@@ -3,6 +3,7 @@
 Tài liệu này định nghĩa REST API contract cho TripShare v1 dựa trên `docs/01-overview-final.md` và `docs/02-erd-final.md`.
 
 Mục tiêu của tài liệu:
+
 - xác định route, request/response và permission ở mức API contract;
 - giữ business logic ngoài Route Handler, triển khai tại service layer;
 - không tạo write path thứ hai cho itinerary bên cạnh Yjs/Liveblocks;
@@ -62,13 +63,13 @@ JWT chỉ xác định identity. Role trong trip, `planMode` và ownership phả
 
 Auth.js quản lý provider endpoints, credentials sign-in, Google callback, session và sign-out. Business routes dùng error envelope chung:
 
-| Endpoint | Request | Success | Contract chính |
-|---|---|---|---|
-| `POST /api/v1/auth/register` | `{name,email,password}` | `201 {message}` | normalize email; create User + verification AuthToken atomically; Resend sau commit |
-| `POST /api/v1/auth/verify-email` | `{token}` | `200 {message}` | one-time, correct type/User, unexpired, ACTIVE |
-| `POST /api/v1/auth/resend-verification` | `{email}` | `202 {message}` generic | không leak account existence; replacement token + DB cooldown |
-| `POST /api/v1/auth/forgot-password` | `{email}` | `202 {message}` generic | chỉ issue cho phù hợp nhưng response không leak existence/status |
-| `POST /api/v1/auth/reset-password` | `{token,password}` | `200 {message}` | atomic password update + one-time token consume; không revoke JWT hiện có |
+| Endpoint                                | Request                              | Success                 | Contract chính                                                                                                 |
+| --------------------------------------- | ------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/auth/register`            | `{name,email,password,callbackUrl?}` | `201 {message}`         | normalize email; server-allowlist callback; create User + verification AuthToken atomically; Resend sau commit |
+| `POST /api/v1/auth/verify-email`        | `{token}`                            | `200 {message}`         | one-time, correct type/User, unexpired, ACTIVE                                                                 |
+| `POST /api/v1/auth/resend-verification` | `{email,callbackUrl?}`               | `202 {message}` generic | server-allowlist callback; không leak account existence; replacement token + DB cooldown                       |
+| `POST /api/v1/auth/forgot-password`     | `{email}`                            | `202 {message}` generic | chỉ issue cho phù hợp nhưng response không leak existence/status                                               |
+| `POST /api/v1/auth/reset-password`      | `{token,password}`                   | `200 {message}`         | atomic password update + one-time token consume; không revoke JWT hiện có                                      |
 
 Raw verification/reset token không được trả từ production API hoặc log. Delivery failure xảy ra sau DB commit phải có resend/retry recovery path. DB cooldown đủ cho M1 local/test; edge/provider abuse protection là production gate và không yêu cầu Redis/worker/queue.
 
@@ -76,12 +77,13 @@ Raw verification/reset token không được trả từ production API hoặc lo
 
 All five custom auth endpoints accept `application/json` only. The UTF-8 request body is limited to 16 KiB. An invalid JSON document returns `400 INVALID_JSON`; a body over the limit returns `413 REQUEST_TOO_LARGE`; missing fields, invalid values, and unknown fields return `400 VALIDATION_ERROR`. Request objects are strict and arrays/null are not accepted in place of an object.
 
-| Field | Accepted input | Canonical/storage behavior |
-|---|---|---|
-| `name` | string, 1–80 characters after trimming | store the trimmed value; required for local registration |
-| `email` | syntactically valid email, maximum 254 characters after trimming | trim and lowercase only; do not remove dots, rewrite domains, or strip `+suffix` |
-| `password` | string, 12–128 characters | preserve the exact value; do not trim or Unicode-normalize it |
-| `token` | exactly 43 base64url characters (raw 32-byte token) | hash with SHA-256 before lookup; never persist or log the raw value |
+| Field         | Accepted input                                                   | Canonical/storage behavior                                                                                                  |
+| ------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | string, 1–80 characters after trimming                           | store the trimmed value; required for local registration                                                                    |
+| `email`       | syntactically valid email, maximum 254 characters after trimming | trim and lowercase only; do not remove dots, rewrite domains, or strip `+suffix`                                            |
+| `password`    | string, 12–128 characters                                        | preserve the exact value; do not trim or Unicode-normalize it                                                               |
+| `token`       | exactly 43 base64url characters (raw 32-byte token)              | hash with SHA-256 before lookup; never persist or log the raw value                                                         |
+| `callbackUrl` | optional string, maximum 2048 characters                         | never trusted from the client; server retains only an allowlisted relative/internal destination and otherwise uses `/trips` |
 
 Locked timing defaults:
 
@@ -92,16 +94,16 @@ Locked timing defaults:
 
 Endpoint behavior that must remain enumeration-safe and race-safe:
 
-| Endpoint/case | Locked behavior |
-|---|---|
-| concurrent register for the same canonical email | the database unique constraint selects one winner; every loser receives `409 EMAIL_UNAVAILABLE` |
-| register using any currently occupied ACTIVE/BANNED email, including an unverified ACTIVE account | `409 EMAIL_UNAVAILABLE`; do not disclose status or verification state |
-| resend for absent, verified, disabled, ineligible, or cooling-down account | `202` with the same generic message; do not create/send a token |
-| resend for eligible ACTIVE, unverified email/password account | replace unused verification tokens and send the newest token; still use the generic `202` response |
-| forgot for absent, disabled, Google-only, or cooling-down account | `202` with the same generic message; do not create/send a token |
-| forgot for ACTIVE account with a password hash | issue/send a reset token even when email is not yet verified; the later reset changes only the password and does not verify the email |
-| invalid, expired, used, wrong-type, or disabled-User verification/reset token | `400 INVALID_AUTH_TOKEN`; do not disclose which condition failed |
-| successful reset for an unverified User | update the password but leave `emailVerified` null, so credentials login remains blocked pending verification |
+| Endpoint/case                                                                                     | Locked behavior                                                                                                                       |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| concurrent register for the same canonical email                                                  | the database unique constraint selects one winner; every loser receives `409 EMAIL_UNAVAILABLE`                                       |
+| register using any currently occupied ACTIVE/BANNED email, including an unverified ACTIVE account | `409 EMAIL_UNAVAILABLE`; do not disclose status or verification state                                                                 |
+| resend for absent, verified, disabled, ineligible, or cooling-down account                        | `202` with the same generic message; do not create/send a token                                                                       |
+| resend for eligible ACTIVE, unverified email/password account                                     | replace unused verification tokens and send the newest token; still use the generic `202` response                                    |
+| forgot for absent, disabled, Google-only, or cooling-down account                                 | `202` with the same generic message; do not create/send a token                                                                       |
+| forgot for ACTIVE account with a password hash                                                    | issue/send a reset token even when email is not yet verified; the later reset changes only the password and does not verify the email |
+| invalid, expired, used, wrong-type, or disabled-User verification/reset token                     | `400 INVALID_AUTH_TOKEN`; do not disclose which condition failed                                                                      |
+| successful reset for an unverified User                                                           | update the password but leave `emailVerified` null, so credentials login remains blocked pending verification                         |
 
 Verification and reset consume use a conditional write inside the same transaction as the User mutation. A token has at most one successful consumer. Replacement issuance serializes on the User row, invalidates older unused tokens of the same type, then creates one newest token. Auth.js provider routes retain Auth.js response/error conventions; the custom envelope above does not wrap them.
 
@@ -137,14 +139,14 @@ Mọi error dùng cùng một shape:
 
 Các nhóm HTTP status chính:
 
-| Status | Ý nghĩa |
-|---|---|
-| `400` | request không hợp lệ về format/semantics cơ bản |
-| `401` | chưa authenticated |
-| `403` | authenticated nhưng action không được phép |
-| `404` | resource không tồn tại |
-| `409` | xung đột trạng thái hiện tại |
-| `422` | validation nghiệp vụ thất bại |
+| Status | Ý nghĩa                                         |
+| ------ | ----------------------------------------------- |
+| `400`  | request không hợp lệ về format/semantics cơ bản |
+| `401`  | chưa authenticated                              |
+| `403`  | authenticated nhưng action không được phép      |
+| `404`  | resource không tồn tại                          |
+| `409`  | xung đột trạng thái hiện tại                    |
+| `422`  | validation nghiệp vụ thất bại                   |
 
 Chi tiết permission/error matrix sẽ được khóa đầy đủ trong `docs/04-auth-permissions.md`.
 
@@ -159,15 +161,15 @@ Chi tiết permission/error matrix sẽ được khóa đầy đủ trong `docs/
 
 M2 JSON mutation routes use the same strict-object, `application/json`, UTF-8 and 16 KiB body rules as the custom M1 routes. Unknown fields, an empty Trip PATCH, malformed calendar dates and invalid values return `400 VALIDATION_ERROR`. Cookie-authenticated custom mutations require the request `Origin` to exactly match configured `APP_URL`; missing or cross-origin requests return `403 INVALID_ORIGIN` before mutation.
 
-| Field | Accepted input | Canonical/storage behavior |
-|---|---|---|
-| `name` | non-empty string after trim | store trimmed; total request body remains bounded by 16 KiB |
-| `destination` | non-empty human-readable string after trim | store trimmed; it is not a `Place` or media field |
-| `description` | omitted, string, or explicit `null` | omission preserves on PATCH; `null` clears; string is trimmed |
-| `startDate`, `endDate` | real Gregorian calendar date in exact `YYYY-MM-DD` form | PostgreSQL `DATE`; response returns the same calendar representation; start must be on/before end |
-| `currency` | uppercase three-letter code accepted by the runtime currency formatter | uppercase storage; omitted create value defaults to `VND` |
-| `mode` | exactly `VIEW` or `EDIT` | accepted only by the dedicated plan-mode endpoint |
-| invite `token` | non-empty signed M2 invite string | verify version, `trip-invite` purpose, HMAC signature and expiration; never persist as an invitation row |
+| Field                  | Accepted input                                                         | Canonical/storage behavior                                                                               |
+| ---------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `name`                 | non-empty string after trim                                            | store trimmed; total request body remains bounded by 16 KiB                                              |
+| `destination`          | non-empty human-readable string after trim                             | store trimmed; it is not a `Place` or media field                                                        |
+| `description`          | omitted, string, or explicit `null`                                    | omission preserves on PATCH; `null` clears; string is trimmed                                            |
+| `startDate`, `endDate` | real Gregorian calendar date in exact `YYYY-MM-DD` form                | PostgreSQL `DATE`; response returns the same calendar representation; start must be on/before end        |
+| `currency`             | uppercase three-letter code accepted by the runtime currency formatter | uppercase storage; omitted create value defaults to `VND`                                                |
+| `mode`                 | exactly `VIEW` or `EDIT`                                               | accepted only by the dedicated plan-mode endpoint                                                        |
+| invite `token`         | non-empty signed M2 invite string                                      | verify version, `trip-invite` purpose, HMAC signature and expiration; never persist as an invitation row |
 
 Create Trip never accepts `createdBy`, `role` or `planMode`. Trip PATCH never accepts ownership fields or `planMode`.
 
@@ -194,15 +196,15 @@ planMode = VIEW | EDIT
 
 `planMode` **chỉ áp dụng cho Plan**.
 
-| Action | OWNER | MEMBER + VIEW | MEMBER + EDIT |
-|---|---:|---:|---:|
-| Xem Plan | ✅ | ✅ | ✅ |
-| Đổi `planMode` | ✅ | ❌ | ❌ |
-| Sửa itinerary/place | ✅ | ❌ | ✅ |
-| Thêm comment | ✅ | ✅ | ✅ |
-| Xóa comment của chính mình | ✅ | ✅ | ✅ |
-| Xóa comment của người khác | ❌ | ❌ | ❌ |
-| Route optimization preview | ✅ | ✅ | ✅ |
+| Action                     | OWNER | MEMBER + VIEW | MEMBER + EDIT |
+| -------------------------- | ----: | ------------: | ------------: |
+| Xem Plan                   |    ✅ |            ✅ |            ✅ |
+| Đổi `planMode`             |    ✅ |            ❌ |            ❌ |
+| Sửa itinerary/place        |    ✅ |            ❌ |            ✅ |
+| Thêm comment               |    ✅ |            ✅ |            ✅ |
+| Xóa comment của chính mình |    ✅ |            ✅ |            ✅ |
+| Xóa comment của người khác |    ❌ |            ❌ |            ❌ |
+| Route optimization preview |    ✅ |            ✅ |            ✅ |
 
 OWNER luôn có quyền chỉnh sửa Plan kể cả khi `planMode = VIEW`.
 
@@ -210,13 +212,13 @@ OWNER luôn có quyền chỉnh sửa Plan kể cả khi `planMode = VIEW`.
 
 Expense Tracking **không kiểm tra `planMode`**.
 
-| Action | OWNER | MEMBER |
-|---|---:|---:|
-| Xem expense/settlement | ✅ | ✅ |
-| Tạo expense | ✅ | ✅ |
-| Sửa expense do chính mình tạo | ✅ | ✅ |
-| Xóa expense do chính mình tạo | ✅ | ✅ |
-| Sửa/xóa expense của người khác | ❌ | ❌ |
+| Action                         | OWNER | MEMBER |
+| ------------------------------ | ----: | -----: |
+| Xem expense/settlement         |    ✅ |     ✅ |
+| Tạo expense                    |    ✅ |     ✅ |
+| Sửa expense do chính mình tạo  |    ✅ |     ✅ |
+| Xóa expense do chính mình tạo  |    ✅ |     ✅ |
+| Sửa/xóa expense của người khác |    ❌ |     ❌ |
 
 Quyền sửa/xóa dựa trên `Expense.createdBy`, **không dựa trên `paidBy` và không có owner override ở v1**.
 
@@ -284,6 +286,7 @@ Service phải thực hiện trong cùng transaction:
 Client không gửi `createdBy`, `role` hoặc `planMode`.
 
 **Validation:**
+
 - `name` bắt buộc;
 - `destination` bắt buộc và phải là non-empty human-readable string;
 - `startDate <= endDate`;
@@ -373,6 +376,7 @@ EDIT
 ```
 
 **Behavior:**
+
 - `VIEW`: MEMBER chỉ đọc itinerary/place và vẫn được comment; không có quyền ghi Yjs.
 - `EDIT`: MEMBER được ghi Plan/Yjs.
 - OWNER luôn giữ quyền ghi Plan.
@@ -406,6 +410,7 @@ Trong cùng transaction, nếu Trip có publication thì server đặt publicati
 Invitation v1 dùng **generic signed token**, không có bảng invitation.
 
 Token:
+
 - gắn với một `tripId`;
 - có expiration;
 - có thể được nhiều authenticated user dùng trong thời gian còn hiệu lực;
@@ -474,6 +479,7 @@ Join trip bằng generic signed token.
 ```
 
 Server phải:
+
 1. verify signature;
 2. verify expiration;
 3. lấy `tripId` từ token;
@@ -492,6 +498,7 @@ Server phải:
 ```
 
 Các error chính:
+
 - `INVALID_INVITE_TOKEN`
 - `INVITE_EXPIRED`
 - `ALREADY_MEMBER`
@@ -590,6 +597,7 @@ Lấy các Place active (`archivedAt IS NULL`) của trip; archived Place không
 Thêm place.
 
 **Permission:**
+
 - OWNER: luôn được phép;
 - MEMBER: chỉ khi `planMode = EDIT`.
 
@@ -626,6 +634,7 @@ Lấy chi tiết place.
 Sửa place.
 
 **Permission:**
+
 - OWNER: luôn được phép;
 - MEMBER: chỉ khi `planMode = EDIT`.
 
@@ -638,6 +647,7 @@ Sửa place.
 Xóa Place theo UX; từ M4 đây là archive/tombstone, không physical delete row.
 
 **Permission:**
+
 - OWNER: luôn được phép;
 - MEMBER: chỉ khi `planMode = EDIT`.
 
@@ -738,6 +748,7 @@ Thêm comment.
 `userId` lấy từ authenticated session.
 
 **Validation:**
+
 - `content` bắt buộc, trim, không được chỉ có whitespace và tối đa 2.000 ký tự;
 - `rating`, nếu có và khác `null`, phải là integer trong `1..5`.
 
@@ -778,6 +789,7 @@ Yjs document = authoritative state
 Vì vậy v1 **không cung cấp REST CRUD write routes cho `ItineraryItem`**. Nếu đồng thời cho REST và Yjs cùng sửa itinerary sẽ tạo hai write path và nguy cơ lệch source of truth.
 
 Các action như:
+
 - thêm/xóa itinerary item;
 - kéo-thả thay đổi `order`;
 - di chuyển place giữa các ngày;
@@ -802,7 +814,7 @@ Lấy relational/materialized snapshot của Plan để phục vụ initial load
   "days": [
     {
       "id": "itinerary_day_1",
-  "date": "2026-06-10",
+      "date": "2026-06-10",
       "dayIndex": 1,
       "notes": null,
       "items": [
@@ -850,6 +862,7 @@ Khi OWNER đổi `planMode`, quyền realtime của MEMBER phải phản ánh mo
 # 8. Stretch goal — Route optimization
 
 Route optimization v1 chỉ tối ưu **quãng đường**, không xét:
+
 - giờ mở cửa;
 - time window;
 - thời lượng tham quan.
@@ -867,12 +880,7 @@ Tính thứ tự gợi ý cho các place của một ngày.
 ```json
 {
   "startPlaceId": "place_1",
-  "placeIds": [
-    "place_1",
-    "place_2",
-    "place_3",
-    "place_4"
-  ]
+  "placeIds": ["place_1", "place_2", "place_3", "place_4"]
 }
 ```
 
@@ -884,18 +892,8 @@ Server phải verify `startPlaceId` nằm trong `placeIds`, tất cả ID là du
 {
   "itineraryId": "itinerary_day_1",
   "startPlaceId": "place_1",
-  "originalOrder": [
-    "place_1",
-    "place_2",
-    "place_3",
-    "place_4"
-  ],
-  "optimizedOrder": [
-    "place_1",
-    "place_3",
-    "place_2",
-    "place_4"
-  ],
+  "originalOrder": ["place_1", "place_2", "place_3", "place_4"],
+  "optimizedOrder": ["place_1", "place_3", "place_2", "place_4"],
   "originalDistanceKm": 18.4,
   "optimizedDistanceKm": 13.1,
   "improvementPercent": 28.8
@@ -907,6 +905,7 @@ Server phải verify `startPlaceId` nằm trong `placeIds`, tất cả ID là du
 API **không có route Apply riêng**.
 
 Khi user chọn Apply:
+
 - OWNER luôn có thể apply;
 - MEMBER chỉ apply khi `planMode = EDIT`;
 - client ghi `optimizedOrder` vào authoritative Yjs document qua realtime write path.
@@ -944,10 +943,7 @@ Client chỉ gửi user:
 ```json
 {
   "splitType": "EQUAL",
-  "splits": [
-    { "userId": "user_b" },
-    { "userId": "user_c" }
-  ]
+  "splits": [{ "userId": "user_b" }, { "userId": "user_c" }]
 }
 ```
 
@@ -1077,6 +1073,7 @@ Sửa expense.
 Không phụ thuộc `planMode`.
 
 Có thể sửa:
+
 - `paidBy`;
 - `amount`;
 - `description`;
@@ -1368,57 +1365,57 @@ Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN
 
 ## Trips & members
 
-| Method | Route | Permission |
-|---|---|---|
-| GET | `/api/v1/trips` | Authenticated |
-| POST | `/api/v1/trips` | Authenticated |
-| GET | `/api/v1/trips/:tripId` | Trip member |
-| PATCH | `/api/v1/trips/:tripId` | OWNER |
-| PATCH | `/api/v1/trips/:tripId/plan-mode` | OWNER |
-| DELETE | `/api/v1/trips/:tripId` | OWNER |
-| GET | `/api/v1/trips/:tripId/members` | Trip member |
-| POST | `/api/v1/trips/:tripId/invites` | OWNER |
-| POST | `/api/v1/invites/accept` | Authenticated |
-| DELETE | `/api/v1/trips/:tripId/members/:userId` | OWNER |
-| POST | `/api/v1/trips/:tripId/leave` | MEMBER only |
+| Method | Route                                   | Permission    |
+| ------ | --------------------------------------- | ------------- |
+| GET    | `/api/v1/trips`                         | Authenticated |
+| POST   | `/api/v1/trips`                         | Authenticated |
+| GET    | `/api/v1/trips/:tripId`                 | Trip member   |
+| PATCH  | `/api/v1/trips/:tripId`                 | OWNER         |
+| PATCH  | `/api/v1/trips/:tripId/plan-mode`       | OWNER         |
+| DELETE | `/api/v1/trips/:tripId`                 | OWNER         |
+| GET    | `/api/v1/trips/:tripId/members`         | Trip member   |
+| POST   | `/api/v1/trips/:tripId/invites`         | OWNER         |
+| POST   | `/api/v1/invites/accept`                | Authenticated |
+| DELETE | `/api/v1/trips/:tripId/members/:userId` | OWNER         |
+| POST   | `/api/v1/trips/:tripId/leave`           | MEMBER only   |
 
 ## Plan
 
-| Method | Route | Permission |
-|---|---|---|
-| GET | `/api/v1/trips/:tripId/places` | Trip member |
-| POST | `/api/v1/trips/:tripId/places` | OWNER or MEMBER+EDIT |
-| GET | `/api/v1/trips/:tripId/places/:placeId` | Trip member |
-| PATCH | `/api/v1/trips/:tripId/places/:placeId` | OWNER or MEMBER+EDIT |
-| DELETE | `/api/v1/trips/:tripId/places/:placeId` | OWNER or MEMBER+EDIT |
-| GET | `/api/v1/trips/:tripId/places/:placeId/comments` | Trip member |
-| POST | `/api/v1/trips/:tripId/places/:placeId/comments` | Trip member |
-| DELETE | `/api/v1/trips/:tripId/places/:placeId/comments/:commentId` | Comment creator |
-| GET | `/api/v1/trips/:tripId/itinerary` | Trip member |
-| POST | `/api/v1/trips/:tripId/realtime-auth` | Trip member; server derives realtime permission |
-| POST | `/api/v1/trips/:tripId/itineraries/:itineraryId/route-preview` | Trip member; stretch goal |
+| Method | Route                                                          | Permission                                      |
+| ------ | -------------------------------------------------------------- | ----------------------------------------------- |
+| GET    | `/api/v1/trips/:tripId/places`                                 | Trip member                                     |
+| POST   | `/api/v1/trips/:tripId/places`                                 | OWNER or MEMBER+EDIT                            |
+| GET    | `/api/v1/trips/:tripId/places/:placeId`                        | Trip member                                     |
+| PATCH  | `/api/v1/trips/:tripId/places/:placeId`                        | OWNER or MEMBER+EDIT                            |
+| DELETE | `/api/v1/trips/:tripId/places/:placeId`                        | OWNER or MEMBER+EDIT                            |
+| GET    | `/api/v1/trips/:tripId/places/:placeId/comments`               | Trip member                                     |
+| POST   | `/api/v1/trips/:tripId/places/:placeId/comments`               | Trip member                                     |
+| DELETE | `/api/v1/trips/:tripId/places/:placeId/comments/:commentId`    | Comment creator                                 |
+| GET    | `/api/v1/trips/:tripId/itinerary`                              | Trip member                                     |
+| POST   | `/api/v1/trips/:tripId/realtime-auth`                          | Trip member; server derives realtime permission |
+| POST   | `/api/v1/trips/:tripId/itineraries/:itineraryId/route-preview` | Trip member; stretch goal                       |
 
 ## Expense Tracking
 
-| Method | Route | Permission |
-|---|---|---|
-| GET | `/api/v1/trips/:tripId/expenses` | Trip member |
-| POST | `/api/v1/trips/:tripId/expenses` | Trip member |
-| GET | `/api/v1/trips/:tripId/expenses/:expenseId` | Trip member |
-| PATCH | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
+| Method | Route                                       | Permission      |
+| ------ | ------------------------------------------- | --------------- |
+| GET    | `/api/v1/trips/:tripId/expenses`            | Trip member     |
+| POST   | `/api/v1/trips/:tripId/expenses`            | Trip member     |
+| GET    | `/api/v1/trips/:tripId/expenses/:expenseId` | Trip member     |
+| PATCH  | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
 | DELETE | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
-| GET | `/api/v1/trips/:tripId/settlement` | Trip member |
+| GET    | `/api/v1/trips/:tripId/settlement`          | Trip member     |
 
 ## Community
 
-| Method | Route | Permission |
-|---|---|---|
-| POST | `/api/v1/trips/:tripId/publication` | ACTIVE OWNER; first publish/republish |
-| GET | `/api/v1/trips/:tripId/publication` | ACTIVE OWNER; gồm trạng thái ẩn |
-| DELETE | `/api/v1/trips/:tripId/publication` | ACTIVE OWNER; soft unpublish |
-| GET | `/api/v1/public-plans` | Public |
-| GET | `/api/v1/public-plans/:publicPlanId` | Public |
-| POST | `/api/v1/public-plans/:publicPlanId/clone` | Authenticated ACTIVE user |
+| Method | Route                                      | Permission                            |
+| ------ | ------------------------------------------ | ------------------------------------- |
+| POST   | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; first publish/republish |
+| GET    | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; gồm trạng thái ẩn       |
+| DELETE | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; soft unpublish          |
+| GET    | `/api/v1/public-plans`                     | Public                                |
+| GET    | `/api/v1/public-plans/:publicPlanId`       | Public                                |
+| POST   | `/api/v1/public-plans/:publicPlanId/clone` | Authenticated ACTIVE user             |
 
 ---
 

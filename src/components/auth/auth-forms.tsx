@@ -1,111 +1,223 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  clearPendingAuthEmail,
+  getPendingAuthEmail,
+  queueAuthNotification,
+  setPendingAuthEmail,
+} from "@/lib/auth/notifications";
 
 interface ApiErrorBody {
-  error?: { code?: string; message?: string };
+  error?: { code?: string };
+  message?: string;
+}
+
+class AuthRequestError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
 }
 
 async function submitJson(path: string, body: unknown): Promise<string> {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const payload = (await response.json()) as ApiErrorBody & { message?: string };
-  if (!response.ok) throw new Error(payload.error?.message ?? "Something went wrong.");
-  return payload.message ?? "Done.";
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new AuthRequestError("NETWORK_ERROR");
+  }
+  const payload = (await response.json().catch(() => ({}))) as ApiErrorBody;
+  if (!response.ok) throw new AuthRequestError(payload.error?.code ?? "UNKNOWN_ERROR");
+  return payload.message ?? "Request sent.";
+}
+
+function errorToast(message: string) {
+  toast.error(message, { duration: 8_000 });
+}
+
+function LoadingLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+      {children}
+    </span>
+  );
 }
 
 function Field({
   label,
-  name,
-  type = "text",
-  autoComplete,
-  minLength,
-  maxLength,
-}: {
-  label: string;
-  name: string;
-  type?: string;
-  autoComplete?: string;
-  minLength?: number;
-  maxLength?: number;
-}) {
+  error,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
+  const errorId = `${id}-error`;
   return (
-    <label className="grid gap-2 text-sm font-semibold">
+    <label htmlFor={id} className="grid gap-2 text-sm font-semibold">
       <span>{label}</span>
       <Input
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        minLength={minLength}
-        maxLength={maxLength}
-        required
+        {...props}
+        id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : props["aria-describedby"]}
       />
+      {error ? (
+        <span id={errorId} className="text-xs font-medium text-coral">
+          {error}
+        </span>
+      ) : null}
     </label>
   );
 }
 
+function PasswordField({
+  label,
+  error,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
+  const [visible, setVisible] = useState(false);
+  const generatedId = useId();
+  const id = props.id ?? generatedId;
+  const errorId = `${id}-error`;
+  return (
+    <div className="grid gap-2 text-sm font-semibold">
+      <label htmlFor={id}>{label}</label>
+      <span className="relative block">
+        <Input
+          {...props}
+          id={id}
+          type={visible ? "text" : "password"}
+          className="pr-11"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : props["aria-describedby"]}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((current) => !current)}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-control text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          aria-label={visible ? "Hide password" : "Show password"}
+        >
+          {visible ? (
+            <EyeOff className="size-4" aria-hidden />
+          ) : (
+            <Eye className="size-4" aria-hidden />
+          )}
+        </button>
+      </span>
+      {error ? (
+        <span id={errorId} className="text-xs font-medium text-coral">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function FormStatus({ message, error }: { message?: string; error?: string }) {
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
   if (!message && !error) return null;
   return (
-    <p
+    <div
+      ref={errorRef}
       role={error ? "alert" : "status"}
-      className={`rounded-control border px-3 py-2 text-sm ${
-        error
-          ? "border-coral/40 bg-coral-soft text-foreground"
-          : "border-primary/25 bg-primary-soft text-foreground"
-      }`}
+      aria-live={error ? "assertive" : "polite"}
+      tabIndex={error ? -1 : undefined}
+      className={`rounded-control border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${error ? "border-coral/40 bg-coral-soft text-foreground" : "border-primary/25 bg-primary-soft text-foreground"}`}
     >
       {error ?? message}
-    </p>
+    </div>
   );
+}
+
+function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return "your email address";
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${"*".repeat(Math.max(3, local.length - visible.length))}@${domain}`;
 }
 
 export function LoginForm({
   redirectTo,
   googleEnabled,
+  notice,
+  providerError,
 }: {
   redirectTo: string;
   googleEnabled: boolean;
+  notice?: "email-verified" | "password-reset";
+  providerError?: boolean;
 }) {
+  const providerErrorMessage = "Google sign-in was cancelled or could not be completed.";
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | undefined>(
+    providerError ? providerErrorMessage : undefined,
+  );
+  const [unverified, setUnverified] = useState(false);
+
+  useEffect(() => {
+    if (!providerError) return;
+    errorToast(providerErrorMessage);
+  }, [providerError, providerErrorMessage]);
+
+  const noticeMessage =
+    notice === "email-verified"
+      ? "Email verified. Sign in to continue."
+      : notice === "password-reset"
+        ? "Password reset. Sign in with your new password."
+        : undefined;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formElement = event.currentTarget;
     setPending(true);
     setError(undefined);
-    const form = new FormData(formElement);
-
+    setUnverified(false);
     try {
-      const result = await signIn("credentials", {
-        email: String(form.get("email") ?? ""),
-        password: String(form.get("password") ?? ""),
-        redirect: false,
-        redirectTo,
-      });
-      if (!result.ok) {
-        setError(
-          result.code === "email_not_verified"
-            ? "Verify your email before signing in. You can request a new link below."
-            : "Email or password is incorrect.",
-        );
+      const result = await signIn("credentials", { email, password, redirect: false, redirectTo });
+      if (!result.ok || result.error) {
+        setPassword("");
+        const isUnverified = result.code === "email_not_verified";
+        const message = isUnverified
+          ? "Verify your email before signing in."
+          : "Email or password is incorrect.";
+        setUnverified(isUnverified);
+        setError(message);
+        if (isUnverified) toast.warning(message);
+        else errorToast(message);
         return;
       }
+      queueAuthNotification("welcome-back");
       router.push(redirectTo);
       router.refresh();
     } catch {
-      setError("Sign in is temporarily unavailable.");
+      setPassword("");
+      const message = "Sign in is temporarily unavailable. Please try again.";
+      setError(message);
+      errorToast(message);
     } finally {
       setPending(false);
     }
@@ -113,14 +225,26 @@ export function LoginForm({
 
   return (
     <div className="grid gap-5">
+      {noticeMessage ? <FormStatus message={noticeMessage} /> : null}
       <form className="grid gap-4" onSubmit={onSubmit}>
-        <Field label="Email" name="email" type="email" autoComplete="email" maxLength={254} />
         <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <PasswordField
           label="Password"
           name="password"
-          type="password"
           autoComplete="current-password"
           maxLength={128}
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
         />
         <div className="flex justify-end">
           <Link
@@ -131,8 +255,18 @@ export function LoginForm({
           </Link>
         </div>
         <FormStatus error={error} />
+        {unverified ? (
+          <Button asChild variant="secondary">
+            <Link
+              href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}
+              onClick={() => setPendingAuthEmail(email)}
+            >
+              Resend verification email
+            </Link>
+          </Button>
+        ) : null}
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Signing in…" : "Sign in"}
+          {pending ? <LoadingLabel>Signing in…</LoadingLabel> : "Sign in"}
         </Button>
       </form>
       {googleEnabled ? (
@@ -146,7 +280,18 @@ export function LoginForm({
             type="button"
             variant="secondary"
             size="lg"
-            onClick={() => signIn("google", { redirectTo })}
+            disabled={pending}
+            onClick={async () => {
+              setPending(true);
+              try {
+                await signIn("google", { redirectTo });
+              } catch {
+                const message = "Google sign-in is temporarily unavailable.";
+                setError(message);
+                errorToast(message);
+                setPending(false);
+              }
+            }}
           >
             Continue with Google
           </Button>
@@ -162,204 +307,393 @@ export function LoginForm({
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ redirectTo }: { redirectTo: string }) {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<string>();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
-
+  const [duplicate, setDuplicate] = useState(false);
+  function goToCheckEmail(deliveryFailed: boolean) {
+    setPendingAuthEmail(email);
+    const query = new URLSearchParams({ callbackUrl: redirectTo, sent: "1" });
+    if (deliveryFailed) query.set("delivery", "failed");
+    router.push(`/verify-email?${query.toString()}`);
+  }
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formElement = event.currentTarget;
     setPending(true);
-    setMessage(undefined);
     setError(undefined);
-    const form = new FormData(formElement);
+    setDuplicate(false);
     try {
-      setMessage(
-        await submitJson("/api/v1/auth/register", {
-          name: String(form.get("name") ?? ""),
-          email: String(form.get("email") ?? ""),
-          password: String(form.get("password") ?? ""),
-        }),
-      );
-      formElement.reset();
+      await submitJson("/api/v1/auth/register", { name, email, password, callbackUrl: redirectTo });
+      toast.success("Account created. Check your email to continue.");
+      goToCheckEmail(false);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Registration failed.");
+      const code = caught instanceof AuthRequestError ? caught.code : "UNKNOWN_ERROR";
+      setPassword("");
+      if (code === "EMAIL_DELIVERY_FAILED") {
+        toast.warning(
+          "Your account was created, but the email could not be delivered. Try resending shortly.",
+        );
+        goToCheckEmail(true);
+        return;
+      }
+      const message =
+        code === "EMAIL_UNAVAILABLE"
+          ? "This email can't be used to create an account."
+          : code === "VALIDATION_ERROR"
+            ? "Check your details and try again."
+            : "Registration is temporarily unavailable. Please try again.";
+      setDuplicate(code === "EMAIL_UNAVAILABLE");
+      setError(message);
+      errorToast(message);
     } finally {
       setPending(false);
     }
   }
-
   return (
     <form className="grid gap-4" onSubmit={onSubmit}>
-      <Field label="Name" name="name" autoComplete="name" maxLength={80} />
-      <Field label="Email" name="email" type="email" autoComplete="email" maxLength={254} />
       <Field
+        label="Your name"
+        name="name"
+        autoComplete="name"
+        maxLength={80}
+        required
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <Field
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        maxLength={254}
+        required
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete="new-password"
         minLength={12}
         maxLength={128}
+        required
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
       />
       <p className="text-xs leading-5 text-muted-foreground">
-        Use 12–128 characters. Your password is preserved exactly as entered.
+        Use 12–128 characters. Your password is kept exactly as entered.
       </p>
-      <FormStatus message={message} error={error} />
+      <FormStatus error={error} />
+      {duplicate ? (
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Button asChild variant="secondary" size="sm">
+            <Link href={`/login?callbackUrl=${encodeURIComponent(redirectTo)}`}>Sign in</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/forgot-password">Forgot password</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link
+              href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}
+              onClick={() => setPendingAuthEmail(email)}
+            >
+              Resend verification email
+            </Link>
+          </Button>
+        </div>
+      ) : null}
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Creating account…" : "Create account"}
+        {pending ? <LoadingLabel>Creating account…</LoadingLabel> : "Create account"}
       </Button>
     </form>
   );
 }
 
-export function VerifyEmailForm({ token }: { token?: string }) {
+export function VerifyEmailForm({
+  token,
+  redirectTo,
+  deliveryWarning = false,
+  initialCooldown = false,
+}: {
+  token?: string;
+  redirectTo: string;
+  deliveryWarning?: boolean;
+  initialCooldown?: boolean;
+}) {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
-
+  const [seconds, setSeconds] = useState(initialCooldown ? 60 : 0);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEmail(getPendingAuthEmail()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (seconds <= 0) return;
+    const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1_000);
+    return () => window.clearTimeout(timer);
+  }, [seconds]);
   async function verify() {
     if (!token) return;
     setPending(true);
-    setMessage(undefined);
     setError(undefined);
     try {
-      setMessage(await submitJson("/api/v1/auth/verify-email", { token }));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Verification failed.");
+      await submitJson("/api/v1/auth/verify-email", { token });
+      queueAuthNotification("email-verified");
+      clearPendingAuthEmail();
+      router.replace(`/login?verified=1&callbackUrl=${encodeURIComponent(redirectTo)}`);
+    } catch {
+      const explanation = "This verification link is invalid or expired. Request a new link.";
+      setError(explanation);
+      errorToast(explanation);
     } finally {
       setPending(false);
     }
   }
-
   async function resend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
     setMessage(undefined);
     setError(undefined);
-    const form = new FormData(event.currentTarget);
     try {
-      setMessage(
-        await submitJson("/api/v1/auth/resend-verification", {
-          email: String(form.get("email") ?? ""),
-        }),
-      );
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Request failed.");
+      await submitJson("/api/v1/auth/resend-verification", {
+        email,
+        callbackUrl: redirectTo,
+      });
+      setMessage("If the account is eligible, a verification email will be sent.");
+      setSeconds(60);
+      toast.success("If the account is eligible, a verification email will be sent.");
+    } catch {
+      const explanation = "We couldn't request another email right now. Please try again.";
+      setError(explanation);
+      errorToast(explanation);
     } finally {
       setPending(false);
     }
   }
-
+  if (token)
+    return (
+      <div className="grid gap-4">
+        <Button type="button" size="lg" disabled={pending} onClick={verify}>
+          {pending ? <LoadingLabel>Confirming…</LoadingLabel> : "Confirm email"}
+        </Button>
+        <FormStatus error={error} />
+        {error ? (
+          <Button asChild variant="secondary">
+            <Link href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}>
+              Request a new link
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+    );
   return (
     <div className="grid gap-6">
-      {token ? (
-        <Button type="button" size="lg" disabled={pending} onClick={verify}>
-          {pending ? "Verifying…" : "Verify email"}
-        </Button>
-      ) : (
-        <p className="rounded-control bg-surface-muted p-3 text-sm text-muted-foreground">
-          Open the link from your verification email, or request a fresh link below.
+      <div className="text-center">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <MailCheck className="size-6" aria-hidden />
+        </span>
+        <h2 className="mt-4 text-xl font-bold">Check your email</h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Instructions were sent to <strong className="text-foreground">{maskEmail(email)}</strong>.
+          Check your inbox and spam folder.
         </p>
-      )}
+      </div>
+      {deliveryWarning ? (
+        <FormStatus error="Your account was created, but the first email could not be delivered. You can resend when the timer ends." />
+      ) : null}
       <FormStatus message={message} error={error} />
       <form className="grid gap-3 border-t border-border pt-5" onSubmit={resend}>
-        <Field label="Email" name="email" type="email" autoComplete="email" maxLength={254} />
-        <Button type="submit" variant="secondary" disabled={pending}>
-          Resend verification email
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          required
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setPendingAuthEmail(event.target.value);
+          }}
+        />
+        <Button type="submit" variant="secondary" disabled={pending || seconds > 0}>
+          {pending ? (
+            <LoadingLabel>Sending…</LoadingLabel>
+          ) : seconds > 0 ? (
+            `Resend in ${seconds}s`
+          ) : (
+            "Resend verification email"
+          )}
         </Button>
       </form>
+      <Link
+        className="text-center text-sm font-semibold text-primary hover:underline"
+        href={`/register?callbackUrl=${encodeURIComponent(redirectTo)}`}
+        onClick={clearPendingAuthEmail}
+      >
+        Use a different email
+      </Link>
     </div>
   );
 }
 
 export function ForgotPasswordForm() {
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<string>();
+  const [email, setEmail] = useState("");
+  const [submittedEmail, setSubmittedEmail] = useState<string>();
   const [error, setError] = useState<string>();
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (seconds <= 0) return;
+    const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1_000);
+    return () => window.clearTimeout(timer);
+  }, [seconds]);
+  async function requestReset() {
     setPending(true);
-    setMessage(undefined);
     setError(undefined);
-    const form = new FormData(event.currentTarget);
     try {
-      setMessage(
-        await submitJson("/api/v1/auth/forgot-password", {
-          email: String(form.get("email") ?? ""),
-        }),
-      );
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Request failed.");
+      await submitJson("/api/v1/auth/forgot-password", { email });
+      setSubmittedEmail(email);
+      setSeconds(60);
+      toast.success("If an eligible account exists, a password reset email will be sent.");
+    } catch {
+      const message = "We couldn't request a reset email right now. Please try again.";
+      setError(message);
+      errorToast(message);
     } finally {
       setPending(false);
     }
   }
-
+  if (submittedEmail)
+    return (
+      <div className="grid gap-5 text-center">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <MailCheck className="size-6" aria-hidden />
+        </span>
+        <div>
+          <h2 className="text-xl font-bold">Check your email</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            If an eligible account exists for{" "}
+            <strong className="text-foreground">{maskEmail(submittedEmail)}</strong>, reset
+            instructions will arrive shortly.
+          </p>
+        </div>
+        <FormStatus error={error} />
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={pending || seconds > 0}
+          onClick={requestReset}
+        >
+          {pending ? (
+            <LoadingLabel>Sending…</LoadingLabel>
+          ) : seconds > 0 ? (
+            `Send again in ${seconds}s`
+          ) : (
+            "Send again"
+          )}
+        </Button>
+        <button
+          type="button"
+          className="text-sm font-semibold text-primary hover:underline"
+          onClick={() => {
+            setSubmittedEmail(undefined);
+            setSeconds(0);
+          }}
+        >
+          Use a different email
+        </button>
+      </div>
+    );
   return (
-    <form className="grid gap-4" onSubmit={onSubmit}>
-      <Field label="Email" name="email" type="email" autoComplete="email" maxLength={254} />
-      <FormStatus message={message} error={error} />
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void requestReset();
+      }}
+    >
+      <Field
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        maxLength={254}
+        required
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      <FormStatus error={error} />
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Sending…" : "Send reset link"}
+        {pending ? <LoadingLabel>Sending…</LoadingLabel> : "Send reset link"}
       </Button>
     </form>
   );
 }
 
 export function ResetPasswordForm({ token }: { token?: string }) {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<string>();
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
-
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token) return;
-    const formElement = event.currentTarget;
     setPending(true);
-    setMessage(undefined);
     setError(undefined);
-    const form = new FormData(formElement);
     try {
-      setMessage(
-        await submitJson("/api/v1/auth/reset-password", {
-          token,
-          password: String(form.get("password") ?? ""),
-        }),
-      );
-      formElement.reset();
+      await submitJson("/api/v1/auth/reset-password", { token, password });
+      queueAuthNotification("password-reset");
+      router.replace("/login?passwordReset=1");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Reset failed.");
+      setPassword("");
+      const code = caught instanceof AuthRequestError ? caught.code : "UNKNOWN_ERROR";
+      const message =
+        code === "INVALID_AUTH_TOKEN"
+          ? "This reset link is invalid or expired."
+          : "Password reset is temporarily unavailable. Please try again.";
+      setError(message);
+      errorToast(message);
     } finally {
       setPending(false);
     }
   }
-
-  if (!token) {
+  if (!token)
     return (
       <div className="grid gap-4">
-        <FormStatus error="This reset link is missing its token." />
+        <FormStatus error="This reset link is invalid or missing." />
         <Button asChild variant="secondary">
           <Link href="/forgot-password">Request another link</Link>
         </Button>
       </div>
     );
-  }
-
   return (
     <form className="grid gap-4" onSubmit={onSubmit}>
-      <Field
+      <PasswordField
         label="New password"
         name="password"
-        type="password"
         autoComplete="new-password"
         minLength={12}
         maxLength={128}
+        required
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
       />
-      <FormStatus message={message} error={error} />
+      <FormStatus error={error} />
+      {error ? (
+        <Button asChild variant="secondary">
+          <Link href="/forgot-password">Request another link</Link>
+        </Button>
+      ) : null}
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Resetting…" : "Reset password"}
+        {pending ? <LoadingLabel>Resetting…</LoadingLabel> : "Reset password"}
       </Button>
     </form>
   );

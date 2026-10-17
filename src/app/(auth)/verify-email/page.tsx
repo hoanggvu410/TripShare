@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { VerifyEmailForm } from "@/components/auth/auth-forms";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { getSafeAuthRedirect } from "@/lib/auth/redirect";
 
 export const metadata: Metadata = { title: "Verify email · TripShare" };
 
@@ -13,10 +14,18 @@ export default async function VerifyEmailPage({
 }) {
   const params = await searchParams;
   const token = Array.isArray(params.token) ? params.token[0] : params.token;
+  const callback = Array.isArray(params.callbackUrl) ? params.callbackUrl[0] : params.callbackUrl;
+  const safeCallback = getSafeAuthRedirect(callback);
+  const delivery = Array.isArray(params.delivery) ? params.delivery[0] : params.delivery;
+  const sent = Array.isArray(params.sent) ? params.sent[0] : params.sent;
   return (
     <AuthShell
-      title="Verify your email"
-      description="Confirmation happens only after you press the button—opening this page never consumes the link."
+      title={token ? "Verify your email" : "Almost there"}
+      description={
+        token
+          ? "Check the details, then confirm your email when you're ready."
+          : "Verify your email to start planning with TripShare."
+      }
       footer={
         <p className="text-center text-sm">
           <Link className="font-semibold text-primary hover:underline" href="/login">
@@ -25,7 +34,12 @@ export default async function VerifyEmailPage({
         </p>
       }
     >
-      <VerifyEmailForm token={token} />
+      <VerifyEmailForm
+        token={token}
+        redirectTo={safeCallback}
+        deliveryWarning={delivery === "failed"}
+        initialCooldown={sent === "1"}
+      />
     </AuthShell>
   );
 }

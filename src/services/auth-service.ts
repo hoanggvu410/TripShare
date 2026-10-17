@@ -14,6 +14,7 @@ import {
   EMAIL_VERIFICATION_TTL_MS,
   PASSWORD_RESET_TTL_MS,
 } from "@/lib/auth/constants";
+import { getSafeAuthRedirect } from "@/lib/auth/redirect";
 import {
   hashPassword,
   performDummyPasswordVerification,
@@ -53,9 +54,12 @@ function isUniqueConstraintError(error: unknown): boolean {
   );
 }
 
-function tokenLink(pathname: string, rawToken: string): string {
+function tokenLink(pathname: string, rawToken: string, callbackUrl?: string): string {
   const url = new URL(pathname, getAuthEnvironment().APP_URL);
   url.searchParams.set("token", rawToken);
+  if (callbackUrl !== undefined) {
+    url.searchParams.set("callbackUrl", getSafeAuthRedirect(callbackUrl));
+  }
   return url.toString();
 }
 
@@ -128,7 +132,7 @@ export async function registerWithEmail(
     {
       kind: "email-verification",
       to: canonicalEmail,
-      link: tokenLink("/verify-email", rawToken),
+      link: tokenLink("/verify-email", rawToken, input.callbackUrl),
     },
     delivery,
   );
@@ -194,6 +198,7 @@ async function issueReplacementToken(
 export async function resendVerification(
   email: string,
   dependencies: AuthServiceDependencies = {},
+  callbackUrl?: string,
 ): Promise<void> {
   const now = dependencies.now?.() ?? new Date();
   const delivery = dependencies.email ?? emailDelivery;
@@ -204,7 +209,7 @@ export async function resendVerification(
     {
       kind: "email-verification",
       to: issued.email,
-      link: tokenLink("/verify-email", issued.rawToken),
+      link: tokenLink("/verify-email", issued.rawToken, callbackUrl),
     },
     delivery,
   );

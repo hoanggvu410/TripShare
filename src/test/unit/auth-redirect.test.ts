@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { getSafeAuthRedirect } from "@/lib/auth/redirect";
 
 describe("auth return URL allowlist", () => {
+  it("defaults to Explore without an explicit callback", () => {
+    expect(getSafeAuthRedirect(undefined)).toBe("/discover");
+    expect(getSafeAuthRedirect(null)).toBe("/discover");
+    expect(getSafeAuthRedirect("")).toBe("/discover");
+  });
+
   it("keeps supported private destinations and query parameters", () => {
+    expect(getSafeAuthRedirect("/discover?q=beach#results")).toBe("/discover?q=beach#results");
     expect(getSafeAuthRedirect("/trips/abc?tab=plan")).toBe("/trips/abc?tab=plan");
     expect(getSafeAuthRedirect("/profile")).toBe("/profile");
     expect(getSafeAuthRedirect("/invites/accept?token=opaque")).toBe(
@@ -16,11 +23,10 @@ describe("auth return URL allowlist", () => {
   });
 
   it("rejects absolute, protocol-relative, and non-allowlisted destinations", () => {
-    expect(getSafeAuthRedirect("https://evil.example/trips")).toBe("/trips");
-    expect(getSafeAuthRedirect("//evil.example/trips")).toBe("/trips");
-    expect(getSafeAuthRedirect("/api/auth/session")).toBe("/trips");
-    expect(getSafeAuthRedirect("/plan/public-plan-123")).toBe("/trips");
-    expect(getSafeAuthRedirect("/discover")).toBe("/trips");
-    expect(getSafeAuthRedirect("/plans.evil.example")).toBe("/trips");
+    expect(getSafeAuthRedirect("https://evil.example/trips")).toBe("/discover");
+    expect(getSafeAuthRedirect("//evil.example/trips")).toBe("/discover");
+    expect(getSafeAuthRedirect("/api/auth/session")).toBe("/discover");
+    expect(getSafeAuthRedirect("/plan/public-plan-123")).toBe("/discover");
+    expect(getSafeAuthRedirect("/plans.evil.example")).toBe("/discover");
   });
 });

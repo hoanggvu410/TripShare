@@ -7,6 +7,7 @@ const emailSchema = z
   .email()
   .transform((email) => email.toLowerCase());
 const passwordSchema = z.string().min(12).max(128);
+const callbackUrlSchema = z.string().max(2048).optional();
 const rawAuthTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
 export const registerSchema = z
@@ -14,10 +15,14 @@ export const registerSchema = z
     name: z.string().trim().min(1).max(80),
     email: emailSchema,
     password: passwordSchema,
+    callbackUrl: callbackUrlSchema,
   })
   .strict();
 
 export const emailOnlySchema = z.object({ email: emailSchema }).strict();
+export const resendVerificationSchema = z
+  .object({ email: emailSchema, callbackUrl: callbackUrlSchema })
+  .strict();
 export const tokenOnlySchema = z.object({ token: rawAuthTokenSchema }).strict();
 export const resetPasswordSchema = z
   .object({ token: rawAuthTokenSchema, password: passwordSchema })

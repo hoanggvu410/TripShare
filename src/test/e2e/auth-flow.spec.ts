@@ -66,6 +66,22 @@ async function banUserByEmail(email: string) {
   }
 }
 
+async function emailVerifiedAt(email: string) {
+  const connectionString = process.env.DATABASE_URL_TEST;
+  if (!connectionString) throw new Error("DATABASE_URL_TEST is required for E2E tests.");
+  const client = new Client({ connectionString });
+  await client.connect();
+  try {
+    const result = await client.query<{ emailVerified: Date | null }>(
+      'SELECT "emailVerified" FROM "User" WHERE "email" = $1',
+      [email],
+    );
+    return result.rows[0]?.emailVerified ?? null;
+  } finally {
+    await client.end();
+  }
+}
+
 test("registers, verifies, signs in, recovers password, and enforces account state", async ({
   browser,
   page,
@@ -75,38 +91,56 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   const newPassword = "replacement-password";
 
   await page.goto("/register");
-  await page.getByLabel("Name").fill("Linh");
+  await page.getByLabel("Your name").fill("Linh");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(originalPassword);
+  await page.getByLabel("Password", { exact: true }).fill(originalPassword);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("status")).toContainText("Check your email");
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 
   const verificationEmail = await waitForCapturedEmail(email, "email-verification");
   await page.goto(verificationEmail.link);
   await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
-  await page.getByRole("button", { name: "Verify email" }).click();
-  await expect(page.getByRole("status")).toContainText("has been verified");
-
-  await page.goto("/login");
+  expect(await emailVerifiedAt(email)).toBeNull();
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(page.getByText("Email verified. Sign in to continue.")).toBeVisible();
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(originalPassword);
+  await page.getByLabel("Password", { exact: true }).fill("definitely-wrong");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your Trips" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Discover" })).toBeVisible();
+  await expect(page.getByRole("main").getByText("Email or password is incorrect.")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(originalPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "My Trips" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Archive" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Open Linh's profile" }).click();
-  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
-  await page.getByLabel("Theme").selectOption("dark");
+  await page.getByLabel("Appearance").selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 
+  await page.goto("/register");
+  await page.getByLabel("Your name").fill("Linh Again");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(originalPassword);
+  await page.getByLabel("Password", { exact: true }).fill(originalPassword);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(
+    page.getByRole("main").getByText("This email can't be used to create an account."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("link", { name: "Resend verification email" })).toBeVisible();
+
+  await page.goto("/login");
+
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(originalPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your Trips" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My Trips" })).toBeVisible();
 
   const forgotResponse = await page.request.post("/api/v1/auth/forgot-password", {
     data: { email },
@@ -119,28 +153,45 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await resetPage.goto(resetEmail.link);
   await resetPage.getByLabel("New password").fill(newPassword);
   await resetPage.getByRole("button", { name: "Reset password" }).click();
-  await expect(resetPage.getByRole("status")).toContainText("has been reset");
-
-  await resetPage.goto("/login");
+  await expect(
+    resetPage.getByText("Password reset. Sign in with your new password."),
+  ).toBeVisible();
   await resetPage.getByLabel("Email").fill(email);
-  await resetPage.getByLabel("Password").fill(newPassword);
+  await resetPage.getByLabel("Password", { exact: true }).fill(newPassword);
   await resetPage.getByRole("button", { name: "Sign in" }).click();
-  await expect(resetPage.getByRole("heading", { name: "Your Trips" })).toBeVisible();
+  await expect(resetPage.getByRole("heading", { name: "My Trips" })).toBeVisible();
   await resetContext.close();
 
   await page.goto("/profile");
-  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
 
   await banUserByEmail(email);
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });
 
+test("keeps provider and invalid-token errors friendly and allowlisted", async ({ page }) => {
+  await page.goto("/login?error=RawProviderSecret%3Ado-not-render");
+  await expect(page.getByRole("alert")).toContainText(
+    "Google sign-in was cancelled or could not be completed.",
+  );
+  await expect(page.getByText(/RawProviderSecret/)).toHaveCount(0);
+
+  await page.goto(`/verify-email?token=${"a".repeat(43)}`);
+  await page.getByRole("button", { name: "Confirm email" }).click();
+  await expect(
+    page
+      .getByRole("main")
+      .getByText("This verification link is invalid or expired. Request a new link."),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Request a new link" })).toBeVisible();
+});
+
 test("keeps the auth shell responsive without unfinished navigation", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Discover" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Explore" })).toHaveCount(0);
   const hasPageOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
@@ -148,8 +199,8 @@ test("keeps the auth shell responsive without unfinished navigation", async ({ p
 });
 
 for (const theme of [
-  { name: "light", colorScheme: "light" as const, background: "rgb(246, 242, 234)" },
-  { name: "dark", colorScheme: "dark" as const, background: "rgb(17, 25, 29)" },
+  { name: "light", colorScheme: "light" as const, background: "rgb(255, 249, 246)" },
+  { name: "dark", colorScheme: "dark" as const, background: "rgb(19, 27, 45)" },
 ]) {
   test(`renders semantic tokens in ${theme.name} mode without hydration errors`, async ({
     browser,

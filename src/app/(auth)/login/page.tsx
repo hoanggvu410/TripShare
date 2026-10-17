@@ -16,12 +16,20 @@ export default async function LoginPage({
   const params = await searchParams;
   const callback = Array.isArray(params.callbackUrl) ? params.callbackUrl[0] : params.callbackUrl;
   const safeCallback = getSafeAuthRedirect(callback);
+  const notice =
+    params.verified === "1"
+      ? "email-verified"
+      : params.passwordReset === "1"
+        ? "password-reset"
+        : undefined;
+  // The presence of a provider error is enough to select our fixed copy. Never render its value.
+  const providerError = typeof params.error === "string" || Array.isArray(params.error);
   const environment = getAuthEnvironment();
 
   return (
     <AuthShell
       title="Welcome back"
-      description="Sign in to continue planning with your travel group."
+      description="Sign in to keep planning with your travel group."
       footer={
         <p className="text-center text-sm text-muted-foreground">
           New to TripShare?{" "}
@@ -37,6 +45,8 @@ export default async function LoginPage({
       <LoginForm
         redirectTo={safeCallback}
         googleEnabled={Boolean(environment.AUTH_GOOGLE_ID && environment.AUTH_GOOGLE_SECRET)}
+        notice={notice}
+        providerError={providerError}
       />
     </AuthShell>
   );

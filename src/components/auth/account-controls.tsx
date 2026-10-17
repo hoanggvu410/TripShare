@@ -38,13 +38,13 @@ export function ThemeControl() {
 
   return (
     <label className="grid gap-2 text-sm font-semibold">
-      <span>Theme</span>
+      <span>Appearance</span>
       <select
         value={theme}
         onChange={(event) => updateTheme(event.target.value as ThemePreference)}
-        className="h-10 rounded-control border border-border bg-surface px-3 text-sm outline-none hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25"
+        className="min-h-11 rounded-control border border-border bg-surface px-3 text-sm outline-none hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25"
       >
-        <option value="system">System</option>
+        <option value="system">Match device</option>
         <option value="light">Light</option>
         <option value="dark">Dark</option>
       </select>

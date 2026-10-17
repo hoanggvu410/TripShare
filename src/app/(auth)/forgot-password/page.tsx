@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Forgot password · TripShare" };
 export default function ForgotPasswordPage() {
   return (
     <AuthShell
-      title="Reset your password"
-      description="Enter your email. We always show the same response to protect account privacy."
+      title="Forgot your password?"
+      description="Enter your email to receive password reset instructions."
       footer={
         <p className="text-center text-sm">
           <Link className="font-semibold text-primary hover:underline" href="/login">

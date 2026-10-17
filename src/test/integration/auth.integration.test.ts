@@ -115,6 +115,21 @@ describe("M1 PostgreSQL auth", () => {
     expect(delivery.messages).toHaveLength(1);
   });
 
+  it("server-allowlists callback destinations embedded in verification links", async () => {
+    const delivery = new CapturingEmailDelivery();
+    await registerWithEmail(
+      {
+        name: "Safe callback",
+        email: "safe-callback@example.com",
+        password: "verified-password",
+        callbackUrl: "https://evil.example/steal",
+      },
+      { email: delivery },
+    );
+
+    expect(new URL(delivery.messages[0]!.link).searchParams.get("callbackUrl")).toBe("/trips");
+  });
+
   it("consumes an email verification token at most once under concurrency", async () => {
     const delivery = new CapturingEmailDelivery();
     await registerWithEmail(

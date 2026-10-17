@@ -1,6 +1,4 @@
-import Image from "next/image";
-import Link from "next/link";
-
+import { Brand } from "@/components/layout/brand";
 import { Card } from "@/components/ui/card";
 
 interface AuthShellProps {
@@ -12,27 +10,45 @@ interface AuthShellProps {
 
 export function AuthShell({ title, description, children, footer }: AuthShellProps) {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6">
-      <Link
-        href="/"
-        className="mx-auto mb-7 flex items-center gap-2 rounded-control font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        <span className="flex size-10 items-center justify-center rounded-control bg-primary shadow-xs">
-          <Image src="/brand/tripshare-mark.svg" alt="" width={22} height={22} aria-hidden />
-        </span>
-        <span className="text-xl">TripShare</span>
-      </Link>
-      <Card variant="elevated" padding="lg">
-        <header>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-            Plan together. Go further.
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
-        </header>
-        <div className="mt-7">{children}</div>
-        {footer ? <footer className="mt-6 border-t border-border pt-5">{footer}</footer> : null}
-      </Card>
+    <main
+      id="main-content"
+      className="mx-auto flex min-h-screen w-full max-w-5xl items-center px-4 py-8 sm:px-6 sm:py-12"
+    >
+      <div className="grid w-full overflow-hidden rounded-card-lg border border-border bg-surface shadow-elevated lg:grid-cols-2">
+        <aside className="hidden flex-col justify-between bg-primary-soft p-10 lg:flex xl:p-12">
+          <Brand href="/" className="self-start" />
+          <div className="py-16">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
+              Plan together, go together
+            </p>
+            <h2 className="font-editorial mt-5 text-4xl leading-[1.2] text-foreground xl:text-5xl">
+              Your group is waiting for the next plan.
+            </h2>
+            <p className="mt-5 max-w-sm text-base leading-7 text-secondary-foreground">
+              Sign in to keep planning the trip together.
+            </p>
+          </div>
+          <p className="text-sm text-muted-foreground">Đà Lạt, Hội An, or somewhere new.</p>
+        </aside>
+        <Card
+          variant="default"
+          padding="lg"
+          className="rounded-none border-0 shadow-none sm:p-10 xl:p-12"
+        >
+          <Brand href="/" className="mb-8 lg:hidden" />
+          <header>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary lg:hidden">
+              Plan together, go together
+            </p>
+            <h1 className="mt-2 text-3xl font-bold leading-[1.2] tracking-[-0.015em] sm:text-4xl">
+              {title}
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">{description}</p>
+          </header>
+          <div className="mt-8">{children}</div>
+          {footer ? <footer className="mt-7 border-t border-border pt-6">{footer}</footer> : null}
+        </Card>
+      </div>
     </main>
   );
 }

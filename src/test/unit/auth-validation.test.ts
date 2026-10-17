@@ -4,6 +4,7 @@ import {
   credentialsSchema,
   normalizeEmail,
   registerSchema,
+  resendVerificationSchema,
   resetPasswordSchema,
 } from "@/lib/auth/validation";
 
@@ -23,6 +24,23 @@ describe("auth validation", () => {
       email: "linh@example.com",
       password: "  exact-password  ",
     });
+  });
+
+  it("accepts bounded callback candidates for server-side allowlisting", () => {
+    expect(
+      registerSchema.parse({
+        name: "Linh",
+        email: "linh@example.com",
+        password: "valid-password",
+        callbackUrl: "/trips/kyoto",
+      }).callbackUrl,
+    ).toBe("/trips/kyoto");
+    expect(
+      resendVerificationSchema.safeParse({
+        email: "linh@example.com",
+        callbackUrl: "x".repeat(2049),
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects short passwords and unknown fields", () => {
