@@ -37,14 +37,24 @@ Ngoài phạm vi (giữ nguyên các quyết định đã khóa):
 | D2 | Định dạng tiền | `en-US` grouping vì UI là tiếng Anh: `90,400 JPY`, `10,760,000 ₫`, thập phân theo currency precision | Giữ `vi-VN` grouping (`90.400 JPY`) nếu người dùng mục tiêu là người Việt |
 | D3 | Ngày khoản chi hiển thị theo múi giờ nào | Múi giờ của người xem (format phía client để tránh hydration mismatch) | Giữ UTC; hoặc sau này lưu theo ngày lịch (cần đổi schema → ngoài UI-01) |
 | D4 | Global nav khi đang ở trong một trip | "My Trips" sáng trên mọi tab của trip, kể cả Expenses; picker "Expenses" chỉ là lối tắt mở trip picker | Giữ hành vi UI-R2 hiện tại |
-| D5 | Font tiêu đề | Serif chỉ cho H1 cấp trang (My Trips, hero Explore, hero auth); mọi heading section/card dùng sans | Bỏ hẳn serif; hoặc serif cho mọi H1/H2 |
+| D5 | Font | **Amended 2026-10-17 (user):** bỏ serif. `--font-display` = Bricolage Grotesque (class `font-display`) cho hero Explore, tên trip, h1 trang, h2 mục, chỉ từ ~20px; `--font-sans` = Plus Jakarta Sans cho body, h3 thẻ/dialog, tên thành viên, label, button; số tiền dùng sans + `tabular-nums`. Xem UI-01-T0 | ~~Serif chỉ cho H1 cấp trang~~ (bản đầu, đã thay) |
 | D6 | Ý nghĩa số đếm tab | Plan = số địa điểm, Expenses = số khoản chi, Members = số thành viên; hiện đủ trên mọi tab | Plan = số mục lịch trình |
 | D7 | Header workspace | Giữ bento hero ở Overview; thống nhất vị trí Back / Manage & share / tab và badge "Trip owner" giữa 4 tab qua một workspace shell dùng chung trong `src/app/trips/[tripId]/_components/` | Thêm `TripHeader` thu gọn vào cả Overview |
 | D8 | Nhận diện trip khi không có ảnh (P1) | Màu + chữ cái theo điểm đến, tính deterministic từ `destination`, dùng cho thumbnail My Trips và cover thẻ Explore | Bỏ khối cover trống ở Explore, giữ icon chung |
 
 ## 4. Đợt P0 — nền tảng (FROZEN 2026-10-17)
 
-Thứ tự tuần tự vì T1 đụng nhiều file dùng chung.
+Thứ tự tuần tự vì các task đụng nhiều file dùng chung: **T0 → T1 → T2 → T3 → T4**.
+
+### UI-01-T0 — Typography (D5 amended)
+
+Task Contract: `docs/agents/tasks/ui-01-t0-typography.md`
+
+- `src/app/layout.tsx`: thay `Be_Vietnam_Pro` + `Lora` bằng `Bricolage_Grotesque` và `Plus_Jakarta_Sans` (variable, subsets `latin` + `vietnamese`) qua `next/font/google`; không thêm package. (Repo không dùng Geist/Geist Mono; yêu cầu "giữ Geist Mono" không áp dụng.)
+- `src/app/globals.css`: token theo vai trò `--font-display`, `--font-sans` trong `@theme inline`; body dùng `--font-sans`; xóa `--font-editorial` và `.font-editorial`.
+- Thay `font-editorial` và gắn `font-display` theo vị trí (h1 trang, h2 mục ≥ 20px, tên trip, hero Explore, hero auth); h3 đang dùng serif ở Expenses chuyển về sans. Không đổi cấp heading, cấu trúc HTML, copy hay logic.
+- Số tiền: thêm `tabular-nums` ở những chỗ hiển thị tiền chưa có.
+- `docs/13-ui-ux-spec.md` §7 Typography và bảng tóm tắt: font, token, font theo vị trí, ngày 2026-10-17.
 
 ### UI-01-T1 — Formatter dùng chung (D1, D2, D3)
 
@@ -88,7 +98,7 @@ Task Contract: `docs/agents/tasks/ui-01-t4-small-fixes.md`
 
 ## 5. Đợt P1 — trải nghiệm (duyệt lại sau P0)
 
-1. Typography theo D5 (`globals.css` tokens + heading ở các page); owner duy nhất của theme/global CSS trong đợt này.
+1. ~~Typography theo D5~~ — đã chuyển lên P0 thành UI-01-T0.
 2. Expenses: "View split" thành nút mở rộng trên cùng hàng; trên mobile đưa Suggested transfers / Group balances lên trước danh sách; ba thẻ tổng kết gọn hơn trên mobile.
 3. Nhận diện trip theo D8 cho My Trips và Explore.
 4. Overview: trip đang diễn ra hiện "Day 3 of 6" thay vì vòng "On the road"; Recent expenses dùng icon category thay avatar chữ cái; tên khoản chi không cắt quá sớm.

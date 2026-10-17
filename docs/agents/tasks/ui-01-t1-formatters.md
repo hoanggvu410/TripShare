@@ -5,8 +5,8 @@
 - Role: FRONTEND
 - Baseline: branch `ui/ui-01-p0` at the commit that adds this contract
 - Objective: Every date and money value in the UI is rendered by one shared module, following decisions D1–D3 of `docs/plans/22-ui-01-consistency-plan.md`.
-- Dependencies: UI-01 plan approval (2026-10-17)
-- Parallel group: sequential (T1 → T2 → T3 → T4)
+- Dependencies: UI-01 plan approval (2026-10-17), UI-01-T0
+- Parallel group: sequential (T0 → T1 → T2 → T3 → T4)
 
 ## Allowed files
 

@@ -2,7 +2,7 @@
 
 - Task ID: UI-01-T4
 - Milestone: UI-01 (post-REF-01 maintenance; not M9)
-- Role: FRONTEND (exclusive owner of `src/app/globals.css` for UI-01 P0)
+- Role: FRONTEND (owner of `src/app/globals.css` while T4 runs; T0 owned it earlier)
 - Baseline: `ui/ui-01-p0` after UI-01-T3
 - Objective: Fix the isolated issues listed in §4 UI-01-T4 of `docs/plans/22-ui-01-consistency-plan.md`.
 - Dependencies: UI-01-T3
