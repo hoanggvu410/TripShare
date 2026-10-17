@@ -97,7 +97,12 @@ Task Contract: `docs/agents/tasks/ui-01-t4-small-fixes.md`
 - 4 tab hiển thị cùng bộ count và cùng vị trí header/badge; tab con không còn nháy skeleton Overview.
 - Không đổi API/DTO/schema; `node scripts/check-client-boundary.mjs` vẫn `0 server leak(s)`.
 
-## 5. Đợt P1 — trải nghiệm (duyệt lại sau P0)
+## 5. Đợt P1 — trải nghiệm (bắt đầu 2026-10-18 theo yêu cầu user)
+
+Task Contracts: `docs/agents/tasks/ui-01-p1-contracts.md` (T5 Expenses, T6 destination identity, T7 Overview, T8 Plan connecting state, T9 publication/public detail), làm tuần tự trên `ui/ui-01-p1`.
+
+**D9 (OPEN):** khi realtime đang kết nối, Plan có hiện lịch trình read-only từ SQL read model không? Khuyến nghị: chưa — T8 chỉ làm một chỉ báo + skeleton; hiện read-only là thay đổi hành vi cần đối chiếu `docs/07-realtime-sync.md`.
+
 
 1. ~~Typography theo D5~~ — đã chuyển lên P0 thành UI-01-T0.
 2. Expenses: "View split" thành nút mở rộng trên cùng hàng; trên mobile đưa Suggested transfers / Group balances lên trước danh sách; ba thẻ tổng kết gọn hơn trên mobile.
