@@ -128,7 +128,7 @@ describe("M1 PostgreSQL auth", () => {
       { email: delivery },
     );
 
-    expect(new URL(delivery.messages[0]!.link).searchParams.get("callbackUrl")).toBe("/trips");
+    expect(new URL(delivery.messages[0]!.link).searchParams.get("callbackUrl")).toBe("/discover");
   });
 
   it("consumes an email verification token at most once under concurrency", async () => {

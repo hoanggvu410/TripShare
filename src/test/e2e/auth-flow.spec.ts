@@ -112,7 +112,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(originalPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "My Trips" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Where to next/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Explore" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Archive" })).toHaveCount(0);
 
@@ -140,7 +140,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(originalPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "My Trips" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Where to next/ })).toBeVisible();
 
   const forgotResponse = await page.request.post("/api/v1/auth/forgot-password", {
     data: { email },
@@ -159,7 +159,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await resetPage.getByLabel("Email").fill(email);
   await resetPage.getByLabel("Password", { exact: true }).fill(newPassword);
   await resetPage.getByRole("button", { name: "Sign in" }).click();
-  await expect(resetPage.getByRole("heading", { name: "My Trips" })).toBeVisible();
+  await expect(resetPage.getByRole("heading", { name: /Where to next/ })).toBeVisible();
   await resetContext.close();
 
   await page.goto("/profile");
