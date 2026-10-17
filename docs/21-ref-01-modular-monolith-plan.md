@@ -303,7 +303,7 @@ Task contract chung (áp cho mỗi Rn, thay `<m>`):
 - Script kiểm tra đồ thị import từ mọi file `"use client"` (27 file) không tìm thấy đường tới `server-only`, Prisma client hay `node:*` sau R4–R7.
 - ESLint boundaries được thử bằng 5 file vi phạm tạm thời (domain→react/db, server→module cao hơn, ui→server runtime, app→server deep, shared→module): cả 6 lỗi đều bị bắt; `import type` trong `ui/` không bị chặn.
 
-### Còn lại cho R9 (Verifier độc lập)
+### Phạm vi R9 (Verifier độc lập) — đã chạy, xem mục dưới
 
 `test:provider:liveblocks` (cần credential), `test:e2e` (xác nhận DB đích trước vì global-setup truncate `User`), credential scan, so sánh rename-only bằng `git diff -M main...`.
 
