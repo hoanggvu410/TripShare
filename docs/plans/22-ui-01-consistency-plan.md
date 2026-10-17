@@ -114,6 +114,8 @@ Thêm từ quá trình làm P0:
 - Publication panel: "Shared on 17 Oct 2026, 19:15" bị ngắt dòng giữa "Shared" và "on" ở desktop (T4).
 - `/favicon.ico` gọi trực tiếp vẫn 404 (trình duyệt dùng `/icon.svg` qua `<link rel="icon">` nên không gọi); chỉ ảnh hưởng client không đọc thẻ link (T4).
 - Trang `ui-kit` còn ngày mẫu viết cứng kiểu Mỹ ("Mar 12, 2027") (T1).
+- Thẻ Explore tính "Shared …" theo ngày UTC, trang chi tiết theo giờ người xem; lệch tối đa 1 ngày với plan publish 0h–7h giờ Việt Nam. **User quyết định (2026-10-18): giữ nguyên** vì người dùng chủ yếu ở Việt Nam và ảnh hưởng nhỏ. Nếu sửa sau: tính theo `Asia/Ho_Chi_Minh` cố định ở server.
+- Từ verifier P0 (Minor, chưa làm): bỏ `tripOverviewAccess` không còn dùng và prop `active` của `ExpenseTripPicker`; thêm test navbar cho `/trips/<id>` và picker mobile; `loadTripWorkspaceCounts` tải cả danh sách expenses chỉ để đếm; `icon.svg` còn metadata C2PA (9 KB).
 
 - Hero card Overview: chấm trang trí đè chữ, nửa vòng tròn cam bị cắt mép.
 - Mobile: tab bar có dấu hiệu cuộn ngang (fade/mask) khi bị tràn.
@@ -126,7 +128,7 @@ Thêm từ quá trình làm P0:
 - Mỗi task là một Task Contract cho `frontend` agent (allowed files theo §4–§6), làm tuần tự trên nhánh `ui/ui-01-p0` (P1, P2 nhánh riêng sau). Không sửa `prisma/**`, `src/modules/*/server/**` logic, `package.json`.
 - Mỗi task: skill `gates` mode `full`; test cập nhật kèm code, không xóa assertion để cho qua.
 - Cuối mỗi đợt: `verifier` review diff; ảnh chụp trước/sau bằng Playwright MCP cho các màn hình bị đụng ở 1440 và 390, light và dark, lưu ở `.tripshare/playwright-mcp/` (không commit).
-- `test:integration` chỉ khi đụng server; `test:e2e` chỉ khi user duyệt (truncate bảng `User` của DB test). ~~`expense-flow.spec.ts` chắc chắn phải cập nhật ở T1~~ (sai, xem T1). Thực tế T4 làm hỏng `trip-flow.spec.ts` và `plan-flow.spec.ts` (nút plan-mode đổi tên); đã sửa ở `a99f074`.
+- `test:integration` chỉ khi đụng server; `test:e2e` chỉ khi user duyệt (truncate bảng `User` của DB test). **User quyết định (2026-10-18): chạy `test:e2e` một lượt sau khi xong toàn bộ UI-01 (P0–P2), không chạy sau từng đợt.** ~~`expense-flow.spec.ts` chắc chắn phải cập nhật ở T1~~ (sai, xem T1). Thực tế T4 làm hỏng `trip-flow.spec.ts` và `plan-flow.spec.ts` (nút plan-mode đổi tên); đã sửa ở `a99f074`.
 
 ## 8. Rủi ro
 
