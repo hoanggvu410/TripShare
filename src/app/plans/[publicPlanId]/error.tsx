@@ -2,10 +2,10 @@
 
 import { CircleAlert, RotateCcw } from "lucide-react";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 
 export default function PublicPlanError({ reset }: { reset: () => void }) {
   return (

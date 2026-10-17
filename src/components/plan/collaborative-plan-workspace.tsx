@@ -12,10 +12,10 @@ import {
 } from "lucide-react";
 import type * as Y from "yjs";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
 import type { PlaceDto } from "@/domain/plan/dto";
 import type { PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
 import {

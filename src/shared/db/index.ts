@@ -3,7 +3,7 @@ import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
-import { getAuthEnvironment } from "@/lib/env/server";
+import { getAuthEnvironment } from "@/shared/env/server";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 

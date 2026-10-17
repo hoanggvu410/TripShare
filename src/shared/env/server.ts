@@ -5,7 +5,7 @@ import {
   parseServerEnvironment,
   type AuthEnvironment,
   type ServerEnvironment,
-} from "@/lib/env/schema";
+} from "@/shared/env/schema";
 
 export function getServerEnvironment(): ServerEnvironment {
   return parseServerEnvironment({

@@ -2,10 +2,10 @@ import * as React from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, MapPin, MoreHorizontal, Share2 } from "lucide-react";
 
-import { AvatarStack, type AvatarProps } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { AvatarStack, type AvatarProps } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/utils";
 
 export interface TripHeaderProps extends React.HTMLAttributes<HTMLElement> {
   title: string;

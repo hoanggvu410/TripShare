@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireApiUser } from "@/lib/http/auth";
-import { errorResponse } from "@/lib/http/route";
+import { errorResponse } from "@/shared/http/route";
 import { getSettlement } from "@/services/settlement-service";
 
 type Context = { params: Promise<{ tripId: string }> };

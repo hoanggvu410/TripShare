@@ -1,9 +1,9 @@
 import "server-only";
 
 import { auth } from "@/auth";
-import { getAuthEnvironment } from "@/lib/env/server";
-import { AppError } from "@/lib/http/errors";
-import { isAllowedMutationOrigin } from "@/lib/http/origin";
+import { getAuthEnvironment } from "@/shared/env/server";
+import { AppError } from "@/shared/http/errors";
+import { isAllowedMutationOrigin } from "@/shared/http/origin";
 import { assertActiveUser } from "@/services/auth-service";
 
 export async function requireApiUser() {

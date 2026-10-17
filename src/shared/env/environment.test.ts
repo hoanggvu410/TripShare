@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { EnvironmentValidationError } from "@/lib/env/core";
-import { parseServerEnvironment } from "@/lib/env/schema";
+import { EnvironmentValidationError } from "@/shared/env/core";
+import { parseServerEnvironment } from "@/shared/env/schema";
 
 describe("server environment validation", () => {
   it("uses the development default when NODE_ENV is absent", () => {

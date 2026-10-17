@@ -5,11 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Plus, UserRound } from "lucide-react";
 
-import { Brand } from "@/components/layout/brand";
-import { ExpenseTripPicker } from "@/components/layout/expense-trip-picker";
-import { PageContainer } from "@/components/layout/page-container";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Brand } from "@/shared/layout/brand";
+import { ExpenseTripPicker } from "@/shared/layout/expense-trip-picker";
+import { PageContainer } from "@/shared/layout/page-container";
+import { Avatar } from "@/shared/ui/avatar";
+import { Button } from "@/shared/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -17,8 +17,8 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
+} from "@/shared/ui/sheet";
+import { cn } from "@/shared/utils";
 
 interface GlobalNavItem {
   label: string;

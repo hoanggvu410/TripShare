@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
 import { InviteAccept } from "@/components/members/invite-accept";
-import { Card } from "@/components/ui/card";
+import { Card } from "@/shared/ui/card";
 import { resolveCurrentUser } from "@/lib/auth/current-user";
 
 export const metadata: Metadata = { title: "Join a trip · TripShare" };

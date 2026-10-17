@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { Mail, UserRound } from "lucide-react";
 
 import { SignOutButton, ThemeControl } from "@/components/auth/account-controls";
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
-import { Avatar } from "@/components/ui/avatar";
-import { Card } from "@/components/ui/card";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
+import { Avatar } from "@/shared/ui/avatar";
+import { Card } from "@/shared/ui/card";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 
 export const metadata: Metadata = { title: "Profile · TripShare" };

@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 export interface PageContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   as?: "div" | "main" | "section";

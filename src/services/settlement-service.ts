@@ -4,8 +4,8 @@ import { Prisma, UserStatus } from "@/generated/prisma/client";
 import type { SettlementDto } from "@/domain/expense/dto";
 import { currencyPrecision } from "@/domain/expense/money";
 import { calculateSettlement } from "@/domain/expense/settlement";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 
 export async function getSettlement(userId: string, tripId: string): Promise<SettlementDto> {
   return prisma.$transaction(

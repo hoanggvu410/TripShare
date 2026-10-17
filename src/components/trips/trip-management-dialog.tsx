@@ -4,7 +4,7 @@ import { Settings2 } from "lucide-react";
 
 import { PublicationManagement } from "@/components/publication/publication-management";
 import { TripOwnerActions } from "@/components/trips/trip-actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@/shared/ui/dialog";
 
 export function TripManagementDialog({
   tripId,

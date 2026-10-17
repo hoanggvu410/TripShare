@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { AUTH_MESSAGES } from "@/lib/auth/constants";
 import { resetPasswordSchema } from "@/lib/auth/validation";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { resetPassword } from "@/services/auth-service";
 
 export async function POST(request: Request) {

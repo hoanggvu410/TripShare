@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isCalendarDate, parseCalendarDate } from "@/domain/trip/calendar-date";
+import { isCalendarDate, parseCalendarDate } from "@/shared/calendar/calendar-date";
 
 const nonEmptyText = z.string().trim().min(1);
 const calendarDate = z.string().refine(isCalendarDate, "Use a valid YYYY-MM-DD calendar date.");

@@ -11,7 +11,7 @@ import {
   encodePlanDocument,
   type PlanDocumentSnapshot,
 } from "@/domain/plan/yjs-document";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/shared/db";
 
 const secret = process.env.LIVEBLOCKS_SECRET_KEY;
 

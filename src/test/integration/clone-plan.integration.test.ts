@@ -16,8 +16,8 @@ import { POST as clonePublicPlanRoute } from "@/app/api/v1/public-plans/[publicP
 import { decodePlanSnapshot, encodePlanDocument } from "@/domain/plan/yjs-document";
 import { clonePublicPlanSchema } from "@/domain/public-plan/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
-import { getAuthEnvironment } from "@/lib/env/server";
+import { prisma } from "@/shared/db";
+import { getAuthEnvironment } from "@/shared/env/server";
 import { banUser } from "@/services/auth-service";
 import { clonePublicPlan } from "@/services/clone-plan-service";
 import { getTripForUser } from "@/services/trip-service";

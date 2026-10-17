@@ -17,10 +17,10 @@ import {
   type PlanDocumentSnapshot,
 } from "@/domain/plan/yjs-document";
 import { applyCalendarTransformation } from "@/domain/plan/yjs-mutations";
-import { parseCalendarDate } from "@/domain/trip/calendar-date";
+import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 import type { UpdateTripInput } from "@/domain/trip/validation";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 import { canonicalRoomId, liveblocksServer, quarantineRoomId } from "@/lib/liveblocks/server";
 import {
   assertDateState,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse } from "@/lib/http/route";
+import { errorResponse } from "@/shared/http/route";
 import { issueTripInvite } from "@/services/member-service";
 
 export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {

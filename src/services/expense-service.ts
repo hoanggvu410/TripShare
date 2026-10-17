@@ -10,8 +10,8 @@ import {
 } from "@/domain/expense/money";
 import { normalizeSplits, type SplitInput } from "@/domain/expense/splits";
 import type { CreateExpenseInput, UpdateExpenseInput } from "@/domain/expense/validation";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 
 const expenseInclude = { splits: true } satisfies Prisma.ExpenseInclude;
 type ExpenseWithSplits = Prisma.ExpenseGetPayload<{ include: typeof expenseInclude }>;

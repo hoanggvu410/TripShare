@@ -2,7 +2,7 @@ import "server-only";
 
 import { Liveblocks } from "@liveblocks/node";
 
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 let client: Liveblocks | undefined;
 

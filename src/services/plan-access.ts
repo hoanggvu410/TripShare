@@ -2,7 +2,7 @@ import "server-only";
 
 import { type PlanMode, type Prisma, type TripRole, UserStatus } from "@/generated/prisma/client";
 import { canWritePlan } from "@/domain/plan/permissions";
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 export interface PlanAccess {
   role: TripRole;

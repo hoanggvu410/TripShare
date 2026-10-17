@@ -7,9 +7,9 @@ import * as Y from "yjs";
 
 import { CollaborativePlanWorkspace } from "@/components/plan/collaborative-plan-workspace";
 import { SyncHintController, type SyncState } from "@/components/plan/sync-hint-controller";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import type { PlaceDto } from "@/domain/plan/dto";
 import { decodePlanSnapshot, type PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
 

@@ -1,4 +1,4 @@
-import { PageContainer } from "@/components/layout/page-container";
+import { PageContainer } from "@/shared/layout/page-container";
 
 export default function TripsLoading() {
   return (

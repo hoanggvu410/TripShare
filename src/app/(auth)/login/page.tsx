@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LoginForm } from "@/components/auth/auth-forms";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { getSafeAuthRedirect } from "@/lib/auth/redirect";
-import { getAuthEnvironment } from "@/lib/env/server";
+import { getAuthEnvironment } from "@/shared/env/server";
 
 export const metadata: Metadata = { title: "Sign in · TripShare" };
 

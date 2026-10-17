@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
 import { PlanPlaceWorkspace } from "@/components/plan/plan-place-workspace";
 import { TripHeader } from "@/components/trips/trip-header";
 import { createCoreTripNavigation } from "@/components/trips/trip-navigation";

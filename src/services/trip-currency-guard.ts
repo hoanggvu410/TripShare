@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 export async function assertTripCurrencyChangeAllowed(
   transaction: Prisma.TransactionClient,

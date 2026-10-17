@@ -1,8 +1,8 @@
 import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Card } from "@/shared/ui/card";
+import { cn } from "@/shared/utils";
 
 export interface SummaryCardProps extends React.HTMLAttributes<HTMLDivElement> {
   label: string;

@@ -11,10 +11,10 @@ import {
 
 import { TripOverviewMap } from "@/components/trips/trip-overview-map";
 import { formatTripDates } from "@/components/trips/trip-directory";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar } from "@/shared/ui/avatar";
 import type { ExpenseDto } from "@/domain/expense/dto";
 import type { ItineraryDto, PlaceDto } from "@/domain/plan/dto";
-import { formatMoney } from "@/lib/format-money";
+import { formatMoney } from "@/shared/money/format-money";
 import type { listTripMembers } from "@/services/member-service";
 import type { getTripForUser } from "@/services/trip-service";
 import {

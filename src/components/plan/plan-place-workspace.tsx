@@ -14,20 +14,14 @@ import {
 
 import { PlaceMapLoader } from "@/components/plan/place-map-loader";
 import { RealtimePlanBoundary } from "@/components/plan/realtime-plan-boundary";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Avatar } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import type { CommentDto, PlaceDto } from "@/domain/plan/dto";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 interface PlanAccessState {
   currentUserRole: "OWNER" | "MEMBER";

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { PlanMode } from "@/generated/prisma/client";
 import { updatePlanModeSchema } from "@/domain/trip/validation";
 import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { updateTripPlanMode } from "@/services/trip-service";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ tripId: string }> }) {

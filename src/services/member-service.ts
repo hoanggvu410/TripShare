@@ -2,9 +2,9 @@ import "server-only";
 
 import { Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
 import { createInviteToken, InviteTokenError, verifyInviteToken } from "@/domain/trip/invite-token";
-import { prisma } from "@/lib/db";
-import { getAuthEnvironment } from "@/lib/env/server";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { getAuthEnvironment } from "@/shared/env/server";
+import { AppError } from "@/shared/http/errors";
 import { assertActiveUser } from "@/services/auth-service";
 import { withPermissionCutover } from "@/services/permission-cutover-service";
 import { getTripForUser } from "@/services/trip-service";

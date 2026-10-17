@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { createPlaceSchema } from "@/domain/plan/validation";
 import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { createPlace, listPlaces } from "@/services/place-service";
 
 type Context = { params: Promise<{ tripId: string }> };

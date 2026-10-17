@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z, type ZodType } from "zod";
 
-import { AppError, serializeHttpError } from "@/lib/http/errors";
+import { AppError, serializeHttpError } from "@/shared/http/errors";
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 

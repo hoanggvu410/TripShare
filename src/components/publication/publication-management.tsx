@@ -3,9 +3,9 @@
 import * as React from "react";
 import { CalendarClock, Globe2, RefreshCw, ShieldCheck, Upload, XCircle } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -13,10 +13,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+} from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
 import type { PublicPlanManagementDto } from "@/domain/public-plan/dto";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 export interface PublicationManagementProps extends React.HTMLAttributes<HTMLElement> {
   tripId: string;

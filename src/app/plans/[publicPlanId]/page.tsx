@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
 import { PublicPlanDetail } from "@/components/community/public-plan-detail";
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
-import { AppError } from "@/lib/http/errors";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
+import { AppError } from "@/shared/http/errors";
 import { getPublicPlan } from "@/services/public-plan-service";
 
 export const metadata: Metadata = {

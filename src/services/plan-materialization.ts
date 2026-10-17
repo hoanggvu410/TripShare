@@ -2,8 +2,8 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 import type { PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
-import { parseCalendarDate } from "@/domain/trip/calendar-date";
-import { AppError } from "@/lib/http/errors";
+import { parseCalendarDate } from "@/shared/calendar/calendar-date";
+import { AppError } from "@/shared/http/errors";
 
 export async function materializePlan(
   transaction: Prisma.TransactionClient,

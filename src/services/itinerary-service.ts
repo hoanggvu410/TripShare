@@ -2,9 +2,9 @@ import "server-only";
 
 import type { ItineraryDto } from "@/domain/plan/dto";
 import { isItineraryDateInRange } from "@/domain/plan/itinerary";
-import { serializeCalendarDate } from "@/domain/trip/calendar-date";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { serializeCalendarDate } from "@/shared/calendar/calendar-date";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 import { requirePlanAccess } from "@/services/plan-access";
 
 export function validateItineraryDate(date: Date, startDate: Date, endDate: Date): void {

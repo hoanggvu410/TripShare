@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { TripAttribution } from "@/components/trips/trip-attribution";
 import { TripManagementDialog } from "@/components/trips/trip-management-dialog";
 import { TripOverviewBento } from "@/components/trips/trip-overview-bento";

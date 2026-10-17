@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
 
 const usePathname = vi.fn();
 

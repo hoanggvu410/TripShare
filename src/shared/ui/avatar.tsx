@@ -2,7 +2,7 @@ import * as React from "react";
 import Image from "next/image";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import { cn, getInitials } from "@/lib/utils";
+import { cn, getInitials } from "@/shared/utils";
 
 const avatarVariants = cva(
   "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-surface bg-primary-soft font-bold text-primary",

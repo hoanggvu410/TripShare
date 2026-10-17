@@ -11,8 +11,8 @@ import {
   encodePlanDocument,
   type PlanDocumentSnapshot,
 } from "@/domain/plan/yjs-document";
-import { serializeCalendarDate } from "@/domain/trip/calendar-date";
-import { AppError } from "@/lib/http/errors";
+import { serializeCalendarDate } from "@/shared/calendar/calendar-date";
+import { AppError } from "@/shared/http/errors";
 import {
   canonicalRoomId,
   getRoomOrNull,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { createExpenseSchema } from "@/domain/expense/validation";
 import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { createExpense, listExpenses } from "@/services/expense-service";
 
 type Context = { params: Promise<{ tripId: string }> };

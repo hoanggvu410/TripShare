@@ -4,8 +4,8 @@ import { Prisma } from "@/generated/prisma/client";
 import type { CommentDto } from "@/domain/plan/dto";
 import { canDeleteComment } from "@/domain/plan/permissions";
 import type { CreateCommentInput } from "@/domain/plan/validation";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 import { requirePlanAccess } from "@/services/plan-access";
 
 const commentProjection = {

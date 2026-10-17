@@ -1,5 +1,5 @@
 import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/domain/expense/money";
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 export interface AccountingExpense {
   paidBy: string;

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
 import { ExpenseDashboard } from "@/components/expenses/expense-dashboard";
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
 import { TripHeader } from "@/components/trips/trip-header";
 import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
 import { TripTabs } from "@/components/trips/trip-tabs";
-import { Card } from "@/components/ui/card";
+import { Card } from "@/shared/ui/card";
 import { currencyPrecision } from "@/domain/expense/money";
 import { requireCurrentUser } from "@/lib/auth/current-user";
 import { getExpenseDisplayNames, listExpenses } from "@/services/expense-service";

@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 
-import { isCalendarDate } from "@/domain/trip/calendar-date";
+import { isCalendarDate } from "@/shared/calendar/calendar-date";
 
 export const PLAN_SCHEMA_VERSION = 1;
 

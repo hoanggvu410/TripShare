@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isCalendarDate } from "@/domain/trip/calendar-date";
+import { isCalendarDate } from "@/shared/calendar/calendar-date";
 
 const nullableTrimmedDescription = z
   .string()

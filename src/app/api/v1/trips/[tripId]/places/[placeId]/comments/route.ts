@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { createCommentSchema } from "@/domain/plan/validation";
 import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { createComment, listComments } from "@/services/comment-service";
 
 type Context = { params: Promise<{ tripId: string; placeId: string }> };

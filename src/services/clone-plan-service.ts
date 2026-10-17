@@ -15,9 +15,9 @@ import {
   publicPlanSnapshotV1Schema,
   type ClonePublicPlanInput,
 } from "@/domain/public-plan/validation";
-import { parseCalendarDate, serializeCalendarDate } from "@/domain/trip/calendar-date";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 
 interface LockedPublicPlan {
   id: string;

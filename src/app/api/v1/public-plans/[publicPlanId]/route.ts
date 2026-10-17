@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { errorResponse } from "@/lib/http/route";
+import { errorResponse } from "@/shared/http/route";
 import { getPublicPlan } from "@/services/public-plan-service";
 
 type Context = { params: Promise<{ publicPlanId: string }> };

@@ -1,4 +1,4 @@
-import { parseCalendarDate, serializeCalendarDate } from "@/domain/trip/calendar-date";
+import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
 import type { DateOperationKind } from "@/domain/plan/date-intent";
 import type { PlanDay, PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
 

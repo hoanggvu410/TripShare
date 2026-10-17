@@ -3,7 +3,7 @@ import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 
 import { AuthToastBridge } from "@/components/auth/auth-toast-bridge";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/shared/ui/sonner";
 
 import "./globals.css";
 

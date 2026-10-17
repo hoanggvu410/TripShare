@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isAllowedMutationOrigin } from "@/lib/http/origin";
+import { isAllowedMutationOrigin } from "@/shared/http/origin";
 
 describe("custom mutation origin policy", () => {
   it("accepts only the exact configured origin", () => {

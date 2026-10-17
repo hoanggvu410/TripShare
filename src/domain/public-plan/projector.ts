@@ -1,7 +1,7 @@
 import type { PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
 import type { PublicPlanSnapshotV1 } from "@/domain/public-plan/dto";
 import { publicPlanSnapshotV1Schema } from "@/domain/public-plan/validation";
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 export interface PublicSnapshotPlaceSource {
   id: string;

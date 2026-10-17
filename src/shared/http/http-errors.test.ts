@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { AppError, serializeHttpError } from "@/lib/http/errors";
+import { AppError, serializeHttpError } from "@/shared/http/errors";
 
 describe("HTTP error serialization", () => {
   it("preserves an expected domain error in the shared envelope", () => {

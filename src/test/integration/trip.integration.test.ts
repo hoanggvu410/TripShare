@@ -4,8 +4,8 @@ import { decodePlanDocument } from "@/domain/plan/yjs-document";
 import { createInviteToken } from "@/domain/trip/invite-token";
 import { createTripSchema } from "@/domain/trip/validation";
 import { PlanMode, TripRole } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
-import { getAuthEnvironment } from "@/lib/env/server";
+import { prisma } from "@/shared/db";
+import { getAuthEnvironment } from "@/shared/env/server";
 import {
   acceptTripInvite,
   issueTripInvite,

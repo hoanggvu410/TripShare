@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Sparkles } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
+import { Card } from "@/shared/ui/card";
 
 export interface TripAttributionValue {
   publicPlanId: string;

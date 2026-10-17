@@ -1,9 +1,9 @@
 import * as React from "react";
 import { MoreHorizontal, Receipt, type LucideIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/utils";
 
 export interface ExpenseItemProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 const canonicalIsoTimestamp = z.string().refine((value) => {
   const timestamp = Date.parse(value);

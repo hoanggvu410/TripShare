@@ -16,8 +16,8 @@ import {
   type PublicPlanListQueryInput,
   type PublishPlanInput,
 } from "@/domain/public-plan/validation";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 import { syncItinerary } from "@/services/itinerary-sync-service";
 
 const publicPlanSelect = {

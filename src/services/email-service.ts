@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { Resend } from "resend";
 
-import { getAuthEnvironment } from "@/lib/env/server";
+import { getAuthEnvironment } from "@/shared/env/server";
 
 export interface AuthEmail {
   kind: "email-verification" | "password-reset";

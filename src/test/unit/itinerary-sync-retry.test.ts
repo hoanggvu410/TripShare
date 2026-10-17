@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 const { transaction } = vi.hoisted(() => ({ transaction: vi.fn() }));
-vi.mock("@/lib/db", () => ({ prisma: { $transaction: transaction } }));
+vi.mock("@/shared/db", () => ({ prisma: { $transaction: transaction } }));
 
 import { syncItinerary } from "@/services/itinerary-sync-service";
 

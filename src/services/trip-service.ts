@@ -8,10 +8,10 @@ import {
   UserStatus,
 } from "@/generated/prisma/client";
 import { createEmptyPlanDocument } from "@/domain/plan/yjs-document";
-import { parseCalendarDate, serializeCalendarDate } from "@/domain/trip/calendar-date";
+import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
 import type { ParsedCreateTripInput, UpdateTripInput } from "@/domain/trip/validation";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 import { assertTripCurrencyChangeAllowed } from "@/services/trip-currency-guard";
 import {
   withPermissionCutover,

@@ -4,7 +4,7 @@ import { AuthTokenType, UserStatus } from "@/generated/prisma/client";
 import { tripShareAdapter } from "@/lib/auth/adapter";
 import { hashPassword } from "@/lib/auth/password";
 import { createRawAuthToken, hashAuthToken } from "@/lib/auth/token";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/shared/db";
 import type { AuthEmail, EmailDelivery } from "@/services/email-service";
 import {
   assertActiveUser,

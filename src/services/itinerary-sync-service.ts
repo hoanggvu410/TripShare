@@ -2,9 +2,9 @@ import "server-only";
 
 import { matchesAuthorizedDateTarget, planMatchesDateRange } from "@/domain/plan/date-transform";
 import { decodePlanSnapshot } from "@/domain/plan/yjs-document";
-import { parseCalendarDate } from "@/domain/trip/calendar-date";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { parseCalendarDate } from "@/shared/calendar/calendar-date";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 import { canonicalRoomId, liveblocksServer } from "@/lib/liveblocks/server";
 import { applyPendingDateUnderLock } from "@/services/date-change-service";
 import {

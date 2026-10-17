@@ -1,5 +1,5 @@
 import { Prisma } from "@/generated/prisma/client";
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 const PRECISION = { VND: 0, JPY: 0, USD: 2, EUR: 2 } as const;
 const MAX_DECIMAL = new Prisma.Decimal("9999999999999999.9999");

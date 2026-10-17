@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseEnvironment } from "@/lib/env/core";
+import { parseEnvironment } from "@/shared/env/core";
 
 export const serverEnvironmentSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

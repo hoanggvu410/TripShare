@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ExpenseTripPicker } from "@/components/layout/expense-trip-picker";
+import { ExpenseTripPicker } from "@/shared/layout/expense-trip-picker";
 
 function apiResponse(status: number, body: unknown) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };

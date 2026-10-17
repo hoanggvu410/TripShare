@@ -1,6 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/domain/expense/money";
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 
 export type SplitType = "EQUAL" | "PERCENTAGE" | "CUSTOM";
 export type SplitInput =

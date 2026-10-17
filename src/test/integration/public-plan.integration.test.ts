@@ -12,7 +12,7 @@ vi.mock("@/lib/liveblocks/server", () => ({
 import { encodePlanDocument, type PlanDocumentSnapshot } from "@/domain/plan/yjs-document";
 import { publicPlanListQuerySchema, publishPlanSchema } from "@/domain/public-plan/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/shared/db";
 import { GET as getPublicPlanRoute } from "@/app/api/v1/public-plans/[publicPlanId]/route";
 import { GET as listPublicPlansRoute } from "@/app/api/v1/public-plans/route";
 import { banUser, softDeleteUser } from "@/services/auth-service";

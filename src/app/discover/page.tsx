@@ -9,12 +9,12 @@ import {
   LatestPlansSection,
   PublicPlanFilters,
 } from "@/components/community/discover";
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import { publicPlanListQuerySchema } from "@/domain/public-plan/validation";
-import { AppError } from "@/lib/http/errors";
+import { AppError } from "@/shared/http/errors";
 import { listPublicPlans } from "@/services/public-plan-service";
 
 export const metadata: Metadata = {

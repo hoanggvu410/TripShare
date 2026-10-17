@@ -1,4 +1,4 @@
-import { isCalendarDate } from "@/domain/trip/calendar-date";
+import { isCalendarDate } from "@/shared/calendar/calendar-date";
 
 export type DateOperationKind = "SHIFT" | "EXTEND_START" | "EXTEND_END" | "SHRINK";
 export type DateIntentPhase = "PREPARED" | "YJS_APPLIED";

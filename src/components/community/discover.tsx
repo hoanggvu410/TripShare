@@ -2,12 +2,12 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Compass, MapPin, Search, X } from "lucide-react";
 
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Avatar } from "@/shared/ui/avatar";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
 import type { PublicPlanListItemDto } from "@/domain/public-plan/dto";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/utils";
 
 export type PublicPlanVisualTone = "primary" | "yellow" | "coral" | "soft";
 

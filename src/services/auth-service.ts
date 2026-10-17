@@ -22,9 +22,9 @@ import {
 } from "@/lib/auth/password";
 import { createRawAuthToken, hashAuthToken } from "@/lib/auth/token";
 import { normalizeEmail, type RegisterInput } from "@/lib/auth/validation";
-import { prisma } from "@/lib/db";
-import { getAuthEnvironment } from "@/lib/env/server";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { getAuthEnvironment } from "@/shared/env/server";
+import { AppError } from "@/shared/http/errors";
 import { emailDelivery, type AuthEmail, type EmailDelivery } from "@/services/email-service";
 import { withAccountPermissionCutover } from "@/services/permission-cutover-service";
 

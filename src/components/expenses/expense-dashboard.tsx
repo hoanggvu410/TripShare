@@ -5,10 +5,10 @@ import { ArrowRight, ArrowRightLeft, Plus, ReceiptText, Scale } from "lucide-rea
 
 import { ExpenseItem } from "@/components/expenses/expense-item";
 import { SummaryCard } from "@/components/trips/summary-card";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Avatar } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -16,11 +16,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+} from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/domain/expense/dto";
-import { currencyLabel, formatAmount, formatMoney } from "@/lib/format-money";
-import { cn } from "@/lib/utils";
+import { currencyLabel, formatAmount, formatMoney } from "@/shared/money/format-money";
+import { cn } from "@/shared/utils";
 
 export interface ExpenseMemberOption {
   userId: string;

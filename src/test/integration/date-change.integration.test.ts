@@ -6,7 +6,7 @@ import { transformDateRange } from "@/domain/plan/date-transform";
 import { decodePlanDocument, decodePlanSnapshot } from "@/domain/plan/yjs-document";
 import { applyCalendarTransformation, setPlanDayNotes } from "@/domain/plan/yjs-mutations";
 import { TripRole } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/shared/db";
 import { canonicalRoomId, getRoomOrNull, liveblocksServer } from "@/lib/liveblocks/server";
 import { banUser } from "@/services/auth-service";
 import { syncItinerary } from "@/services/itinerary-sync-service";

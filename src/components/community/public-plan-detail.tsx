@@ -3,9 +3,9 @@ import { ArrowLeft, CalendarDays, Clock3, MapPin, NotebookText, Route } from "lu
 
 import { PublicPlanMap } from "@/components/community/public-plan-map";
 import { ClonePlanDialog } from "@/components/community/clone-plan-dialog";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Avatar } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { Card } from "@/shared/ui/card";
 import type { PublicPlanDetailDto, PublicPlanSnapshotPlaceV1 } from "@/domain/public-plan/dto";
 
 export interface PublicPlanDetailProps {

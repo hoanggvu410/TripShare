@@ -1,10 +1,10 @@
 import * as React from "react";
 import { Clock3, GripVertical, MoreHorizontal, type LucideIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { cn } from "@/shared/utils";
 
 export interface ItineraryItemProps extends React.HTMLAttributes<HTMLDivElement> {
   time: string;

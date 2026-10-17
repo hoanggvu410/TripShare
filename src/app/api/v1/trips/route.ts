@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { createTripSchema } from "@/domain/trip/validation";
 import { requireApiUser, assertSameOrigin } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { createTrip, listTripsForUser } from "@/services/trip-service";
 
 export async function GET() {

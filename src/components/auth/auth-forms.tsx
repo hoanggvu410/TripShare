@@ -14,8 +14,8 @@ import { signIn } from "next-auth/react";
 import { Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 import {
   clearPendingAuthEmail,
   getPendingAuthEmail,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMoney } from "@/lib/format-money";
+import { formatMoney } from "@/shared/money/format-money";
 
 describe("formatMoney", () => {
   it("keeps balances above Number.MAX_SAFE_INTEGER exact", () => {

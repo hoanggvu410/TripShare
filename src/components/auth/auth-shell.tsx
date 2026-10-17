@@ -1,5 +1,5 @@
-import { Brand } from "@/components/layout/brand";
-import { Card } from "@/components/ui/card";
+import { Brand } from "@/shared/layout/brand";
+import { Card } from "@/shared/ui/card";
 
 interface AuthShellProps {
   title: string;

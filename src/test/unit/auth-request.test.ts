@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { emailOnlySchema } from "@/lib/auth/validation";
-import { AppError } from "@/lib/http/errors";
-import { parseJsonBody } from "@/lib/http/route";
+import { AppError } from "@/shared/http/errors";
+import { parseJsonBody } from "@/shared/http/route";
 
 describe("auth JSON request parsing", () => {
   it("rejects malformed JSON with the locked error", async () => {

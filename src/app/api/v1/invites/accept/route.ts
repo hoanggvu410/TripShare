@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { acceptInviteSchema } from "@/domain/trip/validation";
 import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { acceptTripInvite } from "@/services/member-service";
 
 export async function POST(request: Request) {

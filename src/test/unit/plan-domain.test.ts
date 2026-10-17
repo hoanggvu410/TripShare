@@ -14,7 +14,7 @@ import {
   PLAN_SCHEMA_VERSION,
   type PlanDocumentSnapshot,
 } from "@/domain/plan/yjs-document";
-import { parseCalendarDate } from "@/domain/trip/calendar-date";
+import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 
 describe("M3 Plan domain", () => {
   it("validates Place coordinates, finite values, and required names", () => {

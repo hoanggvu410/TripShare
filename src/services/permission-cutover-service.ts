@@ -2,8 +2,8 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
 import { decodePlanSnapshot, encodePlanDocument } from "@/domain/plan/yjs-document";
-import { prisma } from "@/lib/db";
-import { AppError } from "@/lib/http/errors";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
 import {
   canonicalRoomId,
   getRoomOrNull,
