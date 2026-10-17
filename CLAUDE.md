@@ -1,1 +1,9 @@
 @AGENTS.md
+
+# Claude Code notes (Windows)
+
+- Run project scripts as `corepack pnpm <script>`.
+- In Git Bash, prefix `rg` with `MSYS_NO_PATHCONV=1` when a pattern starts with `@/` (e.g. `MSYS_NO_PATHCONV=1 rg -n "@/modules/" src`); otherwise MSYS rewrites the pattern as a path and rg silently returns no matches. Set it per command only: exporting it breaks `corepack pnpm`.
+- Many tracked files can show as `M` in `git status` with an empty `git diff` (`core.autocrlf=true` with CRLF blobs). Compare `git hash-object <file>` with `git rev-parse HEAD:<file>` before assuming user changes exist.
+- `.claude/hooks/guard.mjs` blocks reading `.env*` secrets (use `.env.example`) and the git/prisma operations AGENTS.md forbids; `test:e2e` and the demo seed require confirmation.
+- Subagents: `backend`, `frontend`, `verifier` in `.claude/agents/`. Gates: the `gates` skill.

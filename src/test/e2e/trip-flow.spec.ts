@@ -87,7 +87,9 @@ test("two users create, join, manage, remove, and reuse a generic Trip invite", 
   await expect(memberPage.getByText("Hoi An Weekend")).toBeVisible();
 
   await ownerPage.reload();
-  await expect(ownerPage.getByText("M2 Member", { exact: true })).toBeVisible();
+  await expect(
+    ownerPage.getByRole("heading", { name: "M2 Member", level: 3, exact: true }),
+  ).toBeVisible();
   await ownerPage.goto(tripUrl);
   await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   await ownerPage.getByRole("button", { name: "Switch to view-only" }).click();

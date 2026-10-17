@@ -1200,6 +1200,8 @@ For equal creditor/debtor balances, the normative deterministic tie-break is `us
 
 `docs/13-ui-ux-spec.md` is the UI source of truth. V1 uses English copy, Geist, Your Trips as the authenticated landing and Trip Overview as the Trip-level bento dashboard. Profile has read-only identity, device-local theme and log out; there is no self-service account deletion/email change.
 
+Superseded 2026-10-17: authenticated landing = Explore (/discover), xem docs/13 §12.
+
 Archive, Notifications, global Search, Weather, Packing List, Budget limits and Trip Readiness are planned after v1 and must not appear as dead controls or mock-data production screens.
 
 The current repository UI was implemented from the Figma PNG 2x references and approved by the user. It is the approved visual/UI foundation and current visual source of truth. M0.2 audits, cleans and normalizes this foundation without redesign: preserve approved layouts/navbar/page structure, consolidate duplicate component/theme/routing primitives and remove or isolate mock behavior that falsely represents completed functionality. Existing Discover visual components may remain unused, but `/discover` and its navigation are not exposed before M7; Discover returns only when real public-plan list/detail is implemented.

@@ -592,6 +592,7 @@ UI v1:
 English-only localization-ready copy
 Geist font
 Your Trips authenticated landing
+Superseded 2026-10-17: authenticated landing = Explore (/discover), xem docs/13 §12.
 Trip Overview is the bento dashboard
 read-only Profile identity + device-local theme + log out
 no self-service account deletion/email change

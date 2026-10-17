@@ -7,6 +7,7 @@ import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { AppError } from "@/shared/http/errors";
 import { getPublicPlan } from "@/modules/community/server";
+import { resolveCurrentUser } from "@/modules/identity/session";
 
 export const metadata: Metadata = {
   title: "Community itinerary · TripShare",
@@ -29,10 +30,22 @@ export default async function PublicPlanPage({
 }) {
   const [{ publicPlanId }, session] = await Promise.all([params, auth()]);
   const plan = await loadPublicPlan(publicPlanId);
+  let user = null;
+  try {
+    user = await resolveCurrentUser();
+  } catch {
+    user = null;
+  }
 
   return (
     <>
-      <GlobalNavbar activeHref="/discover" />
+      <GlobalNavbar
+        activeHref="/discover"
+        profileHref="/profile"
+        user={
+          user ? { name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined } : undefined
+        }
+      />
       <PageContainer as="main" className="pt-5 sm:pt-8">
         <PublicPlanDetail plan={plan} isAuthenticated={Boolean(session?.user?.id)} />
       </PageContainer>

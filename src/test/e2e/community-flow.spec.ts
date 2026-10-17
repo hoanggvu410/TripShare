@@ -67,7 +67,7 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "My Trips" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Where to next/ })).toBeVisible();
 }
 
 async function seedPaginationFixtures(authorEmail: string) {
@@ -255,7 +255,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await expect(
     anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
   ).toBeVisible();
-  await expect(anonymousPage.getByRole("link", { name: "Explore" })).toHaveAttribute(
+  await expect(anonymousPage.getByRole("link", { name: "Explore", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );

@@ -311,6 +311,15 @@ Task contract chung (áp cho mỗi Rn, thay `<m>`):
 
 Verifier độc lập kết luận **PASS WITH NOTES** trên `aa6f2b7`: không regression, không dòng đổi logic, bundle First Load JS lệch tối đa 9 B so với `b1f750a`. Các mục dưới đây là backlog, không sửa trong REF-01:
 
-- **E2E: 4 lỗi có sẵn từ trước refactor.** `auth-flow:85` và `community-flow:135` (không thấy heading `My Trips`), `expense-flow:52` (`getByLabel('Expense')` khớp 4 phần tử), `trip-flow:51` (`getByText('M2 Member')` khớp 3 phần tử). Chạy `test:e2e` trên `b1f750a` cho đúng 4 lỗi này với cùng thông điệp.
-- **Integration: 1 lỗi redirect.** `auth.integration.test.ts > server-allowlists callback destinations embedded in verification links` mong `/trips`, code trả `/discover` (xem "Bằng chứng kiểm tra" ở trên).
+- **E2E: 4 lỗi có sẵn từ trước refactor.** `auth-flow:85` và `community-flow:135` (không thấy heading `My Trips`), `expense-flow:52` (`getByLabel('Expense')` khớp 4 phần tử), `trip-flow:51` (`getByText('M2 Member')` khớp 3 phần tử). Chạy `test:e2e` trên `b1f750a` cho đúng 4 lỗi này với cùng thông điệp. **Đã xử lý bởi TEST-FIX-01 (`27c9db0`, `d501dc8`)**; sửa xong lộ thêm 3 bước cũ phía sau (cũng đã sửa ở các commit này) và một khoảng trống UI: navbar trên `/discover` và `/plans/[publicPlanId]` không hiện user đã đăng nhập, đã sửa ở `8edf80b`.
+- **Integration: 1 lỗi redirect.** `auth.integration.test.ts > server-allowlists callback destinations embedded in verification links` mong `/trips`, code trả `/discover` (xem "Bằng chứng kiểm tra" ở trên). **Đã xử lý bởi TEST-FIX-01 (`27c9db0`)**: landing sau đăng nhập = Explore (`/discover`), quyết định 2026-10-17 (docs/13 §12).
 - **Khoảng hở ESLint còn lại:** `import()` động không bị `no-restricted-imports` kiểm tra; `src/auth.ts` không thuộc luật nào; các pattern dựa trên alias `@/` nên không bắt import tương đối (`../`; hiện có 0 trong `src/modules`, `src/shared`, `src/app`). Xem thêm §4 quy tắc 6–7.
+
+### Backlog M9 (phát hiện ở TEST-FIX-01, chưa sửa)
+
+- Playwright cho CI: bật `trace: "retain-on-failure"` và `screenshot: "only-on-failure"`. Hiện `playwright.config.ts` chỉ ghi trace khi retry (`on-first-retry`), mà local chạy `retries: 0`, nên lỗi E2E local chỉ để lại `error-context.md`. Không sửa trong TEST-FIX-01.
+
+### Backlog UI/a11y (phát hiện ở TEST-FIX-01, chưa sửa)
+
+- `src/modules/expenses/ui/expense-dashboard.tsx:596`: label "Paid by" bọc cả `<select>` nên accessible name gồm cả chữ của các option. Hướng sửa: dùng `<label htmlFor>` tách khỏi `<select>`.
+- `src/app/trips/[tripId]/members/page.tsx:100–103`: screen reader đọc tên thành viên 2 lần (chữ `sr-only` của `Avatar` và `<h3>`). Hướng sửa: `Avatar` đặt `aria-hidden` khi bên cạnh đã có tên hiển thị.

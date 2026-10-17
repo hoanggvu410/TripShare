@@ -449,8 +449,12 @@ Create Trip
 Authenticated landing:
 
 ```text
-Your Trips
+Explore (/discover)
 ```
+
+Decision 2026-10-17: after a successful sign-in, and when an authenticated user opens `/`, TripShare lands on Explore (`/discover`). `/trips` is My Trips and remains reachable from the navbar.
+
+Sau đăng xuất: /discover (2026-10-17).
 
 There is no separate global Dashboard in v1. Selecting a Trip opens its Trip Overview, which acts as that Trip's bento dashboard.
 
@@ -1715,7 +1719,7 @@ Desktop navigation:
 floating top navbar
 
 Authenticated landing:
-Your Trips
+Explore (/discover), decided 2026-10-17; My Trips (/trips) reachable from the navbar
 
 Desktop sidebar:
 none as global navigation
@@ -1823,7 +1827,7 @@ Protected routes:
 /invites/accept
 ```
 
-`/trips` is the authenticated landing. `/trips/[tripId]` is Trip Overview. V1 has no `/dashboard`, `/archive`, `/notifications` or global `/search` route.
+`/discover` (Explore) is the authenticated landing (decision 2026-10-17). `/trips` is My Trips, reachable from the navbar. `/trips/[tripId]` is Trip Overview. V1 has no `/dashboard`, `/archive`, `/notifications` or global `/search` route.
 
 Route availability is milestone-aware: `/discover` and `/plans/[publicPlanId]` are v1 Community routes exposed only from M7, after real public list/detail exists. Existing Discover visual components remain approved design references; their prior presence was not evidence that Community implementation was complete.
 

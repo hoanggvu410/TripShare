@@ -61,7 +61,7 @@ export function SignOutButton() {
       disabled={pending}
       onClick={async () => {
         setPending(true);
-        await signOut({ redirectTo: "/login" });
+        await signOut({ redirectTo: "/discover" });
       }}
     >
       {pending ? "Signing out…" : "Sign out"}
