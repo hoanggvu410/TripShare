@@ -61,6 +61,8 @@ Expense/Settlement thuộc M5; Publish/Explore/Clone thuộc M6–M8; release pr
 10. Place writes tuân role/planMode; Comment vẫn dùng được ở VIEW, chỉ creator xóa, không edit.
 11. Một Yjs document/Trip; itinerary REST chỉ đọc. SQL itinerary là read model.
 12. UI dùng English, Geist, Tailwind/shadcn/ui, Lucide, light/dark; Your Trips là landing sau login; Trip Overview là bento dashboard. UI hiện có là approved foundation; M0.2 validate, cleanup và normalize foundation này, không chờ hoặc thay thế bằng v0 export khác.
+
+    Superseded 2026-10-17: authenticated landing = Explore (/discover), xem docs/13 §12.
 13. Profile chỉ đọc identity + device-local theme + logout; không self-service account deletion/email change.
 
 ## 4. Điểm cần review trước khi implement
@@ -170,6 +172,8 @@ Server Components có thể gọi service trực tiếp với trusted actor đã
 **Milestone cleanup:** M0 phải ẩn/remove navigation tới `/discover` và mọi feature chưa đến milestone khỏi production shell. Không xóa component trực quan hữu ích chỉ vì thuộc milestone sau nếu nó có thể nằm unused an toàn, nhưng không expose Discover như feature hoạt động trước milestone. Discover được giữ ẩn through M6 và chỉ expose tại M7 khi public list/detail dùng dữ liệu/permission thật.
 
 **Deliverable:** UI hiện có được normalize thành một foundation duy nhất; root layout, global style, button/input/card/dialog foundations và layout responsive tối thiểu không phụ thuộc mock production data. Root redirect policy: authenticated → `/trips`, guest → `/login` cho M0–M3; Community landing chỉ mở theo milestone.
+
+Superseded 2026-10-17: authenticated landing = Explore (/discover), xem docs/13 §12.
 
 **Gate:** không còn hai component/theme/routing architecture song song; dev server và production build chạy; smoke browser render được shell; theme không gây hydration error; M0 navigation chỉ có feature đã triển khai. Không tạo fake logged-in dashboard để test bootstrap.
 
