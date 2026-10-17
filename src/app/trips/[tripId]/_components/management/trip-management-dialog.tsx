@@ -38,7 +38,15 @@ export function TripManagementDialog({
           Manage & share
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-5xl overflow-y-auto p-5 sm:p-7">
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] max-w-5xl overflow-y-auto p-5 sm:p-7"
+        // Focus the dialog itself, not the first control, so a stray Enter on open cannot
+        // change the plan mode.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement | null)?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Manage trip</DialogTitle>
           <DialogDescription>

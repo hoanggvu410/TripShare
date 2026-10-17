@@ -96,4 +96,24 @@ describe("Discover", () => {
       "/discover?cursor=opaque-cursor",
     );
   });
+
+  it("explains an empty community without offering to clear filters that are not applied", () => {
+    render(<LatestPlansSection plans={[]} referenceDate="2026-09-26T00:00:00.000Z" />);
+
+    expect(screen.getByRole("heading", { name: "No shared itineraries yet" })).toBeVisible();
+    expect(screen.queryByText("No matching itineraries")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Clear filters" })).not.toBeInTheDocument();
+  });
+
+  it("offers to clear filters only when filtering returned nothing", () => {
+    render(
+      <LatestPlansSection plans={[]} referenceDate="2026-09-26T00:00:00.000Z" hasActiveFilters />,
+    );
+
+    expect(screen.getByRole("heading", { name: "No matching itineraries" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/discover",
+    );
+  });
 });

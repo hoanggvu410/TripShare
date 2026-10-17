@@ -258,7 +258,10 @@ export function PublicationManagement({
                 </CardDescription>
               </div>
             </div>
-            <Badge variant={isPublished ? "primary" : hasPublication ? "outline" : "neutral"}>
+            <Badge
+              variant={isPublished ? "primary" : hasPublication ? "outline" : "neutral"}
+              className="shrink-0 whitespace-nowrap"
+            >
               {isPublished ? "Shared" : hasPublication ? "Sharing stopped" : "Not shared"}
             </Badge>
           </div>

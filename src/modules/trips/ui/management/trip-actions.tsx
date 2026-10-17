@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { cn } from "@/shared/utils";
 import {
   Dialog,
   DialogClose,
@@ -38,13 +39,12 @@ export function TripOwnerActions({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
-  async function changeMode() {
+  async function changeMode(mode: "VIEW" | "EDIT") {
+    if (mode === planMode) return;
     setPending(true);
     setError(undefined);
     try {
-      await mutate(`/api/v1/trips/${tripId}/plan-mode`, "PATCH", {
-        mode: planMode === "EDIT" ? "VIEW" : "EDIT",
-      });
+      await mutate(`/api/v1/trips/${tripId}/plan-mode`, "PATCH", { mode });
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Action failed.");
@@ -75,13 +75,45 @@ export function TripOwnerActions({
           {error}
         </p>
       ) : null}
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button variant="secondary" onClick={changeMode} disabled={pending}>
-          Switch to {planMode === "EDIT" ? "view-only" : "collaborative editing"}
-        </Button>
+      <div
+        role="group"
+        aria-label="Plan editing"
+        className="mt-5 inline-flex flex-wrap gap-1 rounded-full border border-border bg-surface-muted p-1"
+      >
+        {(
+          [
+            { mode: "EDIT", label: "Everyone can edit" },
+            { mode: "VIEW", label: "View-only" },
+          ] as const
+        ).map((option) => {
+          const current = option.mode === planMode;
+          return (
+            <button
+              key={option.mode}
+              type="button"
+              aria-pressed={current}
+              disabled={pending}
+              onClick={() => changeMode(option.mode)}
+              className={cn(
+                "inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                current
+                  ? "bg-primary-fill text-primary-foreground shadow-xs"
+                  : "text-secondary-foreground hover:bg-surface-raised hover:text-foreground",
+              )}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-6 border-t border-border pt-5">
+        <h3 className="text-sm font-semibold">Delete trip</h3>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          Permanently removes the trip for everyone. This cannot be undone.
+        </p>
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="destructive" disabled={pending}>
+            <Button variant="destructive" disabled={pending} className="mt-3">
               Delete trip
             </Button>
           </DialogTrigger>

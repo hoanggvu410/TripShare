@@ -276,12 +276,15 @@ export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElemen
   plans: PublicPlanListItemDto[];
   referenceDate: string;
   nextHref?: string;
+  /** True when a search, destination or duration filter is applied. */
+  hasActiveFilters?: boolean;
 }
 
 export function LatestPlansSection({
   plans,
   referenceDate,
   nextHref,
+  hasActiveFilters = false,
   className,
   ...props
 }: LatestPlansSectionProps) {
@@ -312,7 +315,7 @@ export function LatestPlansSection({
             />
           ))}
         </div>
-      ) : (
+      ) : hasActiveFilters ? (
         <Card
           variant="dashed"
           className="mt-6 flex min-h-72 flex-col items-center justify-center text-center"
@@ -325,6 +328,17 @@ export function LatestPlansSection({
           <Button asChild variant="secondary" className="mt-5">
             <Link href="/discover">Clear filters</Link>
           </Button>
+        </Card>
+      ) : (
+        <Card
+          variant="dashed"
+          className="mt-6 flex min-h-72 flex-col items-center justify-center text-center"
+        >
+          <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
+          <h3 className="mt-4 text-xl font-semibold">No shared itineraries yet</h3>
+          <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+            When travelers share a trip plan, it shows up here for everyone to explore.
+          </p>
         </Card>
       )}
       {nextHref ? (

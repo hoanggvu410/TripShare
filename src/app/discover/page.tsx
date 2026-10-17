@@ -121,6 +121,7 @@ export default async function DiscoverPage({
               plans={result.items}
               referenceDate={new Date().toISOString()}
               nextHref={nextHref}
+              hasActiveFilters={Boolean(filters.q || filters.destination || filters.durationDays)}
               className="mt-10"
             />
             <DiscoverCreatorCallout className="mt-12" />

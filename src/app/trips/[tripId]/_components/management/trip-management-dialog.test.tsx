@@ -53,6 +53,43 @@ describe("TripManagementDialog", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("opens with focus on the dialog, not on a control that changes the trip", async () => {
+    const user = userEvent.setup();
+    render(<TripManagementDialog {...props} />);
+    await user.click(screen.getByRole("button", { name: "Manage & share" }));
+    const dialog = screen.getByRole("dialog", { name: "Manage trip" });
+
+    expect(dialog).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(fetch).not.toHaveBeenCalledWith("/api/v1/trips/trip-1/plan-mode", expect.anything());
+  });
+
+  it("shows the current edit mode and switches with the existing plan-mode API", async () => {
+    const user = userEvent.setup();
+    render(<TripManagementDialog {...props} />);
+    await user.click(screen.getByRole("button", { name: "Manage & share" }));
+    const dialog = screen.getByRole("dialog", { name: "Manage trip" });
+    const modes = within(dialog).getByRole("group", { name: "Plan editing" });
+
+    expect(within(modes).getByRole("button", { name: "Everyone can edit" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(modes).getByRole("button", { name: "View-only" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    await user.click(within(modes).getByRole("button", { name: "Everyone can edit" }));
+    expect(fetch).not.toHaveBeenCalledWith("/api/v1/trips/trip-1/plan-mode", expect.anything());
+
+    await user.click(within(modes).getByRole("button", { name: "View-only" }));
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/trips/trip-1/plan-mode",
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ mode: "VIEW" }) }),
+    );
+  });
+
   it("keeps the nested delete confirmation reachable without deleting on open", async () => {
     const user = userEvent.setup();
     render(<TripManagementDialog {...props} />);
