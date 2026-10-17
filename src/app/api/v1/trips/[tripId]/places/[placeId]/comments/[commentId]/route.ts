@@ -1,4 +1,4 @@
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse } from "@/shared/http/route";
 import { deleteComment } from "@/services/comment-service";
 

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 
-import { AUTH_TOKEN_BYTES } from "@/lib/auth/constants";
+import { AUTH_TOKEN_BYTES } from "@/modules/identity/domain/constants";
 
 export function createRawAuthToken(): string {
   return randomBytes(AUTH_TOKEN_BYTES).toString("base64url");

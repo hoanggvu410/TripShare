@@ -7,7 +7,7 @@ import {
   LoginForm,
   RegisterForm,
   VerifyEmailForm,
-} from "@/components/auth/auth-forms";
+} from "@/modules/identity/ui/auth-forms";
 
 const { push, replace, refresh, signIn, toastSuccess, toastError, toastWarning } = vi.hoisted(
   () => ({

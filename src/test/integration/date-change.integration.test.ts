@@ -13,7 +13,7 @@ import {
   liveblocksServer,
   authorizeRealtime,
 } from "@/modules/collaboration/server";
-import { banUser } from "@/services/auth-service";
+import { banUser } from "@/modules/identity/server";
 import { syncItinerary } from "@/services/itinerary-sync-service";
 import { createTrip, deleteTrip, updateTrip } from "@/services/trip-service";
 

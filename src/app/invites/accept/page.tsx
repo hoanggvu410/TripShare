@@ -6,7 +6,7 @@ import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { InviteAccept } from "@/components/members/invite-accept";
 import { Card } from "@/shared/ui/card";
-import { resolveCurrentUser } from "@/lib/auth/current-user";
+import { resolveCurrentUser } from "@/modules/identity/session";
 
 export const metadata: Metadata = { title: "Join a trip · TripShare" };
 

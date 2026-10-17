@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { updatePlaceSchema } from "@/domain/plan/validation";
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { deletePlace, getPlace, updatePlace } from "@/services/place-service";
 

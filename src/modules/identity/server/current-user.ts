@@ -3,7 +3,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
-import { assertActiveUser } from "@/services/auth-service";
+import { assertActiveUser } from "@/modules/identity/server/auth-service";
 
 export async function resolveCurrentUser() {
   const session = await auth();

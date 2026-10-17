@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requireApiUser } from "@/lib/http/auth";
+import { requireApiUser } from "@/modules/identity/session";
 import { errorResponse } from "@/shared/http/route";
 import { getMaterializedItinerary } from "@/services/itinerary-service";
 

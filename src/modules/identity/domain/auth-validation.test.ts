@@ -6,7 +6,7 @@ import {
   registerSchema,
   resendVerificationSchema,
   resetPasswordSchema,
-} from "@/lib/auth/validation";
+} from "@/modules/identity/domain/validation";
 
 describe("auth validation", () => {
   it("canonicalizes email with trim and lowercase only", () => {

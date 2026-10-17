@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { createRawAuthToken, hashAuthToken } from "@/lib/auth/token";
+import { hashPassword, verifyPassword } from "@/modules/identity/server/password";
+import { createRawAuthToken, hashAuthToken } from "@/modules/identity/server/token";
 
 describe("auth cryptography", () => {
   it("stores an Argon2id encoded hash and verifies the exact password", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { emailOnlySchema } from "@/lib/auth/validation";
+import { emailOnlySchema } from "@/modules/identity/domain/validation";
 import { AppError } from "@/shared/http/errors";
 import { parseJsonBody } from "@/shared/http/route";
 

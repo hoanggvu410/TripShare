@@ -6,7 +6,7 @@ import { PlanPlaceWorkspace } from "@/components/plan/plan-place-workspace";
 import { TripHeader } from "@/components/trips/trip-header";
 import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
 import { TripTabs } from "@/components/trips/trip-tabs";
-import { requireCurrentUser } from "@/lib/auth/current-user";
+import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers } from "@/services/member-service";
 import { listPlaces } from "@/services/place-service";
 import { getTripForUser } from "@/services/trip-service";

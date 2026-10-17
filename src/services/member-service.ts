@@ -5,7 +5,7 @@ import { createInviteToken, InviteTokenError, verifyInviteToken } from "@/domain
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
-import { assertActiveUser } from "@/services/auth-service";
+import { assertActiveUser } from "@/modules/identity/server";
 import { withPermissionCutover } from "@/modules/collaboration/server";
 import { getTripForUser } from "@/services/trip-service";
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { updateExpenseSchema } from "@/domain/expense/validation";
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { deleteExpense, getExpense, updateExpense } from "@/services/expense-service";
 

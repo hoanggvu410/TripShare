@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { EmptyTrips, getTripTiming, TripRow } from "@/components/trips/trip-directory";
-import { requireCurrentUser } from "@/lib/auth/current-user";
+import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripsForUser } from "@/services/trip-service";
 
 export const metadata: Metadata = {

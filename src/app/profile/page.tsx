@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Mail, UserRound } from "lucide-react";
 
-import { SignOutButton, ThemeControl } from "@/components/auth/account-controls";
+import { SignOutButton, ThemeControl } from "@/modules/identity";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Avatar } from "@/shared/ui/avatar";
 import { Card } from "@/shared/ui/card";
-import { requireCurrentUser } from "@/lib/auth/current-user";
+import { requireCurrentUser } from "@/modules/identity/session";
 
 export const metadata: Metadata = { title: "Profile · TripShare" };
 

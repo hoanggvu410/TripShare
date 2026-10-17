@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { PlanMode } from "@/generated/prisma/client";
 import { updatePlanModeSchema } from "@/domain/trip/validation";
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { updateTripPlanMode } from "@/services/trip-service";
 

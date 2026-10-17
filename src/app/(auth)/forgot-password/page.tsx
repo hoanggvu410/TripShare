@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ForgotPasswordForm } from "@/components/auth/auth-forms";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { ForgotPasswordForm, AuthShell } from "@/modules/identity";
 
 export const metadata: Metadata = { title: "Forgot password · TripShare" };
 

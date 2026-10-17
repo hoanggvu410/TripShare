@@ -18,7 +18,7 @@ import { clonePublicPlanSchema } from "@/domain/public-plan/validation";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
-import { banUser } from "@/services/auth-service";
+import { banUser } from "@/modules/identity/server";
 import { clonePublicPlan } from "@/services/clone-plan-service";
 import { getTripForUser } from "@/services/trip-service";
 

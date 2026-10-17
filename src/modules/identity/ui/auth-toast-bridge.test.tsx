@@ -1,8 +1,8 @@
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { AuthToastBridge } from "@/components/auth/auth-toast-bridge";
-import { queueAuthNotification } from "@/lib/auth/notifications";
+import { AuthToastBridge } from "@/modules/identity/ui/auth-toast-bridge";
+import { queueAuthNotification } from "@/modules/identity/ui/notifications";
 
 const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/trips" }));

@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { AUTH_MESSAGES } from "@/lib/auth/constants";
-import { tokenOnlySchema } from "@/lib/auth/validation";
+import { AUTH_MESSAGES, tokenOnlySchema } from "@/modules/identity";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { verifyEmail } from "@/services/auth-service";
+import { verifyEmail } from "@/modules/identity/server";
 
 export async function POST(request: Request) {
   try {

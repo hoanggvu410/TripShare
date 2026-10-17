@@ -13,19 +13,23 @@ import {
   AUTH_TOKEN_ISSUE_COOLDOWN_MS,
   EMAIL_VERIFICATION_TTL_MS,
   PASSWORD_RESET_TTL_MS,
-} from "@/lib/auth/constants";
-import { getSafeAuthRedirect } from "@/lib/auth/redirect";
+} from "@/modules/identity/domain/constants";
+import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 import {
   hashPassword,
   performDummyPasswordVerification,
   verifyPassword,
-} from "@/lib/auth/password";
-import { createRawAuthToken, hashAuthToken } from "@/lib/auth/token";
-import { normalizeEmail, type RegisterInput } from "@/lib/auth/validation";
+} from "@/modules/identity/server/password";
+import { createRawAuthToken, hashAuthToken } from "@/modules/identity/server/token";
+import { normalizeEmail, type RegisterInput } from "@/modules/identity/domain/validation";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
-import { emailDelivery, type AuthEmail, type EmailDelivery } from "@/services/email-service";
+import {
+  emailDelivery,
+  type AuthEmail,
+  type EmailDelivery,
+} from "@/modules/identity/server/email-service";
 import { withAccountPermissionCutover } from "@/modules/collaboration/server";
 
 interface AuthServiceDependencies {

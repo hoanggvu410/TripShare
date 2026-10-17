@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { resolveCurrentUser } from "@/lib/auth/current-user";
+import { resolveCurrentUser } from "@/modules/identity/session";
 
 export default async function HomePage() {
   let user = null;

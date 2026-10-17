@@ -21,7 +21,7 @@ import {
   getPendingAuthEmail,
   queueAuthNotification,
   setPendingAuthEmail,
-} from "@/lib/auth/notifications";
+} from "@/modules/identity/ui/notifications";
 
 interface ApiErrorBody {
   error?: { code?: string };

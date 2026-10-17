@@ -3,7 +3,7 @@ import "server-only";
 import type { Adapter, AdapterAccount, AdapterUser } from "next-auth/adapters";
 
 import { UserStatus, type Account, type User } from "@/generated/prisma/client";
-import { normalizeEmail } from "@/lib/auth/validation";
+import { normalizeEmail } from "@/modules/identity/domain/validation";
 import { prisma } from "@/shared/db";
 
 type AdapterUserWithStatus = AdapterUser & { status: UserStatus };

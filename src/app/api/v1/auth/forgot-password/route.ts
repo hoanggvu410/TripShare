@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { AUTH_MESSAGES } from "@/lib/auth/constants";
-import { emailOnlySchema } from "@/lib/auth/validation";
+import { AUTH_MESSAGES, emailOnlySchema } from "@/modules/identity";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { requestPasswordReset } from "@/services/auth-service";
+import { requestPasswordReset } from "@/modules/identity/server";
 
 export async function POST(request: Request) {
   try {

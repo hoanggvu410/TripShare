@@ -1,12 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { AuthTokenType, UserStatus } from "@/generated/prisma/client";
-import { tripShareAdapter } from "@/lib/auth/adapter";
-import { hashPassword } from "@/lib/auth/password";
-import { createRawAuthToken, hashAuthToken } from "@/lib/auth/token";
-import { prisma } from "@/shared/db";
-import type { AuthEmail, EmailDelivery } from "@/services/email-service";
 import {
+  tripShareAdapter,
+  hashPassword,
+  createRawAuthToken,
+  hashAuthToken,
   assertActiveUser,
   authenticateCredentials,
   authorizeGoogleSignIn,
@@ -17,7 +16,9 @@ import {
   resetPassword,
   softDeleteUser,
   verifyEmail,
-} from "@/services/auth-service";
+} from "@/modules/identity/server";
+import { prisma } from "@/shared/db";
+import type { AuthEmail, EmailDelivery } from "@/modules/identity/server";
 
 class CapturingEmailDelivery implements EmailDelivery {
   readonly messages: AuthEmail[] = [];

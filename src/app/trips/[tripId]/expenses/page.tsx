@@ -8,7 +8,7 @@ import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
 import { TripTabs } from "@/components/trips/trip-tabs";
 import { Card } from "@/shared/ui/card";
 import { currencyPrecision } from "@/domain/expense/money";
-import { requireCurrentUser } from "@/lib/auth/current-user";
+import { requireCurrentUser } from "@/modules/identity/session";
 import { getExpenseDisplayNames, listExpenses } from "@/services/expense-service";
 import { listTripMembers } from "@/services/member-service";
 import { getSettlement } from "@/services/settlement-service";

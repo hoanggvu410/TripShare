@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { clonePublicPlanSchema } from "@/domain/public-plan/validation";
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { clonePublicPlan } from "@/services/clone-plan-service";
 

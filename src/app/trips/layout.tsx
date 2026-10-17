@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { requireCurrentUser } from "@/lib/auth/current-user";
+import { requireCurrentUser } from "@/modules/identity/session";
 
 export const metadata: Metadata = {
   robots: {

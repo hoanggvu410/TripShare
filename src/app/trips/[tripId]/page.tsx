@@ -11,7 +11,7 @@ import { TripOverviewStyles } from "@/components/trips/trip-overview-styles";
 import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
 import { TripTabs } from "@/components/trips/trip-tabs";
 import { currencyPrecision } from "@/domain/expense/money";
-import { requireCurrentUser } from "@/lib/auth/current-user";
+import { requireCurrentUser } from "@/modules/identity/session";
 import { listExpenses } from "@/services/expense-service";
 import { getMaterializedItinerary } from "@/services/itinerary-service";
 import { listTripMembers } from "@/services/member-service";

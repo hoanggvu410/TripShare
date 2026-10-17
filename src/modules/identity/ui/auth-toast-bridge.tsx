@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 
-import { consumeAuthNotification } from "@/lib/auth/notifications";
+import { consumeAuthNotification } from "@/modules/identity/ui/notifications";
 
 const NOTIFICATION_COPY = {
   "email-verified": "Email verified.",

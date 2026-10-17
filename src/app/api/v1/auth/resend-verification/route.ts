@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { AUTH_MESSAGES } from "@/lib/auth/constants";
-import { resendVerificationSchema } from "@/lib/auth/validation";
+import { AUTH_MESSAGES, resendVerificationSchema } from "@/modules/identity";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { resendVerification } from "@/services/auth-service";
+import { resendVerification } from "@/modules/identity/server";
 
 export async function POST(request: Request) {
   try {

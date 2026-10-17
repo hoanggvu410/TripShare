@@ -14,7 +14,7 @@ import { TripTabs } from "@/components/trips/trip-tabs";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
-import { requireCurrentUser } from "@/lib/auth/current-user";
+import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers } from "@/services/member-service";
 import { getTripForUser } from "@/services/trip-service";
 

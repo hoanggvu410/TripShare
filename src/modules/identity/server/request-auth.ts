@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
 import { isAllowedMutationOrigin } from "@/shared/http/origin";
-import { assertActiveUser } from "@/services/auth-service";
+import { assertActiveUser } from "@/modules/identity/server/auth-service";
 
 export async function requireApiUser() {
   const session = await auth();

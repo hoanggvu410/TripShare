@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getSafeAuthRedirect } from "@/lib/auth/redirect";
+import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 
 describe("auth return URL allowlist", () => {
   it("defaults to Explore without an explicit callback", () => {
