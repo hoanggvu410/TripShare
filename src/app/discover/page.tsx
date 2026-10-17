@@ -16,6 +16,7 @@ import { Card } from "@/shared/ui/card";
 import { publicPlanListQuerySchema } from "@/modules/community/domain/validation";
 import { AppError } from "@/shared/http/errors";
 import { listPublicPlans } from "@/modules/community/server";
+import { resolveCurrentUser } from "@/modules/identity/session";
 
 export const metadata: Metadata = {
   title: "Explore itineraries · TripShare",
@@ -53,6 +54,12 @@ export default async function DiscoverPage({
   searchParams: Promise<DiscoverSearchParams>;
 }) {
   const raw = await searchParams;
+  let user = null;
+  try {
+    user = await resolveCurrentUser();
+  } catch {
+    user = null;
+  }
   const query = displayedValue(raw.q);
   const destination = displayedValue(raw.destination);
   const durationDays = displayedValue(raw.durationDays);
@@ -92,7 +99,13 @@ export default async function DiscoverPage({
 
   return (
     <>
-      <GlobalNavbar activeHref="/discover" />
+      <GlobalNavbar
+        activeHref="/discover"
+        profileHref="/profile"
+        user={
+          user ? { name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined } : undefined
+        }
+      />
       <PageContainer as="main" className="pb-16">
         <DiscoverHero query={query} destination={destination} durationDays={durationDays} />
         {invalidQuery || !result || !filters ? (

@@ -1,9 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { listPublicPlans } = vi.hoisted(() => ({ listPublicPlans: vi.fn() }));
+const { listPublicPlans, resolveCurrentUser } = vi.hoisted(() => ({
+  listPublicPlans: vi.fn(),
+  resolveCurrentUser: vi.fn().mockResolvedValue(null),
+}));
 
 vi.mock("@/modules/community/server", () => ({ listPublicPlans }));
+vi.mock("@/modules/identity/session", () => ({ resolveCurrentUser }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/discover" }));
 
 import DiscoverPage from "@/app/discover/page";
@@ -60,5 +64,27 @@ describe("DiscoverPage", () => {
       "/discover?q=temple&destination=Kyoto%2C+Japan&durationDays=4&cursor=opaque-cursor",
     );
     expect(screen.queryByText(/undefined|null/i)).not.toBeInTheDocument();
+  });
+
+  it("shows the signed-in user in the navbar", async () => {
+    resolveCurrentUser.mockResolvedValueOnce({ name: "Linh", image: null });
+
+    render(await DiscoverPage({ searchParams: Promise.resolve({ durationDays: "0" }) }));
+
+    for (const link of screen.getAllByRole("link", { name: "Open Linh's profile" })) {
+      expect(link).toHaveAttribute("href", "/profile");
+    }
+    expect(screen.queryByRole("link", { name: "Account" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the guest navbar when the session cannot be resolved", async () => {
+    resolveCurrentUser.mockRejectedValueOnce(new Error("Account is disabled."));
+
+    render(await DiscoverPage({ searchParams: Promise.resolve({ durationDays: "0" }) }));
+
+    for (const link of screen.getAllByRole("link", { name: "Account" })) {
+      expect(link).toHaveAttribute("href", "/profile");
+    }
+    expect(screen.queryByRole("link", { name: /profile$/ })).not.toBeInTheDocument();
   });
 });
