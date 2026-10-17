@@ -23,6 +23,29 @@ interface ConnectedPlan {
   onlineCount: number;
 }
 
+export const SLOW_CONNECT_MS = 10_000;
+
+function PlanDaysSkeleton() {
+  return (
+    <div className="mt-5 space-y-4" aria-hidden="true" data-testid="plan-days-skeleton">
+      <div className="flex gap-2 overflow-hidden">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div
+            key={index}
+            className="h-14 w-32 shrink-0 animate-pulse rounded-control bg-surface-muted motion-reduce:animate-none"
+          />
+        ))}
+      </div>
+      {Array.from({ length: 2 }, (_, index) => (
+        <div
+          key={index}
+          className="h-36 animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none"
+        />
+      ))}
+    </div>
+  );
+}
+
 export function RealtimePlanBoundary({
   tripId,
   places,
@@ -43,6 +66,12 @@ export function RealtimePlanBoundary({
   const [uncertainEdits, setUncertainEdits] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const onSyncState = useCallback((state: SyncState) => setSyncState(state), []);
+  const [slowGeneration, setSlowGeneration] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlowGeneration(generation), SLOW_CONNECT_MS);
+    return () => window.clearTimeout(timer);
+  }, [generation]);
 
   useEffect(() => {
     const updateOnline = () => setIsOffline(!navigator.onLine);
@@ -181,6 +210,12 @@ export function RealtimePlanBoundary({
     };
   }, [generation, tripId]);
 
+  // First connection attempt with nothing to show yet: the badge is the only status and a
+  // skeleton holds the itinerary area. Reconnect appears after a drop or failure, or when the
+  // first attempt is slow (for example a network that blocks the realtime socket).
+  const initialConnect = !connected && !stale && !isOffline && connectionStatus === "Connecting…";
+  const slowConnect = slowGeneration === generation;
+
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 text-xs" role="status" aria-live="polite">
@@ -207,6 +242,16 @@ export function RealtimePlanBoundary({
             Retry sync
           </Button>
         ) : null}
+        {!connected && (!initialConnect || slowConnect) ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setGeneration((value) => value + 1)}
+          >
+            Reconnect
+          </Button>
+        ) : null}
       </div>
       {uncertainEdits ? (
         <p className="mt-3 rounded-control border border-yellow/35 bg-yellow-soft p-3 text-sm">
@@ -227,24 +272,12 @@ export function RealtimePlanBoundary({
         </>
       ) : (
         <>
-          <Card
-            variant="muted"
-            className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
-          >
-            <span>
-              {isOffline
-                ? "You are offline. The plan below has not received your group's latest changes."
-                : connectionStatus}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setGeneration((value) => value + 1)}
-            >
-              Reconnect
-            </Button>
-          </Card>
+          {initialConnect ? <PlanDaysSkeleton /> : null}
+          {isOffline && stale ? (
+            <Card variant="muted" className="mt-4 text-sm text-muted-foreground">
+              The plan below has not received your group&apos;s latest changes.
+            </Card>
+          ) : null}
           {stale ? (
             <CollaborativePlanWorkspace
               document={stale.document}

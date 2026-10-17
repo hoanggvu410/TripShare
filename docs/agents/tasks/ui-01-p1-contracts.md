@@ -49,6 +49,7 @@ Shared header for every contract below:
 - Acceptance:
   - One connection indicator (badge) with the Reconnect action only when reconnecting/failed.
   - A day-list skeleton occupies the itinerary area while connecting.
+  - Amendment (Orchestrator, during T8): if the first attempt is still pending after 10 s, Reconnect also appears. Without it a network that blocks the realtime socket (seen in the test browser: `realtime-auth` 200 but no room status events) would leave the skeleton with no way to retry, a regression from the previous always-visible Reconnect.
   - No change to realtime authorization, Yjs ownership or write paths. Showing the SQL read-model itinerary read-only while connecting is **out of scope** unless the user approves decision D9 in the plan.
 
 ## UI-01-T9 — Publication and public detail
