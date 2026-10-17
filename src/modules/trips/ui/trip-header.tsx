@@ -51,7 +51,10 @@ export function TripHeader({
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 id="trip-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <h1
+              id="trip-title"
+              className="font-display text-3xl font-bold tracking-tight sm:text-4xl"
+            >
               {title}
             </h1>
             {status ? <Badge variant="primary">{status}</Badge> : null}

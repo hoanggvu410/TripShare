@@ -21,7 +21,7 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
               Plan together, go together
             </p>
-            <h2 className="font-editorial mt-5 text-4xl leading-[1.2] text-foreground xl:text-5xl">
+            <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.2] text-foreground xl:text-5xl">
               Your group is waiting for the next plan.
             </h2>
             <p className="mt-5 max-w-sm text-base leading-7 text-secondary-foreground">
@@ -40,7 +40,7 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary lg:hidden">
               Plan together, go together
             </p>
-            <h1 className="mt-2 text-3xl font-bold leading-[1.2] tracking-[-0.015em] sm:text-4xl">
+            <h1 className="mt-2 font-display text-3xl font-bold leading-[1.2] tracking-[-0.015em] sm:text-4xl">
               {title}
             </h1>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">{description}</p>

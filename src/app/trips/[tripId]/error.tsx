@@ -16,7 +16,7 @@ export default function TripOverviewError({ reset }: { reset: () => void }) {
         className="trip-overview mx-auto mt-3 mb-12 w-full max-w-[1360px] rounded-[32px] px-5 py-12 sm:w-[calc(100%-48px)] sm:px-7"
       >
         <section role="alert" className="mx-auto max-w-xl text-center">
-          <h1 className="text-2xl font-bold">Could not load the trip overview</h1>
+          <h1 className="font-display text-2xl font-bold">Could not load the trip overview</h1>
           <p className="mt-3 text-sm text-[var(--ov-muted)]">
             Some trip information is unavailable. Please try again; no changes were made.
           </p>

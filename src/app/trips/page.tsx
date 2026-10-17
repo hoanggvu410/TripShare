@@ -36,7 +36,7 @@ export default async function TripsPage() {
       />
       <PageContainer as="main" className="pb-16">
         <header className="border-b border-border py-8 sm:py-12">
-          <h1 className="font-editorial text-[clamp(2.75rem,5vw,4.5rem)] leading-[1.12] tracking-[-0.035em]">
+          <h1 className="font-display text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
             My Trips
           </h1>
         </header>

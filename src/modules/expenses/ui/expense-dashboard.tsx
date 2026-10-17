@@ -274,7 +274,10 @@ export function ExpenseDashboard({
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
             TRIP EXPENSES
           </p>
-          <h2 id="expenses-heading" className="font-editorial mt-2 text-3xl sm:text-4xl">
+          <h2
+            id="expenses-heading"
+            className="mt-2 font-display text-3xl font-semibold leading-[1.2] sm:text-4xl"
+          >
             Shared expenses
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -335,7 +338,7 @@ export function ExpenseDashboard({
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h3 className="font-editorial text-2xl">Expenses</h3>
+              <h3 className="text-2xl font-semibold">Expenses</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Every expense shows who paid and how it was split.
               </p>
@@ -413,7 +416,7 @@ export function ExpenseDashboard({
             <section aria-labelledby="suggested-transfers-heading">
               <div className="p-5 pb-3">
                 <div className="flex items-center justify-between">
-                  <h3 id="suggested-transfers-heading" className="font-editorial text-2xl">
+                  <h3 id="suggested-transfers-heading" className="text-2xl font-semibold">
                     Suggested transfers
                   </h3>
                   <Badge variant="yellow">{settlement.transfers.length}</Badge>
@@ -458,7 +461,7 @@ export function ExpenseDashboard({
           <Card padding="none" className="overflow-hidden">
             <section aria-labelledby="group-balances-heading">
               <div className="flex items-center justify-between p-5 pb-3">
-                <h3 id="group-balances-heading" className="font-editorial text-2xl">
+                <h3 id="group-balances-heading" className="text-2xl font-semibold">
                   Group balances
                 </h3>
                 <span className="text-sm text-muted-foreground">
@@ -508,7 +511,7 @@ export function ExpenseDashboard({
           </Card>
           <Card>
             <section aria-labelledby="spending-category-heading">
-              <h3 id="spending-category-heading" className="font-editorial text-xl">
+              <h3 id="spending-category-heading" className="text-xl font-semibold">
                 Spending by category
               </h3>
               {categoryTotals.length ? (
@@ -527,7 +530,7 @@ export function ExpenseDashboard({
                       />
                     ))}
                   </div>
-                  <ul className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+                  <ul className="mt-4 grid gap-2 text-sm text-muted-foreground tabular-nums sm:grid-cols-2">
                     {categoryTotals.map(({ category, amount }) => (
                       <li key={category}>
                         {category}: {formatMoney(amount, currency)}

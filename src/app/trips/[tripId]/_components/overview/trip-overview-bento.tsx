@@ -152,7 +152,7 @@ export function TripOverviewBento({
           </p>
           <h1
             id="trip-title"
-            className="ov-hero-title mt-3 break-words text-[clamp(1.9rem,3vw,3.2rem)] font-bold leading-[1.09] tracking-[-0.04em]"
+            className="ov-hero-title mt-3 break-words font-display text-[clamp(1.9rem,3vw,3.2rem)] font-bold leading-[1.09] tracking-[-0.04em]"
             title={trip.name}
           >
             {trip.name}
@@ -193,7 +193,7 @@ export function TripOverviewBento({
         ) : (
           <>
             <p className="ov-total-label">TOTAL SPENT</p>
-            <p className="ov-total">{formatMoney(composition.total, trip.currency)}</p>
+            <p className="ov-total tabular-nums">{formatMoney(composition.total, trip.currency)}</p>
             <div
               className="ov-donut"
               role="img"
@@ -252,7 +252,7 @@ export function TripOverviewBento({
                     {expense.category?.trim() || "Uncategorized"}
                   </span>
                 </span>
-                <strong className="shrink-0 text-sm">
+                <strong className="shrink-0 text-sm tabular-nums">
                   {formatMoney(expense.amount, trip.currency)}
                 </strong>
               </li>

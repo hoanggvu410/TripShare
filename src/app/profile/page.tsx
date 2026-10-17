@@ -24,7 +24,7 @@ export default async function ProfilePage() {
       <PageContainer as="main" className="pb-16 pt-8 sm:pt-12">
         <div className="mx-auto max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Account</p>
-          <h1 className="mt-2 text-4xl font-bold leading-[1.2] tracking-[-0.015em]">
+          <h1 className="mt-2 font-display text-4xl font-bold leading-[1.2] tracking-[-0.015em]">
             Your profile
           </h1>
           <p className="mt-3 text-muted-foreground">

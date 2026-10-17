@@ -21,7 +21,9 @@ export default async function NewTripPage() {
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
             PLAN TOGETHER, GO TOGETHER
           </p>
-          <h1 className="font-editorial mt-3 text-4xl">Create a new trip</h1>
+          <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.2]">
+            Create a new trip
+          </h1>
           <p className="mx-auto mt-3 max-w-xl text-secondary-foreground">
             Choose a destination and dates, then invite your group to plan together.
           </p>

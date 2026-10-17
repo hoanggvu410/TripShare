@@ -65,7 +65,7 @@ export function DiscoverHero({
 }: DiscoverHeroProps) {
   return (
     <section className={cn("pb-10 pt-10 sm:pb-12 sm:pt-14", className)} {...props}>
-      <h1 className="mx-auto max-w-4xl text-center text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
+      <h1 className="mx-auto max-w-4xl text-center font-display text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
         Where to next?
       </h1>
 
@@ -300,7 +300,7 @@ export function LatestPlansSection({
     >
       <h2
         id="latest-plans-heading"
-        className="border-b border-border pb-4 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
+        className="border-b border-border pb-4 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
       >
         Community itineraries
       </h2>
@@ -361,7 +361,7 @@ export function DiscoverCreatorCallout({
     >
       <div className="max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Share</p>
-        <h2 className="mt-2 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl">
+        <h2 className="mt-2 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl">
           Have an itinerary worth sharing?
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">

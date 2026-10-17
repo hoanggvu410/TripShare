@@ -37,7 +37,7 @@ function InvalidQueryState() {
       role="alert"
     >
       <AlertCircle className="size-9 text-coral" aria-hidden="true" />
-      <h2 className="mt-4 text-xl font-semibold">Filters couldn&apos;t be applied</h2>
+      <h2 className="mt-4 font-display text-xl font-semibold">Filters couldn&apos;t be applied</h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
         A filter is invalid or has expired. Clear the filters and try again.
       </p>

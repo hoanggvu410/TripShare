@@ -143,7 +143,7 @@ export function EmptyTrips({ createHref }: { createHref: string }) {
       <span className="text-4xl" aria-hidden="true">
         🧳
       </span>
-      <h2 id="empty-trips-title" className="mt-5 text-2xl font-semibold">
+      <h2 id="empty-trips-title" className="mt-5 font-display text-2xl font-semibold">
         Your first trip starts here.
       </h2>
       <p className="mt-2 max-w-lg text-sm leading-7 text-muted-foreground">

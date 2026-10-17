@@ -84,7 +84,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
             Community itinerary · {plan.destination}
           </p>
-          <h1 className="mt-3 break-words text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-5xl">
+          <h1 className="mt-3 break-words font-display text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-5xl">
             {plan.title}
           </h1>
           <div className="mt-6 flex flex-wrap gap-2">
@@ -129,7 +129,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
               </p>
               <h2
                 id="itinerary-heading"
-                className="mt-1 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
+                className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
               >
                 Itinerary
               </h2>
@@ -224,7 +224,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
         <aside className="space-y-5 xl:sticky xl:top-24" aria-label="Itinerary map">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Places</p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight">Map</h2>
+            <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Map</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               See where the stops in this shared itinerary are located.
             </p>
@@ -238,7 +238,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Stops</p>
           <h2
             id="places-heading"
-            className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl"
+            className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl"
           >
             Places in this itinerary
           </h2>

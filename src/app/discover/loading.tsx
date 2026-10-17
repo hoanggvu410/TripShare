@@ -16,7 +16,10 @@ export default function DiscoverLoading() {
               aria-hidden="true"
             />
           </span>
-          <h1 id="discover-loading-heading" className="mt-5 text-3xl font-bold tracking-tight">
+          <h1
+            id="discover-loading-heading"
+            className="mt-5 font-display text-3xl font-bold tracking-tight"
+          >
             Finding itineraries
           </h1>
           <p className="mt-2 text-sm text-muted-foreground" role="status" aria-live="polite">

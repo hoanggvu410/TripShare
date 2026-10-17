@@ -79,7 +79,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                 </p>
                 <h2
                   id="members-heading"
-                  className="mt-1 text-2xl font-semibold leading-[1.2] tracking-[-0.02em]"
+                  className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em]"
                 >
                   {members.length} people on this trip
                 </h2>

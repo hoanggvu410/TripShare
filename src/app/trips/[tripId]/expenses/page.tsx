@@ -100,7 +100,9 @@ export default async function TripExpensesPage({
           />
         ) : (
           <Card className="mt-7" role="status">
-            <h2 className="text-xl font-bold">Expenses in {trip.currency} are not supported yet</h2>
+            <h2 className="font-display text-xl font-bold">
+              Expenses in {trip.currency} are not supported yet
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               The trip owner can choose a supported currency before recording the first expense.
             </p>

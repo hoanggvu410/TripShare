@@ -297,13 +297,26 @@ Requirements:
 
 # 7. Typography
 
-Primary font:
+Updated 2026-10-17 (UI-01-T0, `docs/plans/22-ui-01-consistency-plan.md` D5). Supersedes the earlier single-font Geist note; the repository previously used Be Vietnam Pro + Lora.
+
+Fonts, loaded with `next/font/google` as variable fonts with `latin` + `vietnamese` subsets (no extra package):
 
 ```text
-Geist
+Display   Bricolage Grotesque   token --font-display   utility font-display
+Sans      Plus Jakarta Sans     token --font-sans      default for body
 ```
 
-Use one primary font family across the product.
+Tokens are defined by role in `src/app/globals.css` (`@theme inline`), never bound to `h1`–`h6` selectors. No serif or monospace font is used.
+
+Font by placement:
+
+```text
+font-display   Explore hero, trip name (TripHeader and Overview hero),
+               page title (h1), section title (h2) — only at about 20px and up
+font-sans      card/dialog titles (h3), member names, labels, body, buttons,
+               any h1/h2 rendered below 20px (e.g. Overview bento card titles)
+money          font-sans + tabular-nums
+```
 
 Suggested scale:
 
@@ -1779,7 +1792,7 @@ Icons:
 Lucide
 
 Typography:
-Geist
+Bricolage Grotesque (--font-display) + Plus Jakarta Sans (--font-sans), see §7 (2026-10-17)
 
 Product language:
 English only in v1; copy remains localization-ready

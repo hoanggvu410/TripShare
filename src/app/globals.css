@@ -40,8 +40,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
-  --font-editorial: var(--font-lora), Georgia, serif;
+  --font-sans: var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
+  --font-display: var(--font-bricolage-grotesque), var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
@@ -88,7 +88,7 @@ body {
   min-height: 100vh;
   background: var(--background);
   color: var(--text);
-  font-family: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
+  font-family: var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
   text-rendering: optimizeLegibility;
 }
 
@@ -98,12 +98,6 @@ h3,
 h4 {
   letter-spacing: -0.015em;
   line-height: 1.25;
-}
-
-.font-editorial {
-  font-family: var(--font-lora), Georgia, serif;
-  font-weight: 500;
-  line-height: 1.2;
 }
 
 ::selection {
@@ -153,5 +147,5 @@ input {
 
 .leaflet-container {
   background: var(--primary-soft);
-  font-family: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
+  font-family: var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
 }

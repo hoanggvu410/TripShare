@@ -499,7 +499,7 @@ export function VerifyEmailForm({
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
           <MailCheck className="size-6" aria-hidden />
         </span>
-        <h2 className="mt-4 text-xl font-bold">Check your email</h2>
+        <h2 className="mt-4 font-display text-xl font-bold">Check your email</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           Instructions were sent to <strong className="text-foreground">{maskEmail(email)}</strong>.
           Check your inbox and spam folder.
@@ -578,7 +578,7 @@ export function ForgotPasswordForm() {
           <MailCheck className="size-6" aria-hidden />
         </span>
         <div>
-          <h2 className="text-xl font-bold">Check your email</h2>
+          <h2 className="font-display text-xl font-bold">Check your email</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             If an eligible account exists for{" "}
             <strong className="text-foreground">{maskEmail(submittedEmail)}</strong>, reset
