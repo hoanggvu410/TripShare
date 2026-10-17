@@ -7,7 +7,7 @@ This runbook covers the v1 operational `BANNED` and soft-delete (`DELETED`) tran
 1. Identify the User by immutable `User.id`; do not operate using an unverified display name.
 2. Confirm that the configured `DATABASE_URL` targets the intended environment. Never test this procedure on production.
 3. Record the reason and operator outside TripShare; M1 does not add an audit/admin subsystem.
-4. Use the transaction implementations exported by `src/services/auth-service.ts`: `banUser(userId)` or `softDeleteUser(userId)`. Do not replace either operation with a standalone `UPDATE User SET status = ...`.
+4. Use the transaction implementations exported by `src/modules/identity/server/auth-service.ts` (via `@/modules/identity/server`): `banUser(userId)` or `softDeleteUser(userId)`. Do not replace either operation with a standalone `UPDATE User SET status = ...`.
 5. Re-read the User after the transaction and verify the postconditions below. Do not log password hashes, OAuth tokens, JWTs, or raw verification/reset tokens.
 
 ## Ban an account

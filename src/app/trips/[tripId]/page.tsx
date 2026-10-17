@@ -2,21 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { TripAttribution } from "@/components/trips/trip-attribution";
-import { TripManagementDialog } from "@/components/trips/trip-management-dialog";
-import { TripOverviewBento } from "@/components/trips/trip-overview-bento";
-import { todayInHoChiMinh, tripOverviewAccess } from "@/components/trips/trip-overview-data";
-import { TripOverviewStyles } from "@/components/trips/trip-overview-styles";
-import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
-import { TripTabs } from "@/components/trips/trip-tabs";
-import { currencyPrecision } from "@/domain/expense/money";
-import { requireCurrentUser } from "@/lib/auth/current-user";
-import { listExpenses } from "@/services/expense-service";
-import { getMaterializedItinerary } from "@/services/itinerary-service";
-import { listTripMembers } from "@/services/member-service";
-import { listPlaces } from "@/services/place-service";
-import { getTripForUser } from "@/services/trip-service";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { TripAttribution } from "@/modules/trips/ui/trip-attribution";
+import { TripManagementDialog } from "@/app/trips/[tripId]/_components/management/trip-management-dialog";
+import { TripOverviewBento } from "@/app/trips/[tripId]/_components/overview/trip-overview-bento";
+import {
+  todayInHoChiMinh,
+  tripOverviewAccess,
+} from "@/app/trips/[tripId]/_components/overview/trip-overview-data";
+import { TripOverviewStyles } from "@/app/trips/[tripId]/_components/overview/trip-overview-styles";
+import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
+import { TripTabs } from "@/modules/trips/ui/trip-tabs";
+import { currencyPrecision } from "@/modules/expenses/domain/money";
+import { requireCurrentUser } from "@/modules/identity/session";
+import { listExpenses } from "@/modules/expenses/server";
+import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
+import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Trip Overview · TripShare" };
 

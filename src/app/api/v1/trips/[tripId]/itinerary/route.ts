@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { requireApiUser } from "@/lib/http/auth";
-import { errorResponse } from "@/lib/http/route";
-import { getMaterializedItinerary } from "@/services/itinerary-service";
+import { requireApiUser } from "@/modules/identity/session";
+import { errorResponse } from "@/shared/http/route";
+import { getMaterializedItinerary } from "@/modules/planning/server";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {

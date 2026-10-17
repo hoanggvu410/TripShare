@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
 import { Crown, ShieldCheck, UserRoundCheck, UsersRound } from "lucide-react";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
 import {
   InviteLinkButton,
   LeaveTripButton,
   RemoveMemberButton,
-} from "@/components/members/member-actions";
-import { TripHeader } from "@/components/trips/trip-header";
-import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
-import { TripTabs } from "@/components/trips/trip-tabs";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { requireCurrentUser } from "@/lib/auth/current-user";
-import { listTripMembers } from "@/services/member-service";
-import { getTripForUser } from "@/services/trip-service";
+} from "@/modules/trips/ui/members/member-actions";
+import { TripHeader } from "@/modules/trips/ui/trip-header";
+import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
+import { TripTabs } from "@/modules/trips/ui/trip-tabs";
+import { Avatar } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { Card } from "@/shared/ui/card";
+import { requireCurrentUser } from "@/modules/identity/session";
+import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Members · TripShare" };
 

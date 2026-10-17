@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { createTripSchema } from "@/domain/trip/validation";
-import { requireApiUser, assertSameOrigin } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
-import { createTrip, listTripsForUser } from "@/services/trip-service";
+import { createTripSchema } from "@/modules/trips/domain/validation";
+import { requireApiUser, assertSameOrigin } from "@/modules/identity/session";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
+import { createTrip, listTripsForUser } from "@/modules/trips/server";
 
 export async function GET() {
   try {

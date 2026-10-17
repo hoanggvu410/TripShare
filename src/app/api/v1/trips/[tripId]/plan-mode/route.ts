@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { PlanMode } from "@/generated/prisma/client";
-import { updatePlanModeSchema } from "@/domain/trip/validation";
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
-import { updateTripPlanMode } from "@/services/trip-service";
+import { updatePlanModeSchema } from "@/modules/trips/domain/validation";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
+import { updateTripPlanMode } from "@/modules/trips/server";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {

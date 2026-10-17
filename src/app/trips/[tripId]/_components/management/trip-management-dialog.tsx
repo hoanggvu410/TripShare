@@ -1,0 +1,60 @@
+"use client";
+
+import { Settings2 } from "lucide-react";
+
+import { PublicationManagement } from "@/modules/community/ui/publication/publication-management";
+import { TripOwnerActions } from "@/modules/trips/ui/management/trip-actions";
+import { Button } from "@/shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/ui/dialog";
+
+export function TripManagementDialog({
+  tripId,
+  planMode,
+  tripName,
+  destination,
+  description,
+}: {
+  tripId: string;
+  planMode: "VIEW" | "EDIT";
+  tripName: string;
+  destination: string;
+  description: string | null;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          variant="secondary"
+          className="rounded-full border-[var(--ov-line)] bg-[var(--ov-panel)] px-4 hover:border-[var(--ov-blue)] focus-visible:ring-[var(--ov-blue)]"
+        >
+          <Settings2 size={16} aria-hidden="true" />
+          Manage & share
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-5xl overflow-y-auto p-5 sm:p-7">
+        <DialogHeader>
+          <DialogTitle>Manage trip</DialogTitle>
+          <DialogDescription>
+            Set how your group edits the plan and manage its public version.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <TripOwnerActions tripId={tripId} planMode={planMode} />
+          <PublicationManagement
+            tripId={tripId}
+            tripName={tripName}
+            destination={destination}
+            description={description}
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

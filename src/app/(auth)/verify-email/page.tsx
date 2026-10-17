@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { VerifyEmailForm } from "@/components/auth/auth-forms";
-import { AuthShell } from "@/components/auth/auth-shell";
-import { getSafeAuthRedirect } from "@/lib/auth/redirect";
+import { VerifyEmailForm } from "@/modules/identity/ui/auth-forms";
+import { AuthShell } from "@/modules/identity/ui/auth-shell";
+import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 
 export const metadata: Metadata = { title: "Verify email · TripShare" };
 

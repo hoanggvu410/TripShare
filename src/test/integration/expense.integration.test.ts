@@ -1,18 +1,18 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createExpenseSchema, updateExpenseSchema } from "@/domain/expense/validation";
-import { createTripSchema, updateTripSchema } from "@/domain/trip/validation";
+import { createExpenseSchema, updateExpenseSchema } from "@/modules/expenses/domain/validation";
+import { createTripSchema, updateTripSchema } from "@/modules/trips/domain/validation";
 import { PlanMode, UserStatus } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/shared/db";
 import {
   createExpense,
   deleteExpense,
   getExpense,
   listExpenses,
   updateExpense,
-} from "@/services/expense-service";
-import { getSettlement } from "@/services/settlement-service";
-import { createTrip, updateTrip } from "@/services/trip-service";
+  getSettlement,
+} from "@/modules/expenses/server";
+import { createTrip, updateTrip } from "@/modules/trips/server";
 
 async function clean() {
   await prisma.itinerary.deleteMany();

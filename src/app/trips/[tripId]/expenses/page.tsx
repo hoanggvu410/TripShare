@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 
-import { ExpenseDashboard } from "@/components/expenses/expense-dashboard";
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
-import { TripHeader } from "@/components/trips/trip-header";
-import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
-import { TripTabs } from "@/components/trips/trip-tabs";
-import { Card } from "@/components/ui/card";
-import { currencyPrecision } from "@/domain/expense/money";
-import { requireCurrentUser } from "@/lib/auth/current-user";
-import { getExpenseDisplayNames, listExpenses } from "@/services/expense-service";
-import { listTripMembers } from "@/services/member-service";
-import { getSettlement } from "@/services/settlement-service";
-import { getTripForUser } from "@/services/trip-service";
+import { ExpenseDashboard } from "@/modules/expenses/ui/expense-dashboard";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
+import { TripHeader } from "@/modules/trips/ui/trip-header";
+import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
+import { TripTabs } from "@/modules/trips/ui/trip-tabs";
+import { Card } from "@/shared/ui/card";
+import { currencyPrecision } from "@/modules/expenses/domain/money";
+import { requireCurrentUser } from "@/modules/identity/session";
+import { getExpenseDisplayNames, listExpenses, getSettlement } from "@/modules/expenses/server";
+import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Expenses · TripShare" };
 

@@ -2,12 +2,15 @@ import NextAuth, { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google, { type GoogleProfile } from "next-auth/providers/google";
 
-import { tripShareAdapter } from "@/lib/auth/adapter";
-import { JWT_MAX_AGE_SECONDS } from "@/lib/auth/constants";
-import { getSafeAuthRedirect } from "@/lib/auth/redirect";
-import { credentialsSchema } from "@/lib/auth/validation";
-import { getAuthEnvironment } from "@/lib/env/server";
-import { authenticateCredentials, authorizeGoogleSignIn } from "@/services/auth-service";
+import { tripShareAdapter } from "@/modules/identity/server/adapter";
+import { JWT_MAX_AGE_SECONDS } from "@/modules/identity/domain/constants";
+import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
+import { credentialsSchema } from "@/modules/identity/domain/validation";
+import { getAuthEnvironment } from "@/shared/env/server";
+import {
+  authenticateCredentials,
+  authorizeGoogleSignIn,
+} from "@/modules/identity/server/auth-service";
 
 class EmailNotVerifiedError extends CredentialsSignin {
   code = "email_not_verified";

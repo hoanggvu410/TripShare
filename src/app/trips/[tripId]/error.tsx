@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { TripOverviewStyles } from "@/components/trips/trip-overview-styles";
-import { Button } from "@/components/ui/button";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { TripOverviewStyles } from "@/app/trips/[tripId]/_components/overview/trip-overview-styles";
+import { Button } from "@/shared/ui/button";
 
 export default function TripOverviewError({ reset }: { reset: () => void }) {
   return (

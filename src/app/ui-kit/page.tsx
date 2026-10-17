@@ -12,16 +12,16 @@ import {
   WalletCards,
 } from "lucide-react";
 
-import { ExpenseItem } from "@/components/expenses/expense-item";
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
-import { ItineraryItem } from "@/components/plan/itinerary-item";
-import { SummaryCard } from "@/components/trips/summary-card";
-import { TripHeader } from "@/components/trips/trip-header";
-import { TripTabs } from "@/components/trips/trip-tabs";
-import { Avatar, AvatarStack } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ExpenseItem } from "@/modules/expenses/ui/expense-item";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
+import { ItineraryItem } from "@/modules/planning/ui/itinerary-item";
+import { SummaryCard } from "@/modules/trips/ui/summary-card";
+import { TripHeader } from "@/modules/trips/ui/trip-header";
+import { TripTabs } from "@/modules/trips/ui/trip-tabs";
+import { Avatar, AvatarStack } from "@/shared/ui/avatar";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
 import {
   Card,
   CardContent,
@@ -29,7 +29,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@/shared/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -39,8 +39,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+} from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
 import {
   Sheet,
   SheetClose,
@@ -50,8 +50,8 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet";
-import { uiPreviewUser } from "@/mocks/ui-preview";
+} from "@/shared/ui/sheet";
+import { uiPreviewUser } from "@/shared/ui/__fixtures__/ui-preview";
 
 export const dynamic = "force-dynamic";
 

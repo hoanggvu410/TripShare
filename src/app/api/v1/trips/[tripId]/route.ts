@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { updateTripSchema } from "@/domain/trip/validation";
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
-import { deleteTrip, getTripForUser, updateTrip } from "@/services/trip-service";
+import { updateTripSchema } from "@/modules/trips/domain/validation";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
+import { deleteTrip, getTripForUser, updateTrip } from "@/modules/trips/server";
 
 type Context = { params: Promise<{ tripId: string }> };
 

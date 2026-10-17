@@ -1,8 +1,8 @@
 import { Compass } from "lucide-react";
 
-import { GlobalNavbar } from "@/components/layout/global-navbar";
-import { PageContainer } from "@/components/layout/page-container";
-import { Card } from "@/components/ui/card";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { PageContainer } from "@/shared/layout/page-container";
+import { Card } from "@/shared/ui/card";
 
 export default function DiscoverLoading() {
   return (

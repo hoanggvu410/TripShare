@@ -273,6 +273,19 @@ clonePlanService
 
 Các service được chia theo domain/responsibility thay vì gộp thành một `planService` lớn.
 
+## Vị trí trong code (REF-01)
+
+Từ REF-01, service nằm trong `src/modules/<module>/server/` và được module khác/`src/app` import qua `@/modules/<module>/server` (xem `docs/21-ref-01-modular-monolith-plan.md`). Không có repository layer; service vẫn gọi Prisma trực tiếp.
+
+| Module | Services |
+|---|---|
+| `collaboration` | `realtime-service`, `realtime-lock`, `permission-cutover-service`, Liveblocks client |
+| `identity` | `auth-service`, `email-service`, credentials crypto, NextAuth adapter; request/session helpers qua `@/modules/identity/session` |
+| `trips` | `trip-service`, `member-service`, `trip-currency-guard`, invite token |
+| `expenses` | `expense-service`, `settlement-service` |
+| `planning` | `place-service`, `comment-service`, `itinerary-service`, `itinerary-sync-service`, `date-change-service`, `date-intent-service`, `plan-access`, `plan-materialization` |
+| `community` | `public-plan-service`, `clone-plan-service` |
+
 ---
 
 # 8. authService

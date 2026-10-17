@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 
-import { AuthToastBridge } from "@/components/auth/auth-toast-bridge";
-import { Toaster } from "@/components/ui/sonner";
+import { AuthToastBridge } from "@/modules/identity/ui/auth-toast-bridge";
+import { Toaster } from "@/shared/ui/sonner";
 
 import "./globals.css";
 

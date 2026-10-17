@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { publicPlanListQuerySchema } from "@/domain/public-plan/validation";
-import { errorResponse } from "@/lib/http/route";
-import { listPublicPlans } from "@/services/public-plan-service";
+import { publicPlanListQuerySchema } from "@/modules/community/domain/validation";
+import { errorResponse } from "@/shared/http/route";
+import { listPublicPlans } from "@/modules/community/server";
 
 export async function GET(request: Request) {
   try {

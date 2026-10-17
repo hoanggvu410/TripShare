@@ -59,6 +59,36 @@ The Orchestrator must designate one owner at a time for:
 
 Frozen contracts are read-only to every other parallel task. A required change pauses dependents and returns control to the Orchestrator for re-planning.
 
+## Module structure
+
+Source is a modular monolith (REF-01, `docs/21-ref-01-modular-monolith-plan.md`):
+
+- `src/app/` — Next routing; pages and route handlers call module APIs. `src/app/**/_components/` (private, non-routed folders) is the composition layer: UI that combines several modules lives there, e.g. `src/app/trips/[tripId]/_components/{overview,management}`.
+- `src/modules/<module>/{domain,server,ui}` for `collaboration`, `identity`, `trips`, `expenses`, `planning`, `community`. No repository layer; services call Prisma directly.
+- `src/shared/` — db, env, http, calendar, money, UI primitives, global layout. `shared/` (except `layout/`) never imports modules.
+- Server code is imported from outside its module only via `@/modules/<module>/server`; request/session helpers via `@/modules/identity/session`. `domain/` and `ui/` files are imported by path; there are no client barrels because they leak server code into browser chunks.
+- `domain/` is pure; `ui/` imports server code as types only. In every layer (type imports included) a module may depend only on modules ranked below it: `collaboration` < `identity` < `trips` < `expenses`, `planning` < `community`; `expenses` and `planning` do not depend on each other. Cross-module UI composition belongs in `src/app/**/_components`, not in a module's `ui/`.
+- `eslint.config.mjs` enforces these rules. Unit tests are colocated; integration, provider and E2E tests stay in `src/test/`.
+- Tests (`**/*.test.ts`, `**/*.test.tsx`, `src/test/**`) are exempt from the boundary rules so they can `vi.mock` a higher-ranked module, e.g. `collaboration/server/liveblocks-webhook.test.ts` mocks `@/modules/planning/server`.
+- Convention, not yet enforced (backlog): ESLint does not block a deep `import type` from `@/modules/<m>/server/*` in `ui/`, and module entrypoints (`server.ts`, `session.ts`) are checked only for dependency direction. Do not rely on either gap.
+
+### Known exceptions
+
+Two dynamic `import()` calls point from a lower module up to `planning`. Both predate REF-01 and are lazy to avoid a static import cycle. Both are deep imports into `planning/server/*`, not through `planning/server.ts` (which does not re-export `date-change-service`):
+
+- `src/modules/collaboration/server/realtime-service.ts:186` → `planning/server/itinerary-sync-service`: `authorizeRealtime` repairs pending date operations via `syncItinerary` before issuing room credentials.
+- `src/modules/trips/server/trip-service.ts:165` → `planning/server/date-change-service`: `updateTrip` delegates start/end date changes to `changeTripDates`, which itself depends on trips.
+
+ESLint `no-restricted-imports` does not check dynamic `import()`. Do not add new exceptions without user approval. The count must not grow; it is currently 1 per file:
+
+```sh
+rg -c "import\(\"@/modules/planning" src/modules/collaboration src/modules/trips
+```
+
+Backlog (after M9, not now): have `src/app` pass these collaborators into the services as callbacks instead of the services importing upward.
+
+`src/modules/identity/server/request-auth.ts:3` and `src/modules/identity/server/current-user.ts:5` import `@/auth` (`src/auth.ts`). That file is identity's NextAuth configuration living outside the module; both files are reachable only through `@/modules/identity/session`, which only `src/app` may import. Backlog: move the NextAuth configuration into the identity module.
+
 ## Safety and scope
 
 - Preserve user-owned and pre-existing worktree changes. Never reset, overwrite, or auto-stash them.

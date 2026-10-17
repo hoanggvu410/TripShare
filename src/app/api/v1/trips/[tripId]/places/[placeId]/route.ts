@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { updatePlaceSchema } from "@/domain/plan/validation";
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse, parseJsonBody } from "@/lib/http/route";
-import { deletePlace, getPlace, updatePlace } from "@/services/place-service";
+import { updatePlaceSchema } from "@/modules/planning/domain/validation";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
+import { errorResponse, parseJsonBody } from "@/shared/http/route";
+import { deletePlace, getPlace, updatePlace } from "@/modules/planning/server";
 
 type Context = { params: Promise<{ tripId: string; placeId: string }> };
 

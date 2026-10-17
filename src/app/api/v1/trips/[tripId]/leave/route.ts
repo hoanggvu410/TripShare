@@ -1,6 +1,6 @@
-import { assertSameOrigin, requireApiUser } from "@/lib/http/auth";
-import { errorResponse } from "@/lib/http/route";
-import { leaveTrip } from "@/services/member-service";
+import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
+import { errorResponse } from "@/shared/http/route";
+import { leaveTrip } from "@/modules/trips/server";
 
 export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {

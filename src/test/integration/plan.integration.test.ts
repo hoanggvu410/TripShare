@@ -3,24 +3,36 @@ import path from "node:path";
 
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createComment, deleteComment, listComments } from "@/services/comment-service";
-import { getMaterializedItinerary } from "@/services/itinerary-service";
-import { removeTripMember } from "@/services/member-service";
 import {
+  createComment,
+  deleteComment,
+  listComments,
+  getMaterializedItinerary,
   createPlace,
   deletePlace,
   getPlace,
   listPlaces,
   updatePlace,
-} from "@/services/place-service";
-import { createTrip, deleteTrip, updateTripPlanMode } from "@/services/trip-service";
+} from "@/modules/planning/server";
+import {
+  removeTripMember,
+  createTrip,
+  deleteTrip,
+  updateTripPlanMode,
+} from "@/modules/trips/server";
 import { PlanMode, Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
-import { addPlanItem } from "@/domain/plan/yjs-mutations";
-import { decodePlanDocument, decodePlanSnapshot } from "@/domain/plan/yjs-document";
-import { prisma } from "@/lib/db";
-import { canonicalRoomId, liveblocksServer } from "@/lib/liveblocks/server";
-import { ensureRoomUnderLock } from "@/services/realtime-service";
-import { lockTripRealtime } from "@/services/realtime-lock";
+import { addPlanItem } from "@/modules/planning/domain/yjs-mutations";
+import {
+  decodePlanDocument,
+  decodePlanSnapshot,
+} from "@/modules/collaboration/domain/yjs-document";
+import { prisma } from "@/shared/db";
+import {
+  canonicalRoomId,
+  liveblocksServer,
+  ensureRoomUnderLock,
+  lockTripRealtime,
+} from "@/modules/collaboration/server";
 import * as Y from "yjs";
 
 async function clearTables() {
