@@ -12,33 +12,14 @@ import { TripHeader } from "@/modules/trips/ui/trip-header";
 import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
 import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { Avatar } from "@/shared/ui/avatar";
+import { formatCalendarRange } from "@/shared/format/date";
+import { LocalTime } from "@/shared/format/local-time";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Members · TripShare" };
-
-function formatDateRange(startDate: string, endDate: string) {
-  const [startYear, startMonth, startDay] = startDate.split("-");
-  const [endYear, endMonth, endDay] = endDate.split("-");
-  if (startYear === endYear && startMonth === endMonth) {
-    return `${Number(startDay)}–${Number(endDay)}/${startMonth}`;
-  }
-  return `${Number(startDay)}/${startMonth}/${startYear}–${Number(endDay)}/${endMonth}/${endYear}`;
-}
-
-function formatJoinedAt(value: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "UTC",
-  }).formatToParts(new Date(value));
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("day")}/${part("month")}/${part("year")}`;
-}
 
 export default async function TripMembersPage({ params }: { params: Promise<{ tripId: string }> }) {
   const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
@@ -60,7 +41,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
         <TripHeader
           title={trip.name}
           destination={trip.destination}
-          dateRange={formatDateRange(trip.startDate, trip.endDate)}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
           members={members.map((member) => ({
             name: member.nickname ?? member.name ?? "Traveler",
             src: member.image ?? undefined,
@@ -115,7 +96,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                         ) : (
                           <UserRoundCheck className="size-4" aria-hidden />
                         )}
-                        Joined {formatJoinedAt(member.joinedAt)}
+                        Joined <LocalTime value={member.joinedAt} />
                       </p>
                     </div>
                     {trip.currentUserRole === "OWNER" && !owner ? (

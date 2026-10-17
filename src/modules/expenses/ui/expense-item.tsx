@@ -8,7 +8,8 @@ import { cn } from "@/shared/utils";
 export interface ExpenseItemProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   category?: string;
-  date: string;
+  /** A preformatted string, or a node that renders its own `<time>` (e.g. `LocalTime`). */
+  date: React.ReactNode;
   paidBy: string;
   amount: string;
   currency: string;
@@ -62,7 +63,8 @@ export function ExpenseItem({
           {category ? <Badge variant="neutral">{category}</Badge> : null}
         </div>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          {paidBy} paid <span aria-hidden="true">·</span> <time>{date}</time>
+          {paidBy} paid <span aria-hidden="true">·</span>{" "}
+          {typeof date === "string" ? <time>{date}</time> : date}
           {splitSummary ? (
             <>
               {" "}

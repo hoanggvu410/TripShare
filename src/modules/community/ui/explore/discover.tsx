@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Compass, MapPin, Search, X } from "lucide-react";
 
+import { formatInstant } from "@/shared/format/date";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -41,13 +42,8 @@ function formatPublishedContext(publishedAt: string, referenceDate: string) {
   if (days === 1) return "Shared yesterday";
   if (days < 30) return `Shared ${days} days ago`;
 
-  const formatted = new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(publishedAt));
-  return `Shared ${formatted}`;
+  // Same UTC calendar basis as the relative labels above.
+  return `Shared ${formatInstant(publishedAt, "date", "UTC")}`;
 }
 
 export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {

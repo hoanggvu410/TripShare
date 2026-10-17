@@ -7,21 +7,13 @@ import { TripHeader } from "@/modules/trips/ui/trip-header";
 import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
 import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { Card } from "@/shared/ui/card";
+import { formatCalendarRange } from "@/shared/format/date";
 import { currencyPrecision } from "@/modules/expenses/domain/money";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { getExpenseDisplayNames, listExpenses, getSettlement } from "@/modules/expenses/server";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Expenses · TripShare" };
-
-function formatTripDateRange(start: string, end: string): string {
-  const [startYear, startMonth, startDay] = start.split("-");
-  const [endYear, endMonth, endDay] = end.split("-");
-  if (startYear === endYear && startMonth === endMonth) {
-    return `${startDay}–${endDay}/${endMonth}/${endYear}`;
-  }
-  return `${startDay}/${startMonth}/${startYear}–${endDay}/${endMonth}/${endYear}`;
-}
 
 export default async function TripExpensesPage({
   params,
@@ -70,7 +62,7 @@ export default async function TripExpensesPage({
         <TripHeader
           title={trip.name}
           destination={trip.destination}
-          dateRange={formatTripDateRange(trip.startDate, trip.endDate)}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
           status={trip.currentUserRole === "OWNER" ? "Trip owner" : "Member"}
           members={members.map((member) => ({
             name: member.nickname ?? member.name ?? "Member",

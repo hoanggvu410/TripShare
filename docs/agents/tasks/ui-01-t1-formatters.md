@@ -23,6 +23,8 @@
 - `src/test/e2e/expense-flow.spec.ts` (expected strings only)
 - A new small client component for viewer-timezone timestamps, if needed, under `src/shared/format/`
 
+- Amendment (Orchestrator, during T1): `src/modules/expenses/ui/expense-item.tsx` (`date` prop accepts a node so `LocalTime` can render without a nested `<time>`); `src/modules/planning/ui/collaborative-plan-workspace.tsx` (a local `dd/mm` day formatter missed by the original inventory).
+
 ## Forbidden files
 
 - `prisma/**`, `src/generated/**`, `src/modules/*/server/**`, `src/modules/*/domain/**`

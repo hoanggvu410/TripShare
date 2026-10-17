@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CalendarClock, Globe2, RefreshCw, ShieldCheck, Upload, XCircle } from "lucide-react";
 
+import { LocalTime } from "@/shared/format/local-time";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -58,14 +59,9 @@ function errorMessage(response: Response, body: ApiErrorBody): string {
   return body.error?.message ?? `Could not complete the request (${response.status}).`;
 }
 
-function formatPublicationDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+function PublicationDate({ value }: { value: string }) {
+  if (Number.isNaN(Date.parse(value))) return <>Unknown date</>;
+  return <LocalTime value={value} format="datetime" />;
 }
 
 export function PublicationManagement({
@@ -274,7 +270,7 @@ export function PublicationManagement({
               <span className="inline-flex items-center gap-2 font-semibold">
                 <CalendarClock className="size-4 text-primary" aria-hidden="true" />
                 {isPublished ? "Shared on" : "Last shared on"}{" "}
-                {formatPublicationDate(publication.publishedAt)}
+                <PublicationDate value={publication.publishedAt} />
               </span>
               <span className="text-muted-foreground">
                 {publication.durationDays} days · {publication.author.name} shared

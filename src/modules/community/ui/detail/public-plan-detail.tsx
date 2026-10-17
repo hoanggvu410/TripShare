@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, Clock3, MapPin, NotebookText, Route } from "lu
 
 import { PublicPlanMap } from "@/modules/community/ui/detail/public-plan-map";
 import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
+import { LocalTime } from "@/shared/format/local-time";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
@@ -17,11 +18,6 @@ export interface PublicPlanDetailProps {
 }
 
 function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
-  const publishedAt = new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  }).format(new Date(plan.publishedAt));
-
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <div className="flex items-center gap-2.5">
@@ -33,7 +29,7 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
       </div>
       <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
       <p className="text-xs text-muted-foreground">
-        Shared <time dateTime={plan.publishedAt}>{publishedAt}</time>
+        Shared <LocalTime value={plan.publishedAt} />
       </p>
     </div>
   );

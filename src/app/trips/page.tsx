@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { calendarDateInZone } from "@/shared/format/date";
 import { PageContainer } from "@/shared/layout/page-container";
 import { EmptyTrips, getTripTiming, TripRow } from "@/modules/trips/ui/directory/trip-directory";
 import { requireCurrentUser } from "@/modules/identity/session";
@@ -13,14 +14,7 @@ export const metadata: Metadata = {
 export default async function TripsPage() {
   const user = await requireCurrentUser();
   const trips = await listTripsForUser(user.id);
-  const todayParts = new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).formatToParts(new Date());
-  const today = Object.fromEntries(todayParts.map((part) => [part.type, part.value]));
-  const referenceDate = `${today.year}-${today.month}-${today.day}`;
+  const referenceDate = calendarDateInZone(new Date(), "Asia/Ho_Chi_Minh");
   const sections = [
     { key: "ongoing", label: "Ongoing" },
     { key: "upcoming", label: "Upcoming" },

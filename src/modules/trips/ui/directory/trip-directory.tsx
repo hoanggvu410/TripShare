@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Plus } from "lucide-react";
 
+import { formatCalendarRange } from "@/shared/format/date";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 
@@ -18,33 +19,8 @@ export interface TripListItem {
 
 export type TripTiming = "ongoing" | "upcoming" | "completed";
 
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  day: "2-digit",
-  month: "2-digit",
-  timeZone: "UTC",
-});
-
-function dateParts(value: string) {
-  return Object.fromEntries(
-    dateFormatter
-      .formatToParts(new Date(`${value.slice(0, 10)}T12:00:00Z`))
-      .filter((part) => part.type === "day" || part.type === "month")
-      .map((part) => [part.type, part.value]),
-  ) as { day: string; month: string };
-}
-
 export function formatTripDates(startDate: string, endDate: string) {
-  const start = dateParts(startDate);
-  const end = dateParts(endDate);
-  const startYear = startDate.slice(0, 4);
-  const endYear = endDate.slice(0, 4);
-  if (startYear !== endYear) {
-    return `${start.day}/${start.month}/${startYear}–${end.day}/${end.month}/${endYear}`;
-  }
-  const sameMonth = start.month === end.month;
-  return sameMonth
-    ? `${start.day}–${end.day}/${end.month}`
-    : `${start.day}/${start.month}–${end.day}/${end.month}`;
+  return formatCalendarRange(startDate, endDate);
 }
 
 export function getTripTiming(trip: TripListItem, referenceDate: string): TripTiming {

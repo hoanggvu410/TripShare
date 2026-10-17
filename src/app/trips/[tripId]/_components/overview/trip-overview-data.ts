@@ -1,3 +1,4 @@
+import { calendarDateInZone } from "@/shared/format/date";
 import type { ExpenseDto } from "@/modules/expenses/domain/dto";
 import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/modules/expenses/domain/money";
 
@@ -35,14 +36,7 @@ export function tripOverviewHeroCopy(status: TripCalendarState["status"], destin
 }
 
 export function todayInHoChiMinh(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).formatToParts(now);
-  const part = (type: string) => parts.find((item) => item.type === type)?.value;
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  return calendarDateInZone(now, "Asia/Ho_Chi_Minh");
 }
 
 export function tripCalendarState(

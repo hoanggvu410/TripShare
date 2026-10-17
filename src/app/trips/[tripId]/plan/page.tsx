@@ -5,19 +5,13 @@ import { PageContainer } from "@/shared/layout/page-container";
 import { PlanPlaceWorkspace } from "@/modules/planning/ui/plan-place-workspace";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
 import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
+import { formatCalendarRange } from "@/shared/format/date";
 import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 import { listPlaces } from "@/modules/planning/server";
 
 export const metadata: Metadata = { title: "Plan · TripShare" };
-
-function shortDate(value: string) {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-US", { day: "2-digit", month: "2-digit", year: "numeric" })
-    .format(new Date(year, month - 1, day))
-    .replaceAll("-", "/");
-}
 
 export default async function TripPlanPage({ params }: { params: Promise<{ tripId: string }> }) {
   const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
@@ -40,7 +34,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
         <TripHeader
           title={trip.name}
           destination={trip.destination}
-          dateRange={`${shortDate(trip.startDate)} – ${shortDate(trip.endDate)}`}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
           status={trip.currentUserRole === "OWNER" ? "Trip owner" : "Member"}
           members={members.map((member) => ({
             name: member.nickname ?? member.name ?? "Traveler",

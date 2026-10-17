@@ -19,6 +19,7 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
+import { LocalTime } from "@/shared/format/local-time";
 import { currencyLabel, formatAmount, formatMoney } from "@/shared/money/format-money";
 import { cn } from "@/shared/utils";
 
@@ -89,17 +90,6 @@ function editDraft(expense: ExpenseDto, members: ExpenseMemberOption[]): Draft {
       ]),
     ),
   };
-}
-
-function formatExpenseDate(value: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).formatToParts(new Date(value));
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("day")}/${part("month")}/${part("year")}`;
 }
 
 function canonicalToMinor(amount: string, currency: string): bigint {
@@ -370,7 +360,7 @@ export function ExpenseDashboard({
                   key={expense.id}
                   title={expense.description}
                   category={expense.category ?? undefined}
-                  date={formatExpenseDate(expense.expenseDate)}
+                  date={<LocalTime value={expense.expenseDate} />}
                   paidBy={names[expense.paidBy] ?? "Former member"}
                   amount={formatAmount(expense.amount)}
                   currency={currencyLabel(currency)}
