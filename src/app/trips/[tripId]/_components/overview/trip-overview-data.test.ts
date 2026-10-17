@@ -22,10 +22,14 @@ describe("Trip Overview calendar date", () => {
     expect(tripCalendarState("2026-10-12", "2026-10-14", "2026-10-12")).toEqual({
       status: "ongoing",
       daysUntilStart: 0,
+      dayNumber: 1,
+      totalDays: 3,
     });
     expect(tripCalendarState("2026-10-12", "2026-10-14", "2026-10-14")).toEqual({
       status: "ongoing",
       daysUntilStart: 0,
+      dayNumber: 3,
+      totalDays: 3,
     });
     expect(tripCalendarState("2026-10-12", "2026-10-14", "2026-10-15")).toEqual({
       status: "completed",

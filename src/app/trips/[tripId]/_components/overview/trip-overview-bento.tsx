@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,6 +12,7 @@ import {
 
 import { TripOverviewMap } from "@/app/trips/[tripId]/_components/overview/trip-overview-map";
 import { formatTripDates } from "@/modules/trips/ui/directory/trip-directory";
+import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { formatCalendarDate } from "@/shared/format/date";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ExpenseDto } from "@/modules/expenses/domain/dto";
@@ -39,6 +41,11 @@ function donutGradient(percentages: number[]): string {
   return `conic-gradient(${stops.join(", ")})`;
 }
 
+function ExpenseCategoryGlyph({ category }: { category: string | null }) {
+  // Picks one of a fixed set of lucide icons; createElement avoids a render-time component alias.
+  return createElement(expenseCategoryIcon(category), { size: 14, "aria-hidden": true });
+}
+
 function DepartureText({ state }: { state: TripCalendarState }) {
   if (state.status === "upcoming") {
     return (
@@ -50,14 +57,18 @@ function DepartureText({ state }: { state: TripCalendarState }) {
       </>
     );
   }
+  if (state.status === "ongoing") {
+    return (
+      <>
+        <span className="ov-departure-word">Day {state.dayNumber}</span>
+        <span className="ov-departure-unit">of {state.totalDays} days</span>
+      </>
+    );
+  }
   return (
     <>
-      <span className="ov-departure-word">
-        {state.status === "ongoing" ? "On the road" : "Finished"}
-      </span>
-      <span className="ov-departure-unit">
-        {state.status === "ongoing" ? "This trip is underway" : "This trip has ended"}
-      </span>
+      <span className="ov-departure-word">Finished</span>
+      <span className="ov-departure-unit">This trip has ended</span>
     </>
   );
 }
@@ -132,7 +143,6 @@ export function TripOverviewBento({
               strokeWidth="2"
               strokeDasharray="7 10"
             />
-            <circle cx="281" cy="241" r="8" fill="#FCDED6" stroke="white" strokeWidth="3" />
           </svg>
         </div>
         <div className="ov-hero-top">
@@ -238,10 +248,13 @@ export function TripOverviewBento({
             {expenses.slice(0, 4).map((expense) => (
               <li key={expense.id}>
                 <span className="ov-expense-marker" aria-hidden="true">
-                  {(expense.category?.trim() || "•").slice(0, 1).toUpperCase()}
+                  <ExpenseCategoryGlyph category={expense.category} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate font-medium" title={expense.description}>
+                  <span
+                    className="line-clamp-2 font-medium leading-snug"
+                    title={expense.description}
+                  >
                     {expense.description}
                   </span>
                   <span className="block truncate text-xs ov-muted">

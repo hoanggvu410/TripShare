@@ -40,6 +40,7 @@ Shared header for every contract below:
   - An ongoing trip shows "Day N of M" in the timeline ring (calendar days in `Asia/Ho_Chi_Minh`, same basis as `todayInHoChiMinh`); upcoming/completed unchanged.
   - Recent expenses use the T5 category icon instead of a category letter; titles truncate later (two lines, or wider column) so "Arashiyama bicycle rental" is readable at 1440.
   - Hero decoration no longer overlaps text, and the orange half-circle is not clipped at the card edge (moved from P2 because the same file is touched).
+  - Amendment (Orchestrator, during T7): the small route dot under the text is removed. Re-anchoring the art to keep the sun whole (`xMaxYMid slice`) moved the sun over the destination chip and greeting, so the original `xMidYMid slice` stays: the sun peeking from the right edge is treated as intended design.
 
 ## UI-01-T8 — Plan realtime connecting state
 

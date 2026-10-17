@@ -4,7 +4,7 @@ import { decimalToMinorUnits, minorUnitsToDecimalString } from "@/modules/expens
 
 export type TripCalendarState =
   | { status: "upcoming"; daysUntilStart: number }
-  | { status: "ongoing"; daysUntilStart: 0 }
+  | { status: "ongoing"; daysUntilStart: 0; dayNumber: number; totalDays: number }
   | { status: "completed"; daysUntilStart: 0 };
 
 export function tripOverviewAccess(role: "OWNER" | "MEMBER", planMode: "VIEW" | "EDIT") {
@@ -48,7 +48,15 @@ export function tripCalendarState(
   const end = endDate.slice(0, 10);
   const current = today.slice(0, 10);
   if (current > end) return { status: "completed", daysUntilStart: 0 };
-  if (current >= start) return { status: "ongoing", daysUntilStart: 0 };
+  if (current >= start) {
+    const day = (value: string) => Date.parse(`${value}T00:00:00Z`) / 86_400_000;
+    return {
+      status: "ongoing",
+      daysUntilStart: 0,
+      dayNumber: day(current) - day(start) + 1,
+      totalDays: day(end) - day(start) + 1,
+    };
+  }
   const daysUntilStart =
     (Date.parse(`${start}T00:00:00Z`) - Date.parse(`${current}T00:00:00Z`)) / 86_400_000;
   return { status: "upcoming", daysUntilStart };
