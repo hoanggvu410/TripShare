@@ -1,0 +1,243 @@
+# REF-01 — Modular monolith refactor plan
+
+- Task family: REF-01 (post-M8 maintenance; **not** M9)
+- Baseline: `main` @ `b1f750a` (`feat(ui): refresh trip overview, navigation, palette and brand`)
+- Status: **Approved by user (2026-10-17); D1–D4 approved**
+- Owner: Orchestrator (single sequential branch `refactor/ref-01-modules`)
+
+## 1. Mục tiêu và phạm vi
+
+Chuyển codebase từ chia theo layer (`app/ components/ domain/ services/ lib/`) sang **modular monolith**: mỗi module nghiệp vụ gom domain, server logic và UI của nó vào một thư mục, chỉ lộ ra public API, và ranh giới import được ESLint kiểm soát.
+
+**Pure refactor — không đổi hành vi.** Nằm ngoài phạm vi:
+
+- Prisma schema/migrations, API routes/URL, request/response/error envelopes, DTO shape;
+- auth/permission/privacy/realtime semantics;
+- UI visual/copy (để dành cho giai đoạn UI sau refactor);
+- dependency mới trong `package.json`;
+- bất kỳ hạng mục M9/M10.
+
+Mọi bước chỉ được: di chuyển file (`git mv`), sửa đường dẫn import, thêm file `index.ts`/`server.ts` re-export, tách file khi cần cắt vòng phụ thuộc (không đổi logic), và cập nhật config/docs nêu rõ trong contract.
+
+## 2. Hiện trạng (inventory tại `b1f750a`)
+
+| Vị trí | Nội dung | Vấn đề |
+|---|---|---|
+| `src/app/` | 15 nhóm page + 29 route handler `api/v1` | Bắt buộc theo Next; route mỏng, chỉ `trips/[tripId]/plan-mode/route.ts` gọi Prisma trực tiếp |
+| `src/services/` | 20 file phẳng, ~3.2k dòng | Không thấy được domain nào sở hữu file nào |
+| `src/domain/{trip,plan,expense,public-plan}` | logic thuần, DTO, validation | Thiếu identity; tách khỏi service/UI cùng domain |
+| `src/components/{auth,community,expenses,members,plan,publication,trips,layout,ui}` | UI | `trips/` 20 file trộn directory + overview + management |
+| `src/lib/` | db, env, http, liveblocks, auth, utils, format-money | Hạ tầng dùng chung lẫn logic identity (`lib/auth`, `lib/http/auth.ts` gọi `auth-service`) |
+| `src/mocks/` | 6 file mock | **Được import từ component production** (`member-management.tsx`, `trip-overview-cards.tsx`, `plan-workspace.tsx`) |
+| `src/test/{unit,integration,e2e,provider}` | test tập trung | Test component lại colocated → không nhất quán |
+
+### Đồ thị phụ thuộc service hiện tại (rút gọn)
+
+```text
+auth-service         → email-service, permission-cutover-service
+member-service       → auth-service, trip-service, permission-cutover-service
+trip-service         → trip-currency-guard, permission-cutover-service, domain/plan/yjs-document
+permission-cutover   → realtime-lock, realtime-service, yjs-document, liveblocks
+date-change-service  → date-intent, plan-materialization, realtime-*, trip-currency-guard, domain/trip/*
+itinerary-sync       → date-change, date-intent, plan-access, plan-materialization, realtime-*
+public-plan-service  → itinerary-sync-service, yjs-document
+clone-plan-service   → domain/plan/yjs-document, domain/trip/calendar-date
+```
+
+**Phát hiện quan trọng:** nhân realtime (Yjs document schema + Liveblocks room + lock + permission cutover) đang được dùng bởi identity (xóa/ban account), trips (tạo Trip, đổi member) và planning. Nếu đặt nó trong module planning thì sinh vòng `identity → planning → trips → identity`. Xem D1.
+
+## 3. Quyết định cần chốt
+
+### D1 — Tách nhân realtime thành module `collaboration` — **APPROVED**
+
+Năm module nghiệp vụ đã được duyệt giữ nguyên; thêm **một module nền** `collaboration` chứa phần realtime dùng chung. Không có logic mới, chỉ tách vị trí để đồ thị không vòng. Phương án thay thế (đặt vào `shared/`) không khuyến nghị vì cutover chứa business rule về permission.
+
+### D2 — Ba layer mỗi module là đủ — **APPROVED**
+
+Ba layer `domain / server / ui` là đủ cho quy mô hiện tại (~3.2k dòng service) và tuân thủ quyết định đã khóa "function-based services gọi Prisma trực tiếp, không repository layer". Thêm repository/use-case/adapter sẽ nhân đôi số file mà không tăng khả năng test (integration test đã chạy trên PostgreSQL thật). Bên trong một layer được phép có thư mục con khi lớn lên (ví dụ `planning/server/realtime-sync/`), không cần layer mới.
+
+### D3 — Hai entrypoint mỗi module — **APPROVED**
+
+`index.ts` (client-safe: domain types, DTO, pure functions, UI) và `server.ts` (`import "server-only"`; services). Lý do: một barrel duy nhất re-export service sẽ kéo `server-only`/Prisma vào client bundle.
+
+### D4 — Code chết phát hiện khi inventory — **APPROVED: xóa ở R0b**
+
+Không file nào ngoài test import các file sau:
+
+| File | Phụ thuộc mock |
+|---|---|
+| `components/members/member-management.tsx` (+ `.test.tsx`) | `mocks/trip-members` |
+| `components/trips/trip-overview-cards.tsx` | `mocks/trip-overview` |
+| `components/plan/plan-workspace.tsx` | `mocks/trip-plan` |
+
+Khuyến nghị: **xóa trong REF-01 ở một commit riêng** (R0b) trước khi di chuyển, cùng các file `src/mocks/*` không còn người dùng. Xóa code không được import không đổi hành vi runtime, và tránh phải di chuyển rồi duy trì code không dùng. Phương án thay thế: giữ nguyên và chuyển theo module, để giai đoạn UI quyết định.
+
+`mocks/ui-preview` (dùng bởi `app/ui-kit/page.tsx`) và các mock còn được ui-kit dùng → `shared/ui/__fixtures__/`.
+
+## 4. Cấu trúc đích
+
+```text
+src/
+  app/                         # Next routing only; page/route gọi module public API
+  auth.ts                      # NextAuth config (giữ vị trí, import từ identity)
+  modules/
+    identity/  { domain/ server/ ui/ index.ts server.ts }
+    collaboration/ { domain/ server/ index.ts server.ts }
+    trips/     { domain/ server/ ui/ index.ts server.ts }
+    expenses/  { domain/ server/ ui/ index.ts server.ts }
+    planning/  { domain/ server/ ui/ index.ts server.ts }
+    community/ { domain/ server/ ui/ index.ts server.ts }
+  shared/
+    db/  env/  http/  calendar/  money/  utils.ts
+    ui/          # primitives: button, card, dialog, input, sheet, badge, avatar, sonner
+    layout/      # global-navbar, brand, page-container, expense-trip-picker
+  generated/prisma/            # giữ nguyên (generated)
+  test/{integration,e2e,provider}/   # giữ nguyên; unit test chuyển về module
+  types/next-auth.d.ts         # giữ nguyên
+```
+
+### Hướng phụ thuộc cho phép (acyclic)
+
+```text
+shared ← collaboration ← identity ← trips ← { expenses, planning } ← community
+                                              planning ← community
+app/ → mọi module (chỉ qua index.ts / server.ts)
+shared/layout → module index.ts (ngoại lệ có kiểm soát: navbar cần identity + trips picker)
+```
+
+Quy tắc:
+
+1. Module chỉ import module khác qua `@/modules/<m>` hoặc `@/modules/<m>/server`, không deep import.
+2. `domain/` không import `server/`, `ui/`, Prisma, React, Next.
+3. `ui/` không import runtime từ `server/` của bất kỳ module nào; `import type` được phép (bị xóa khi compile; hiện `trip-overview-bento.tsx` dùng `import type` từ trip/member service). ESLint dùng `allowTypeImports`.
+4. `shared/` (trừ `shared/layout`) không import `modules/`.
+5. Chỉ `server/` và `app/api` được import `@/shared/db`.
+
+## 5. Bảng mapping file
+
+### shared (R1)
+
+| Hiện tại | Đích |
+|---|---|
+| `lib/db.ts` | `shared/db/index.ts` |
+| `lib/env/*` | `shared/env/*` |
+| `lib/http/{errors,origin,route}.ts` | `shared/http/*` |
+| `lib/utils.ts` | `shared/utils.ts` |
+| `lib/format-money.ts` (+test) | `shared/money/format-money.ts` |
+| `domain/trip/calendar-date.ts` | `shared/calendar/calendar-date.ts` (generic `YYYY-MM-DD`) |
+| `components/ui/*` | `shared/ui/*` |
+| `components/layout/*` | `shared/layout/*` |
+
+### collaboration (R2)
+
+| Hiện tại | Đích |
+|---|---|
+| `domain/plan/yjs-document.ts` | `collaboration/domain/yjs-document.ts` |
+| `lib/liveblocks/server.ts` | `collaboration/server/liveblocks.ts` |
+| `services/realtime-lock.ts` | `collaboration/server/realtime-lock.ts` |
+| `services/realtime-service.ts` | `collaboration/server/realtime-service.ts` |
+| `services/permission-cutover-service.ts` | `collaboration/server/permission-cutover-service.ts` |
+
+`domain/plan/yjs-mutations.ts` → `planning/domain/` (người dùng: `collaborative-plan-workspace.tsx`, `date-change-service.ts`, test planning — đều thuộc planning).
+
+### identity (R3)
+
+| Hiện tại | Đích |
+|---|---|
+| `lib/auth/{constants,validation,redirect,notifications}.ts` | `identity/domain/*` |
+| `lib/auth/{adapter,current-user,password,token}.ts` | `identity/server/*` |
+| `lib/http/auth.ts` | `identity/server/request-auth.ts` |
+| `services/auth-service.ts` | `identity/server/auth-service.ts` |
+| `services/email-service.ts` | `identity/server/email-service.ts` |
+| `components/auth/*` | `identity/ui/*` |
+| `test/unit/auth-*.test.ts` | `identity/**` colocated |
+
+### trips (R4)
+
+| Hiện tại | Đích |
+|---|---|
+| `domain/trip/{validation,permissions}.ts` | `trips/domain/*` |
+| `domain/trip/invite-token.ts` | `trips/server/invite-token.ts` (có `server-only`; chỉ `member-service` dùng) |
+| `services/{trip,member}-service.ts`, `trip-currency-guard.ts` | `trips/server/*` |
+| `components/trips/*`, `components/members/*` | `trips/ui/{directory,overview,management,members}/` |
+| `test/unit/trip-domain.test.ts` | `trips/domain/` |
+
+### expenses (R5)
+
+| Hiện tại | Đích |
+|---|---|
+| `domain/expense/*` | `expenses/domain/*` |
+| `services/{expense,settlement}-service.ts` | `expenses/server/*` |
+| `components/expenses/*` | `expenses/ui/*` |
+| `test/unit/m5-money-splits-settlement.test.ts` | `expenses/domain/` |
+
+### planning (R6)
+
+| Hiện tại | Đích |
+|---|---|
+| `domain/plan/*` (trừ yjs-document) | `planning/domain/*` |
+| `services/{place,comment,itinerary,itinerary-sync,date-change,date-intent}-service.ts`, `plan-access.ts`, `plan-materialization.ts` | `planning/server/*` |
+| `components/plan/*` | `planning/ui/*` |
+| `test/unit/{plan-domain,m4-plan-domain,itinerary-sync-retry}.test.ts` | `planning/**` |
+
+### community (R7)
+
+| Hiện tại | Đích |
+|---|---|
+| `domain/public-plan/*` | `community/domain/*` |
+| `services/{public-plan,clone-plan}-service.ts` | `community/server/*` |
+| `components/community/*`, `components/publication/*` | `community/ui/{explore,detail,publication}/` |
+| `test/unit/public-plan-domain.test.ts` | `community/domain/` |
+
+### Ở lại
+
+`test/unit/{environment,http-errors,mutation-origin,liveblocks-webhook}.test.ts` → colocate vào `shared/` hoặc `collaboration/` tương ứng. `src/mocks/*` → xem R0.
+
+## 6. DAG và thứ tự thực hiện
+
+Tuần tự trên một nhánh; mỗi bước một commit (hoặc vài commit nhỏ), không song song vì các bước cùng sửa import.
+
+```text
+R0 freeze → R1 shared → R2 collaboration → R3 identity → R4 trips
+          → R5 expenses → R6 planning → R7 community → R8 boundaries+docs → R9 verify
+```
+
+### R0 — Freeze (Orchestrator)
+
+- Commit plan này; tạo nhánh `refactor/ref-01-modules` từ commit plan.
+- Inventory đã xác minh trước freeze (2026-10-17): `yjs-mutations` thuộc planning; `invite-token` chỉ `member-service` dùng; route `plan-mode` chỉ import enum `PlanMode` từ `@/generated/prisma/client` (không gọi Prisma, không cần sửa); `vi.mock` trỏ tới `@/lib/db`, `@/lib/liveblocks/server`, `@/services/itinerary-sync-service`, `@/services/public-plan-service`, `@/components/trips/trip-overview-map` — phải sửa cùng bước di chuyển file đích.
+- R0b (nếu D4 duyệt xóa): xóa 3 component chết + test + mock không còn người dùng; commit riêng `refactor: remove unused mock-backed components`.
+- Ghi nhận baseline: `pnpm typecheck`, `lint`, `format:check`, `test:unit` (146 pass tại `b1f750a`), và trạng thái môi trường integration DB.
+
+### R1–R7 — Di chuyển từng module
+
+Task contract chung (áp cho mỗi Rn, thay `<m>`):
+
+- Role: BACKEND+FRONTEND (một agent, tuần tự)
+- Allowed files: các file nguồn trong bảng mapping của `<m>`; `src/modules/<m>/**` hoặc `src/shared/**`; chỉ các dòng import trong `src/app/**`, `src/modules/**`, `src/test/**`, `src/auth.ts`.
+- Forbidden: `prisma/**`, `src/generated/**`, `package.json`, lockfile, `eslint.config.mjs`, `vitest*.config.mts`, `docs/**`, mọi thay đổi logic/JSX/copy/style.
+- Frozen contracts: `docs/02`, `03`, `04`, `05`, `11`, `13`.
+- Required tests (mỗi bước): `corepack pnpm typecheck`, `lint`, `format:check`, `test:unit`; với R2–R4, R6–R7 thêm `test:integration` nếu DB test khả dụng.
+- Stop conditions: phát hiện vòng phụ thuộc không cắt được bằng di chuyển; cần đổi logic để tách file; test đổi kết quả; cần sửa file forbidden.
+- Acceptance: không còn file nào của `<m>` ở vị trí cũ; module chỉ được import qua `index.ts`/`server.ts`; số test pass không giảm; `git diff -M --stat` cho thấy rename thay vì delete+add.
+
+### R8 — Boundaries + docs (Orchestrator, exclusive owner của config/docs)
+
+- `eslint.config.mjs`: thêm `no-restricted-imports` theo glob để ép quy tắc §4 (không thêm dependency).
+- Xóa thư mục rỗng `src/services`, `src/domain`, `src/components`, `src/lib`.
+- Cập nhật `docs/05-services.md` (vị trí service), `docs/ui/component-map.md`, `README.md` nếu có mô tả cấu trúc, và thêm mục "Module structure" vào `AGENTS.md`.
+
+### R9 — Verify (Verifier, độc lập)
+
+- `corepack pnpm install --frozen-lockfile`, `db:generate`, `format:check`, `lint`, `typecheck`, `test:unit`, `test:integration`, `test:provider:liveblocks` (nếu có credential), `build`, `test:e2e` (sau khi xác nhận DB đích là DB test vì global-setup truncate `User`).
+- So sánh số test với baseline R0; `git diff --check`; credential scan; xác nhận không đổi `prisma/**`, `package.json`, `src/app/**` ngoài dòng import.
+
+## 7. Rủi ro
+
+| Rủi ro | Giảm thiểu |
+|---|---|
+| Client bundle kéo `server-only` qua barrel | D3 hai entrypoint; `build` ở R9 |
+| `vi.mock("@/services/...")` trong test trỏ đường dẫn cũ | Sửa cùng bước với file nguồn; grep `vi.mock` mỗi bước |
+| Next route segment config / `"use client"` bị mất khi tách file | Chỉ `git mv`, không tách file client |
+| E2E xóa dữ liệu DB | Chỉ chạy ở R9 sau khi xác nhận DB đích |
+| Diff lớn khó review | Một commit mỗi module, rename-only |
