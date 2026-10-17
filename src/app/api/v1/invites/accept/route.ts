@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { acceptInviteSchema } from "@/domain/trip/validation";
+import { acceptInviteSchema } from "@/modules/trips/domain/validation";
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { acceptTripInvite } from "@/services/member-service";
+import { acceptTripInvite } from "@/modules/trips/server";
 
 export async function POST(request: Request) {
   try {

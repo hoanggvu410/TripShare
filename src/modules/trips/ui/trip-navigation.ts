@@ -1,4 +1,4 @@
-import type { TripTabItem } from "@/components/trips/trip-tabs";
+import type { TripTabItem } from "@/modules/trips/ui/trip-tabs";
 
 interface CoreTripNavigationOptions {
   routeBase: `/trips/${string}`;

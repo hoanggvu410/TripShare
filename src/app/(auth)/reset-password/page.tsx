@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ResetPasswordForm, AuthShell } from "@/modules/identity";
+import { ResetPasswordForm } from "@/modules/identity/ui/auth-forms";
+import { AuthShell } from "@/modules/identity/ui/auth-shell";
 
 export const metadata: Metadata = { title: "New password · TripShare" };
 

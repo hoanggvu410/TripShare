@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { AUTH_MESSAGES, resendVerificationSchema } from "@/modules/identity";
+import { AUTH_MESSAGES } from "@/modules/identity/domain/constants";
+import { resendVerificationSchema } from "@/modules/identity/domain/validation";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { resendVerification } from "@/modules/identity/server";
 

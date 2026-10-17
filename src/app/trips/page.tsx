@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
-import { EmptyTrips, getTripTiming, TripRow } from "@/components/trips/trip-directory";
+import { EmptyTrips, getTripTiming, TripRow } from "@/modules/trips/ui/directory/trip-directory";
 import { requireCurrentUser } from "@/modules/identity/session";
-import { listTripsForUser } from "@/services/trip-service";
+import { listTripsForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = {
   title: "My Trips · TripShare",

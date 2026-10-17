@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { RegisterForm, AuthShell, getSafeAuthRedirect } from "@/modules/identity";
+import { RegisterForm } from "@/modules/identity/ui/auth-forms";
+import { AuthShell } from "@/modules/identity/ui/auth-shell";
+import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 
 export const metadata: Metadata = { title: "Create account · TripShare" };
 

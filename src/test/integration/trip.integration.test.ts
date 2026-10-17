@@ -1,26 +1,24 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { decodePlanDocument } from "@/modules/collaboration";
-import { createInviteToken } from "@/domain/trip/invite-token";
-import { createTripSchema } from "@/domain/trip/validation";
-import { PlanMode, TripRole } from "@/generated/prisma/client";
-import { prisma } from "@/shared/db";
-import { getAuthEnvironment } from "@/shared/env/server";
+import { decodePlanDocument } from "@/modules/collaboration/domain/yjs-document";
 import {
+  createInviteToken,
   acceptTripInvite,
   issueTripInvite,
   leaveTrip,
   listTripMembers,
   removeTripMember,
-} from "@/services/member-service";
-import {
   createTrip,
   deleteTrip,
   getTripForUser,
   listTripsForUser,
   updateTrip,
   updateTripPlanMode,
-} from "@/services/trip-service";
+} from "@/modules/trips/server";
+import { createTripSchema } from "@/modules/trips/domain/validation";
+import { PlanMode, TripRole } from "@/generated/prisma/client";
+import { prisma } from "@/shared/db";
+import { getAuthEnvironment } from "@/shared/env/server";
 
 async function clearM2Tables() {
   await prisma.itinerary.deleteMany();

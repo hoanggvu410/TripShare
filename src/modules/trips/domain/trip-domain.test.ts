@@ -6,11 +6,15 @@ import {
   createEmptyPlanDocument,
   decodePlanDocument,
   PLAN_SCHEMA_VERSION,
-} from "@/modules/collaboration";
+} from "@/modules/collaboration/domain/yjs-document";
 import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
-import { createInviteToken, InviteTokenError, verifyInviteToken } from "@/domain/trip/invite-token";
-import { canPerformTripAction } from "@/domain/trip/permissions";
-import { createTripSchema, updateTripSchema } from "@/domain/trip/validation";
+import {
+  createInviteToken,
+  InviteTokenError,
+  verifyInviteToken,
+} from "@/modules/trips/server/invite-token";
+import { canPerformTripAction } from "@/modules/trips/domain/permissions";
+import { createTripSchema, updateTripSchema } from "@/modules/trips/domain/validation";
 
 const secret = "unit-test-trip-invite-secret-with-32-characters";
 

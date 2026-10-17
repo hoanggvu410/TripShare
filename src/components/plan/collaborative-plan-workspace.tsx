@@ -17,7 +17,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import type { PlaceDto } from "@/domain/plan/dto";
-import type { PlanDocumentSnapshot } from "@/modules/collaboration";
+import type { PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-document";
 import {
   addPlanItem,
   movePlanItem,

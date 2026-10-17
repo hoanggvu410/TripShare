@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatTripDates } from "@/components/trips/trip-directory";
+import { formatTripDates } from "@/modules/trips/ui/directory/trip-directory";
 
 describe("formatTripDates", () => {
   it("keeps same-month dates compact", () => {

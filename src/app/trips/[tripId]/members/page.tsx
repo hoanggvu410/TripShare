@@ -7,16 +7,15 @@ import {
   InviteLinkButton,
   LeaveTripButton,
   RemoveMemberButton,
-} from "@/components/members/member-actions";
-import { TripHeader } from "@/components/trips/trip-header";
-import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
-import { TripTabs } from "@/components/trips/trip-tabs";
+} from "@/modules/trips/ui/members/member-actions";
+import { TripHeader } from "@/modules/trips/ui/trip-header";
+import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
+import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
 import { requireCurrentUser } from "@/modules/identity/session";
-import { listTripMembers } from "@/services/member-service";
-import { getTripForUser } from "@/services/trip-service";
+import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Members · TripShare" };
 

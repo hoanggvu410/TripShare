@@ -7,12 +7,12 @@ import {
   TripRole,
   UserStatus,
 } from "@/generated/prisma/client";
-import { createEmptyPlanDocument } from "@/modules/collaboration";
+import { createEmptyPlanDocument } from "@/modules/collaboration/domain/yjs-document";
 import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
-import type { ParsedCreateTripInput, UpdateTripInput } from "@/domain/trip/validation";
+import type { ParsedCreateTripInput, UpdateTripInput } from "@/modules/trips/domain/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
-import { assertTripCurrencyChangeAllowed } from "@/services/trip-currency-guard";
+import { assertTripCurrencyChangeAllowed } from "@/modules/trips/server/trip-currency-guard";
 import { withPermissionCutover, withTripDeletionCutover } from "@/modules/collaboration/server";
 
 const tripProjection = {

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
-import { InviteAccept } from "@/components/members/invite-accept";
+import { InviteAccept } from "@/modules/trips/ui/members/invite-accept";
 import { Card } from "@/shared/ui/card";
 import { resolveCurrentUser } from "@/modules/identity/session";
 

@@ -9,20 +9,20 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { TripOverviewMap } from "@/components/trips/trip-overview-map";
-import { formatTripDates } from "@/components/trips/trip-directory";
+import { TripOverviewMap } from "@/modules/trips/ui/overview/trip-overview-map";
+import { formatTripDates } from "@/modules/trips/ui/directory/trip-directory";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ExpenseDto } from "@/domain/expense/dto";
 import type { ItineraryDto, PlaceDto } from "@/domain/plan/dto";
 import { formatMoney } from "@/shared/money/format-money";
-import type { listTripMembers } from "@/services/member-service";
-import type { getTripForUser } from "@/services/trip-service";
+import type { listTripMembers } from "@/modules/trips/server/member-service";
+import type { getTripForUser } from "@/modules/trips/server/trip-service";
 import {
   spendingComposition,
   tripCalendarState,
   tripOverviewHeroCopy,
   type TripCalendarState,
-} from "@/components/trips/trip-overview-data";
+} from "@/modules/trips/ui/overview/trip-overview-data";
 
 type Trip = Awaited<ReturnType<typeof getTripForUser>>;
 type Members = Awaited<ReturnType<typeof listTripMembers>>;

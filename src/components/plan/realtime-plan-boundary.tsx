@@ -11,7 +11,10 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import type { PlaceDto } from "@/domain/plan/dto";
-import { decodePlanSnapshot, type PlanDocumentSnapshot } from "@/modules/collaboration";
+import {
+  decodePlanSnapshot,
+  type PlanDocumentSnapshot,
+} from "@/modules/collaboration/domain/yjs-document";
 
 interface ConnectedPlan {
   document: Y.Doc;

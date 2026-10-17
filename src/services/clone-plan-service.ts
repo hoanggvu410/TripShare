@@ -9,7 +9,10 @@ import {
   TripRole,
   UserStatus,
 } from "@/generated/prisma/client";
-import { encodePlanDocument, type PlanDocumentSnapshot } from "@/modules/collaboration";
+import {
+  encodePlanDocument,
+  type PlanDocumentSnapshot,
+} from "@/modules/collaboration/domain/yjs-document";
 import type { CloneTripDto, PublicPlanSnapshotV1 } from "@/domain/public-plan/dto";
 import {
   publicPlanSnapshotV1Schema,

@@ -1,6 +1,6 @@
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse } from "@/shared/http/route";
-import { removeTripMember } from "@/services/member-service";
+import { removeTripMember } from "@/modules/trips/server";
 
 export async function DELETE(
   request: Request,

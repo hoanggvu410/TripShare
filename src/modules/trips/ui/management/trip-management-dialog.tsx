@@ -3,7 +3,7 @@
 import { Settings2 } from "lucide-react";
 
 import { PublicationManagement } from "@/components/publication/publication-management";
-import { TripOwnerActions } from "@/components/trips/trip-actions";
+import { TripOwnerActions } from "@/modules/trips/ui/management/trip-actions";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,

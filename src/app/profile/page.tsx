@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Mail, UserRound } from "lucide-react";
 
-import { SignOutButton, ThemeControl } from "@/modules/identity";
+import { SignOutButton, ThemeControl } from "@/modules/identity/ui/account-controls";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Avatar } from "@/shared/ui/avatar";

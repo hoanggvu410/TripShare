@@ -5,7 +5,12 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createComment, deleteComment, listComments } from "@/services/comment-service";
 import { getMaterializedItinerary } from "@/services/itinerary-service";
-import { removeTripMember } from "@/services/member-service";
+import {
+  removeTripMember,
+  createTrip,
+  deleteTrip,
+  updateTripPlanMode,
+} from "@/modules/trips/server";
 import {
   createPlace,
   deletePlace,
@@ -13,10 +18,12 @@ import {
   listPlaces,
   updatePlace,
 } from "@/services/place-service";
-import { createTrip, deleteTrip, updateTripPlanMode } from "@/services/trip-service";
 import { PlanMode, Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
 import { addPlanItem } from "@/domain/plan/yjs-mutations";
-import { decodePlanDocument, decodePlanSnapshot } from "@/modules/collaboration";
+import {
+  decodePlanDocument,
+  decodePlanSnapshot,
+} from "@/modules/collaboration/domain/yjs-document";
 import { prisma } from "@/shared/db";
 import {
   canonicalRoomId,

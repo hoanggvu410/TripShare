@@ -4,7 +4,7 @@ import * as React from "react";
 import { ArrowRight, ArrowRightLeft, Plus, ReceiptText, Scale } from "lucide-react";
 
 import { ExpenseItem } from "@/components/expenses/expense-item";
-import { SummaryCard } from "@/components/trips/summary-card";
+import { SummaryCard } from "@/modules/trips/ui/summary-card";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";

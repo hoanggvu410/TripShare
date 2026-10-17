@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { AUTH_MESSAGES, emailOnlySchema } from "@/modules/identity";
+import { AUTH_MESSAGES } from "@/modules/identity/domain/constants";
+import { emailOnlySchema } from "@/modules/identity/domain/validation";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { requestPasswordReset } from "@/modules/identity/server";
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { matchesAuthorizedDateTarget, planMatchesDateRange } from "@/domain/plan/date-transform";
-import { decodePlanSnapshot } from "@/modules/collaboration";
+import { decodePlanSnapshot } from "@/modules/collaboration/domain/yjs-document";
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";

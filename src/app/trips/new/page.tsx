@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
-import { CreateTripForm } from "@/components/trips/trip-form";
+import { CreateTripForm } from "@/modules/trips/ui/management/trip-form";
 import { requireCurrentUser } from "@/modules/identity/session";
 
 export const metadata: Metadata = { title: "New Trip · TripShare" };

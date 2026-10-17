@@ -3,7 +3,10 @@ import * as Y from "yjs";
 
 import { newDateIntent, encodeDateIntent } from "@/domain/plan/date-intent";
 import { transformDateRange } from "@/domain/plan/date-transform";
-import { decodePlanDocument, decodePlanSnapshot } from "@/modules/collaboration";
+import {
+  decodePlanDocument,
+  decodePlanSnapshot,
+} from "@/modules/collaboration/domain/yjs-document";
 import { applyCalendarTransformation, setPlanDayNotes } from "@/domain/plan/yjs-mutations";
 import { TripRole } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
@@ -15,7 +18,7 @@ import {
 } from "@/modules/collaboration/server";
 import { banUser } from "@/modules/identity/server";
 import { syncItinerary } from "@/services/itinerary-sync-service";
-import { createTrip, deleteTrip, updateTrip } from "@/services/trip-service";
+import { createTrip, deleteTrip, updateTrip } from "@/modules/trips/server";
 
 const rooms: string[] = [];
 

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { TripAttribution } from "@/components/trips/trip-attribution";
+import { TripAttribution } from "@/modules/trips/ui/trip-attribution";
 
 const attribution = {
   publicPlanId: "public-plan/one",

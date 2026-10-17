@@ -1,13 +1,17 @@
 import "server-only";
 
 import { Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
-import { createInviteToken, InviteTokenError, verifyInviteToken } from "@/domain/trip/invite-token";
+import {
+  createInviteToken,
+  InviteTokenError,
+  verifyInviteToken,
+} from "@/modules/trips/server/invite-token";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
 import { assertActiveUser } from "@/modules/identity/server";
 import { withPermissionCutover } from "@/modules/collaboration/server";
-import { getTripForUser } from "@/services/trip-service";
+import { getTripForUser } from "@/modules/trips/server/trip-service";
 
 async function requireOwner(userId: string, tripId: string) {
   await assertActiveUser(userId);

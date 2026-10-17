@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LoginForm, AuthShell, getSafeAuthRedirect } from "@/modules/identity";
+import { LoginForm } from "@/modules/identity/ui/auth-forms";
+import { AuthShell } from "@/modules/identity/ui/auth-shell";
+import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 import { getAuthEnvironment } from "@/shared/env/server";
 
 export const metadata: Metadata = { title: "Sign in · TripShare" };

@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { TripTabs } from "@/components/trips/trip-tabs";
-import { createCoreTripNavigation } from "@/components/trips/trip-navigation";
+import { TripTabs } from "@/modules/trips/ui/trip-tabs";
+import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
 
 const items = [
   { value: "overview", label: "Overview", href: "/trips/1" },

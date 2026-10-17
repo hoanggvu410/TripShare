@@ -11,7 +11,7 @@ import {
   decodePlanSnapshot,
   encodePlanDocument,
   type PlanDocumentSnapshot,
-} from "@/modules/collaboration";
+} from "@/modules/collaboration/domain/yjs-document";
 import {
   addPlanItem,
   applyCalendarTransformation,

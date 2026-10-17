@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { requireApiUser } from "@/modules/identity/session";
 import { errorResponse } from "@/shared/http/route";
-import { listTripMembers } from "@/services/member-service";
+import { listTripMembers } from "@/modules/trips/server";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {

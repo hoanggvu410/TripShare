@@ -15,10 +15,10 @@ import {
   decodePlanSnapshot,
   encodePlanDocument,
   type PlanDocumentSnapshot,
-} from "@/modules/collaboration";
+} from "@/modules/collaboration/domain/yjs-document";
 import { applyCalendarTransformation } from "@/domain/plan/yjs-mutations";
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
-import type { UpdateTripInput } from "@/domain/trip/validation";
+import type { UpdateTripInput } from "@/modules/trips/domain/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import {
@@ -38,7 +38,7 @@ import {
   writeDateIntent,
 } from "@/services/date-intent-service";
 import { materializePlan } from "@/services/plan-materialization";
-import { assertTripCurrencyChangeAllowed } from "@/services/trip-currency-guard";
+import { assertTripCurrencyChangeAllowed } from "@/modules/trips/server";
 
 const pendingError = () =>
   new AppError({
