@@ -1,5 +1,5 @@
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
-import { TripOverviewStyles } from "@/modules/trips/ui/overview/trip-overview-styles";
+import { TripOverviewStyles } from "@/app/trips/[tripId]/_components/overview/trip-overview-styles";
 
 export default function TripOverviewLoading() {
   return (

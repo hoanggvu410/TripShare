@@ -6,7 +6,7 @@ import {
   tripCalendarState,
   tripOverviewAccess,
   tripOverviewHeroCopy,
-} from "@/modules/trips/ui/overview/trip-overview-data";
+} from "@/app/trips/[tripId]/_components/overview/trip-overview-data";
 
 describe("Trip Overview calendar date", () => {
   it("uses the Vietnam date across the UTC boundary", () => {

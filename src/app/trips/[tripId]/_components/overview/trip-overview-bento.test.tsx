@@ -2,12 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/modules/trips/ui/overview/trip-overview-map", () => ({
+vi.mock("@/app/trips/[tripId]/_components/overview/trip-overview-map", () => ({
   TripOverviewMap: () => <div data-testid="overview-map" />,
 }));
 
-import { TripOverviewBento } from "@/modules/trips/ui/overview/trip-overview-bento";
-import { TripOverviewStyles } from "@/modules/trips/ui/overview/trip-overview-styles";
+import { TripOverviewBento } from "@/app/trips/[tripId]/_components/overview/trip-overview-bento";
+import { TripOverviewStyles } from "@/app/trips/[tripId]/_components/overview/trip-overview-styles";
 
 type Props = ComponentProps<typeof TripOverviewBento>;
 

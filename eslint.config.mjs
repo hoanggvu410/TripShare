@@ -3,8 +3,9 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 // Module boundaries (docs/21-ref-01-modular-monolith-plan.md §4).
-// Lower modules never import higher ones at the server/domain layers; ui/ may compose any module's
-// ui/ and domain/. Dynamic import() is not checked by no-restricted-imports.
+// A module never imports a module ranked at or above it, in any layer (type imports included).
+// UI that combines several modules lives in src/app/**/_components. Dynamic import() is not checked
+// by no-restricted-imports; see AGENTS.md "Known exceptions".
 const MODULE_ORDER = {
   collaboration: 0,
   identity: 1,
@@ -24,6 +25,16 @@ const higherModules = (self) =>
     (m) => `@/modules/${m}/**`,
   );
 
+const direction = (self) =>
+  higherModules(self).length === 0
+    ? []
+    : [
+        {
+          group: higherModules(self),
+          message: `${self} must not depend on a module ranked at or above it (collaboration < identity < trips < expenses, planning < community).`,
+        },
+      ];
+
 const restrict = (files, patterns, ignores = []) => ({
   files,
   ignores: [...TESTS, ...ignores],
@@ -35,10 +46,10 @@ const moduleRules = MODULES.flatMap((m) => [
     [`src/modules/${m}/server/**`],
     [
       {
-        group: [...serverInternals(m), ...higherModules(m)],
-        message:
-          "Import other modules' server code via @/modules/<m>/server; keep dependencies pointing to lower modules.",
+        group: serverInternals(m),
+        message: "Import other modules' server code via @/modules/<m>/server.",
       },
+      ...direction(m),
       { group: [`@/modules/*/ui/*`, "@/modules/*/ui/**"], message: "server/ must not import ui/." },
       {
         group: ["@/modules/*/session"],
@@ -55,7 +66,6 @@ const moduleRules = MODULES.flatMap((m) => [
           "@/modules/*/server/*",
           "@/modules/*/session",
           "@/modules/*/ui/**",
-          ...higherModules(m),
           "@/shared/db",
           "@/shared/env/server",
           "@/shared/ui/*",
@@ -67,6 +77,7 @@ const moduleRules = MODULES.flatMap((m) => [
         ],
         message: "domain/ is pure: no server, UI, framework or database imports.",
       },
+      ...direction(m),
     ],
   ),
   restrict(
@@ -83,8 +94,10 @@ const moduleRules = MODULES.flatMap((m) => [
         allowTypeImports: true,
         message: "ui/ may only import types from server code.",
       },
+      ...direction(m),
     ],
   ),
+  ...(direction(m).length ? [restrict([`src/modules/${m}/*.ts`], direction(m))] : []),
 ]);
 
 export default defineConfig([

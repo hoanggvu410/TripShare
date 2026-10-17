@@ -4,13 +4,13 @@ import { ChevronLeft } from "lucide-react";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { TripAttribution } from "@/modules/trips/ui/trip-attribution";
-import { TripManagementDialog } from "@/modules/trips/ui/management/trip-management-dialog";
-import { TripOverviewBento } from "@/modules/trips/ui/overview/trip-overview-bento";
+import { TripManagementDialog } from "@/app/trips/[tripId]/_components/management/trip-management-dialog";
+import { TripOverviewBento } from "@/app/trips/[tripId]/_components/overview/trip-overview-bento";
 import {
   todayInHoChiMinh,
   tripOverviewAccess,
-} from "@/modules/trips/ui/overview/trip-overview-data";
-import { TripOverviewStyles } from "@/modules/trips/ui/overview/trip-overview-styles";
+} from "@/app/trips/[tripId]/_components/overview/trip-overview-data";
+import { TripOverviewStyles } from "@/app/trips/[tripId]/_components/overview/trip-overview-styles";
 import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
 import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { currencyPrecision } from "@/modules/expenses/domain/money";
