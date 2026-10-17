@@ -2,7 +2,7 @@
 
 **Status (2026-10-03):** D-M4-01/02/03 remain approved. Production M4 code and migration `004_place_archive` are implemented; the migration is applied to `tripshare_test` and `tripshare_dev` without resetting dev. Liveblocks TEST dashboard webhook delivery/recovery smoke and all local automated gates pass, including two-browser Playwright; **M4 exit gate PASSED**. M5 has not started.
 
-This plan refines `docs/15-m4-m8-implementation-plan.md` using actual `@liveblocks/*` 3.24.2 behavior observed against the dedicated test project on 2026-09-30 and the approved D-M4-03 replacement for C07. It preserves permission semantics and the M3/M4 Yjs boundary.
+This plan refines `docs/plans/15-m4-m8-implementation-plan.md` using actual `@liveblocks/*` 3.24.2 behavior observed against the dedicated test project on 2026-09-30 and the approved D-M4-03 replacement for C07. It preserves permission semantics and the M3/M4 Yjs boundary.
 
 ## Verification matrix
 

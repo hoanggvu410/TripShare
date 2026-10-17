@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, Clock3, MapPin, NotebookText, Route } from "lu
 
 import { PublicPlanMap } from "@/modules/community/ui/detail/public-plan-map";
 import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
+import { LocalTime } from "@/shared/format/local-time";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
@@ -17,11 +18,6 @@ export interface PublicPlanDetailProps {
 }
 
 function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
-  const publishedAt = new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  }).format(new Date(plan.publishedAt));
-
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <div className="flex items-center gap-2.5">
@@ -33,7 +29,7 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
       </div>
       <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
       <p className="text-xs text-muted-foreground">
-        Shared <time dateTime={plan.publishedAt}>{publishedAt}</time>
+        Shared <LocalTime value={plan.publishedAt} />
       </p>
     </div>
   );
@@ -84,7 +80,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
             Community itinerary · {plan.destination}
           </p>
-          <h1 className="mt-3 break-words text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-5xl">
+          <h1 className="mt-3 break-words font-display text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-5xl">
             {plan.title}
           </h1>
           <div className="mt-6 flex flex-wrap gap-2">
@@ -129,7 +125,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
               </p>
               <h2
                 id="itinerary-heading"
-                className="mt-1 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
+                className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
               >
                 Itinerary
               </h2>
@@ -224,7 +220,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
         <aside className="space-y-5 xl:sticky xl:top-24" aria-label="Itinerary map">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Places</p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight">Map</h2>
+            <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Map</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               See where the stops in this shared itinerary are located.
             </p>
@@ -238,7 +234,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Stops</p>
           <h2
             id="places-heading"
-            className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl"
+            className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl"
           >
             Places in this itinerary
           </h2>

@@ -2,9 +2,9 @@
 
 Use this file as the authoritative handoff context for continuing TripShare planning/spec work in Codex CLI.
 
-The repository contains numbered domain docs through `docs/12-implementation-plan.md`.
+The repository contains numbered domain docs through `docs/plans/12-implementation-plan.md`.
 
-For original locked decisions, use this handoff. For Community/Auth/Settlement decisions made afterward, the finalized domain docs, `11-community-decisions.md` and `12-implementation-plan.md` supersede the corresponding unresolved sections here.
+For original locked decisions, use this handoff. For Community/Auth/Settlement decisions made afterward, the finalized domain docs, `11-community-decisions.md` and `plans/12-implementation-plan.md` supersede the corresponding unresolved sections here.
 
 Do not silently invent unresolved product/architecture decisions. If a decision is not locked below and materially affects schema/API/architecture, ask the user before changing it.
 
@@ -1161,7 +1161,7 @@ Do NOT silently decide these:
 
 ## Community — resolved after handoff
 
-`docs/11-community-decisions.md` and the finalized contracts in `docs/02`–`docs/05`/`docs/09` supersede the unresolved checklist that originally appeared here. The locked implementation order is now in `docs/12-implementation-plan.md`.
+`docs/11-community-decisions.md` and the finalized contracts in `docs/02`–`docs/05`/`docs/09` supersede the unresolved checklist that originally appeared here. The locked implementation order is now in `docs/plans/12-implementation-plan.md`.
 
 ## Auth — resolved after handoff
 

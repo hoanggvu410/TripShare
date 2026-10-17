@@ -275,7 +275,7 @@ Các service được chia theo domain/responsibility thay vì gộp thành mộ
 
 ## Vị trí trong code (REF-01)
 
-Từ REF-01, service nằm trong `src/modules/<module>/server/` và được module khác/`src/app` import qua `@/modules/<module>/server` (xem `docs/21-ref-01-modular-monolith-plan.md`). Không có repository layer; service vẫn gọi Prisma trực tiếp.
+Từ REF-01, service nằm trong `src/modules/<module>/server/` và được module khác/`src/app` import qua `@/modules/<module>/server` (xem `docs/plans/21-ref-01-modular-monolith-plan.md`). Không có repository layer; service vẫn gọi Prisma trực tiếp.
 
 | Module | Services |
 |---|---|

@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Compass, MapPin, Search, X } from "lucide-react";
 
+import { formatInstant } from "@/shared/format/date";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -41,13 +42,8 @@ function formatPublishedContext(publishedAt: string, referenceDate: string) {
   if (days === 1) return "Shared yesterday";
   if (days < 30) return `Shared ${days} days ago`;
 
-  const formatted = new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(publishedAt));
-  return `Shared ${formatted}`;
+  // Same UTC calendar basis as the relative labels above.
+  return `Shared ${formatInstant(publishedAt, "date", "UTC")}`;
 }
 
 export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
@@ -65,7 +61,7 @@ export function DiscoverHero({
 }: DiscoverHeroProps) {
   return (
     <section className={cn("pb-10 pt-10 sm:pb-12 sm:pt-14", className)} {...props}>
-      <h1 className="mx-auto max-w-4xl text-center text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
+      <h1 className="mx-auto max-w-4xl text-center font-display text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
         Where to next?
       </h1>
 
@@ -280,12 +276,15 @@ export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElemen
   plans: PublicPlanListItemDto[];
   referenceDate: string;
   nextHref?: string;
+  /** True when a search, destination or duration filter is applied. */
+  hasActiveFilters?: boolean;
 }
 
 export function LatestPlansSection({
   plans,
   referenceDate,
   nextHref,
+  hasActiveFilters = false,
   className,
   ...props
 }: LatestPlansSectionProps) {
@@ -300,7 +299,7 @@ export function LatestPlansSection({
     >
       <h2
         id="latest-plans-heading"
-        className="border-b border-border pb-4 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
+        className="border-b border-border pb-4 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
       >
         Community itineraries
       </h2>
@@ -316,7 +315,7 @@ export function LatestPlansSection({
             />
           ))}
         </div>
-      ) : (
+      ) : hasActiveFilters ? (
         <Card
           variant="dashed"
           className="mt-6 flex min-h-72 flex-col items-center justify-center text-center"
@@ -329,6 +328,17 @@ export function LatestPlansSection({
           <Button asChild variant="secondary" className="mt-5">
             <Link href="/discover">Clear filters</Link>
           </Button>
+        </Card>
+      ) : (
+        <Card
+          variant="dashed"
+          className="mt-6 flex min-h-72 flex-col items-center justify-center text-center"
+        >
+          <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
+          <h3 className="mt-4 text-xl font-semibold">No shared itineraries yet</h3>
+          <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+            When travelers share a trip plan, it shows up here for everyone to explore.
+          </p>
         </Card>
       )}
       {nextHref ? (
@@ -361,7 +371,7 @@ export function DiscoverCreatorCallout({
     >
       <div className="max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Share</p>
-        <h2 className="mt-2 text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl">
+        <h2 className="mt-2 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl">
           Have an itinerary worth sharing?
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">

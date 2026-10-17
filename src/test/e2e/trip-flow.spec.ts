@@ -92,13 +92,18 @@ test("two users create, join, manage, remove, and reuse a generic Trip invite", 
   ).toBeVisible();
   await ownerPage.goto(tripUrl);
   await ownerPage.getByRole("button", { name: "Manage & share" }).click();
-  await ownerPage.getByRole("button", { name: "Switch to view-only" }).click();
+  await ownerPage
+    .getByRole("group", { name: "Plan editing" })
+    .getByRole("button", { name: "View-only" })
+    .click();
   if (!(await ownerPage.getByRole("dialog", { name: "Manage trip" }).isVisible())) {
     await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   }
   await expect(
-    ownerPage.getByRole("button", { name: "Switch to collaborative editing" }),
-  ).toBeVisible();
+    ownerPage
+      .getByRole("group", { name: "Plan editing" })
+      .getByRole("button", { name: "View-only" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await ownerPage.getByRole("button", { name: "Close dialog" }).click();
   await ownerPage.getByRole("link", { name: /^Members/ }).click();
   await ownerPage.getByRole("button", { name: "Remove M2 Member from the trip" }).click();

@@ -22,7 +22,7 @@
 
 ## Frozen contracts
 
-- UI, request, management DTO, statuses, and error envelope in `docs/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
+- UI, request, management DTO, statuses, and error envelope in `docs/plans/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
 - existing approved design foundation and current component APIs
 
 ## Required tests

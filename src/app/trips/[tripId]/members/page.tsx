@@ -9,9 +9,14 @@ import {
   RemoveMemberButton,
 } from "@/modules/trips/ui/members/member-actions";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
-import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
-import { TripTabs } from "@/modules/trips/ui/trip-tabs";
+import {
+  TripWorkspaceTabs,
+  TripWorkspaceTopBar,
+} from "@/app/trips/[tripId]/_components/workspace/trip-workspace-shell";
+import { loadTripWorkspaceCounts } from "@/app/trips/[tripId]/_components/workspace/workspace-counts";
 import { Avatar } from "@/shared/ui/avatar";
+import { formatCalendarRange } from "@/shared/format/date";
+import { LocalTime } from "@/shared/format/local-time";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
 import { requireCurrentUser } from "@/modules/identity/session";
@@ -19,35 +24,17 @@ import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Members · TripShare" };
 
-function formatDateRange(startDate: string, endDate: string) {
-  const [startYear, startMonth, startDay] = startDate.split("-");
-  const [endYear, endMonth, endDay] = endDate.split("-");
-  if (startYear === endYear && startMonth === endMonth) {
-    return `${Number(startDay)}–${Number(endDay)}/${startMonth}`;
-  }
-  return `${Number(startDay)}/${startMonth}/${startYear}–${Number(endDay)}/${endMonth}/${endYear}`;
-}
-
-function formatJoinedAt(value: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "UTC",
-  }).formatToParts(new Date(value));
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("day")}/${part("month")}/${part("year")}`;
-}
-
 export default async function TripMembersPage({ params }: { params: Promise<{ tripId: string }> }) {
   const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const [trip, members] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
   ]);
-  const routeBase: `/trips/${string}` = `/trips/${tripId}`;
-  const tabs = createCoreTripNavigation({ routeBase, memberCount: members.length });
+  const counts = await loadTripWorkspaceCounts(
+    user.id,
+    { id: tripId, currency: trip.currency },
+    { members },
+  );
   return (
     <>
       <GlobalNavbar
@@ -57,16 +44,19 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
         user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
+        <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
         <TripHeader
+          className="pt-2"
+          showBackLink={false}
           title={trip.name}
           destination={trip.destination}
-          dateRange={formatDateRange(trip.startDate, trip.endDate)}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
           members={members.map((member) => ({
             name: member.nickname ?? member.name ?? "Traveler",
             src: member.image ?? undefined,
           }))}
         />
-        <TripTabs items={tabs} activeValue="members" />
+        <TripWorkspaceTabs tripId={tripId} counts={counts} active="members" />
         <section
           className="mt-8 grid gap-7 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"
           aria-labelledby="members-heading"
@@ -79,7 +69,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                 </p>
                 <h2
                   id="members-heading"
-                  className="mt-1 text-2xl font-semibold leading-[1.2] tracking-[-0.02em]"
+                  className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em]"
                 >
                   {members.length} people on this trip
                 </h2>
@@ -115,7 +105,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                         ) : (
                           <UserRoundCheck className="size-4" aria-hidden />
                         )}
-                        Joined {formatJoinedAt(member.joinedAt)}
+                        Joined <LocalTime value={member.joinedAt} />
                       </p>
                     </div>
                     {trip.currentUserRole === "OWNER" && !owner ? (

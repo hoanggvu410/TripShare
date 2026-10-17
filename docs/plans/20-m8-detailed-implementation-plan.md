@@ -11,7 +11,7 @@ Canonical sources, in precedence order for M8:
 
 - `docs/11-community-decisions.md`;
 - `docs/02-erd-final.md`, `docs/03-api-routes.md`, `docs/04-auth-permissions.md`, `docs/05-services.md`, and `docs/09-testing-strategy.md`;
-- `docs/12-implementation-plan.md` and `docs/15-m4-m8-implementation-plan.md`;
+- `docs/plans/12-implementation-plan.md` and `docs/plans/15-m4-m8-implementation-plan.md`;
 - `docs/13-ui-ux-spec.md`, `docs/ui/component-map.md`, and the approved repository UI foundation;
 - migration `20261004000000_public_plan`, the current Prisma schema, and the M6/M7 PublicPlan implementation.
 

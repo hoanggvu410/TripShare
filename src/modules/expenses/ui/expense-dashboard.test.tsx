@@ -78,14 +78,14 @@ describe("Expense dashboard", () => {
     );
 
     expect(screen.getByText("Tiền homestay")).toBeVisible();
-    expect(screen.getByText("24/03/2027", { exact: false })).toBeVisible();
-    expect(screen.getAllByText(/12\.480\.000\s*₫/).length).toBeGreaterThan(0);
+    expect(screen.getByText("24 Mar 2027", { exact: false })).toBeVisible();
+    expect(screen.getAllByText(/12,480,000\s*₫/).length).toBeGreaterThan(0);
     expect(screen.getByText("You owe")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Received" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Edit expense Tiền homestay/ }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByText("View split"));
-    expect(screen.getAllByText(/6\.240\.000\s*₫/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/6,240,000\s*₫/).length).toBeGreaterThan(0);
   });
 });

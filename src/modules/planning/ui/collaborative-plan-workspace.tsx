@@ -15,6 +15,7 @@ import type * as Y from "yjs";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { formatCalendarDate } from "@/shared/format/date";
 import { Input } from "@/shared/ui/input";
 import type { PlaceDto } from "@/modules/planning/domain/dto";
 import type { PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-document";
@@ -51,11 +52,6 @@ export function CollaborativePlanWorkspace({
     onRouteChange(selectedDay?.items.map((item) => item.placeId) ?? []);
   }, [onRouteChange, selectedDay]);
 
-  function shortDate(value: string) {
-    const [year, month, day] = value.split("-").map(Number);
-    return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
-  }
-
   return (
     <section aria-label="Collaborative plan" className="mt-5 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -80,7 +76,7 @@ export function CollaborativePlanWorkspace({
               className={`min-h-11 shrink-0 rounded-control border px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring ${selectedDay?.id === day.id ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface hover:bg-surface-muted"}`}
             >
               <span className="block font-bold">
-                Day {day.dayIndex} · {shortDate(day.date).slice(0, 5)}
+                Day {day.dayIndex} · {formatCalendarDate(day.date, { year: false })}
               </span>
               <span className="block text-xs text-muted-foreground">{day.items.length} places</span>
             </button>
@@ -114,7 +110,7 @@ export function CollaborativePlanWorkspace({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="text-lg font-bold">Day {day.dayIndex}</h3>
-                    <p className="text-sm text-muted-foreground">{shortDate(day.date)}</p>
+                    <p className="text-sm text-muted-foreground">{formatCalendarDate(day.date)}</p>
                   </div>
                   <Badge variant="outline">{day.items.length} places</Badge>
                 </div>

@@ -33,7 +33,7 @@ export default async function AcceptInvitePage({
             <InviteAccept token={token} />
           ) : (
             <div className="text-center">
-              <h1 className="text-2xl font-semibold leading-[1.2] tracking-[-0.02em]">
+              <h1 className="font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em]">
                 This invitation link is incomplete
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">

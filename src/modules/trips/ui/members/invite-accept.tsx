@@ -41,7 +41,7 @@ export function InviteAccept({ token }: { token: string }) {
       <p className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
         Trip invitation
       </p>
-      <h1 className="mt-2 text-3xl font-semibold leading-[1.2] tracking-[-0.02em]">
+      <h1 className="mt-2 font-display text-3xl font-semibold leading-[1.2] tracking-[-0.02em]">
         Ready to go together?
       </h1>
       <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">

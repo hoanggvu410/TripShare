@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Lora } from "next/font/google";
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 
 import { AuthToastBridge } from "@/modules/identity/ui/auth-toast-bridge";
@@ -7,16 +7,14 @@ import { Toaster } from "@/shared/ui/sonner";
 
 import "./globals.css";
 
-const beVietnamPro = Be_Vietnam_Pro({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-be-vietnam-pro",
+  variable: "--font-plus-jakarta-sans",
   display: "swap",
 });
-const lora = Lora({
+const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600"],
-  variable: "--font-lora",
+  variable: "--font-bricolage-grotesque",
   display: "swap",
 });
 
@@ -29,7 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html
       lang="en"
-      className={`${beVietnamPro.variable} ${lora.variable}`}
+      className={`${plusJakartaSans.variable} ${bricolageGrotesque.variable}`}
       suppressHydrationWarning
     >
       <head>

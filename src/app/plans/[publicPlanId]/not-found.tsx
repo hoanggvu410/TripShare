@@ -18,7 +18,7 @@ export default function PublicPlanNotFound() {
           <span className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary">
             <Compass aria-hidden="true" className="size-7" />
           </span>
-          <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
             Itinerary not found
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">

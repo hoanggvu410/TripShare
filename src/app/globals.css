@@ -40,8 +40,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
-  --font-editorial: var(--font-lora), Georgia, serif;
+  --font-sans: var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
+  --font-display: var(--font-bricolage-grotesque), var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
@@ -88,7 +88,9 @@ body {
   min-height: 100vh;
   background: var(--background);
   color: var(--text);
-  font-family: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
+  font-family: var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
+  /* Plus Jakarta Sans ships a narrow space (~0.17em); widen it for readability. */
+  word-spacing: 0.06em;
   text-rendering: optimizeLegibility;
 }
 
@@ -100,10 +102,10 @@ h4 {
   line-height: 1.25;
 }
 
-.font-editorial {
-  font-family: var(--font-lora), Georgia, serif;
-  font-weight: 500;
-  line-height: 1.2;
+/* Edge draws its own password reveal and clear buttons; our inputs provide their own. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
 }
 
 ::selection {
@@ -153,5 +155,5 @@ input {
 
 .leaflet-container {
   background: var(--primary-soft);
-  font-family: var(--font-be-vietnam-pro), "Segoe UI", sans-serif;
+  font-family: var(--font-plus-jakarta-sans), "Segoe UI", sans-serif;
 }

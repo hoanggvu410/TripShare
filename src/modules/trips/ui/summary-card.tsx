@@ -42,7 +42,7 @@ export function SummaryCard({
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           {label}
         </p>
-        <div className="mt-1 text-2xl font-bold tracking-tight">{value}</div>
+        <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{value}</div>
         {helper ? (
           <div className="mt-1 text-xs leading-5 text-muted-foreground">{helper}</div>
         ) : null}

@@ -12,17 +12,17 @@ Plan này chi tiết hóa M0–M3 trong [12-implementation-plan.md](12-implement
 
 | Nguồn | Vai trò khi review |
 |---|---|
-| [01-overview-final.md](01-overview-final.md) | Product scope |
-| [02-erd-final.md](02-erd-final.md) | Schema, FK, uniqueness, lifecycle |
-| [03-api-routes.md](03-api-routes.md) | HTTP routes, payload, errors |
-| [04-auth-permissions.md](04-auth-permissions.md) | Authentication, role, resource ownership |
-| [05-services.md](05-services.md) | Service và transaction boundaries |
-| [07-realtime-sync.md](07-realtime-sync.md) | Yjs source of truth và ranh giới M3/M4 |
-| [09-testing-strategy.md](09-testing-strategy.md) | Unit, PostgreSQL integration, Playwright |
-| [10-deployment.md](10-deployment.md) | Runtime, environments, CI |
-| [11-community-decisions.md](11-community-decisions.md) | Ràng buộc để không gây khó cho Community sau này |
-| [13-ui-ux-spec.md](13-ui-ux-spec.md) | UI, sitemap, theme, Profile |
-| [TRIPSHARE-CODEX-HANDOFF.md](TRIPSHARE-CODEX-HANDOFF.md) | Bối cảnh và các quyết định đã khóa |
+| [01-overview-final.md](../01-overview-final.md) | Product scope |
+| [02-erd-final.md](../02-erd-final.md) | Schema, FK, uniqueness, lifecycle |
+| [03-api-routes.md](../03-api-routes.md) | HTTP routes, payload, errors |
+| [04-auth-permissions.md](../04-auth-permissions.md) | Authentication, role, resource ownership |
+| [05-services.md](../05-services.md) | Service và transaction boundaries |
+| [07-realtime-sync.md](../07-realtime-sync.md) | Yjs source of truth và ranh giới M3/M4 |
+| [09-testing-strategy.md](../09-testing-strategy.md) | Unit, PostgreSQL integration, Playwright |
+| [10-deployment.md](../10-deployment.md) | Runtime, environments, CI |
+| [11-community-decisions.md](../11-community-decisions.md) | Ràng buộc để không gây khó cho Community sau này |
+| [13-ui-ux-spec.md](../13-ui-ux-spec.md) | UI, sitemap, theme, Profile |
+| [TRIPSHARE-CODEX-HANDOFF.md](../TRIPSHARE-CODEX-HANDOFF.md) | Bối cảnh và các quyết định đã khóa |
 
 Thứ tự áp dụng sau review: người dùng duyệt quyết định → sửa contract nguồn có liên quan → cập nhật plan này → người dùng yêu cầu implement → thực hiện từng milestone.
 

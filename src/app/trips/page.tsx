@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { calendarDateInZone } from "@/shared/format/date";
 import { PageContainer } from "@/shared/layout/page-container";
 import { EmptyTrips, getTripTiming, TripRow } from "@/modules/trips/ui/directory/trip-directory";
 import { requireCurrentUser } from "@/modules/identity/session";
@@ -13,14 +14,7 @@ export const metadata: Metadata = {
 export default async function TripsPage() {
   const user = await requireCurrentUser();
   const trips = await listTripsForUser(user.id);
-  const todayParts = new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone: "Asia/Ho_Chi_Minh",
-  }).formatToParts(new Date());
-  const today = Object.fromEntries(todayParts.map((part) => [part.type, part.value]));
-  const referenceDate = `${today.year}-${today.month}-${today.day}`;
+  const referenceDate = calendarDateInZone(new Date(), "Asia/Ho_Chi_Minh");
   const sections = [
     { key: "ongoing", label: "Ongoing" },
     { key: "upcoming", label: "Upcoming" },
@@ -36,7 +30,7 @@ export default async function TripsPage() {
       />
       <PageContainer as="main" className="pb-16">
         <header className="border-b border-border py-8 sm:py-12">
-          <h1 className="font-editorial text-[clamp(2.75rem,5vw,4.5rem)] leading-[1.12] tracking-[-0.035em]">
+          <h1 className="font-display text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
             My Trips
           </h1>
         </header>

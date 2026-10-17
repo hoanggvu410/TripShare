@@ -21,7 +21,7 @@
 
 ## Frozen contracts
 
-- `docs/20-m8-detailed-implementation-plan.md`, including M8-O1-A2
+- `docs/plans/20-m8-detailed-implementation-plan.md`, including M8-O1-A2
 - canonical account-disable order remains User before authored PublicPlan
 - malformed JSON remains `INVALID_JSON`; valid JSON schema failures remain `VALIDATION_ERROR`
 - public/missing source privacy remains indistinguishable `404 PUBLIC_PLAN_NOT_FOUND`

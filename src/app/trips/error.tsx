@@ -12,7 +12,9 @@ export default function TripsError({
   return (
     <main id="main-content" className="mx-auto max-w-2xl px-4 py-16">
       <Card variant="dashed" className="text-center">
-        <h1 className="font-editorial text-2xl">Could not load your trips</h1>
+        <h1 className="font-display text-2xl font-semibold leading-[1.2]">
+          Could not load your trips
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Your trips are temporarily unavailable. Please try again.
         </p>

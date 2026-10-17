@@ -61,7 +61,7 @@ Frozen contracts are read-only to every other parallel task. A required change p
 
 ## Module structure
 
-Source is a modular monolith (REF-01, `docs/21-ref-01-modular-monolith-plan.md`):
+Source is a modular monolith (REF-01, `docs/plans/21-ref-01-modular-monolith-plan.md`):
 
 - `src/app/` — Next routing; pages and route handlers call module APIs. `src/app/**/_components/` (private, non-routed folders) is the composition layer: UI that combines several modules lives there, e.g. `src/app/trips/[tripId]/_components/{overview,management}`.
 - `src/modules/<module>/{domain,server,ui}` for `collaboration`, `identity`, `trips`, `expenses`, `planning`, `community`. No repository layer; services call Prisma directly.

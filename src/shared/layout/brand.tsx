@@ -13,7 +13,7 @@ export function Brand({ href = "/trips", compact = false, className }: BrandProp
   return (
     <Link
       href={href}
-      aria-label="TripShare — My Trips"
+      aria-label={href === "/trips" ? "TripShare — My Trips" : "TripShare home"}
       className={cn(
         "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,

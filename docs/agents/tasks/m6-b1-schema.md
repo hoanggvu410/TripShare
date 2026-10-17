@@ -22,7 +22,7 @@
 
 ## Frozen contracts
 
-- schema, checks, FKs, lineage, and indexes in `docs/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
+- schema, checks, FKs, lineage, and indexes in `docs/plans/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
 - ERD in `docs/02-erd-final.md`
 - this task is the exclusive schema/migration/generated-client owner
 

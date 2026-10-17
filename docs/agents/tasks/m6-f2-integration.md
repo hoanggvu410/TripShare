@@ -22,7 +22,7 @@
 
 ## Frozen contracts
 
-- `docs/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
+- `docs/plans/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
 - integrated publication component and backend API
 
 ## Required tests

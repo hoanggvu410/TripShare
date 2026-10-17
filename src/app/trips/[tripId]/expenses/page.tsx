@@ -4,24 +4,19 @@ import { ExpenseDashboard } from "@/modules/expenses/ui/expense-dashboard";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
-import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
-import { TripTabs } from "@/modules/trips/ui/trip-tabs";
+import {
+  TripWorkspaceTabs,
+  TripWorkspaceTopBar,
+} from "@/app/trips/[tripId]/_components/workspace/trip-workspace-shell";
+import { loadTripWorkspaceCounts } from "@/app/trips/[tripId]/_components/workspace/workspace-counts";
 import { Card } from "@/shared/ui/card";
+import { formatCalendarRange } from "@/shared/format/date";
 import { currencyPrecision } from "@/modules/expenses/domain/money";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { getExpenseDisplayNames, listExpenses, getSettlement } from "@/modules/expenses/server";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Expenses · TripShare" };
-
-function formatTripDateRange(start: string, end: string): string {
-  const [startYear, startMonth, startDay] = start.split("-");
-  const [endYear, endMonth, endDay] = end.split("-");
-  if (startYear === endYear && startMonth === endMonth) {
-    return `${startDay}–${endDay}/${endMonth}/${endYear}`;
-  }
-  return `${startDay}/${startMonth}/${startYear}–${endDay}/${endMonth}/${endYear}`;
-}
 
 export default async function TripExpensesPage({
   params,
@@ -56,7 +51,14 @@ export default async function TripExpensesPage({
           ]),
         ]
       : [];
-  const names = await getExpenseDisplayNames(user.id, tripId, referencedIds);
+  const [names, counts] = await Promise.all([
+    getExpenseDisplayNames(user.id, tripId, referencedIds),
+    loadTripWorkspaceCounts(
+      user.id,
+      { id: tripId, currency: trip.currency },
+      { expenses, members },
+    ),
+  ]);
 
   return (
     <>
@@ -67,24 +69,19 @@ export default async function TripExpensesPage({
         user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
+        <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
         <TripHeader
+          className="pt-2"
+          showBackLink={false}
           title={trip.name}
           destination={trip.destination}
-          dateRange={formatTripDateRange(trip.startDate, trip.endDate)}
-          status={trip.currentUserRole === "OWNER" ? "Trip owner" : "Member"}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
           members={members.map((member) => ({
             name: member.nickname ?? member.name ?? "Member",
             src: member.image ?? undefined,
           }))}
         />
-        <TripTabs
-          items={createCoreTripNavigation({
-            routeBase,
-            expenseCount: expenses?.length,
-            memberCount: members.length,
-          })}
-          activeValue="expenses"
-        />
+        <TripWorkspaceTabs tripId={tripId} counts={counts} active="expenses" />
         {expenses && settlement ? (
           <ExpenseDashboard
             tripId={tripId}
@@ -100,7 +97,9 @@ export default async function TripExpensesPage({
           />
         ) : (
           <Card className="mt-7" role="status">
-            <h2 className="text-xl font-bold">Expenses in {trip.currency} are not supported yet</h2>
+            <h2 className="font-display text-xl font-bold">
+              Expenses in {trip.currency} are not supported yet
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               The trip owner can choose a supported currency before recording the first expense.
             </p>

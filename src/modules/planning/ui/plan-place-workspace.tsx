@@ -273,7 +273,7 @@ export function PlanPlaceWorkspace({
           <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">
             PLAN TOGETHER
           </p>
-          <h2 className="mt-1 font-editorial text-2xl tracking-tight sm:text-3xl">
+          <h2 className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-tight sm:text-3xl">
             Where to, and when?
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">

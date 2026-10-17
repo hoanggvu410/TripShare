@@ -11,6 +11,7 @@ import {
 
 import { TripOverviewMap } from "@/app/trips/[tripId]/_components/overview/trip-overview-map";
 import { formatTripDates } from "@/modules/trips/ui/directory/trip-directory";
+import { formatCalendarDate } from "@/shared/format/date";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ExpenseDto } from "@/modules/expenses/domain/dto";
 import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
@@ -103,11 +104,6 @@ export function TripOverviewBento({
       Boolean(day.notes),
   );
   const featuredDays = activeDays.slice(0, 3);
-  const dateLabel = new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
 
   return (
     <section className="trip-overview-grid" aria-label="Trip overview">
@@ -152,7 +148,7 @@ export function TripOverviewBento({
           </p>
           <h1
             id="trip-title"
-            className="ov-hero-title mt-3 break-words text-[clamp(1.9rem,3vw,3.2rem)] font-bold leading-[1.09] tracking-[-0.04em]"
+            className="ov-hero-title mt-3 break-words font-display text-[clamp(1.9rem,3vw,3.2rem)] font-bold leading-[1.09] tracking-[-0.04em]"
             title={trip.name}
           >
             {trip.name}
@@ -193,7 +189,7 @@ export function TripOverviewBento({
         ) : (
           <>
             <p className="ov-total-label">TOTAL SPENT</p>
-            <p className="ov-total">{formatMoney(composition.total, trip.currency)}</p>
+            <p className="ov-total tabular-nums">{formatMoney(composition.total, trip.currency)}</p>
             <div
               className="ov-donut"
               role="img"
@@ -252,7 +248,7 @@ export function TripOverviewBento({
                     {expense.category?.trim() || "Uncategorized"}
                   </span>
                 </span>
-                <strong className="shrink-0 text-sm">
+                <strong className="shrink-0 text-sm tabular-nums">
                   {formatMoney(expense.amount, trip.currency)}
                 </strong>
               </li>
@@ -278,12 +274,7 @@ export function TripOverviewBento({
         </div>
         <p className="ov-departure-date">
           {departure.status === "upcoming" ? "Departs" : "Started"}{" "}
-          {new Intl.DateTimeFormat("en-US", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-            timeZone: "UTC",
-          }).format(new Date(`${trip.startDate}T12:00:00Z`))}
+          {formatCalendarDate(trip.startDate)}
         </p>
       </article>
 
@@ -350,7 +341,7 @@ export function TripOverviewBento({
                 <li key={day.id}>
                   <span className="ov-day-badge">Day {day.dayIndex}</span>
                   <div className="min-w-0">
-                    <h3>{dateLabel.format(new Date(`${day.date}T12:00:00Z`))}</h3>
+                    <h3>{formatCalendarDate(day.date, { year: false })}</h3>
                     <p>
                       {stops.length ? stops.slice(0, 3).join(" · ") : day.notes}
                       {stops.length > 3 ? ` · +${stops.length - 3} stops` : ""}
