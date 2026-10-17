@@ -28,7 +28,7 @@
 
 ## Frozen contracts
 
-- M7-O1 in `docs/19-m7-detailed-implementation-plan.md`
+- M7-O1 in `docs/plans/19-m7-detailed-implementation-plan.md`
 - Community/API/service/auth contracts in docs 03/04/05/11/15
 - no migration; public reads only persisted `PUBLISHED` rows
 

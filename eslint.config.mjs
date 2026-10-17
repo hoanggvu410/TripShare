@@ -2,7 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-// Module boundaries (docs/21-ref-01-modular-monolith-plan.md §4).
+// Module boundaries (docs/plans/21-ref-01-modular-monolith-plan.md §4).
 // A module never imports a module ranked at or above it, in any layer (type imports included).
 // UI that combines several modules lives in src/app/**/_components. Dynamic import() is not checked
 // by no-restricted-imports; see AGENTS.md "Known exceptions".

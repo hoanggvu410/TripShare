@@ -11,7 +11,7 @@ Canonical sources, in precedence order for M7:
 
 - `docs/11-community-decisions.md`;
 - `docs/02-erd-final.md`, `docs/03-api-routes.md`, `docs/04-auth-permissions.md`, `docs/05-services.md`, and `docs/09-testing-strategy.md`;
-- `docs/12-implementation-plan.md` and `docs/15-m4-m8-implementation-plan.md`;
+- `docs/plans/12-implementation-plan.md` and `docs/plans/15-m4-m8-implementation-plan.md`;
 - `docs/13-ui-ux-spec.md`, `docs/ui/component-map.md`, and the approved repository UI foundation;
 - current Prisma schema and M6 PublicPlan implementation.
 

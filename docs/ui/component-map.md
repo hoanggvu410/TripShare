@@ -5,7 +5,7 @@ Planning document only. No application code is implemented by this document.
 ## Sources and interpretation rules
 
 - Visual source: the six Figma frames listed in `docs/ui/figma-frames.md`.
-- Functional source: the Markdown contracts in `docs/01-overview-final.md` through `docs/14-m0-m3-implementation-plan.md`, plus `docs/TRIPSHARE-CODEX-HANDOFF.md` and `docs/13-ui-ux-spec.md`.
+- Functional source: the Markdown contracts in `docs/01-overview-final.md` through `docs/plans/14-m0-m3-implementation-plan.md`, plus `docs/TRIPSHARE-CODEX-HANDOFF.md` and `docs/13-ui-ux-spec.md`.
 - Repository implementation conventions are defined by `README.md` and the root `AGENTS.md`; current Next.js package documentation must be consulted before code changes.
 - Figma controls layout, hierarchy, spacing, and styling. Markdown controls routes, data, permissions, feature scope, and flows.
 - A visual element that requires unsupported data or behavior is recorded as a conflict; it is not silently converted into a v1 feature.
@@ -416,7 +416,7 @@ This order follows both component dependency and the product milestones. States,
 ### Data and permission conflicts
 
 13. Figma private Trip cards and public plan cards use distinct cover photos. V1 has no Trip/PublicPlan cover field or upload subsystem. Curated decoration may not imply persisted per-plan media; confirm the acceptable static treatment.
-14. Your Trips cards show member avatars, but the locked Trip list DTO does not include a member array/avatar data. `docs/14-m0-m3-implementation-plan.md` identifies this as C09. Do not add N+1 member fetches or expose private fields to reproduce the mockup.
+14. Your Trips cards show member avatars, but the locked Trip list DTO does not include a member array/avatar data. `docs/plans/14-m0-m3-implementation-plan.md` identifies this as C09. Do not add N+1 member fetches or expose private fields to reproduce the mockup.
 15. Figma shows private Trip states such as Draft, readiness/progress, and Unpublished. The corresponding private Trip status/readiness contracts do not exist in v1.
 16. Dashboard/Trip Overview contains Weather, Budget, and Trip Readiness widgets. Weather, budget limits, and readiness are explicitly deferred. Expense totals and itinerary/member summaries are valid replacements only where real v1 data supports them; otherwise the layout needs a confirmed simplified composition.
 17. Members Figma presents per-person “Can edit” and “View only” roles. The data model has OWNER/MEMBER plus one Trip-wide `planMode`; per-member Plan permissions are unsupported.
@@ -430,4 +430,4 @@ This order follows both component dependency and the product milestones. States,
 
 ### Existing approved contract decisions
 
-25. `docs/14-m0-m3-implementation-plan.md` C01–C10 govern the M0–M3 baseline and must not be reopened by UI work. D-M4-03 supersedes C07's old Place hard-delete lifetime invariant from M4: current authoritative reference blocks archive, while later archived same-Trip references render a safe removed-place state. Other decisions cover Google identity unlink/rebind, auth DTOs, invite URL normalization, date/currency mutation rules, canonical Yjs shape/order, Trip list/member author DTOs, and Create Trip/Plan field mismatches.
+25. `docs/plans/14-m0-m3-implementation-plan.md` C01–C10 govern the M0–M3 baseline and must not be reopened by UI work. D-M4-03 supersedes C07's old Place hard-delete lifetime invariant from M4: current authoritative reference blocks archive, while later archived same-Trip references render a safe removed-place state. Other decisions cover Google identity unlink/rebind, auth DTOs, invite URL normalization, date/currency mutation rules, canonical Yjs shape/order, Trip list/member author DTOs, and Create Trip/Plan field mismatches.

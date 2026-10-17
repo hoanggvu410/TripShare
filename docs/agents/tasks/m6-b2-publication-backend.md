@@ -28,7 +28,7 @@
 
 ## Frozen contracts
 
-- `docs/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
+- `docs/plans/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
 - `docs/03-api-routes.md`, `docs/04-auth-permissions.md`, `docs/05-services.md`
 - this task exclusively owns shared PublicPlan DTO/validation/projector and auth/lifecycle production edits
 

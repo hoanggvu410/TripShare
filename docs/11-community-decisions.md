@@ -10,7 +10,7 @@ Explore Public Plans
 Clone Public Plan
 ```
 
-Các quyết định này đã được phản ánh thành physical schema/API/service/test contract trong `docs/02`–`docs/05`, `docs/09` và thứ tự triển khai trong `docs/12-implementation-plan.md`.
+Các quyết định này đã được phản ánh thành physical schema/API/service/test contract trong `docs/02`–`docs/05`, `docs/09` và thứ tự triển khai trong `docs/plans/12-implementation-plan.md`.
 
 ---
 

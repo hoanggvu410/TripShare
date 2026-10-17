@@ -29,7 +29,7 @@
 
 ## Frozen contracts
 
-- M8-O1 in `docs/20-m8-detailed-implementation-plan.md`
+- M8-O1 in `docs/plans/20-m8-detailed-implementation-plan.md`
 - Community/API/ERD/auth/service/testing sources named there
 - This task is the exclusive owner of clone DTO/API and Trip attribution mapping until merged.
 

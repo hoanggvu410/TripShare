@@ -19,7 +19,7 @@
 
 ## Frozen contracts
 
-- `docs/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
+- `docs/plans/18-m6-detailed-implementation-plan.md` / `M6-FREEZE-01`
 - all canonical M6 source docs referenced there
 
 ## Required tests

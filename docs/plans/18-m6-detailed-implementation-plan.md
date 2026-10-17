@@ -4,13 +4,13 @@
 
 **Baseline:** M0–M5 complete; M6 not started when this freeze was written.
 
-**Authority:** `docs/11-community-decisions.md`, `docs/02-erd-final.md`, `docs/03-api-routes.md`, `docs/04-auth-permissions.md`, `docs/05-services.md`, `docs/09-testing-strategy.md`, and the later milestone boundary in `docs/15-m4-m8-implementation-plan.md`.
+**Authority:** `docs/11-community-decisions.md`, `docs/02-erd-final.md`, `docs/03-api-routes.md`, `docs/04-auth-permissions.md`, `docs/05-services.md`, `docs/09-testing-strategy.md`, and the later milestone boundary in `docs/plans/15-m4-m8-implementation-plan.md`.
 
 ## 1. Decision audit and scope
 
 No unresolved product or architecture decision blocks M6. The following stale wording is resolved by the later approved plan rather than reopened:
 
-- the M6 heading in `docs/12-implementation-plan.md` must say migration `006_public_plan`, not `005`;
+- the M6 heading in `docs/plans/12-implementation-plan.md` must say migration `006_public_plan`, not `005`;
 - Discover navigation and `/discover` remain disabled through M6 and activate only with real public list/detail in M7.
 
 M6 implements only OWNER publication management:
