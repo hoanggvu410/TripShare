@@ -23,3 +23,6 @@ next-env.d.ts
 /docs/ui/design-system-audit.md
 /docs/ui/trip-overview-refresh-audit.md
 /docs/ui/trip-overview-refresh-report.md
+
+# Playwright MCP output
+.playwright-mcp/
