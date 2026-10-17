@@ -12,7 +12,15 @@ const tripIds = [
   "ui-r6-demo-trip-ongoing",
   "ui-r6-demo-trip-completed",
 ];
-const legacySeedNames = new Map([[tripIds[2], new Set(["Singapore City Highlights"])]]);
+const onlyArgument = process.argv.find((argument) => argument.startsWith("--only="));
+const targetTripIds = onlyArgument ? onlyArgument.slice("--only=".length).split(",") : tripIds;
+if (targetTripIds.some((id) => !tripIds.includes(id))) {
+  throw new Error(`--only accepts: ${tripIds.join(", ")}`);
+}
+const legacySeedNames = new Map([
+  [tripIds[1], new Set(["Da Nang Coastal Week"])],
+  [tripIds[2], new Set(["Singapore City Highlights"])],
+]);
 
 function requireDevelopmentDatabase(value) {
   let url;
@@ -107,20 +115,20 @@ const trips = [
   },
   {
     id: tripIds[1],
-    name: "Da Nang Coastal Week",
+    name: "Đà Nẵng Coastal Week",
     description:
       "A six-day coastal break balancing beach mornings, local food, heritage walks, and a scenic mountain day.",
-    destination: "Da Nang & Hoi An, Vietnam",
+    destination: "Đà Nẵng & Hội An, Việt Nam",
     startDate: "2026-10-15",
     endDate: "2026-10-20",
     currency: "VND",
     places: [
-      ["My Khe Beach", "Vo Nguyen Giap Street, Da Nang", 16.05441, 108.24673, "Beach"],
-      ["Marble Mountains", "81 Huyen Tran Cong Chua, Da Nang", 16.00359, 108.26307, "Nature"],
-      ["Hoi An Ancient Town", "Minh An Ward, Hoi An", 15.88006, 108.33805, "Historic"],
-      ["Son Tra Peninsula", "Tho Quang Ward, Da Nang", 16.11527, 108.27772, "Nature"],
-      ["Han Market", "119 Tran Phu, Hai Chau, Da Nang", 16.06831, 108.22413, "Market"],
-      ["Dragon Bridge", "Nguyen Van Linh, Da Nang", 16.06111, 108.22749, "Landmark"],
+      ["Biển Mỹ Khê", "Đường Võ Nguyên Giáp, Đà Nẵng", 16.05441, 108.24673, "Beach"],
+      ["Ngũ Hành Sơn", "81 Huyền Trân Công Chúa, Đà Nẵng", 16.00359, 108.26307, "Nature"],
+      ["Phố cổ Hội An", "Phường Minh An, Hội An", 15.88006, 108.33805, "Historic"],
+      ["Bán đảo Sơn Trà", "Phường Thọ Quang, Đà Nẵng", 16.11527, 108.27772, "Nature"],
+      ["Chợ Hàn", "119 Trần Phú, Hải Châu, Đà Nẵng", 16.06831, 108.22413, "Market"],
+      ["Cầu Rồng", "Nguyễn Văn Linh, Đà Nẵng", 16.06111, 108.22749, "Landmark"],
     ],
     days: [
       [
@@ -138,12 +146,12 @@ const trips = [
         ],
       ],
       [
-        "A full heritage day in Hoi An, staying through the lantern-lit evening.",
+        "A full heritage day in Hội An, staying through the lantern-lit evening.",
         [[2, "10:00", "Walk the old town, visit assembly halls, and stay for sunset."]],
       ],
       [
         "Follow the coast north for viewpoints and forest scenery.",
-        [[3, "08:30", "Stop at Linh Ung Pagoda and the coastal viewpoints."]],
+        [[3, "08:30", "Stop at chùa Linh Ứng and the coastal viewpoints."]],
       ],
       [
         "Shop for local specialties and keep the afternoon flexible.",
@@ -160,10 +168,10 @@ const trips = [
     expenses: [
       ["Beach hotel", "Accommodation", "6450000.0000", "2026-10-15T14:00:00+07:00"],
       ["Airport transfer", "Transport", "280000.0000", "2026-10-15T15:30:00+07:00"],
-      ["Hoi An day tour", "Activities", "1650000.0000", "2026-10-17T09:00:00+07:00"],
-      ["Seafood dinner", "Food", "1280000.0000", "2026-10-16T19:00:00+07:00"],
-      ["Son Tra scooter rental", "Transport", "360000.0000", "2026-10-18T08:00:00+07:00"],
-      ["Coffee and local gifts", "Shopping", "740000.0000", "2026-10-19T11:00:00+07:00"],
+      ["Hội An day tour", "Activities", "1650000.0000", "2026-10-17T09:00:00+07:00"],
+      ["Hải sản dinner at Mỹ Khê", "Food", "1280000.0000", "2026-10-16T19:00:00+07:00"],
+      ["Sơn Trà scooter rental", "Transport", "360000.0000", "2026-10-18T08:00:00+07:00"],
+      ["Cà phê muối and local gifts", "Shopping", "740000.0000", "2026-10-19T11:00:00+07:00"],
     ],
   },
   {
@@ -296,7 +304,7 @@ async function selectDemoUsers(client) {
 async function verifyCollisions(client, ownerId) {
   const result = await client.query(
     `SELECT id, name, description, "createdBy" FROM "Trip" WHERE id = ANY($1::text[]) ORDER BY id`,
-    [tripIds],
+    [targetTripIds],
   );
 
   for (const row of result.rows) {
@@ -468,11 +476,13 @@ try {
     await client.query(
       `DELETE FROM "ItineraryItem"
        WHERE "itineraryId" IN (SELECT id FROM "Itinerary" WHERE "tripId" = ANY($1::text[]))`,
-      [tripIds],
+      [targetTripIds],
     );
-    await client.query(`DELETE FROM "Trip" WHERE id = ANY($1::text[])`, [tripIds]);
+    await client.query(`DELETE FROM "Trip" WHERE id = ANY($1::text[])`, [targetTripIds]);
 
     for (const [tripIndex, trip] of trips.entries()) {
+      // Keep the original index so deterministic child IDs stay stable with --only.
+      if (!targetTripIds.includes(trip.id)) continue;
       await insertTrip(client, trip, tripIndex, users);
     }
 
