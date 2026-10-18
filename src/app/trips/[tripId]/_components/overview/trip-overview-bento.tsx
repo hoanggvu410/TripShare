@@ -211,7 +211,7 @@ export function TripOverviewBento({
             >
               <span className="ov-donut-center">
                 <span>{composition.categories.length}</span>
-                <small>categories</small>
+                <small>{composition.categories.length === 1 ? "category" : "categories"}</small>
               </span>
             </div>
             <ul className="ov-legend">

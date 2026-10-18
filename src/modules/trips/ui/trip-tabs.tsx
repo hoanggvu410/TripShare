@@ -19,20 +19,19 @@ export interface TripTabsProps extends React.HTMLAttributes<HTMLElement> {
   activeValue: string;
 }
 
-// Width of the edge fade, which is also the scroller's trailing padding and scroll padding (2rem).
-const FADE_PX = 32;
-
 export function TripTabs({ items, activeValue, className, ...props }: TripTabsProps) {
   const scrollerRef = React.useRef<HTMLDivElement>(null);
 
   // On narrow screens the current tab can start past the right edge (e.g. Members); bring it into
-  // view without moving the page.
+  // view without moving the page. The scroll padding equals the fade width (2rem), so reading it
+  // keeps the tab clear of the fade at any root font size.
   React.useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     const active = scroller?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!scroller || !active) return;
+    const fade = Number.parseFloat(window.getComputedStyle(scroller).scrollPaddingRight) || 0;
     const hidden =
-      active.getBoundingClientRect().right + FADE_PX - scroller.getBoundingClientRect().right;
+      active.getBoundingClientRect().right + fade - scroller.getBoundingClientRect().right;
     if (hidden > 0) scroller.scrollLeft += hidden;
   }, [activeValue]);
 

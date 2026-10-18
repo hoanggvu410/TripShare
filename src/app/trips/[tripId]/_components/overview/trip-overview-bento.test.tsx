@@ -108,6 +108,24 @@ describe("Trip Overview bento states", () => {
     avatars.forEach((avatar) => expect(avatar).toHaveAttribute("aria-hidden", "true"));
   });
 
+  it("names a single spending category in the singular", () => {
+    const expense: NonNullable<Props["expenses"]>[number] = {
+      id: "expense-1",
+      tripId: trip.id,
+      paidBy: "user-1",
+      createdBy: "user-1",
+      amount: "120000",
+      description: "Bánh mì Phượng",
+      category: "food",
+      splitType: "EQUAL",
+      expenseDate: "2026-11-12T05:00:00.000Z",
+      createdAt: "2026-11-12T05:00:00.000Z",
+      splits: [{ userId: "user-1", amount: "120000", percentage: null }],
+    };
+    const { container } = render(<TripOverviewBento {...props} expenses={[expense]} />);
+    expect(container.querySelector(".ov-donut-center")?.textContent).toBe("1category");
+  });
+
   it("keeps the full long title in the accessible heading and tooltip", () => {
     const name =
       "A very long trip name describing many destinations and every traveler in the group";

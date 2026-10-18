@@ -134,6 +134,20 @@ describe("PublicationManagement", () => {
     expect(screen.getByLabelText("Public plan name")).toHaveValue("Seven days in Japan");
   });
 
+  it("counts a one-day shared plan in the singular", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        ...publication,
+        durationDays: 1,
+        snapshot: { ...publication.snapshot, days: publication.snapshot.days.slice(0, 1) },
+      }),
+    );
+
+    render(<PublicationManagement {...defaultProps} />);
+
+    expect(await screen.findByText("1 day · Traveler shared")).toBeVisible();
+  });
+
   it("renders retained metadata for an unpublished plan without an unpublish action", async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ ...publication, status: "UNPUBLISHED" } satisfies PublicPlanManagementDto),

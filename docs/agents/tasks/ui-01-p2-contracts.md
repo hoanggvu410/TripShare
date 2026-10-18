@@ -40,3 +40,15 @@ Shared header (same rules as `ui-01-p1-contracts.md`):
   - `ExpenseTripPicker` loses the unused `active` prop and its `aria-current` branch, so the picker can never be marked current (D4); its test asserts that instead.
   - Navbar tests gain a `/trips/<id>` row and a check that the mobile picker is never `aria-current`.
   - ~~`src/app/icon.svg` drops the embedded C2PA `<metadata>` block; the rendered icon is unchanged.~~ Not done (Orchestrator, during T11): the block is a C2PA provenance manifest stating that Claude produced the file. Removing AI-provenance data is left to the user, not done as cleanup; the cost is about 9 KB on a cached icon.
+
+## P2 verification follow-ups (Orchestrator, 2026-10-18)
+
+Verifier: PASS for `04eac83..dc405ab` with four Minors and six Notes. Fixed on `ui/ui-01-p1`:
+
+- M1: the remaining hard-coded plurals use the singular for one: "1 saved place" (`plan-place-workspace.tsx`), "1 category" in the Overview spending donut (`trip-overview-bento.tsx`), "1 day · … shared" (`publication-management.tsx`, added to scope).
+- M2: on the Plan tab, "Connected" with no synced plan yet counts as still loading (skeleton, no Reconnect until the slow-connect timer). The provider fetches the document after the room connects; the test drives a mocked room through that window.
+- M3: `src/test/e2e/plan-flow.spec.ts` (assigned for the end-of-UI-01 E2E run) opens the place from the "Saved places" region, because map markers are now named "N. Place name" as well.
+- M4: tests for the singular counts and the hidden avatars on the Plan workspace, realtime boundary, Members page, profile, Explore card and public plan detail.
+- N1: the on-load tab scroll reads the scroller's computed `scroll-padding-right` (the 2rem fade) instead of assuming 32 px.
+- N3 (added to scope, `expense-dashboard.tsx`): a suggested transfer reads "Linh pays Mai" to screen readers; the arrow stays decorative.
+- Not changed: N2 (a marker's native `title` keeps the name from when Leaflet created it; predates UI-01), N4 (keep `public/brand/tripshare-wordmark.svg` and `brand-wordmark.tsx` in sync), N5 (a jsdom "navigation" message from an unchanged test), N6 (`icon.svg` provenance kept, see T11).

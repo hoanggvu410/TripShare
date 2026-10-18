@@ -101,6 +101,8 @@ describe("Expense dashboard", () => {
     const balanceAvatars = balances.querySelectorAll('[title="Mai"], [title="Linh"]');
     expect(balanceAvatars.length).toBeGreaterThan(0);
     balanceAvatars.forEach((avatar) => expect(avatar).toHaveAttribute("aria-hidden", "true"));
+    // The arrow is decorative; the transfer reads as a sentence.
+    expect(balances).toHaveTextContent(/Linh pays Mai/);
     const firstExpense = screen.getByText("Tiền homestay");
     expect(
       balances.compareDocumentPosition(firstExpense) & Node.DOCUMENT_POSITION_FOLLOWING,

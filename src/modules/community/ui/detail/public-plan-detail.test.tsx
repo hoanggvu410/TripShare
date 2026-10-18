@@ -57,6 +57,7 @@ describe("PublicPlanDetail", () => {
     expect(screen.getByRole("heading", { name: plan.title })).toBeVisible();
     expect(screen.getByText(plan.destination)).toBeVisible();
     expect(screen.getAllByText(plan.author.name)).toHaveLength(2);
+    expect(screen.getByTitle(plan.author.name)).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("heading", { name: "Day 1" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Day 2" })).toBeVisible();
     expect(screen.getByText("08:30")).toHaveAttribute("datetime", "08:30");

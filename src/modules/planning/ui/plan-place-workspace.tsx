@@ -325,7 +325,9 @@ export function PlanPlaceWorkspace({
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="font-bold">Group plan</h3>
-                <p className="text-sm text-muted-foreground">{places.length} saved places</p>
+                <p className="text-sm text-muted-foreground">
+                  {plural(places.length, "saved place")}
+                </p>
               </div>
               <MapPin className="size-5 text-primary" aria-hidden />
             </div>

@@ -217,7 +217,9 @@ export function RealtimePlanBoundary({
   // While an attempt is in progress and there is no plan to show yet, the badge is the only status
   // and a skeleton holds the itinerary area. Reconnect appears after a failure, when an older plan
   // is shown, or when the attempt is slow (for example a network that blocks the realtime socket).
-  const attemptInProgress = IN_PROGRESS_STATUSES.has(connectionStatus);
+  // "Connected" without a plan still counts: the provider fetches the document until it syncs.
+  const attemptInProgress =
+    IN_PROGRESS_STATUSES.has(connectionStatus) || (connectionStatus === "Connected" && !connected);
   const waitingForFirstPlan = !connected && !stale && !isOffline && attemptInProgress;
   const slowConnect = slowGeneration === generation;
   const reconnect = () => {

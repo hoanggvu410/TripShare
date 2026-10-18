@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { LocalTime } from "@/shared/format/local-time";
+import { plural } from "@/shared/format/plural";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -290,7 +291,7 @@ export function PublicationManagement({
               </span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
                 <span>
-                  {publication.durationDays} days · {publication.author.name} shared
+                  {plural(publication.durationDays, "day")} · {publication.author.name} shared
                 </span>
                 {isPublished ? (
                   <Link

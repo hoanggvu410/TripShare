@@ -359,7 +359,8 @@ export function ExpenseDashboard({
                       <ArrowRight
                         className="inline size-4 text-muted-foreground"
                         aria-hidden="true"
-                      />{" "}
+                      />
+                      <span className="sr-only">pays</span>{" "}
                       {names[transfer.toUserId] ?? "Former member"}
                     </div>
                     <p className="text-sm font-bold tabular-nums">

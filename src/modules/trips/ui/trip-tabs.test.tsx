@@ -26,20 +26,30 @@ describe("TripTabs", () => {
     expect(screen.getByRole("navigation", { name: "Trip sections" })).toContainElement(scroller);
   });
 
-  it("scrolls the current tab into view when it starts past the right edge", () => {
+  it("scrolls the current tab clear of the fade when it starts past the right edge", () => {
     const rect = (right: number) => ({ right }) as DOMRect;
-    const spy = vi
+    const rectSpy = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockImplementation(function (this: HTMLElement) {
         if (this.dataset.testid === "trip-tabs-scroller") return rect(343);
         if (this.getAttribute("aria-current") === "page") return rect(420);
         return rect(0);
       });
+    // With a 20px root font size the 2rem fade, and so the scroll padding, is 40px wide.
+    const computedStyle = window.getComputedStyle.bind(window);
+    const styleSpy = vi
+      .spyOn(window, "getComputedStyle")
+      .mockImplementation((element: Element, pseudoElement?: string | null) =>
+        element instanceof HTMLElement && element.dataset.testid === "trip-tabs-scroller"
+          ? ({ scrollPaddingRight: "40px" } as CSSStyleDeclaration)
+          : computedStyle(element, pseudoElement),
+      );
     try {
       render(<TripTabs items={items} activeValue="plan" />);
-      expect(screen.getByTestId("trip-tabs-scroller").scrollLeft).toBe(420 + 32 - 343);
+      expect(screen.getByTestId("trip-tabs-scroller").scrollLeft).toBe(420 + 40 - 343);
     } finally {
-      spy.mockRestore();
+      rectSpy.mockRestore();
+      styleSpy.mockRestore();
     }
   });
 

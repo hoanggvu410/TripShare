@@ -27,6 +27,7 @@ describe("Discover", () => {
     expect(screen.getByRole("heading", { name: publicPlan.title })).toBeVisible();
     expect(screen.getByText(publicPlan.destination)).toBeVisible();
     expect(screen.getByText(`Shared by ${publicPlan.author.name}`)).toBeVisible();
+    expect(screen.getByTitle(publicPlan.author.name)).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("link", { name: publicPlan.title })).toHaveAttribute(
       "href",
       `/plans/${publicPlan.id}`,
