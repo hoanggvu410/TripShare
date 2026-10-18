@@ -2,7 +2,7 @@
 
 - Task family: UI-01 (post-REF-01 maintenance; **not** M9)
 - Baseline: `main` @ `63daec4` + `docs/plans-folder` @ `12eade7` (merge trước khi bắt đầu)
-- Status: **P0 implemented (T0–T4) on `ui/ui-01-p0`, 2026-10-17; verifier PASS (gates full: typecheck, lint, format, 164 unit, client boundary, build), 1 Major (stale E2E selectors) fixed in `a99f074`. E2E chưa chạy. P1/P2 duyệt lại sau P0.**
+- Status: **P0–P2 implemented, 2026-10-18.** P0 (T0–T4) merged vào `main` ở `e85b32e`. P1 (T5–T9) và P2 (T10–T11) trên `ui/ui-01-p1`. Verifier: P0 PASS (1 Major sửa ở `a99f074`), P1 PASS (8 Minor sửa ở `047cc59`), P2 PASS (4 Minor sửa ở `287a269`). Kiểm chứng cuối trên `287a269`: `typecheck`, `lint`, `format:check` pass; `test:unit` 44 file / 198 test pass; `check-client-boundary` 0 leak; `build` pass; `test:integration` 7 file / 80 test pass; `test:e2e` 10/10 pass (3.9 phút, DB `tripshare_test`).
 - Owner: Orchestrator; thực hiện bởi `frontend` agent theo Task Contract từng task, `verifier` cuối mỗi đợt
 - Bằng chứng gốc: review 2026-10-17 trên dev data (3 trip seed, 3 user, 2 public plan), desktop 1440, mobile 390, light/dark. Ảnh chụp local tại `.tripshare/playwright-mcp/ui-*.png` (gitignored).
 
@@ -103,6 +103,8 @@ Task Contracts: `docs/agents/tasks/ui-01-p1-contracts.md` (T5 Expenses, T6 desti
 
 **D9 (DECIDED 2026-10-18, Orchestrator theo ủy quyền của user):** không hiện lịch trình read-only từ SQL read model khi đang kết nối; T8 chỉ làm một chỉ báo + skeleton.
 
+**Kết quả P1 (2026-10-18):** T5 `f4f0682`, T6 `bd481b9`, T7 `6ac15be`, T8 `4baba10`, T9 `2afdd8e`. Verifier PASS với 8 Minor, đã sửa ở `047cc59`: skeleton cho mọi trạng thái đang kết nối và Reconnect quay về "Connecting…", vòng Overview đọc "Day N of M", public detail hiện lại category, link "View public page" dùng mũi tên, test cho DestinationMark, contract sửa `lg` → `xl`.
+
 
 1. ~~Typography theo D5~~ — đã chuyển lên P0 thành UI-01-T0.
 2. Expenses: "View split" thành nút mở rộng trên cùng hàng; trên mobile đưa Suggested transfers / Group balances lên trước danh sách; ba thẻ tổng kết gọn hơn trên mobile.
@@ -122,7 +124,7 @@ Thêm từ quá trình làm P0:
 - `/favicon.ico` gọi trực tiếp vẫn 404 (trình duyệt dùng `/icon.svg` qua `<link rel="icon">` nên không gọi); chỉ ảnh hưởng client không đọc thẻ link (T4).
 - Trang `ui-kit` còn ngày mẫu viết cứng kiểu Mỹ ("Mar 12, 2027") (T1).
 - Thẻ Explore tính "Shared …" theo ngày UTC, trang chi tiết theo giờ người xem; lệch tối đa 1 ngày với plan publish 0h–7h giờ Việt Nam. **User quyết định (2026-10-18): giữ nguyên** vì người dùng chủ yếu ở Việt Nam và ảnh hưởng nhỏ. Nếu sửa sau: tính theo `Asia/Ho_Chi_Minh` cố định ở server.
-- Từ verifier P0 (Minor, chưa làm): bỏ `tripOverviewAccess` không còn dùng và prop `active` của `ExpenseTripPicker`; thêm test navbar cho `/trips/<id>` và picker mobile; `loadTripWorkspaceCounts` tải cả danh sách expenses chỉ để đếm; `icon.svg` còn metadata C2PA (9 KB).
+- Từ verifier P0 (Minor): bỏ `tripOverviewAccess` không còn dùng và prop `active` của `ExpenseTripPicker`; thêm test navbar cho `/trips/<id>` và picker mobile; `loadTripWorkspaceCounts` tải cả danh sách expenses chỉ để đếm; `icon.svg` còn metadata C2PA (9 KB). → T11 đã làm, trừ `loadTripWorkspaceCounts` (backlog) và `icon.svg` (giữ, xem kết quả P2).
 
 - Hero card Overview: chấm trang trí đè chữ, nửa vòng tròn cam bị cắt mép.
 - Mobile: tab bar có dấu hiệu cuộn ngang (fade/mask) khi bị tràn.
@@ -130,12 +132,21 @@ Thêm từ quá trình làm P0:
 - A11y: marker bản đồ có accessible name là tên địa điểm; "Your group" không đọc tên hai lần.
 - Kiểm tra lại cảnh báo hydration `caret-color` ở Explore trên trình duyệt không automation; chỉ sửa nếu tái hiện được.
 
+**Kết quả P2 (2026-10-18):** T10 `2a68213`, T11 `dc405ab`, follow-up của verifier `287a269`; amendment và chi tiết trong `docs/agents/tasks/ui-01-p2-contracts.md`. Verifier PASS với 4 Minor (còn sót 3 chuỗi số nhiều; Plan nháy Reconnect giữa lúc "Connected" và lúc có plan đầu tiên; một locator E2E trỏ nhầm sang marker bản đồ; thiếu test cho vài thay đổi), đã sửa hết. Orchestrator quyết định trong lúc làm: tab bar cuộn tab hiện tại vào tầm nhìn khi tải trang (tab Members bị khuất ở 390 px); `icon.svg` giữ manifest C2PA vì đó là dữ liệu provenance ghi Claude tạo file, xóa hay không do user quyết (~9 KB).
+
+Chưa làm (backlog):
+
+- **Phát hiện mới, có từ M0 (`ea617c5`), không phải hồi quy của UI-01:** `src/app/globals.css` có rule nằm ngoài mọi layer `* { border-color: var(--border); }`. Theo cascade layers, style không thuộc layer thắng mọi utility trong `@layer utilities`, nên mọi class `border-<màu>` đều hiện màu `--border`. Khoảng 40 chỗ trong 21 file bị ảnh hưởng, ví dụ `border-primary` của tab đang chọn và mục được chọn, `border-yellow` của nút New Trip, `border-coral/…` và `border-yellow/35` của cảnh báo, `border-transparent` của tab chưa chọn, `border-surface` của avatar. Cách sửa: chuyển rule vào `@layer base` (khuyến nghị của Tailwind v4), rồi review lại giao diện ở 1440/390, light/dark vì nhiều viền sẽ đổi màu. **Cần user duyệt.**
+- `loadTripWorkspaceCounts` tải cả danh sách expenses chỉ để đếm; cần một API đếm ở server, ngoài phạm vi UI.
+- Marker bản đồ giữ `title` (tooltip gốc) cũ nếu đổi tên địa điểm trong phiên; có từ trước UI-01, `aria-label` thì đã cập nhật.
+- Cảnh báo hydration `caret-color` ở Explore: không đổi, vì chỉ tái hiện dưới browser automation.
+
 ## 7. Thực hiện và kiểm chứng
 
 - Mỗi task là một Task Contract cho `frontend` agent (allowed files theo §4–§6), làm tuần tự trên nhánh `ui/ui-01-p0` (P1, P2 nhánh riêng sau). Không sửa `prisma/**`, `src/modules/*/server/**` logic, `package.json`.
 - Mỗi task: skill `gates` mode `full`; test cập nhật kèm code, không xóa assertion để cho qua.
 - Cuối mỗi đợt: `verifier` review diff; ảnh chụp trước/sau bằng Playwright MCP cho các màn hình bị đụng ở 1440 và 390, light và dark, lưu ở `.tripshare/playwright-mcp/` (không commit).
-- `test:integration` chỉ khi đụng server; `test:e2e` chỉ khi user duyệt (truncate bảng `User` của DB test). **User quyết định (2026-10-18): chạy `test:e2e` một lượt sau khi xong toàn bộ UI-01 (P0–P2), không chạy sau từng đợt.** ~~`expense-flow.spec.ts` chắc chắn phải cập nhật ở T1~~ (sai, xem T1). Thực tế T4 làm hỏng `trip-flow.spec.ts` và `plan-flow.spec.ts` (nút plan-mode đổi tên); đã sửa ở `a99f074`.
+- `test:integration` chỉ khi đụng server; `test:e2e` chỉ khi user duyệt (truncate bảng `User` của DB test). **User quyết định (2026-10-18): chạy `test:e2e` một lượt sau khi xong toàn bộ UI-01 (P0–P2), không chạy sau từng đợt.** ~~`expense-flow.spec.ts` chắc chắn phải cập nhật ở T1~~ (sai, xem T1). Thực tế T4 làm hỏng `trip-flow.spec.ts` và `plan-flow.spec.ts` (nút plan-mode đổi tên); đã sửa ở `a99f074`. **Đã chạy một lượt 2026-10-18 trên `287a269` (sau khi `node scripts/check-test-db.mjs` xác nhận `localhost/tripshare_test`): 10/10 pass, 3.9 phút.** Trước đó `plan-flow.spec.ts` được sửa locator mở địa điểm từ vùng "Saved places" (verifier P2, M3).
 
 ## 8. Rủi ro
 
