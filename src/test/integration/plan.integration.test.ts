@@ -1,8 +1,12 @@
 import { access } from "node:fs/promises";
 import path from "node:path";
 
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
+vi.mock("@/auth", () => ({ auth: authMock }));
+
+import { GET as placeSearchRoute } from "@/app/api/v1/trips/[tripId]/place-search/route";
 import {
   createComment,
   deleteComment,
@@ -12,6 +16,7 @@ import {
   deletePlace,
   getPlace,
   listPlaces,
+  searchPlaces,
   updatePlace,
 } from "@/modules/planning/server";
 import {
@@ -323,5 +328,131 @@ describe("M3 PostgreSQL Place, Comment, and itinerary read model", () => {
       "src/app/api/v1/trips/[tripId]/itineraries/[itineraryId]/items/route.ts",
     );
     await expect(access(forbidden)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+});
+
+describe("FEAT-01 place search route (Photon mocked, no network)", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  function photonBody() {
+    return {
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [108.2461, 16.0544] },
+          properties: {
+            name: "My Khe Beach",
+            city: "Da Nang",
+            country: "Vietnam",
+            osm_value: "beach",
+          },
+        },
+      ],
+    };
+  }
+
+  async function search(tripId: string, query: string) {
+    return placeSearchRoute(
+      new Request(`http://localhost/api/v1/trips/${tripId}/place-search?${query}`),
+      { params: Promise.resolve({ tripId }) },
+    );
+  }
+
+  // Installed after fixture setup: plan-mode changes call Liveblocks through the real fetch.
+  function stubPhoton() {
+    fetchMock.mockImplementation(async () => Response.json(photonBody()));
+    vi.stubGlobal("fetch", fetchMock);
+  }
+
+  beforeEach(() => {
+    authMock.mockReset();
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns normalized results to a MEMBER while the Plan is in VIEW mode", async () => {
+    const { owner, member, trip } = await fixture();
+    await updateTripPlanMode(owner.id, trip.id, PlanMode.VIEW);
+    authMock.mockResolvedValue({ user: { id: member.id } });
+    stubPhoton();
+
+    const response = await search(trip.id, "q=%20My%20Khe%20&lat=16.05&lon=108.2");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      results: [
+        {
+          name: "My Khe Beach",
+          address: "Da Nang, Vietnam",
+          latitude: 16.0544,
+          longitude: 108.2461,
+          category: "beach",
+        },
+      ],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const upstream = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(upstream.pathname.endsWith("/api/")).toBe(true);
+    expect(Object.fromEntries(upstream.searchParams)).toEqual({
+      q: "My Khe",
+      limit: "5",
+      lat: "16.05",
+      lon: "108.2",
+    });
+  });
+
+  it("rejects a non-member with 403 before calling Photon", async () => {
+    const { outsider, trip } = await fixture();
+    authMock.mockResolvedValue({ user: { id: outsider.id } });
+    stubPhoton();
+    const response = await search(trip.id, "q=My%20Khe");
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: { code: "FORBIDDEN", message: "You do not have access to this trip." },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a DELETED member with 403 ACCOUNT_DISABLED at the route and in the service", async () => {
+    const { member, trip } = await fixture();
+    await prisma.user.update({ where: { id: member.id }, data: { status: UserStatus.DELETED } });
+    authMock.mockResolvedValue({ user: { id: member.id } });
+    stubPhoton();
+    const response = await search(trip.id, "q=My%20Khe");
+    expect(response.status).toBe(403);
+    expect((await response.json()).error.code).toBe("ACCOUNT_DISABLED");
+    await expect(searchPlaces(member.id, trip.id, { q: "My Khe" })).rejects.toMatchObject({
+      code: "ACCOUNT_DISABLED",
+      status: 403,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 VALIDATION_ERROR for an invalid q or an unpaired bias without calling Photon", async () => {
+    const { member, trip } = await fixture();
+    authMock.mockResolvedValue({ user: { id: member.id } });
+    stubPhoton();
+    for (const query of ["", "q=ab", "q=%20%20ab%20%20", `q=${"x".repeat(201)}`, "q=abc&lat=16"]) {
+      const response = await search(trip.id, query);
+      expect(response.status).toBe(400);
+      expect((await response.json()).error.code).toBe("VALIDATION_ERROR");
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 401 without a session and 503 GEOCODING_UNAVAILABLE when Photon fails", async () => {
+    const { member, trip } = await fixture();
+    stubPhoton();
+    authMock.mockResolvedValue(null);
+    expect((await search(trip.id, "q=My%20Khe")).status).toBe(401);
+
+    authMock.mockResolvedValue({ user: { id: member.id } });
+    fetchMock.mockImplementationOnce(async () => new Response("busy", { status: 502 }));
+    const response = await search(trip.id, "q=My%20Khe");
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("GEOCODING_UNAVAILABLE");
   });
 });
