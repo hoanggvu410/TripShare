@@ -72,6 +72,23 @@ describe("PublicationManagement", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading sharing information");
   });
 
+  it("links a published plan to its public page and hides the link once sharing stops", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(publication));
+    const { unmount } = render(<PublicationManagement {...defaultProps} />);
+
+    expect(await screen.findByRole("link", { name: /View public page/ })).toHaveAttribute(
+      "href",
+      "/plans/public-plan-1",
+    );
+    unmount();
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...publication, status: "UNPUBLISHED" }));
+    render(<PublicationManagement {...defaultProps} />);
+
+    expect(await screen.findByText("Sharing stopped")).toBeVisible();
+    expect(screen.queryByRole("link", { name: /View public page/ })).not.toBeInTheDocument();
+  });
+
   it("prefills a never-published form and sends only the frozen request fields", async () => {
     const user = userEvent.setup();
     fetchMock

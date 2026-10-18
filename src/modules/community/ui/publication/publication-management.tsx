@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { CalendarClock, Globe2, RefreshCw, ShieldCheck, Upload, XCircle } from "lucide-react";
+import Link from "next/link";
+import {
+  CalendarClock,
+  ExternalLink,
+  Globe2,
+  RefreshCw,
+  ShieldCheck,
+  Upload,
+  XCircle,
+} from "lucide-react";
 
 import { LocalTime } from "@/shared/format/local-time";
 import { Badge } from "@/shared/ui/badge";
@@ -271,12 +280,27 @@ export function PublicationManagement({
           {publication ? (
             <div className="mb-5 flex flex-col gap-2 rounded-card border border-border bg-surface-muted p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
               <span className="inline-flex items-center gap-2 font-semibold">
-                <CalendarClock className="size-4 text-primary" aria-hidden="true" />
-                {isPublished ? "Shared on" : "Last shared on"}{" "}
-                <PublicationDate value={publication.publishedAt} />
+                <CalendarClock className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>
+                  {isPublished ? "Shared on" : "Last shared on"}{" "}
+                  <span className="whitespace-nowrap">
+                    <PublicationDate value={publication.publishedAt} />
+                  </span>
+                </span>
               </span>
-              <span className="text-muted-foreground">
-                {publication.durationDays} days · {publication.author.name} shared
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                <span>
+                  {publication.durationDays} days · {publication.author.name} shared
+                </span>
+                {isPublished ? (
+                  <Link
+                    href={`/plans/${publication.id}`}
+                    className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    View public page
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </Link>
+                ) : null}
               </span>
             </div>
           ) : (

@@ -7,10 +7,7 @@ import { LocalTime } from "@/shared/format/local-time";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
-import type {
-  PublicPlanDetailDto,
-  PublicPlanSnapshotPlaceV1,
-} from "@/modules/community/domain/dto";
+import type { PublicPlanDetailDto } from "@/modules/community/domain/dto";
 
 export interface PublicPlanDetailProps {
   plan: PublicPlanDetailDto;
@@ -32,34 +29,6 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
         Shared <LocalTime value={plan.publishedAt} />
       </p>
     </div>
-  );
-}
-
-function PlaceCard({ place, number }: { place: PublicPlanSnapshotPlaceV1; number: number }) {
-  return (
-    <article className="h-full" data-place-key={place.key}>
-      <Card className="h-full shadow-none">
-        <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">
-            {number}
-          </span>
-          <div className="min-w-0">
-            <h3 className="font-bold tracking-tight">{place.name}</h3>
-            {place.category ? (
-              <Badge variant="outline" className="mt-2">
-                {place.category}
-              </Badge>
-            ) : null}
-            {place.address ? (
-              <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
-                <MapPin aria-hidden="true" className="mt-1 size-3.5 shrink-0" />
-                <span>{place.address}</span>
-              </p>
-            ) : null}
-          </div>
-        </div>
-      </Card>
-    </article>
   );
 }
 
@@ -144,12 +113,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-yellow text-sm font-extrabold text-[#202940]">
                       {day.dayIndex}
                     </span>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                        Itinerary
-                      </p>
-                      <h3 className="text-lg font-semibold">Day {day.dayIndex}</h3>
-                    </div>
+                    <h3 className="text-lg font-semibold">Day {day.dayIndex}</h3>
                   </div>
 
                   {day.notes ? (
@@ -228,29 +192,6 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           <PublicPlanMap places={plan.snapshot.places} />
         </aside>
       </div>
-
-      <section className="mt-12" aria-labelledby="places-heading">
-        <div className="border-b border-border pb-4">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Stops</p>
-          <h2
-            id="places-heading"
-            className="mt-1 font-display text-2xl font-semibold tracking-tight sm:text-3xl"
-          >
-            Places in this itinerary
-          </h2>
-        </div>
-        {plan.snapshot.places.length > 0 ? (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {plan.snapshot.places.map((place, index) => (
-              <PlaceCard key={place.key} place={place} number={index + 1} />
-            ))}
-          </div>
-        ) : (
-          <Card variant="dashed" className="mt-6 text-center text-sm text-muted-foreground">
-            This itinerary has no places yet.
-          </Card>
-        )}
-      </section>
     </article>
   );
 }

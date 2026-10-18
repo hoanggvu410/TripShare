@@ -107,6 +107,9 @@ describe("PublicPlanDetail", () => {
     );
 
     expect(screen.getByText("No places to show on the map")).toBeVisible();
-    expect(screen.getByText("This itinerary has no places yet.")).toBeVisible();
+    // The map's empty state covers it; the separate places grid was removed (UI-01-T9).
+    expect(
+      screen.queryByRole("heading", { name: "Places in this itinerary" }),
+    ).not.toBeInTheDocument();
   });
 });
