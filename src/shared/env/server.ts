@@ -2,8 +2,10 @@ import "server-only";
 
 import {
   parseAuthEnvironment,
+  parseGeocodingEnvironment,
   parseServerEnvironment,
   type AuthEnvironment,
+  type GeocodingEnvironment,
   type ServerEnvironment,
 } from "@/shared/env/schema";
 
@@ -33,4 +35,14 @@ export function getAuthEnvironment(): AuthEnvironment {
   });
 
   return cachedAuthEnvironment;
+}
+
+let cachedGeocodingEnvironment: GeocodingEnvironment | undefined;
+
+export function getGeocodingEnvironment(): GeocodingEnvironment {
+  cachedGeocodingEnvironment ??= parseGeocodingEnvironment({
+    GEOCODING_BASE_URL: process.env.GEOCODING_BASE_URL,
+  });
+
+  return cachedGeocodingEnvironment;
 }

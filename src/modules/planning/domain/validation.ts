@@ -30,6 +30,24 @@ export const updatePlaceSchema = z
   })
   .refine((value) => Object.keys(value).length > 0, { message: "At least one field is required." });
 
+// Query-string coordinate: absent or blank means "not sent"; otherwise a finite number in range.
+const optionalQueryCoordinate = (min: number, max: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.coerce.number().finite().min(min).max(max).optional(),
+  );
+
+export const placeSearchQuerySchema = z
+  .object({
+    q: z.string().trim().min(3).max(200),
+    lat: optionalQueryCoordinate(-90, 90),
+    lon: optionalQueryCoordinate(-180, 180),
+  })
+  .refine((value) => (value.lat === undefined) === (value.lon === undefined), {
+    message: "lat and lon must be provided together.",
+    path: ["lat"],
+  });
+
 export const createCommentSchema = z.strictObject({
   content: z.string().trim().min(1).max(2_000),
   rating: z.number().int().min(1).max(5).optional(),
@@ -37,4 +55,5 @@ export const createCommentSchema = z.strictObject({
 
 export type CreatePlaceInput = z.output<typeof createPlaceSchema>;
 export type UpdatePlaceInput = z.output<typeof updatePlaceSchema>;
+export type PlaceSearchQueryInput = z.output<typeof placeSearchQuerySchema>;
 export type CreateCommentInput = z.output<typeof createCommentSchema>;
