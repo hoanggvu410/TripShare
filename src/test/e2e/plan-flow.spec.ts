@@ -144,6 +144,17 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   // Filled fields stay editable before saving.
   await ownerPage.getByLabel("Place type").fill("ATTRACTION");
   await ownerPage.getByRole("button", { name: "Save place" }).click();
+  // After saving, the sheet stays open on the place detail (a modal, so the list behind it is
+  // hidden from the accessibility tree until the panel closes).
+  const savedPlaceDetail = ownerPage.getByRole("dialog", { name: "My Khe Beach" });
+  await expect(savedPlaceDetail.getByRole("heading", { name: "My Khe Beach" })).toBeVisible();
+  await expect(savedPlaceDetail.getByRole("term")).toHaveText(["Place type", "Coordinates"]);
+  await expect(savedPlaceDetail.getByRole("definition")).toHaveText([
+    "ATTRACTION",
+    "16.0544, 108.2461",
+  ]);
+  await ownerPage.getByRole("button", { name: "Close panel" }).click();
+  await expect(savedPlaceDetail).toHaveCount(0);
   await expect(
     ownerPage.getByRole("region", { name: "Saved places" }).getByRole("button", {
       name: /My Khe Beach/,
@@ -151,11 +162,11 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   ).toBeVisible();
   await expect(ownerPage.locator(".leaflet-marker-icon")).toHaveCount(1);
   expect(photonRequests).toEqual([]);
-  await expect(ownerPage.getByText("My Khe Beach").first()).toBeVisible();
-  await ownerPage.getByRole("button", { name: "Close panel" }).click();
+  // The single map marker opens the same place detail.
   await ownerPage.locator(".leaflet-marker-icon").click();
-  await expect(ownerPage.getByRole("dialog")).toBeVisible();
+  await expect(savedPlaceDetail.getByRole("heading", { name: "My Khe Beach" })).toBeVisible();
   await ownerPage.getByRole("button", { name: "Close panel" }).click();
+  await expect(savedPlaceDetail).toHaveCount(0);
 
   await memberPage.goto(`${tripUrl}/plan`);
   await expect(memberPage.getByText("My Khe Beach").first()).toBeVisible();
