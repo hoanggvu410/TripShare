@@ -48,6 +48,12 @@ export default async function TripExpensesPage({
               ...expense.splits.map((split) => split.userId),
             ]),
             ...settlement.balances.map((balance) => balance.userId),
+            // Payment parties and markers can be former members; name them too.
+            ...settlement.payments.flatMap((payment) => [
+              payment.fromUserId,
+              payment.toUserId,
+              payment.createdBy,
+            ]),
           ]),
         ]
       : [];
