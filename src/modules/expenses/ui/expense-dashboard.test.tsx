@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ExpenseDashboard } from "@/modules/expenses/ui/expense-dashboard";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
@@ -20,6 +20,10 @@ const props = {
     reduction: { directCount: 0, simplifiedCount: 0 },
   },
 };
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("Expense dashboard", () => {
   it("opens a real create form with payer, participants and split modes", async () => {
@@ -43,7 +47,7 @@ describe("Expense dashboard", () => {
     expect(screen.getByText("1 person")).toBeVisible();
   });
 
-  it("shows real Vietnamese balances, suggested transfers and split details without payment actions", async () => {
+  it("shows real Vietnamese balances, suggested transfers and split details without expense edit actions", async () => {
     const user = userEvent.setup();
     const initialExpenses: ExpenseDto[] = [
       {
@@ -111,5 +115,65 @@ describe("Expense dashboard", () => {
     expect(
       balances.compareDocumentPosition(firstExpense) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("refreshes balances, transfers and the Paid list in place after a tick", async () => {
+    const user = userEvent.setup();
+    const before: SettlementDto = {
+      currency: "VND",
+      balances: [
+        { userId: "user-1", balance: "-50" },
+        { userId: "user-2", balance: "50" },
+      ],
+      transfers: [{ fromUserId: "user-1", toUserId: "user-2", amount: "50" }],
+      payments: [],
+      reduction: { directCount: 1, simplifiedCount: 1 },
+    };
+    const payment = {
+      id: "payment-1",
+      fromUserId: "user-1",
+      toUserId: "user-2",
+      amount: "50",
+      createdBy: "user-1",
+      createdAt: "2027-03-24T12:00:00.000Z",
+    };
+    const after: SettlementDto = {
+      ...before,
+      balances: [
+        { userId: "user-1", balance: "0" },
+        { userId: "user-2", balance: "0" },
+      ],
+      transfers: [],
+      payments: [payment],
+    };
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (init?.method === "POST") return Response.json(payment, { status: 201 });
+      if (url.endsWith("/expenses")) return Response.json([]);
+      if (url.endsWith("/settlement")) return Response.json(after);
+      return new Response(null, { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <ExpenseDashboard
+        {...props}
+        members={[...props.members, { userId: "user-2", name: "Mai" }]}
+        names={{ "user-1": "Linh", "user-2": "Mai" }}
+        initialSettlement={before}
+      />,
+    );
+    expect(screen.getByText("You owe")).toBeVisible();
+
+    await user.click(screen.getByRole("checkbox", { name: /^Mark Linh pays Mai 50\s₫ as paid$/ }));
+
+    expect(await screen.findByText("Everyone is settled up.")).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/trips/trip-1/settlement", {
+      cache: "no-store",
+    });
+    const balances = screen.getByRole("region", { name: "Group balances" });
+    await waitFor(() => expect(within(balances).getAllByText("Settled")).toHaveLength(2));
+    expect(screen.getByRole("region", { name: "Paid" })).toHaveTextContent(/Linh paid Mai/);
+    expect(screen.getByText("You are owed")).toBeVisible();
+    expect(screen.getByText("Everything is settled")).toBeVisible();
   });
 });
