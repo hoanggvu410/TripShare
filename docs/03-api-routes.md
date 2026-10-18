@@ -1256,7 +1256,7 @@ Bỏ tick: xóa vật lý một payment. Không có route sửa payment.
 
 **Response:** `204 No Content`.
 
-**Errors:** `AUTH_REQUIRED` (401), `ACCOUNT_DISABLED` (403), `TRIP_NOT_FOUND` (404), `FORBIDDEN` (403, không phải member hiện tại hoặc không phải payer/payee), `SETTLEMENT_PAYMENT_NOT_FOUND` (404, payment không tồn tại hoặc thuộc Trip khác). Membership được kiểm tra trước nên non-member luôn nhận `403`.
+**Errors:** `INVALID_ORIGIN` (403, origin không hợp lệ), `AUTH_REQUIRED` (401), `ACCOUNT_DISABLED` (403), `TRIP_NOT_FOUND` (404), `FORBIDDEN` (403, không phải member hiện tại hoặc không phải payer/payee), `SETTLEMENT_PAYMENT_NOT_FOUND` (404, payment không tồn tại hoặc thuộc Trip khác). Membership được kiểm tra trước nên non-member luôn nhận `403`.
 
 ---
 

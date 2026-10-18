@@ -781,6 +781,37 @@ describe("FEAT-01-B2 PostgreSQL settlement payments", () => {
     expect(await prisma.settlementPayment.count({ where: { id: payment.id } })).toBe(0);
   });
 
+  it("waits for an in-flight member removal and then rejects the removed actor's tick", async () => {
+    const { trip, transfers } = await paymentFixture();
+    const [line] = transfers;
+    let locked!: () => void;
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const removal = prisma.$transaction(
+      async (transaction) => {
+        await transaction.$queryRaw`SELECT "id" FROM "TripMember" WHERE "tripId" = ${trip.id} AND "userId" = ${line.fromUserId} FOR UPDATE`;
+        locked();
+        await gate;
+        await transaction.tripMember.delete({
+          where: { tripId_userId: { tripId: trip.id, userId: line.fromUserId } },
+        });
+      },
+      { timeout: 10_000 },
+    );
+    await ready;
+    const tickAttempt = createSettlementPayment(line.fromUserId, trip.id, tick(line));
+    await waitForLockWaiters(1);
+    release();
+    await removal;
+    await expect(tickAttempt).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+    expect(await prisma.settlementPayment.count({ where: { tripId: trip.id } })).toBe(0);
+  });
+
   it("does not depend on planMode VIEW", async () => {
     const { trip, transfers } = await paymentFixture();
     await prisma.trip.update({ where: { id: trip.id }, data: { planMode: PlanMode.VIEW } });

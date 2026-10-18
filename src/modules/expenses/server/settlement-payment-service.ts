@@ -21,11 +21,12 @@ async function requireCurrentMember(
   actorId: string,
   tripId: string,
 ) {
-  const membership = await transaction.tripMember.findUnique({
-    where: { tripId_userId: { tripId, userId: actorId } },
-    select: { userId: true },
-  });
-  if (!membership)
+  // Called after lockTrip: lock order User -> Trip -> TripMember, as requireMember in expense-service.
+  const rows = await transaction.$queryRaw<Array<{ userId: string }>>`
+    SELECT "userId" FROM "TripMember"
+    WHERE "tripId" = ${tripId} AND "userId" = ${actorId} FOR SHARE
+  `;
+  if (!rows.length)
     throw new AppError({
       code: "FORBIDDEN",
       message: "You do not have access to this trip.",
