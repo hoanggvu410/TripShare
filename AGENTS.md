@@ -16,7 +16,7 @@ This file governs AI-assisted development in this repository. It is a developmen
 
 - M0–M8 are complete.
 - M9 has not started.
-- FEAT-01 (place search, settle-up checklist, reduction count) runs after UI-01 and before M9: `docs/plans/23-feat-01-pre-release-plan.md`. Implemented on `feat/feat-01` with verifier PASS; not complete until E2E passes and it is merged to `main` (plan 24 "Còn lại").
+- FEAT-01 (place search, settle-up checklist, reduction count) is complete (2026-10-18): `docs/plans/23-feat-01-pre-release-plan.md`, `docs/plans/24-feat-01-detailed-implementation-plan.md`. Feature freeze until after M9.
 - The M6 DAG in `docs/agents/orchestrator.md` remains a worked orchestration example; it does not authorize M9 implementation.
 
 ## Roles and communication

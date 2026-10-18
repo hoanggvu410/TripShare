@@ -1,7 +1,7 @@
 # FEAT-01 — Detailed implementation plan
 
 - Nguồn quyết định: `docs/plans/23-feat-01-pre-release-plan.md` (G, S, R). Task Contracts: `docs/agents/tasks/feat-01-contracts.md`.
-- Trạng thái: **IMPLEMENTED 2026-10-18 trên `feat/feat-01`, verifier PASS; chưa merge `main` vì còn E2E và các bước ở "Còn lại" bên dưới.**
+- Trạng thái: **COMPLETE 2026-10-18.** Verifier PASS, E2E 10/10 ba lần liên tiếp, `tripshare_dev` đã migrate, smoke qua app đạt, merge vào `main` (xem "Đóng đợt O2").
 
 ## Kết quả thực hiện (2026-10-18)
 
@@ -13,13 +13,15 @@
 - Quyết định tùy ý được chấp nhận: 409 `SETTLEMENT_CHANGED` cho số tiền currency không biểu diễn được; Undo gặp 404 thì tải lại và báo "This payment was already removed."; Escape đóng danh sách gợi ý trước, lần hai mới đóng sheet; mã lỗi `GEOCODING_BASE_URL` sai → 500.
 - Smoke Photon thật (gọi thẳng endpoint bằng Node, không qua app): "Cầu Rồng" 941 ms, "Hội An" 292 ms, "Chợ Bến Thành" 233 ms, "My Khe" 220 ms, đều HTTP 200, 5 feature; GeoJSON `Point [lon, lat]` và các trường `name/street/district/city/state/country/osm_value` khớp mapping; tên tiếng Việt giữ dấu.
 
-### Còn lại trước khi merge `main`
+### Đóng đợt O2 (2026-10-18)
 
-1. `corepack pnpm test:e2e` chưa chạy: cổng 3000 đang bị dev server cũ (DB dev) chiếm, Playwright dùng `reuseExistingServer: false`; lệnh tắt process bị auto mode chặn. Các bước E2E mới trong `expense-flow.spec.ts` và `plan-flow.spec.ts` mới chỉ qua typecheck/lint/format.
-2. Ảnh chụp Playwright MCP 390/1440, light/dark cho tab Expenses (chưa tick, đã tick, settled up) và dialog thêm Place (có gợi ý, lỗi 503).
-3. Smoke route `place-search` qua app thật (kiểm Data Cache).
-4. `prisma migrate deploy` lên `tripshare_dev` (cần user đồng ý); trước bước này dev server trên DB dev sẽ lỗi ở tab Expenses vì thiếu bảng `SettlementPayment`.
-5. Merge `feat/feat-01` vào `main`, cập nhật `AGENTS.md` thành FEAT-01 complete.
+- `review follow-ups` (a) `clock_timestamp()` ở `prisma/schema.prisma:222` và `migration.sql:9`, (b) ví dụ A–F ở `docs/06-debt-simplification-revised.md:200-234`, (c) Undo payment không phải mới nhất ở `money-splits-settlement.test.ts:403` và `expense.integration.test.ts:599`: đã có sẵn, không cần commit sửa.
+- Gates full trên `6374581`: typecheck/lint/format exit 0; unit 257/257; boundary 0 leak; exception 1 mỗi file; build OK. `test:integration` 99/99 (lần đầu 99 fail do PostgreSQL `localhost:5432` không chạy, `P1001`; chạy lại sau khi user bật DB: 99/99).
+- E2E lần đầu: 9/10. `plan-flow.spec.ts:151` tìm "Saved places" trong khi sheet chi tiết (modal) còn mở, nên vùng nền bị ẩn khỏi accessibility tree; Place đã lưu đúng. Lỗi test, user duyệt sửa: `6993094` test(e2e): assert saved place after closing the detail sheet. Sau đó `corepack pnpm test:e2e` ba lần liên tiếp: 10/10 (4.1m), 10/10 (3.9m), 10/10 (3.9m).
+- `tripshare_dev`: `prisma migrate status` báo chờ đúng `20261019000000_settlement_payment`; user đồng ý; `prisma migrate deploy` áp migration này; status sau đó "Database schema is up to date!".
+- Smoke qua app trên `tripshare_dev` (3 tài khoản smoke `feat01-{owner,member,friend}@example.test`, trip "FEAT-01 Đà Nẵng smoke"): `GET /place-search` "Cầu Rồng" 200, 5 kết quả, 3752 ms (lần đầu, gồm compile route trong dev); "Hội An" 200, 5 kết quả, 342 ms; "Cầu Rồng" lần hai 200, 61 ms (Data Cache). Expenses: 2 expense → `reduction` 4 → 2; tick `Feat Member → Feat Owner 40,000` → dòng còn lại giữ nguyên, Paid 1; tick dòng còn lại → "Everyone is settled up."; Undo khoản của Friend → dòng `Feat Friend → Feat Owner 130,000` quay lại, khoản kia giữ nguyên.
+- Ảnh chụp (gitignored) `.tripshare/playwright-mcp/feat01-*.png`: Expenses chưa tick / đã tick / settled up và dialog thêm Place có gợi ý / lỗi 503 (503 giả lập bằng `page.route` trong trình duyệt), mỗi trạng thái ở 1440 và 390, sáng và tối (20 ảnh).
+- Ghi chú quan sát (không chặn): trình duyệt MCP không tải được tile OSM (`ERR_CONNECTION_REFUSED`), có từ trước FEAT-01; ảnh đầu tiên sau khi đổi kích thước hoặc theme ở 390 có thể render cũ (computed style đúng), đã chụp lại; Photon có thể trả hai kết quả cùng tên khác tọa độ ("Cầu Hằng Điều"), bộ lọc trùng theo tên + tọa độ giữ cả hai đúng thiết kế.
 - Baseline: `main` @ `e431ff0` (UI-01 P0–P2 đã merge; E2E 10/10, integration 80/80 theo báo cáo UI-01). Nếu session UI còn commit sửa border thì baseline là `main` sau commit đó; Orchestrator ghi SHA vào contracts trước khi giao việc.
 - Ước lượng: B2 ~2–2,5 ngày (gồm danh sách ổn định và property test), B1 ~1 ngày, F2 ~1–1,5 ngày, F1 ~1 ngày, V1 + O2 ~0,5–1 ngày. Tuần tự ~5–6 ngày; chạy B1 ∥ B2 và F1 ∥ F2 thì ~3–4 ngày.
 

@@ -2,7 +2,7 @@
 
 - Task family: FEAT-01 (sau UI-01, **trước M9**; không phải M9)
 - Detailed plan: `docs/plans/24-feat-01-detailed-implementation-plan.md`
-- Implementation: **done on `feat/feat-01` 2026-10-18, verifier PASS; E2E, screenshots, dev-DB migrate and merge to `main` pending** (chi tiết: plan 24 "Kết quả thực hiện").
+- Implementation: **COMPLETE 2026-10-18**: verifier PASS, E2E 10/10 ×3, `tripshare_dev` migrated, merged to `main` (chi tiết: plan 24 "Kết quả thực hiện" và "Đóng đợt O2").
 - Status: **FROZEN 2026-10-18** (user duyệt phạm vi và provider Photon; các quyết định G/S/R dưới đây do Orchestrator chốt theo khuyến nghị, user có thể phủ quyết trước khi bắt đầu code)
 - Baseline: `main` sau khi merge UI-01 (P0–P2) và chạy `test:e2e` một lượt. Không bắt đầu trước đó vì F1/F2 đụng `plan-place-workspace.tsx` và `expense-dashboard.tsx` mà UI-01 đang sửa.
 - Owner: Orchestrator; Task Contracts: `docs/agents/tasks/feat-01-contracts.md`
