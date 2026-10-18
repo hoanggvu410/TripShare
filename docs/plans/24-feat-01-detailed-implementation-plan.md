@@ -1,7 +1,25 @@
 # FEAT-01 — Detailed implementation plan
 
 - Nguồn quyết định: `docs/plans/23-feat-01-pre-release-plan.md` (G, S, R). Task Contracts: `docs/agents/tasks/feat-01-contracts.md`.
-- Trạng thái: **PLANNED 2026-10-18, chưa code.**
+- Trạng thái: **IMPLEMENTED 2026-10-18 trên `feat/feat-01`, verifier PASS; chưa merge `main` vì còn E2E và các bước ở "Còn lại" bên dưới.**
+
+## Kết quả thực hiện (2026-10-18)
+
+- Nhánh tích hợp `feat/feat-01` từ baseline `73522ed` (= `main` `76f5760` + commit ghi SHA). Merge theo thứ tự: B2 `1f1adb6` → B1 `5a846a7` → F2 `3140362` → F1 `1dc5675` → gộp docs nháp `b3a337c` + `e77d4ac` → sửa Minor của verifier: B2 `275bdda`, F1 `8c9bf49`.
+- Gates cuối trên `8c9bf49` (Orchestrator chạy): `corepack pnpm typecheck` exit 0; `lint` exit 0; `format:check` exit 0; `test:unit` 48 file, **257/257** (baseline 199); `node scripts/check-client-boundary.mjs` 31 entry, 0 server leak; số exception module 1 mỗi file; `build` thành công, 3 route mới là dynamic; `test:integration` trên `tripshare_test` 7 file, **99/99** (baseline 80); `git diff --check 73522ed..HEAD` sạch.
+- Migration: B2 chạy `prisma migrate deploy` trên schema tạm trống trong `tripshare_test` (7/7) và trên schema tạm chỉ có 001–006 (chỉ áp 007, giữ dữ liệu), `migrate diff` không lệch, rồi xóa schema tạm; `tripshare_test` (`public`) đã áp 007. Verifier xác nhận SQL = diff sinh tự động + 2 CHECK viết tay, `migrate status` up to date, không drift; verifier không tự deploy lại được vì hook chặn đọc `.env.test.local` cho config tạm.
+- Property test danh sách ổn định: seed `0xfea701`, 5.000 bộ; B2 và verifier đều thử thay bằng greedy chạy lại từ đầu → fail (set 76 + ca A–F), hoàn lại → pass.
+- Verifier (V1): **PASS**, 0 Critical/Major, 4 Minor. Đã sửa: (1) khóa `TripMember FOR SHARE` khi ghi payment (+1 integration test có kiểm tra bắt lỗi); (3) `encodeURIComponent(tripId)` trong `place-search.tsx`; (4) `INVALID_ORIGIN` cho DELETE payment trong `docs/03`. (2) B2 sửa fixture `expense-dashboard.test.tsx` ngoài allowlist: sai lệch được Orchestrator duyệt trước (chỉ thêm `payments`/`reduction` cho typecheck).
+- Quyết định tùy ý được chấp nhận: 409 `SETTLEMENT_CHANGED` cho số tiền currency không biểu diễn được; Undo gặp 404 thì tải lại và báo "This payment was already removed."; Escape đóng danh sách gợi ý trước, lần hai mới đóng sheet; mã lỗi `GEOCODING_BASE_URL` sai → 500.
+- Smoke Photon thật (gọi thẳng endpoint bằng Node, không qua app): "Cầu Rồng" 941 ms, "Hội An" 292 ms, "Chợ Bến Thành" 233 ms, "My Khe" 220 ms, đều HTTP 200, 5 feature; GeoJSON `Point [lon, lat]` và các trường `name/street/district/city/state/country/osm_value` khớp mapping; tên tiếng Việt giữ dấu.
+
+### Còn lại trước khi merge `main`
+
+1. `corepack pnpm test:e2e` chưa chạy: cổng 3000 đang bị dev server cũ (DB dev) chiếm, Playwright dùng `reuseExistingServer: false`; lệnh tắt process bị auto mode chặn. Các bước E2E mới trong `expense-flow.spec.ts` và `plan-flow.spec.ts` mới chỉ qua typecheck/lint/format.
+2. Ảnh chụp Playwright MCP 390/1440, light/dark cho tab Expenses (chưa tick, đã tick, settled up) và dialog thêm Place (có gợi ý, lỗi 503).
+3. Smoke route `place-search` qua app thật (kiểm Data Cache).
+4. `prisma migrate deploy` lên `tripshare_dev` (cần user đồng ý); trước bước này dev server trên DB dev sẽ lỗi ở tab Expenses vì thiếu bảng `SettlementPayment`.
+5. Merge `feat/feat-01` vào `main`, cập nhật `AGENTS.md` thành FEAT-01 complete.
 - Baseline: `main` @ `e431ff0` (UI-01 P0–P2 đã merge; E2E 10/10, integration 80/80 theo báo cáo UI-01). Nếu session UI còn commit sửa border thì baseline là `main` sau commit đó; Orchestrator ghi SHA vào contracts trước khi giao việc.
 - Ước lượng: B2 ~2–2,5 ngày (gồm danh sách ổn định và property test), B1 ~1 ngày, F2 ~1–1,5 ngày, F1 ~1 ngày, V1 + O2 ~0,5–1 ngày. Tuần tự ~5–6 ngày; chạy B1 ∥ B2 và F1 ∥ F2 thì ~3–4 ngày.
 
