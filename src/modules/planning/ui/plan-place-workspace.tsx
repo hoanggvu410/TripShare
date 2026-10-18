@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { PlaceMapLoader } from "@/modules/planning/ui/place-map-loader";
+import { PlaceSearch } from "@/modules/planning/ui/place-search";
 import { RealtimePlanBoundary } from "@/modules/planning/ui/realtime-plan-boundary";
 import { plural } from "@/shared/format/plural";
 import { Avatar } from "@/shared/ui/avatar";
@@ -21,7 +22,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import type { CommentDto, PlaceDto } from "@/modules/planning/domain/dto";
+import type { CommentDto, PlaceDto, PlaceSearchResultDto } from "@/modules/planning/domain/dto";
 import { cn } from "@/shared/utils";
 
 interface PlanAccessState {
@@ -73,6 +74,41 @@ function isForbidden(error: unknown) {
   return error instanceof Error && "status" in error && error.status === 403;
 }
 
+function draftFromSearch(result: PlaceSearchResultDto): PlaceDraft {
+  return {
+    name: result.name,
+    address: result.address ?? "",
+    category: result.category ?? "",
+    latitude: result.latitude.toFixed(6),
+    longitude: result.longitude.toFixed(6),
+  };
+}
+
+/** Centroid of the trip's saved places, used to bias place search; none without places. */
+function searchBiasFor(places: PlaceDto[]) {
+  if (!places.length) return undefined;
+  const sum = places.reduce(
+    (total, place) => ({
+      latitude: total.latitude + place.latitude,
+      longitude: total.longitude + place.longitude,
+    }),
+    { latitude: 0, longitude: 0 },
+  );
+  return { latitude: sum.latitude / places.length, longitude: sum.longitude / places.length };
+}
+
+/** Escape inside an open suggestion list closes the list, not the whole sheet. */
+function keepSheetOpenForCombobox(event: KeyboardEvent) {
+  const target = event.target;
+  if (
+    target instanceof HTMLElement &&
+    target.getAttribute("role") === "combobox" &&
+    target.getAttribute("aria-expanded") === "true"
+  ) {
+    event.preventDefault();
+  }
+}
+
 function draftFor(place: PlaceDto): PlaceDraft {
   return {
     name: place.name,
@@ -114,6 +150,7 @@ export function PlanPlaceWorkspace({
 
   const selected = places.find((place) => place.id === selectedId);
   const canWrite = access.currentUserRole === "OWNER" || access.planMode === "EDIT";
+  const searchBias = useMemo(() => searchBiasFor(places), [places]);
   const onRouteChange = useCallback((ids: string[]) => {
     setRoutePlaceIds((current) => (current.join("|") === ids.join("|") ? current : ids));
   }, []);
@@ -426,7 +463,11 @@ export function PlanPlaceWorkspace({
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:w-[min(90vw,30rem)]">
+        <SheetContent
+          side="right"
+          className="w-full overflow-y-auto sm:w-[min(90vw,30rem)]"
+          onEscapeKeyDown={keepSheetOpenForCombobox}
+        >
           <SheetHeader>
             <SheetTitle>{creating ? "Add place" : (selected?.name ?? "Place details")}</SheetTitle>
             <SheetDescription>
@@ -447,6 +488,14 @@ export function PlanPlaceWorkspace({
 
           {editing ? (
             <form className="space-y-4" onSubmit={savePlace}>
+              {creating && canWrite ? (
+                <PlaceSearch
+                  tripId={tripId}
+                  bias={searchBias}
+                  onSelect={(result) => setDraft(draftFromSearch(result))}
+                  autoFocus
+                />
+              ) : null}
               <label className="block text-sm font-medium">
                 Place name
                 <Input
@@ -455,7 +504,7 @@ export function PlanPlaceWorkspace({
                   maxLength={160}
                   value={draft.name}
                   onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                  autoFocus
+                  autoFocus={!creating}
                 />
               </label>
               <label className="block text-sm font-medium">
