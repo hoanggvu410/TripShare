@@ -40,5 +40,14 @@ export const updateExpenseSchema = z
     "Changing amount or split type requires complete splits.",
   );
 
+export const createSettlementPaymentSchema = z
+  .strictObject({
+    fromUserId: z.string().min(1),
+    toUserId: z.string().min(1),
+    amount: decimalText,
+  })
+  .refine((input) => input.fromUserId !== input.toUserId, "Payer and receiver must differ.");
+
 export type CreateExpenseInput = z.output<typeof createExpenseSchema>;
 export type UpdateExpenseInput = z.output<typeof updateExpenseSchema>;
+export type CreateSettlementPaymentInput = z.output<typeof createSettlementPaymentSchema>;

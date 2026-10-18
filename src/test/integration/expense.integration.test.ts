@@ -1,12 +1,25 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createExpenseSchema, updateExpenseSchema } from "@/modules/expenses/domain/validation";
+const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
+vi.mock("@/auth", () => ({ auth: authMock }));
+
+import { POST as createPaymentRoute } from "@/app/api/v1/trips/[tripId]/settlement/payments/route";
+import { DELETE as deletePaymentRoute } from "@/app/api/v1/trips/[tripId]/settlement/payments/[paymentId]/route";
+import { GET as settlementRoute } from "@/app/api/v1/trips/[tripId]/settlement/route";
+import {
+  createExpenseSchema,
+  createSettlementPaymentSchema,
+  updateExpenseSchema,
+} from "@/modules/expenses/domain/validation";
 import { createTripSchema, updateTripSchema } from "@/modules/trips/domain/validation";
 import { PlanMode, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
+import { getAuthEnvironment } from "@/shared/env/server";
 import {
   createExpense,
+  createSettlementPayment,
   deleteExpense,
+  deleteSettlementPayment,
   getExpense,
   listExpenses,
   updateExpense,
@@ -413,5 +426,453 @@ describe("M5 PostgreSQL expense accounting", () => {
     await prisma.trip.delete({ where: { id: trip.id } });
     expect(await prisma.expense.count({ where: { tripId: trip.id } })).toBe(0);
     expect(await prisma.expenseSplit.count({ where: { expenseId: expense.id } })).toBe(0);
+  });
+});
+
+// --- FEAT-01-B2 settlement payments (plan 24 §1.6) ---
+
+type Transfer = { fromUserId: string; toUserId: string; amount: string };
+
+function custom(paidBy: string, userId: string, amount: string) {
+  return createExpenseSchema.parse({
+    paidBy,
+    amount,
+    description: "Transfer fixture",
+    splitType: "CUSTOM",
+    expenseDate: "2026-10-02T12:00:00.000Z",
+    splits: [{ userId, amount }],
+  });
+}
+
+function tick(transfer: Transfer) {
+  return createSettlementPaymentSchema.parse(transfer);
+}
+
+/** Payer paid 300 split evenly by owner, creator, payer; Bystander is a member in no transfer. */
+async function paymentFixture(currency = "VND") {
+  const base = await fixture(currency);
+  const bystander = await person("Bystander");
+  await prisma.tripMember.create({
+    data: { tripId: base.trip.id, userId: bystander.id, role: "MEMBER" },
+  });
+  await createExpense(
+    base.creator.id,
+    base.trip.id,
+    input(base.payer.id, [base.owner.id, base.creator.id, base.payer.id], "300"),
+  );
+  const { transfers } = await getSettlement(base.owner.id, base.trip.id);
+  expect(transfers).toHaveLength(2);
+  return { ...base, bystander, transfers };
+}
+
+/** Balances A 8, B −8, C −9, D −2, E −7, F 18 (plan 24 §1.6): five suggested transfers. */
+async function sixFixture() {
+  const users = await Promise.all(["A", "B", "C", "D", "E", "F"].map((name) => person(name)));
+  const [a, ...others] = users;
+  const trip = await createTrip(
+    a.id,
+    createTripSchema.parse({
+      name: "Stable list",
+      destination: "Hue",
+      startDate: "2026-10-01",
+      endDate: "2026-10-02",
+      currency: "VND",
+    }),
+  );
+  await prisma.tripMember.createMany({
+    data: others.map((user) => ({ tripId: trip.id, userId: user.id, role: "MEMBER" as const })),
+  });
+  const balances = [-8, -9, -2, -7, 18];
+  for (const [index, user] of others.entries()) {
+    const value = balances[index];
+    await createExpense(
+      a.id,
+      trip.id,
+      value > 0 ? custom(user.id, a.id, String(value)) : custom(a.id, user.id, String(-value)),
+    );
+  }
+  return { trip, users };
+}
+
+function mutation(url: string, method: "POST" | "DELETE", body?: unknown) {
+  return new Request(url, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      origin: new URL(getAuthEnvironment().APP_URL).origin,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+function postPayment(tripId: string, body: unknown) {
+  return createPaymentRoute(
+    mutation(`http://localhost/api/v1/trips/${tripId}/settlement/payments`, "POST", body),
+    { params: Promise.resolve({ tripId }) },
+  );
+}
+
+function deletePayment(tripId: string, paymentId: string) {
+  return deletePaymentRoute(
+    mutation(`http://localhost/api/v1/trips/${tripId}/settlement/payments/${paymentId}`, "DELETE"),
+    { params: Promise.resolve({ tripId, paymentId }) },
+  );
+}
+
+async function waitForLockWaiters(count: number) {
+  const deadline = Date.now() + 5_000;
+  while (Date.now() < deadline) {
+    const rows = await prisma.$queryRaw<Array<{ waiting: number }>>`
+      SELECT COUNT(*)::int AS "waiting" FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'
+    `;
+    if ((rows[0]?.waiting ?? 0) >= count) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`Timed out waiting for ${count} lock waiter(s).`);
+}
+
+describe("FEAT-01-B2 PostgreSQL settlement payments", () => {
+  beforeEach(() => authMock.mockReset());
+
+  it("payer ticks (201) and payee unticks (204) through the routes; GET reflects both", async () => {
+    const { trip, owner, payer, transfers } = await paymentFixture();
+    const [first, second] = transfers;
+    authMock.mockResolvedValue({ user: { id: first.fromUserId } });
+    const created = await postPayment(trip.id, first);
+    expect(created.status).toBe(201);
+    const payment = await created.json();
+    expect(payment).toEqual({
+      id: expect.any(String),
+      fromUserId: first.fromUserId,
+      toUserId: payer.id,
+      amount: "100",
+      createdBy: first.fromUserId,
+      createdAt: expect.any(String),
+    });
+
+    authMock.mockResolvedValue({ user: { id: owner.id } });
+    const read = await settlementRoute(new Request("http://localhost"), {
+      params: Promise.resolve({ tripId: trip.id }),
+    });
+    expect(read.status).toBe(200);
+    const settlement = await read.json();
+    expect(settlement.transfers).toEqual([second]);
+    expect(settlement.balances).toContainEqual({ userId: first.fromUserId, balance: "0" });
+    expect(settlement.balances).toContainEqual({ userId: payer.id, balance: "100" });
+    expect(settlement.payments).toEqual([payment]);
+    expect(settlement.reduction).toEqual({ directCount: 2, simplifiedCount: 2 });
+
+    authMock.mockResolvedValue({ user: { id: payer.id } });
+    const removed = await deletePayment(trip.id, payment.id);
+    expect(removed.status).toBe(204);
+    expect(await removed.text()).toBe("");
+    const after = await getSettlement(owner.id, trip.id);
+    expect(after.transfers).toEqual(transfers);
+    expect(after.payments).toEqual([]);
+  });
+
+  it("rejects malformed bodies and cross-origin mutations at the route", async () => {
+    const { trip, transfers } = await paymentFixture();
+    authMock.mockResolvedValue({ user: { id: transfers[0].fromUserId } });
+    for (const body of [
+      { ...transfers[0], amount: "1e2" },
+      { ...transfers[0], toUserId: transfers[0].fromUserId },
+      { ...transfers[0], extra: true },
+    ]) {
+      const response = await postPayment(trip.id, body);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
+    }
+    const foreign = await createPaymentRoute(
+      new Request(`http://localhost/api/v1/trips/${trip.id}/settlement/payments`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://evil.example" },
+        body: JSON.stringify(transfers[0]),
+      }),
+      { params: Promise.resolve({ tripId: trip.id }) },
+    );
+    expect(foreign.status).toBe(403);
+    expect(await prisma.settlementPayment.count()).toBe(0);
+  });
+
+  it("undo of a non-latest payment returns 204 and the original list minus the other line", async () => {
+    const { trip, users } = await sixFixture();
+    const original = (await getSettlement(users[0].id, trip.id)).transfers;
+    expect(original).toHaveLength(5);
+    const lineA = original[1];
+    const lineB = original[3];
+    const paymentA = await createSettlementPayment(lineA.fromUserId, trip.id, tick(lineA));
+    await createSettlementPayment(lineB.toUserId, trip.id, tick(lineB));
+    expect((await getSettlement(users[0].id, trip.id)).transfers).toEqual([
+      original[0],
+      original[2],
+      original[4],
+    ]);
+    authMock.mockResolvedValue({ user: { id: lineA.toUserId } });
+    expect((await deletePayment(trip.id, paymentA.id)).status).toBe(204);
+    expect((await getSettlement(users[0].id, trip.id)).transfers).toEqual(
+      original.filter((_, index) => index !== 3),
+    );
+  });
+
+  it("orders createdAt by commit, not transaction start (clock_timestamp default)", async () => {
+    const defaults = await prisma.$queryRaw<Array<{ expression: string }>>`
+      SELECT pg_get_expr(d.adbin, d.adrelid) AS "expression"
+      FROM pg_attrdef d
+      JOIN pg_attribute a ON a.attrelid = d.adrelid AND a.attnum = d.adnum
+      WHERE d.adrelid = '"SettlementPayment"'::regclass AND a.attname = 'createdAt'
+    `;
+    expect(defaults).toEqual([{ expression: "clock_timestamp()" }]);
+
+    const { trip, transfers } = await paymentFixture();
+    const [early, late] = transfers;
+    let locked!: () => void;
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // Hold the first actor's User row so its tick starts its transaction and then waits.
+    const holder = prisma.$transaction(
+      async (transaction) => {
+        await transaction.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${early.fromUserId} FOR UPDATE`;
+        locked();
+        await gate;
+      },
+      { timeout: 10_000 },
+    );
+    await ready;
+    const startedFirst = createSettlementPayment(early.fromUserId, trip.id, tick(early));
+    await waitForLockWaiters(1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const committedFirst = await createSettlementPayment(late.fromUserId, trip.id, tick(late));
+    release();
+    await holder;
+    const committedSecond = await startedFirst;
+    expect(Date.parse(committedSecond.createdAt)).toBeGreaterThan(
+      Date.parse(committedFirst.createdAt),
+    );
+    const settlement = await getSettlement(early.fromUserId, trip.id);
+    expect(settlement.transfers).toEqual([]);
+    expect(settlement.payments.map((payment) => payment.id)).toEqual([
+      committedSecond.id,
+      committedFirst.id,
+    ]);
+  });
+
+  it("allows only the payer or the receiver, as ACTIVE current members", async () => {
+    const { trip, payer, bystander, transfers } = await paymentFixture();
+    const [line] = transfers;
+    const outsider = await person("Outsider");
+    for (const actor of [bystander.id, outsider.id]) {
+      await expect(createSettlementPayment(actor, trip.id, tick(line))).rejects.toMatchObject({
+        code: "FORBIDDEN",
+        status: 403,
+      });
+    }
+    const payment = await createSettlementPayment(payer.id, trip.id, tick(line));
+    expect(payment.createdBy).toBe(payer.id);
+    for (const actor of [bystander.id, outsider.id]) {
+      await expect(deleteSettlementPayment(actor, trip.id, payment.id)).rejects.toMatchObject({
+        code: "FORBIDDEN",
+        status: 403,
+      });
+    }
+    await prisma.user.update({ where: { id: payer.id }, data: { status: UserStatus.DELETED } });
+    await expect(deleteSettlementPayment(payer.id, trip.id, payment.id)).rejects.toMatchObject({
+      code: "ACCOUNT_DISABLED",
+      status: 403,
+    });
+    await expect(
+      createSettlementPayment(payer.id, trip.id, tick(transfers[1])),
+    ).rejects.toMatchObject({ code: "ACCOUNT_DISABLED", status: 403 });
+    await deleteSettlementPayment(line.fromUserId, trip.id, payment.id);
+    expect(await prisma.settlementPayment.count({ where: { tripId: trip.id } })).toBe(0);
+  });
+
+  it("returns 409 SETTLEMENT_CHANGED for a stale or non-matching transfer", async () => {
+    const { trip, owner, creator, payer, transfers } = await paymentFixture();
+    const [line] = transfers;
+    await createExpense(creator.id, trip.id, input(payer.id, [owner.id, creator.id], "60"));
+    await expect(
+      createSettlementPayment(line.fromUserId, trip.id, tick(line)),
+    ).rejects.toMatchObject({ code: "SETTLEMENT_CHANGED", status: 409 });
+    const current = (await getSettlement(owner.id, trip.id)).transfers[0];
+    for (const amount of ["1", "130.5", "0"]) {
+      await expect(
+        createSettlementPayment(current.fromUserId, trip.id, tick({ ...current, amount })),
+      ).rejects.toMatchObject({ code: "SETTLEMENT_CHANGED", status: 409 });
+    }
+    await expect(
+      createSettlementPayment(
+        current.toUserId,
+        trip.id,
+        tick({
+          fromUserId: current.toUserId,
+          toUserId: current.fromUserId,
+          amount: current.amount,
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "SETTLEMENT_CHANGED", status: 409 });
+    expect(await prisma.settlementPayment.count()).toBe(0);
+    await expect(
+      createSettlementPayment(
+        current.fromUserId,
+        trip.id,
+        tick({ ...current, amount: `${current.amount}.0` }),
+      ),
+    ).resolves.toMatchObject({ amount: current.amount });
+  });
+
+  it("serializes two concurrent ticks of one transfer: exactly one 201 and one 409", async () => {
+    const { trip, payer, transfers } = await paymentFixture();
+    const [line] = transfers;
+    const results = await Promise.allSettled([
+      createSettlementPayment(line.fromUserId, trip.id, tick(line)),
+      createSettlementPayment(payer.id, trip.id, tick(line)),
+    ]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.filter((result) => result.status === "rejected");
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({
+      code: "SETTLEMENT_CHANGED",
+      status: 409,
+    });
+    expect(await prisma.settlementPayment.count({ where: { tripId: trip.id } })).toBe(1);
+  });
+
+  it("returns 404 for a payment of another Trip and cascades on Trip delete", async () => {
+    const first = await paymentFixture();
+    const second = await paymentFixture();
+    const payment = await createSettlementPayment(
+      first.payer.id,
+      first.trip.id,
+      tick(first.transfers[0]),
+    );
+    authMock.mockResolvedValue({ user: { id: second.payer.id } });
+    for (const paymentId of [payment.id, "missing-payment"]) {
+      const response = await deletePayment(second.trip.id, paymentId);
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        error: {
+          code: "SETTLEMENT_PAYMENT_NOT_FOUND",
+          message: "Settlement payment was not found.",
+        },
+      });
+    }
+    expect(await prisma.settlementPayment.count({ where: { id: payment.id } })).toBe(1);
+    const foreignKeys = await prisma.$queryRaw<Array<{ column: string; onDelete: string }>>`
+      SELECT a.attname AS "column", c.confdeltype::text AS "onDelete"
+      FROM pg_constraint c
+      JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+      WHERE c.conrelid = '"SettlementPayment"'::regclass AND c.contype = 'f'
+      ORDER BY a.attname
+    `;
+    expect(foreignKeys).toEqual([
+      { column: "createdBy", onDelete: "r" },
+      { column: "fromUserId", onDelete: "r" },
+      { column: "toUserId", onDelete: "r" },
+      { column: "tripId", onDelete: "c" },
+    ]);
+    await prisma.trip.delete({ where: { id: first.trip.id } });
+    expect(await prisma.settlementPayment.count({ where: { id: payment.id } })).toBe(0);
+  });
+
+  it("waits for an in-flight member removal and then rejects the removed actor's tick", async () => {
+    const { trip, transfers } = await paymentFixture();
+    const [line] = transfers;
+    let locked!: () => void;
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const removal = prisma.$transaction(
+      async (transaction) => {
+        await transaction.$queryRaw`SELECT "id" FROM "TripMember" WHERE "tripId" = ${trip.id} AND "userId" = ${line.fromUserId} FOR UPDATE`;
+        locked();
+        await gate;
+        await transaction.tripMember.delete({
+          where: { tripId_userId: { tripId: trip.id, userId: line.fromUserId } },
+        });
+      },
+      { timeout: 10_000 },
+    );
+    await ready;
+    const tickAttempt = createSettlementPayment(line.fromUserId, trip.id, tick(line));
+    await waitForLockWaiters(1);
+    release();
+    await removal;
+    await expect(tickAttempt).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+    expect(await prisma.settlementPayment.count({ where: { tripId: trip.id } })).toBe(0);
+  });
+
+  it("does not depend on planMode VIEW", async () => {
+    const { trip, transfers } = await paymentFixture();
+    await prisma.trip.update({ where: { id: trip.id }, data: { planMode: PlanMode.VIEW } });
+    const payment = await createSettlementPayment(
+      transfers[0].toUserId,
+      trip.id,
+      tick(transfers[0]),
+    );
+    await expect(
+      deleteSettlementPayment(transfers[0].fromUserId, trip.id, payment.id),
+    ).resolves.toBeUndefined();
+  });
+
+  it("keeps historical payments of former and DELETED members; the other party can still tick", async () => {
+    const { trip, owner, payer, transfers } = await paymentFixture();
+    const [line, other] = transfers;
+    const kept = await createSettlementPayment(line.fromUserId, trip.id, tick(line));
+    await prisma.tripMember.delete({
+      where: { tripId_userId: { tripId: trip.id, userId: other.fromUserId } },
+    });
+    await prisma.user.update({
+      where: { id: other.fromUserId },
+      data: { status: UserStatus.DELETED },
+    });
+    await expect(deleteSettlementPayment(other.fromUserId, trip.id, kept.id)).rejects.toMatchObject(
+      { status: 403 },
+    );
+    const departed = await createSettlementPayment(payer.id, trip.id, tick(other));
+    expect(departed).toMatchObject({ fromUserId: other.fromUserId, createdBy: payer.id });
+    const settlement = await getSettlement(owner.id, trip.id);
+    expect(settlement.transfers).toEqual([]);
+    expect(settlement.payments.map((payment) => payment.id)).toEqual([departed.id, kept.id]);
+    expect(settlement.balances).toContainEqual({ userId: other.fromUserId, balance: "0" });
+  });
+
+  it("enforces amount and distinct-party CHECK constraints in the database", async () => {
+    const { trip, payer, transfers } = await paymentFixture();
+    const from = transfers[0].fromUserId;
+    for (const data of [
+      { fromUserId: from, toUserId: payer.id, amount: "0" },
+      { fromUserId: from, toUserId: payer.id, amount: "-1" },
+      { fromUserId: payer.id, toUserId: payer.id, amount: "1" },
+    ]) {
+      await expect(
+        prisma.settlementPayment.create({
+          data: { ...data, tripId: trip.id, createdBy: payer.id },
+        }),
+      ).rejects.toThrow();
+    }
+    expect(await prisma.settlementPayment.count()).toBe(0);
+  });
+
+  it("keeps reduction counts from Expenses only while transfers are ticked", async () => {
+    const { trip, owner, transfers } = await paymentFixture("USD");
+    expect(transfers.map((transfer) => transfer.amount)).toEqual(["100.00", "100.00"]);
+    const before = await getSettlement(owner.id, trip.id);
+    expect(before.reduction).toEqual({ directCount: 2, simplifiedCount: 2 });
+    for (const line of transfers) await createSettlementPayment(line.toUserId, trip.id, tick(line));
+    const after = await getSettlement(owner.id, trip.id);
+    expect(after.transfers).toEqual([]);
+    expect(after.reduction).toEqual(before.reduction);
+    expect(after.payments.every((payment) => payment.amount === "100.00")).toBe(true);
   });
 });

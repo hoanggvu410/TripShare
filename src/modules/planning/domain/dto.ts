@@ -10,6 +10,18 @@ export interface PlaceDto {
   createdAt: string;
 }
 
+export interface PlaceSearchResultDto {
+  name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  category: string | null;
+}
+
+export interface PlaceSearchResponseDto {
+  results: PlaceSearchResultDto[];
+}
+
 export interface CommentDto {
   id: string;
   placeId: string;

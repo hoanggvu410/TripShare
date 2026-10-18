@@ -84,22 +84,89 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await memberPage.getByRole("button", { name: "Sign in" }).click();
   await memberPage.getByRole("button", { name: "Join trip" }).click();
 
+  // FEAT-01-F1: search -> select -> save. The place-search API is stubbed, so
+  // neither the app server nor the browser contacts Photon during E2E.
+  const placeSearchRequests: Array<{ path: string; q: string | null }> = [];
+  const photonRequests: string[] = [];
+  ownerPage.on("request", (request) => {
+    if (new URL(request.url()).hostname.includes("photon")) photonRequests.push(request.url());
+  });
+  await ownerPage.route("**/place-search**", async (route) => {
+    const url = new URL(route.request().url());
+    placeSearchRequests.push({ path: url.pathname, q: url.searchParams.get("q") });
+    await route.fulfill({
+      json: {
+        results: [
+          {
+            name: "My Khe Beach",
+            address: "Vo Nguyen Giap, Son Tra, Da Nang, Vietnam",
+            latitude: 16.0544,
+            longitude: 108.2461,
+            category: "beach",
+          },
+          {
+            name: "My Khe Beach Hotel",
+            address: "Da Nang, Vietnam",
+            latitude: 16.0611,
+            longitude: 108.2442,
+            category: "hotel",
+          },
+        ],
+      },
+    });
+  });
   await ownerPage.goto(`${tripUrl}/plan`);
   await expect(ownerPage.getByText("No places yet")).toBeVisible();
   await ownerPage.getByRole("button", { name: "Add place" }).click();
   await expect(ownerPage.getByRole("dialog")).toBeVisible();
-  await expect(ownerPage.getByLabel("Place name")).toBeFocused();
-  await ownerPage.getByLabel("Place name").fill("My Khe Beach");
-  await ownerPage.getByLabel("Address").fill("Da Nang, Vietnam");
+  const placeSearch = ownerPage.getByRole("combobox", { name: "Search for a place" });
+  await expect(placeSearch).toBeFocused();
+  await placeSearch.pressSequentially("My Khe");
+  const suggestions = ownerPage.getByRole("listbox", { name: "Place suggestions" });
+  await expect(suggestions.getByRole("option")).toHaveCount(2);
+  await expect(
+    ownerPage.getByText("Search by Photon · © OpenStreetMap contributors"),
+  ).toBeVisible();
+  expect(placeSearchRequests).toEqual([
+    { path: `/api/v1/trips/${tripId}/place-search`, q: "My Khe" },
+  ]);
+  await placeSearch.press("ArrowDown");
+  await expect(placeSearch).toHaveAttribute("aria-activedescendant", /option/);
+  await placeSearch.press("Enter");
+  await expect(suggestions).toHaveCount(0);
+  await expect(ownerPage.getByLabel("Place name")).toHaveValue("My Khe Beach");
+  await expect(ownerPage.getByLabel("Address")).toHaveValue(
+    "Vo Nguyen Giap, Son Tra, Da Nang, Vietnam",
+  );
+  await expect(ownerPage.getByLabel("Place type")).toHaveValue("beach");
+  await expect(ownerPage.getByLabel("Latitude")).toHaveValue("16.054400");
+  await expect(ownerPage.getByLabel("Longitude")).toHaveValue("108.246100");
+  // Filled fields stay editable before saving.
   await ownerPage.getByLabel("Place type").fill("ATTRACTION");
-  await ownerPage.getByLabel("Latitude").fill("16.0544");
-  await ownerPage.getByLabel("Longitude").fill("108.2461");
   await ownerPage.getByRole("button", { name: "Save place" }).click();
-  await expect(ownerPage.getByText("My Khe Beach").first()).toBeVisible();
+  // After saving, the sheet stays open on the place detail (a modal, so the list behind it is
+  // hidden from the accessibility tree until the panel closes).
+  const savedPlaceDetail = ownerPage.getByRole("dialog", { name: "My Khe Beach" });
+  await expect(savedPlaceDetail.getByRole("heading", { name: "My Khe Beach" })).toBeVisible();
+  await expect(savedPlaceDetail.getByRole("term")).toHaveText(["Place type", "Coordinates"]);
+  await expect(savedPlaceDetail.getByRole("definition")).toHaveText([
+    "ATTRACTION",
+    "16.0544, 108.2461",
+  ]);
   await ownerPage.getByRole("button", { name: "Close panel" }).click();
+  await expect(savedPlaceDetail).toHaveCount(0);
+  await expect(
+    ownerPage.getByRole("region", { name: "Saved places" }).getByRole("button", {
+      name: /My Khe Beach/,
+    }),
+  ).toBeVisible();
+  await expect(ownerPage.locator(".leaflet-marker-icon")).toHaveCount(1);
+  expect(photonRequests).toEqual([]);
+  // The single map marker opens the same place detail.
   await ownerPage.locator(".leaflet-marker-icon").click();
-  await expect(ownerPage.getByRole("dialog")).toBeVisible();
+  await expect(savedPlaceDetail.getByRole("heading", { name: "My Khe Beach" })).toBeVisible();
   await ownerPage.getByRole("button", { name: "Close panel" }).click();
+  await expect(savedPlaceDetail).toHaveCount(0);
 
   await memberPage.goto(`${tripUrl}/plan`);
   await expect(memberPage.getByText("My Khe Beach").first()).toBeVisible();

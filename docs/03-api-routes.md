@@ -147,6 +147,7 @@ Các nhóm HTTP status chính:
 | `404`  | resource không tồn tại                          |
 | `409`  | xung đột trạng thái hiện tại                    |
 | `422`  | validation nghiệp vụ thất bại                   |
+| `503`  | dịch vụ bên ngoài tạm thời không khả dụng       |
 
 Chi tiết permission/error matrix sẽ được khóa đầy đủ trong `docs/04-auth-permissions.md`.
 
@@ -212,15 +213,19 @@ OWNER luôn có quyền chỉnh sửa Plan kể cả khi `planMode = VIEW`.
 
 Expense Tracking **không kiểm tra `planMode`**.
 
-| Action                         | OWNER | MEMBER |
-| ------------------------------ | ----: | -----: |
-| Xem expense/settlement         |    ✅ |     ✅ |
-| Tạo expense                    |    ✅ |     ✅ |
-| Sửa expense do chính mình tạo  |    ✅ |     ✅ |
-| Xóa expense do chính mình tạo  |    ✅ |     ✅ |
-| Sửa/xóa expense của người khác |    ❌ |     ❌ |
+| Action                                     | OWNER | MEMBER |
+| ------------------------------------------ | ----: | -----: |
+| Xem expense/settlement                     |    ✅ |     ✅ |
+| Tạo expense                                |    ✅ |     ✅ |
+| Sửa expense do chính mình tạo              |    ✅ |     ✅ |
+| Xóa expense do chính mình tạo              |    ✅ |     ✅ |
+| Sửa/xóa expense của người khác             |    ❌ |     ❌ |
+| Tick/bỏ tick giao dịch mình là payer/payee |    ✅ |     ✅ |
+| Tick/bỏ tick giao dịch của người khác      |    ❌ |     ❌ |
 
 Quyền sửa/xóa dựa trên `Expense.createdBy`, **không dựa trên `paidBy` và không có owner override ở v1**.
+
+Tick/bỏ tick settlement payment chỉ dành cho `fromUserId` hoặc `toUserId` của giao dịch, là member hiện tại và `ACTIVE`; OWNER không override.
 
 ---
 
@@ -349,6 +354,8 @@ Sửa metadata cấp trip: `name`, `description`, `destination`, `startDate`, `e
 ```
 
 Nếu gửi `destination`, giá trị sau trim phải non-empty. Date và currency validation dùng cùng invariant như create.
+
+Đổi `currency` bị chặn khi Trip đã có `Expense` **hoặc** `SettlementPayment` → `409 TRIP_CURRENCY_LOCKED` (FEAT-01 S7).
 
 **Response:** `200`.
 
@@ -665,6 +672,55 @@ Nếu Place active còn được authoritative Yjs itinerary hiện hành tham c
 Client phải gỡ Place khỏi itinerary qua authoritative Yjs write path trước. DELETE Place không tự mutate Yjs. Từ M4, service kiểm tra snapshot authoritative tại decision boundary dưới cùng per-Trip serialization key với materializer rồi đặt `archivedAt = now()` nếu không còn reference hiện hành. Stale/buffered authorized Yjs update về sau có thể chứa ID này: đó là tombstone cùng Trip, không phải dangling FK; không restore/activate Place. ID không tái sử dụng; Comment và User relation lịch sử không bị xóa. FK `ItineraryItem.placeId onDelete: Restrict` vẫn bảo vệ physical deletion và Trip cascade; riêng M3 đã triển khai relational guard trước khi realtime có mặt.
 
 **Response:** `204 No Content`.
+
+---
+
+## `GET /api/v1/trips/:tripId/place-search?q=&lat=&lon=`
+
+Tìm địa điểm theo tên để điền form thêm Place (FEAT-01 G1–G6). Route là proxy server-side tới geocoder tương thích Photon (mặc định `https://photon.komoot.io`, đổi qua env tùy chọn `GEOCODING_BASE_URL`); trình duyệt không gọi Photon trực tiếp. Route không tạo hay sửa Place.
+
+**Permission:** User `ACTIVE` là member hiện tại của Trip, mọi `planMode` (tìm kiếm là thao tác đọc; tạo Place vẫn theo quyền `POST /places`). Quyền được kiểm tra **trước** khi gọi upstream; request bị từ chối không gọi ra ngoài.
+
+**Query:**
+
+- `q`: bắt buộc, trim, 3–200 ký tự;
+- `lat`, `lon`: tùy chọn, phải đi cùng nhau; `lat` trong `-90..90`, `lon` trong `-180..180`; giá trị rỗng coi như không gửi. Dùng làm location bias (client gửi trung bình tọa độ các Place active của Trip; không có Place thì không gửi). Bias chỉ ảnh hưởng thứ tự kết quả.
+
+Sai → `400 VALIDATION_ERROR`.
+
+**Upstream:** `<GEOCODING_BASE_URL>/api/?q=&limit=5[&lat=&lon=]`, không gửi `lang` để giữ tên địa phương (ví dụ tiếng Việt); timeout 5 s; header `User-Agent: TripShare/0.1 (+APP_URL)`; Next `fetch` với `next: { revalidate: 86400 }` (Data Cache chỉ lưu response `200`, khóa theo URL + headers; route vẫn động vì đọc session).
+
+**Response:** `200`, tối đa 5 kết quả, có thể rỗng:
+
+```json
+{
+  "results": [
+    {
+      "name": "My Khe Beach",
+      "address": "Vo Nguyen Giap, Son Tra, Da Nang, Vietnam",
+      "latitude": 16.0544,
+      "longitude": 108.2461,
+      "category": "beach"
+    }
+  ]
+}
+```
+
+Mapping từ Photon feature:
+
+- `name` = `properties.name`, nếu không có thì `street housenumber`, nếu không có thì `city`; không có cả ba thì bỏ feature;
+- `address` = nối `street housenumber`, `district`, `city`, `state`, `country` bằng `", "`, bỏ phần rỗng, phần trùng `name` và phần lặp (so sánh không phân biệt hoa thường); rỗng → `null`;
+- `category` = `osm_value` với `_` thay bằng khoảng trắng, hoặc `null`;
+- cắt `name` 160, `address` 500, `category` 80 ký tự (khớp `createPlaceSchema`, nên kết quả lưu được nguyên trạng);
+- bỏ feature có tọa độ thiếu, không phải số hoặc ngoài khoảng hợp lệ; bỏ kết quả trùng (cùng `name` và tọa độ làm tròn 5 chữ số).
+
+**Errors:**
+
+- `400 VALIDATION_ERROR`: query sai;
+- `401 AUTH_REQUIRED`, `403 ACCOUNT_DISABLED`, `403 FORBIDDEN`, `404 TRIP_NOT_FOUND`: như các route Plan khác;
+- `503 GEOCODING_UNAVAILABLE`: lỗi mạng, timeout, upstream non-2xx (kể cả `429` throttle) hoặc body không phải GeoJSON FeatureCollection. Dùng 503 vì `HttpErrorStatus` dùng chung chưa có 502 và FEAT-01 không đổi error envelope.
+
+Server không log raw query. Rate limit theo user cho route này thuộc M9 (G9); FEAT-01 chỉ dựa vào auth và debounce phía client.
 
 ---
 
@@ -1104,15 +1160,13 @@ Không phụ thuộc `planMode`.
 
 # 10. Settlement / debt simplification
 
-Không có `SettlementRecord` trong v1.
-
-Settlement được tính **live** từ trạng thái `Expense` + `ExpenseSplit` hiện tại.
+Settlement được tính **live** từ `Expense` + `ExpenseSplit` + `SettlementPayment` hiện tại; kết quả settlement không được lưu. `SettlementPayment` (FEAT-01) chỉ ghi nhận "A đã trả B đúng toàn bộ số tiền của một giao dịch gợi ý". Thuật toán và danh sách ổn định: `docs/06-debt-simplification-revised.md` §2, §3A.
 
 ## `GET /api/v1/trips/:tripId/settlement`
 
-Tính net balance và tập giao dịch hoàn trả được đơn giản hóa.
+Tính net balance, tập giao dịch hoàn trả còn lại, danh sách payment đã ghi nhận và số liệu reduction.
 
-**Permission:** member của trip.
+**Permission:** member của trip, User `ACTIVE`.
 
 Không phụ thuộc `planMode`.
 
@@ -1122,41 +1176,87 @@ Không phụ thuộc `planMode`.
 {
   "currency": "VND",
   "balances": [
-    {
-      "userId": "user_a",
-      "balance": "200000"
-    },
-    {
-      "userId": "user_b",
-      "balance": "-80000"
-    },
-    {
-      "userId": "user_c",
-      "balance": "-120000"
-    }
+    { "userId": "user_a", "balance": "200000" },
+    { "userId": "user_b", "balance": "0" },
+    { "userId": "user_c", "balance": "-120000" }
   ],
-  "transfers": [
+  "transfers": [{ "fromUserId": "user_c", "toUserId": "user_a", "amount": "120000" }],
+  "payments": [
     {
-      "fromUserId": "user_c",
-      "toUserId": "user_a",
-      "amount": "120000"
-    },
-    {
+      "id": "cm1payment",
       "fromUserId": "user_b",
       "toUserId": "user_a",
-      "amount": "80000"
+      "amount": "80000",
+      "createdBy": "user_b",
+      "createdAt": "2026-10-19T08:30:00.000Z"
     }
-  ]
+  ],
+  "reduction": { "directCount": 4, "simplifiedCount": 2 }
 }
 ```
 
-`balance > 0`: user cần nhận tiền.
+- `balances`: balance từ Expense **cộng** payment (`from += amount`, `to -= amount`). `balance > 0`: user cần nhận tiền; `balance < 0`: user cần trả tiền.
+- `transfers`: danh sách ổn định. Greedy chạy trên balance chỉ từ Expense, rồi payment được phát lại theo `(createdAt ASC, id ASC)`: payment khớp chính xác một dòng thì chỉ bỏ dòng đó, không khớp (expense đã đổi sau lần tick) thì tính lại từ balance tại thời điểm đó. Khi expense không đổi, tick một dòng chỉ làm dòng đó biến mất, các dòng khác giữ nguyên thứ tự.
+- `payments`: mọi `SettlementPayment` của trip, mới nhất trước (`createdAt DESC, id DESC`). `amount` theo precision của `Trip.currency`. Có thể chứa user đã rời trip hoặc `DELETED`/`BANNED`.
+- `reduction.directCount`: số khoản nợ trực tiếp (mỗi split khác người trả với amount > 0). `reduction.simplifiedCount`: số giao dịch greedy sinh ra **chỉ từ Expense**, không tính payment, nên không đổi khi mọi người tick dần.
 
-`balance < 0`: user cần trả tiền.
+Kết quả được tính lại ở mỗi request nên tự phản ánh expense/payment vừa thay đổi. API không khẳng định đây là số transaction tối ưu tuyệt đối.
 
-Kết quả được tính lại ở mỗi request nên tự phản ánh expense vừa create/update/delete.
+## `POST /api/v1/trips/:tripId/settlement/payments`
 
-API không khẳng định đây là số transaction tối ưu tuyệt đối; thuật toán dùng heuristic dựa trên net balance.
+Đánh dấu một giao dịch gợi ý là đã trả (tick).
+
+**Permission:** User `ACTIVE`, member hiện tại của trip, và là `fromUserId` hoặc `toUserId` của giao dịch. Không phụ thuộc `planMode`. Mutation phải qua same-origin check.
+
+**Request:**
+
+```json
+{
+  "fromUserId": "user_b",
+  "toUserId": "user_a",
+  "amount": "80000"
+}
+```
+
+- strict object; `fromUserId`, `toUserId` non-empty và khác nhau; `amount` là decimal text (`^(0|[1-9]\d*)(\.\d+)?$`). Sai format → `400 VALIDATION_ERROR`.
+- Server khóa User `FOR SHARE` rồi Trip `FOR UPDATE`, tính lại danh sách transfer hiện tại bằng đúng hàm của `GET`, và chỉ ghi khi `(fromUserId, toUserId, amount)` khớp chính xác một dòng (so theo minor units của `Trip.currency`). Không có trả một phần hay số tiền tự nhập.
+- `createdBy` = user hiện tại; `createdAt` do database gán (`clock_timestamp()`).
+
+**Response `201`:**
+
+```json
+{
+  "id": "cm1payment",
+  "fromUserId": "user_b",
+  "toUserId": "user_a",
+  "amount": "80000",
+  "createdBy": "user_b",
+  "createdAt": "2026-10-19T08:30:00.000Z"
+}
+```
+
+**Errors:**
+
+| Code                           | HTTP | Khi nào                                                                                                                                                        |
+| ------------------------------ | ---: | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VALIDATION_ERROR`             |  400 | body sai format, `fromUserId == toUserId`, field thừa                                                                                                          |
+| `INVALID_ORIGIN`               |  403 | origin không hợp lệ                                                                                                                                            |
+| `AUTH_REQUIRED`                |  401 | không có session                                                                                                                                               |
+| `ACCOUNT_DISABLED`             |  403 | User không còn `ACTIVE`                                                                                                                                        |
+| `TRIP_NOT_FOUND`               |  404 | Trip không tồn tại                                                                                                                                             |
+| `FORBIDDEN`                    |  403 | không phải member hiện tại, hoặc không phải payer/payee của giao dịch                                                                                          |
+| `SETTLEMENT_CHANGED`           |  409 | không khớp giao dịch gợi ý hiện tại (expense hoặc payment vừa đổi, tick trùng đồng thời, amount không biểu diễn được theo currency); client tải lại settlement |
+| `UNSUPPORTED_EXPENSE_CURRENCY` |  422 | currency của Trip không được Expense Tracking hỗ trợ                                                                                                           |
+
+## `DELETE /api/v1/trips/:tripId/settlement/payments/:paymentId`
+
+Bỏ tick: xóa vật lý một payment. Không có route sửa payment.
+
+**Permission:** User `ACTIVE`, member hiện tại của trip, và là `fromUserId` hoặc `toUserId` của payment. Không phụ thuộc `planMode`. Mutation phải qua same-origin check. Cùng thứ tự khóa với `POST`.
+
+**Response:** `204 No Content`.
+
+**Errors:** `INVALID_ORIGIN` (403, origin không hợp lệ), `AUTH_REQUIRED` (401), `ACCOUNT_DISABLED` (403), `TRIP_NOT_FOUND` (404), `FORBIDDEN` (403, không phải member hiện tại hoặc không phải payer/payee), `SETTLEMENT_PAYMENT_NOT_FOUND` (404, payment không tồn tại hoặc thuộc Trip khác). Membership được kiểm tra trước nên non-member luôn nhận `403`.
 
 ---
 
@@ -1386,6 +1486,7 @@ Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN
 | GET    | `/api/v1/trips/:tripId/places`                                 | Trip member                                     |
 | POST   | `/api/v1/trips/:tripId/places`                                 | OWNER or MEMBER+EDIT                            |
 | GET    | `/api/v1/trips/:tripId/places/:placeId`                        | Trip member                                     |
+| GET    | `/api/v1/trips/:tripId/place-search`                           | ACTIVE Trip member, any `planMode`              |
 | PATCH  | `/api/v1/trips/:tripId/places/:placeId`                        | OWNER or MEMBER+EDIT                            |
 | DELETE | `/api/v1/trips/:tripId/places/:placeId`                        | OWNER or MEMBER+EDIT                            |
 | GET    | `/api/v1/trips/:tripId/places/:placeId/comments`               | Trip member                                     |
@@ -1397,14 +1498,16 @@ Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN
 
 ## Expense Tracking
 
-| Method | Route                                       | Permission      |
-| ------ | ------------------------------------------- | --------------- |
-| GET    | `/api/v1/trips/:tripId/expenses`            | Trip member     |
-| POST   | `/api/v1/trips/:tripId/expenses`            | Trip member     |
-| GET    | `/api/v1/trips/:tripId/expenses/:expenseId` | Trip member     |
-| PATCH  | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
-| DELETE | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
-| GET    | `/api/v1/trips/:tripId/settlement`          | Trip member     |
+| Method | Route                                                  | Permission                                  |
+| ------ | ------------------------------------------------------ | ------------------------------------------- |
+| GET    | `/api/v1/trips/:tripId/expenses`                       | Trip member                                 |
+| POST   | `/api/v1/trips/:tripId/expenses`                       | Trip member                                 |
+| GET    | `/api/v1/trips/:tripId/expenses/:expenseId`            | Trip member                                 |
+| PATCH  | `/api/v1/trips/:tripId/expenses/:expenseId`            | Expense creator                             |
+| DELETE | `/api/v1/trips/:tripId/expenses/:expenseId`            | Expense creator                             |
+| GET    | `/api/v1/trips/:tripId/settlement`                     | Trip member                                 |
+| POST   | `/api/v1/trips/:tripId/settlement/payments`            | Trip member; payer or payee of the transfer |
+| DELETE | `/api/v1/trips/:tripId/settlement/payments/:paymentId` | Trip member; payer or payee of the payment  |
 
 ## Community
 
@@ -1488,7 +1591,7 @@ Các invariant quan trọng mà Route Handler không nên tự implement rải r
 11. EQUAL/PERCENTAGE/CUSTOM phải normalize thành `ExpenseSplit.amount`.
 12. PERCENTAGE tổng bằng 100%; CUSTOM tổng amount bằng Expense.amount.
 13. `paidBy` không bắt buộc xuất hiện trong splits.
-14. Settlement luôn tính live, không persist.
+14. Settlement luôn tính live; chỉ `SettlementPayment` (giao dịch đã trả đủ) được lưu. Chỉ payer/payee (member hiện tại, `ACTIVE`) được tạo/xóa payment; payment không được publish hoặc clone.
 15. Collaborative itinerary writes chỉ đi qua Yjs/Liveblocks.
 16. Route optimization chỉ preview; Apply cập nhật Yjs từ client nếu user có write permission.
 17. `Trip.startDate <= Itinerary.date <= Trip.endDate`.
@@ -1496,7 +1599,7 @@ Các invariant quan trọng mà Route Handler không nên tự implement rải r
 19. Mọi protected route phải xác nhận current User vẫn có `status = ACTIVE` trước khi authorization.
 20. Chuyển sang `DELETED` phải atomically đổi status, tombstone email, invalidate AuthToken và unlink/delete OAuth Account; chuyển sang `BANNED` phải giữ nguyên email/OAuth identity và invalidate token.
 21. Public read chỉ dùng `PublicPlan` snapshot và không cấp quyền vào Trip/Yjs nguồn.
-22. Publish phải loại Expense, ExpenseSplit, TripMember, private Comment và private auth/realtime state.
+22. Publish phải loại Expense, ExpenseSplit, SettlementPayment, TripMember, private Comment và private auth/realtime state.
 23. Clone tạo entity/ID/YjsDocument độc lập; thay đổi clone không mutate PublicPlan hoặc Trip nguồn.
 24. Một Trip nguồn có tối đa một `PublicPlan`; republish giữ ID và thay snapshot.
 25. Explore/detail/clone chỉ đọc `PUBLISHED`; public request tới hidden plan trả `404`.

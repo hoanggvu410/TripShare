@@ -42,8 +42,25 @@ export const authEnvironmentSchema = z
     }
   });
 
+export const DEFAULT_GEOCODING_BASE_URL = "https://photon.komoot.io";
+
+// Optional Photon-compatible geocoder. Empty or absent means the public Photon endpoint.
+export const geocodingEnvironmentSchema = z.object({
+  GEOCODING_BASE_URL: z
+    .preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .url()
+        .refine((value) => /^https?:\/\//i.test(value))
+        .optional(),
+    )
+    .transform((value) => value ?? DEFAULT_GEOCODING_BASE_URL),
+});
+
 export type ServerEnvironment = z.infer<typeof serverEnvironmentSchema>;
 export type AuthEnvironment = z.infer<typeof authEnvironmentSchema>;
+export type GeocodingEnvironment = z.infer<typeof geocodingEnvironmentSchema>;
 
 export function parseServerEnvironment(input: unknown): ServerEnvironment {
   return parseEnvironment(serverEnvironmentSchema, input);
@@ -51,4 +68,8 @@ export function parseServerEnvironment(input: unknown): ServerEnvironment {
 
 export function parseAuthEnvironment(input: unknown): AuthEnvironment {
   return parseEnvironment(authEnvironmentSchema, input);
+}
+
+export function parseGeocodingEnvironment(input: unknown): GeocodingEnvironment {
+  return parseEnvironment(geocodingEnvironmentSchema, input);
 }

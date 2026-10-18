@@ -24,6 +24,10 @@ erDiagram
     USER ||--o{ EXPENSE : creates
     EXPENSE ||--o{ EXPENSE_SPLIT : "split into"
     USER ||--o{ EXPENSE_SPLIT : owes
+    TRIP ||--o{ SETTLEMENT_PAYMENT : records
+    USER ||--o{ SETTLEMENT_PAYMENT : "pays (from)"
+    USER ||--o{ SETTLEMENT_PAYMENT : "receives (to)"
+    USER ||--o{ SETTLEMENT_PAYMENT : marks
     USER ||--o{ PUBLIC_PLAN : authors
     TRIP o|--o| PUBLIC_PLAN : publishes
     PUBLIC_PLAN o|--o{ TRIP : cloned_as
@@ -140,6 +144,15 @@ erDiagram
         string userId FK
         decimal amount
         float percentage
+    }
+    SETTLEMENT_PAYMENT {
+        string id PK
+        string tripId FK
+        string fromUserId FK
+        string toUserId FK
+        decimal amount
+        string createdBy FK
+        datetime createdAt
     }
     YJS_DOCUMENT {
         string id PK
@@ -393,6 +406,30 @@ Bảng trung gian **Expense ↔ User**, có trọng số (`amount`) — biểu d
 | percentage | Float? | optional | chỉ có giá trị khi `Expense.splitType = PERCENTAGE` |
 | | | **Unique(expenseId, userId)** | 1 user chỉ xuất hiện 1 lần trong 1 khoản chi |
 
+### SettlementPayment
+Một lần đánh dấu "đã trả" cho **đúng toàn bộ** một giao dịch đang được gợi ý trong settlement (FEAT-01 S1–S8, migration `20261019000000_settlement_payment`). Payment là khoản tiền đã trả thật và được cộng vào balance; không có trả một phần hay số tiền tự nhập.
+
+| Trường | Kiểu | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | cuid |
+| tripId | String | **FK → Trip.id**, `onDelete: Cascade` | xóa Trip xóa luôn payment |
+| fromUserId | String | **FK → User.id**, `onDelete: Restrict` | người trả; có thể đã rời trip hoặc `DELETED`/`BANNED` |
+| toUserId | String | **FK → User.id**, `onDelete: Restrict` | người nhận; **Check `fromUserId <> toUserId`** |
+| amount | Decimal(20,4) | **Check > 0** | bằng đúng số tiền của giao dịch gợi ý lúc tick, theo precision của `Trip.currency` |
+| createdBy | String | **FK → User.id**, `onDelete: Restrict` | người tick (payer hoặc payee) |
+| createdAt | DateTime (timestamptz(3)) | default `clock_timestamp()` | không dùng `now()`; xem quyết định #2 |
+| | | **Index(tripId, createdAt DESC, id DESC)** | đọc settlement và thứ tự phát lại |
+
+Hai `CHECK` được thêm bằng SQL trong migration vì Prisma không biểu diễn được:
+
+```sql
+ALTER TABLE "SettlementPayment"
+  ADD CONSTRAINT "SettlementPayment_amount_positive" CHECK ("amount" > 0),
+  ADD CONSTRAINT "SettlementPayment_distinct_parties" CHECK ("fromUserId" <> "toUserId");
+```
+
+Payment không có sửa (chỉ tạo và xóa vật lý khi bỏ tick), không được publish và không được clone.
+
 ### YjsDocument
 Snapshot trạng thái CRDT của toàn bộ itinerary trong 1 trip. Trong quá trình collaborative editing, **Yjs document là authoritative state** cho thứ tự và nội dung itinerary được đồng bộ realtime giữa các client.
 
@@ -453,8 +490,10 @@ Lý do: itinerary cho phép kéo-thả địa điểm **giữa các ngày khác 
 
 Trong collaborative editing, **Yjs là source of truth**. `Itinerary`/`ItineraryItem` là relational domain/read model được materialize từ trạng thái Yjs theo cơ chế persistence xác định trong `docs/07-realtime-sync.md`; không coi hai representation là hai nguồn dữ liệu độc lập có quyền ghi song song.
 
-**2. Không có bảng `SettlementRecord` ở v1.**
-Kết quả chia tiền (`GET /api/v1/trips/:tripId/settlement`) được tính **live** mỗi lần gọi, dựa trên toàn bộ `Expense`/`ExpenseSplit` hiện có — không lưu lại "giao dịch nào đã tất toán". Quyết định hoãn tính năng đánh dấu "đã trả" sang bản sau vì nó kéo theo bài toán phụ (kết quả tối ưu có thể đổi khi thêm expense mới sau khi đã đánh dấu, cần logic re-tính) không cần thiết cho việc chứng minh giá trị cốt lõi của thuật toán ở v1.
+**2. `SettlementPayment` ghi nhận giao dịch đã trả; settlement vẫn tính live (FEAT-01, thay quyết định cũ "không có `SettlementRecord`").**
+Kết quả chia tiền (`GET /api/v1/trips/:tripId/settlement`) vẫn được tính **live** mỗi lần gọi; không lưu kết quả settlement. Bảng `SettlementPayment` chỉ lưu sự kiện "A đã trả B đúng số tiền của một giao dịch gợi ý". Payment được cộng vào balance (`balance[from] += amount`, `balance[to] -= amount`), nên vấn đề cũ (thêm expense sau khi đã đánh dấu làm kết quả đổi) không còn là mâu thuẫn: tiền đã trả vẫn được tính, phần còn lại được tính lại từ balance hiện tại, kể cả có thể sinh giao dịch chiều ngược lại.
+
+Danh sách giao dịch gợi ý là **danh sách ổn định** (D-FEAT01-S10): greedy chạy trên balance chỉ từ Expense, rồi phát lại payment theo `(createdAt ASC, id ASC)`; payment khớp một dòng thì chỉ bỏ dòng đó. Vì thứ tự phát lại là một phần của thuật toán, `createdAt` mặc định `clock_timestamp()` (thời điểm chạy câu lệnh, sau khi đã giữ khóa Trip) thay vì `now()` (thời điểm transaction bắt đầu), để thứ tự `createdAt` trùng thứ tự commit. Chi tiết: `docs/06-debt-simplification-revised.md` §3A.
 
 **3. `ExpenseSplit.userId` trỏ thẳng `User.id`, không qua `TripMember.id`.**
 Giữ đơn giản, tránh thêm 1 lớp join không cần thiết cho quy mô dữ liệu này. Khi cần hiển thị biệt danh (nickname) thay vì tên thật trong kết quả settlement, tầng service join `userId` với `TripMember` theo cặp `(tripId, userId)` để lấy `nickname`, fallback về nullable `User.name` rồi safe presentation label nếu cần. Việc này xử lý ở tầng đọc dữ liệu (service/query), không ảnh hưởng đến cấu trúc bảng và không expose private email không cần thiết.
@@ -480,13 +519,13 @@ Khi tạo trip, service thực hiện cùng một transaction để tạo `Trip`
 `paidBy` biểu diễn người thực tế thanh toán; `createdBy` biểu diễn người nhập khoản chi vào hệ thống. Hai user có thể khác nhau. Trong v1, chỉ `createdBy` mới được sửa/xóa expense, kể cả owner cũng không override expense do người khác tạo.
 
 **10. `User` sử dụng soft delete; auth token dùng persistence riêng.**
-Không xóa physical row khỏi database vì dữ liệu lịch sử như `Expense`, `Comment`, `Place` vẫn tham chiếu `User.id`.
+Không xóa physical row khỏi database vì dữ liệu lịch sử như `Expense`, `SettlementPayment`, `Comment`, `Place` vẫn tham chiếu `User.id`.
 
 Khi chuyển account sang `DELETED`, service phải trong cùng transaction: cập nhật `status`, thay email gốc bằng một tombstone duy nhất, invalidate mọi `AuthToken` chưa dùng và delete/unlink mọi OAuth `Account` thuộc User. Ví dụ tombstone: `deleted+<userId>@tombstone.invalid`. Email gốc và provider identity không còn bị giữ bởi User cũ nên có thể tạo/link một `User` mới. User row và historical domain foreign keys vẫn được giữ.
 
 Khi chuyển account sang `BANNED`, service đổi `status`, invalidate token nhưng giữ nguyên email và OAuth `Account`. Vì `User.email` và `Unique(provider, providerAccountId)` vẫn bị giữ, email/provider identity bị ban không thể tạo hoặc link một `User` mới.
 
-User có account soft delete riêng; từ M4, Place có tombstone/soft delete riêng qua `archivedAt`. `Trip`, `Expense`, `Comment`, `TripMember`, `Itinerary`, `ExpenseSplit` và `YjsDocument` không có soft-delete flow v1.
+User có account soft delete riêng; từ M4, Place có tombstone/soft delete riêng qua `archivedAt`. `Trip`, `Expense`, `Comment`, `TripMember`, `Itinerary`, `ExpenseSplit`, `SettlementPayment` và `YjsDocument` không có soft-delete flow v1.
 
 Google OAuth identity lưu trong `Account`. Email verification/password reset dùng `AuthToken` đã hash, có expiry và `usedAt` để enforce one-time consumption. JWT session không cần bảng `Session`.
 
@@ -508,7 +547,7 @@ Snapshot dùng relative `Day 1…N`, snapshot-local place keys và optional loca
 
 ## Ràng buộc xóa dữ liệu (cascade behavior)
 
-Khi xóa một `Trip` (chỉ OWNER được phép), transaction phải chuyển publication nguồn sang `UNPUBLISHED`, đặt `PublicPlan.sourceTripId = null`, xóa `Itinerary`/`ItineraryItem` read model trước để thỏa `Place ← ItineraryItem onDelete: Restrict`, rồi xóa Trip. Các dữ liệu con còn lại xóa theo cascade: `TripMember`, cả Place active lẫn archived (kéo theo `Comment`), `Expense` (kéo theo `ExpenseSplit`), `YjsDocument`. Normal DELETE Place không dùng physical cascade. `PublicPlan` và các Trip đã clone không cascade theo Trip nguồn.
+Khi xóa một `Trip` (chỉ OWNER được phép), transaction phải chuyển publication nguồn sang `UNPUBLISHED`, đặt `PublicPlan.sourceTripId = null`, xóa `Itinerary`/`ItineraryItem` read model trước để thỏa `Place ← ItineraryItem onDelete: Restrict`, rồi xóa Trip. Các dữ liệu con còn lại xóa theo cascade: `TripMember`, cả Place active lẫn archived (kéo theo `Comment`), `Expense` (kéo theo `ExpenseSplit`), `SettlementPayment`, `YjsDocument`. Normal DELETE Place không dùng physical cascade. `PublicPlan` và các Trip đã clone không cascade theo Trip nguồn.
 
 `User` không bị hard delete trong v1. Account lifecycle được quản lý bằng `User.status`; không cascade delete `User`. Khi User chuyển sang `DELETED` hoặc `BANNED`, operation đó phải chuyển mọi `PublicPlan` do họ viết sang `UNPUBLISHED`. Xóa một thành viên khỏi trip chỉ xóa dòng `TripMember` tương ứng, không đụng đến tài khoản `User` hay dữ liệu ở các trip khác của họ.
 
@@ -526,6 +565,7 @@ v1 **không tối ưu theo giờ mở cửa, time window hoặc thời lượng 
 - `Account(userId)` và `Unique(provider, providerAccountId)` — resolve/link OAuth identity
 - `AuthToken(userId, type, usedAt, expiresAt)` — tìm và vô hiệu hóa token theo account/flow; `tokenHash` đã có unique index
 - `Expense(tripId)`, `Place(tripId)`, `Itinerary(tripId)` — mọi trang chi tiết trip đều query theo `tripId`
+- `SettlementPayment(tripId, createdAt DESC, id DESC)` — settlement đọc mọi payment của trip; `fromUserId`, `toUserId`, `createdBy` có index riêng cho FK `Restrict`
 - M4 đo active-Place query với `archivedAt IS NULL`; chỉ thêm partial/composite index nếu cần, không thêm index hoặc trạng thái phụ mặc định.
 - `ItineraryItem(itineraryId, order)` — phục vụ sắp xếp hiển thị đúng thứ tự ngay từ query, không sort ở application layer
 - `PublicPlan(status, publishedAt DESC, id DESC)` — Explore chỉ lấy publication đang hiện và phân trang latest bằng cursor `(publishedAt, id)`

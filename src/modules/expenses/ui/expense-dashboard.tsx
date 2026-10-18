@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, ArrowRightLeft, Plus, ReceiptText, Scale } from "lucide-react";
+import { ArrowRightLeft, Plus, ReceiptText, Scale } from "lucide-react";
 
 import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { ExpenseItem } from "@/modules/expenses/ui/expense-item";
+import { SettleUp } from "@/modules/expenses/ui/settle-up";
 import { SummaryCard } from "@/modules/trips/ui/summary-card";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
@@ -331,56 +332,14 @@ export function ExpenseDashboard({
           className="grid content-start gap-5 xl:col-start-2 xl:row-start-1"
           aria-label="Balances and suggested transfers"
         >
-          <Card padding="none" className="overflow-hidden">
-            <section aria-labelledby="suggested-transfers-heading">
-              <div className="p-5 pb-3">
-                <div className="flex items-center justify-between">
-                  <h3 id="suggested-transfers-heading" className="text-2xl font-semibold">
-                    Suggested transfers
-                  </h3>
-                  <Badge variant="yellow">{settlement.transfers.length}</Badge>
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Suggested transfers are calculated from current group balances.
-                </p>
-              </div>
-              <ul className="divide-y divide-border px-3 pb-3">
-                {settlement.transfers.map((transfer, index) => (
-                  <li
-                    key={`${transfer.fromUserId}-${transfer.toUserId}-${index}`}
-                    className="my-2 flex items-center gap-3 rounded-card border border-border bg-surface-muted/55 p-3"
-                  >
-                    <Avatar
-                      name={names[transfer.fromUserId] ?? "Former member"}
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0 flex-1 text-sm font-semibold">
-                      {names[transfer.fromUserId] ?? "Former member"}{" "}
-                      <ArrowRight
-                        className="inline size-4 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <span className="sr-only">pays</span>{" "}
-                      {names[transfer.toUserId] ?? "Former member"}
-                    </div>
-                    <p className="text-sm font-bold tabular-nums">
-                      {formatMoney(transfer.amount, currency)}
-                    </p>
-                  </li>
-                ))}
-                {settlement.transfers.length === 0 ? (
-                  <li className="p-3 text-sm text-muted-foreground">
-                    No transfers are needed right now.
-                  </li>
-                ) : null}
-              </ul>
-              {settlement.transfers.length > 0 ? (
-                <p className="border-t border-border px-5 py-3 text-xs leading-5 text-muted-foreground">
-                  These are suggestions, not confirmation that money was sent or received.
-                </p>
-              ) : null}
-            </section>
-          </Card>
+          <SettleUp
+            tripId={tripId}
+            currentUserId={currentUserId}
+            currency={currency}
+            names={names}
+            settlement={settlement}
+            onChanged={refresh}
+          />
           <Card padding="none" className="overflow-hidden">
             <section aria-labelledby="group-balances-heading">
               <div className="flex items-center justify-between p-5 pb-3">

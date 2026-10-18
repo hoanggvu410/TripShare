@@ -3,7 +3,7 @@
 Shared header for every contract below:
 
 - Milestone: FEAT-01 (pre-release additions; before M9, not M9)
-- Baseline: `main` after the FEAT-01 docs commit on top of `e431ff0` (UI-01 P0–P2 merged, E2E 10/10). The Orchestrator writes the SHA here before assigning: `<SHA>`.
+- Baseline: `main` after the FEAT-01 docs commit on top of `e431ff0` (UI-01 P0–P2 merged, E2E 10/10). Baseline SHA: `76f5760` (branch `feat/feat-01`).
 - Implementation detail: `docs/plans/24-feat-01-detailed-implementation-plan.md` (B2 §1, B1 §2, F2 §3, F1 §4).
 - Branches: `agent/feat-01/<task-id>-<slug>`; B1 and B2 may run in parallel worktrees, F1 and F2 may run in parallel after their backend is merged. Merge order B2 → B1 → F2 → F1.
 - Shared docs rule (B1 ∥ B2): `docs/01-overview-final.md`, `docs/03-api-routes.md`, `docs/05-services.md` are **not** edited by B1 or B2. Each writes the exact text and insertion point to its own draft, `docs/plans/feat-01-drafts/b1-docs.md` or `b2-docs.md`; the Orchestrator merges them in O2. Wherever a task below lists one of these three files, read it as "via the draft".

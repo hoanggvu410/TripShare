@@ -96,6 +96,8 @@ MEMBER mất quyền ngay
 
 Với quy mô 20–30 user, direct database queries là đủ.
 
+Ngoại lệ duy nhất (FEAT-01): `placeSearchService` gọi Photon bằng Next `fetch` với `next: { revalidate: 86400 }`, nên Next Data Cache giữ response Photon `200` cho cùng URL tối đa một ngày. Cache này chỉ chứa dữ liệu bản đồ công khai, không chứa dữ liệu authorization/business; quyền vẫn đọc trực tiếp từ PostgreSQL trước mỗi lần tìm kiếm. Không thêm Redis hay bảng cache.
+
 Caching chỉ được cân nhắc khi có nhu cầu thực tế như:
 - traffic lớn;
 - repeated expensive queries;
@@ -260,12 +262,14 @@ emailService
 tripService
 memberService
 placeService
+placeSearchService
 commentService
 itineraryService
 realtimeService
 itinerarySyncService
 expenseService
 settlementService
+settlementPaymentService
 routeOptimizationService
 publicPlanService
 clonePlanService
@@ -282,8 +286,8 @@ Từ REF-01, service nằm trong `src/modules/<module>/server/` và được mod
 | `collaboration` | `realtime-service`, `realtime-lock`, `permission-cutover-service`, Liveblocks client |
 | `identity` | `auth-service`, `email-service`, credentials crypto, NextAuth adapter; request/session helpers qua `@/modules/identity/session` |
 | `trips` | `trip-service`, `member-service`, `trip-currency-guard`, invite token |
-| `expenses` | `expense-service`, `settlement-service` |
-| `planning` | `place-service`, `comment-service`, `itinerary-service`, `itinerary-sync-service`, `date-change-service`, `date-intent-service`, `plan-access`, `plan-materialization` |
+| `expenses` | `expense-service`, `expense-locks`, `settlement-service`, `settlement-payment-service` |
+| `planning` | `place-service`, `place-search-service`, `comment-service`, `itinerary-service`, `itinerary-sync-service`, `date-change-service`, `date-intent-service`, `plan-access`, `plan-materialization` |
 | `community` | `public-plan-service`, `clone-plan-service` |
 
 ---
@@ -507,6 +511,8 @@ Có thể sửa:
 - endDate;
 - currency.
 
+Đổi `currency` bị chặn (`409 TRIP_CURRENCY_LOCKED`) khi Trip đã có `Expense` hoặc `SettlementPayment`; guard `assertTripCurrencyChangeAllowed` khóa Trip `FOR UPDATE` rồi đếm cả hai bảng (trips gọi Prisma trực tiếp, không import module expenses).
+
 Không dùng hàm này để đổi `planMode`.
 
 `getTrip()` trả attribution `null` với Trip tạo trực tiếp. Với Trip clone, service lấy `sourceAuthorNameSnapshot` và kiểm tra trạng thái hiện tại của source PublicPlan để tính `publicLinkAvailable`; lineage không được dùng cho authorization.
@@ -683,6 +689,44 @@ MEMBER + VIEW
 Client không được tự chọn `addedBy`.
 
 M3 đã dùng relational guard tạm thời. Từ M4, `listPlaces()`/`getPlace()` và catalog chọn item chỉ expose `archivedAt IS NULL`; `updatePlace()`/`deletePlace()` resolve Place active, archived trả `404 PLACE_NOT_FOUND`. `deletePlace()` kiểm tra authoritative Yjs hiện hành dưới cùng per-Trip serialization key với sync. Nếu còn tham chiếu, trả `409 PLACE_IN_USE`; nếu không, đặt `archivedAt = now()` và trả 204, không physical delete Place, Comment hay historical User relation. DELETE không tự sửa Yjs. Archived ID không được tái sử dụng hoặc restore trong v1; tạo cùng địa điểm thật phải tạo ID mới. Stale reference về sau chỉ là known same-Trip tombstone, không phục hồi Place. FK `ItineraryItem.placeId onDelete: Restrict` vẫn bảo vệ accidental physical deletion và Trip cascade, không phải cơ chế C07 cuối cùng.
+
+---
+
+# 11.1 placeSearchService
+
+## Responsibility
+
+Tìm địa điểm theo tên qua geocoder tương thích Photon cho form thêm Place (FEAT-01 G1–G6). Không đọc hay ghi Place; không write database.
+
+Code: `src/modules/planning/server/place-search-service.ts`, export qua `@/modules/planning/server`.
+
+## Functions
+
+```ts
+searchPlaces(userId, tripId, query) // query đã parse bằng placeSearchQuerySchema ở route
+mapPhotonResponse(body)             // thuần: FeatureCollection → tối đa 5 PlaceSearchResultDto
+mapPhotonFeature(feature)           // thuần: một feature → DTO hoặc null
+```
+
+## Flow
+
+```text
+prisma.$transaction(requirePlanAccess(tx, userId, tripId))   // đọc, write = false, mọi planMode
+        ↓ (bị từ chối → AppError hiện có, không gọi upstream)
+URL = <GEOCODING_BASE_URL>/api/?q=&limit=5[&lat=&lon=]       // không gửi lang
+        ↓
+fetch(url, { User-Agent, Accept: application/json,
+             signal: AbortSignal.timeout(5000),
+             next: { revalidate: 86400 } })
+        ↓ (lỗi mạng / timeout / non-2xx / JSON sai → 503 GEOCODING_UNAVAILABLE)
+map + cắt độ dài + bỏ tọa độ sai + dedupe → { results }
+```
+
+`GEOCODING_BASE_URL` đọc qua `getGeocodingEnvironment()` (`src/shared/env/server.ts`); `APP_URL` cho User-Agent đọc qua `getAuthEnvironment()`. Mapping chi tiết: `docs/03-api-routes.md` route `place-search`.
+
+## Privacy
+
+Service không log query. Mọi request đi ra từ IP server, nên Photon chỉ thấy query và IP server, không thấy danh tính user. Throttle của Photon public ảnh hưởng mọi user cùng lúc; xử lý theo `docs/10-deployment.md` mục Geocoding.
 
 ---
 
@@ -1070,47 +1114,85 @@ return
 
 Không write database.
 
-## Functions dự kiến
+## Functions
 
 ```ts
-calculateSettlement()
-calculateNetBalances()
-simplifyDebts()
+getSettlement(userId, tripId)                       // public API của module
+readTripSettlement(transaction, tripId, currency)  // nội bộ module, dùng chung với settlementPaymentService
+```
+
+Domain thuần (`src/modules/expenses/domain/settlement.ts`):
+
+```ts
+simplifyBalances(balances)                                   // greedy §3 docs/06, không đổi
+calculateSettlement(currency, memberIds, expenses, payments) // balances + danh sách ổn định
+countBaselineObligations(expenses)                           // reduction.directCount
 ```
 
 ## Flow
 
 ```text
-query Expense + ExpenseSplit
+assert ACTIVE user, Trip tồn tại, member hiện tại
         ↓
-calculate net balance
+một transaction RepeatableRead:
+query TripMember + Expense/ExpenseSplit + SettlementPayment
         ↓
-creditors/debtors
+Expense-only balances (validate split và tổng = 0)
         ↓
-greedy matching
+simplifyBalances() → plan
         ↓
-simplified transfers
+phát lại payment theo (createdAt ASC, id ASC):
+  khớp dòng → bỏ dòng đó; không khớp → simplifyBalances(running)
+        ↓
+balances (Expense + payment), transfers, payments (mới nhất trước),
+reduction { directCount, simplifiedCount (chỉ từ Expense) }
 ```
-
-Service tự query DB.
 
 Route chỉ gọi:
 
 ```ts
-settlementService.calculateSettlement(tripId, userId)
+getSettlement(user.id, tripId)
 ```
 
-## No persistence
+## Persistence
 
-Không tạo:
+Không lưu kết quả settlement. Mỗi request tính lại từ current data, nên create/update/delete Expense và tạo/xóa SettlementPayment tự phản ánh vào lần đọc tiếp theo. Danh sách ổn định và lý do dùng `clock_timestamp()`: `docs/06-debt-simplification-revised.md` §3A.
 
-```text
-SettlementRecord
+---
+
+# 17.1 settlementPaymentService
+
+## Responsibility
+
+Tạo và xóa `SettlementPayment` (tick / bỏ tick một giao dịch gợi ý). Không có sửa payment.
+
+## Functions
+
+```ts
+createSettlementPayment(actorId, tripId, input) // 201, SettlementPaymentDto
+deleteSettlementPayment(actorId, tripId, paymentId) // 204
 ```
 
-Mỗi request tính lại từ current data.
+## createSettlementPayment()
 
-Do đó create/update/delete Expense tự động phản ánh vào settlement lần tiếp theo.
+Trong một `prisma.$transaction`:
+
+1. `lockActiveActor` — User `FOR SHARE` (`AUTH_REQUIRED` / `ACCOUNT_DISABLED`);
+2. `lockTrip` — Trip `FOR UPDATE`, lấy currency (`TRIP_NOT_FOUND`);
+3. actor là member hiện tại (`403 FORBIDDEN`);
+4. actor là `fromUserId` hoặc `toUserId` (`403 FORBIDDEN`, "Only the payer or the receiver can mark this transfer.");
+5. `readTripSettlement` (cùng hàm với `getSettlement`); `(from, to, amount)` phải khớp chính xác một transfer theo minor units, nếu không → `409 SETTLEMENT_CHANGED`;
+6. insert với `createdBy = actorId`; `createdAt` do database gán (`clock_timestamp()`), service không tự gán.
+
+Thứ tự khóa User → Trip giống `createExpense`/`updateExpense`/`deleteExpense` (hai hàm khóa nằm trong `expense-locks.ts`), nên tick, ghi Expense và đổi currency được tuần tự hóa trên hàng Trip và không deadlock. Hai tick đồng thời cùng một giao dịch: một `201`, một `409`.
+
+## deleteSettlementPayment()
+
+Cùng thứ tự khóa; actor là member hiện tại (`403`); `findFirst({ id: paymentId, tripId })` không có → `404 SETTLEMENT_PAYMENT_NOT_FOUND`; actor không phải payer/payee → `403 FORBIDDEN`; xóa vật lý.
+
+## Historical data
+
+Payment của member đã rời trip hoặc user `DELETED`/`BANNED` được giữ (FK `Restrict`); bên còn lại của giao dịch vẫn tick/bỏ tick được nếu là member hiện tại và `ACTIVE`. Xóa Trip cascade payment. Publish và clone không đọc bảng này.
 
 ---
 

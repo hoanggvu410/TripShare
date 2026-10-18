@@ -1,0 +1,124 @@
+import "server-only";
+
+import type { Prisma } from "@/generated/prisma/client";
+import type { SettlementPaymentDto } from "@/modules/expenses/domain/dto";
+import {
+  currencyPrecision,
+  decimalToMinorUnits,
+  minorUnitsToDecimal,
+} from "@/modules/expenses/domain/money";
+import type { CreateSettlementPaymentInput } from "@/modules/expenses/domain/validation";
+import { lockActiveActor, lockTrip } from "@/modules/expenses/server/expense-locks";
+import {
+  readTripSettlement,
+  toSettlementPaymentDto,
+} from "@/modules/expenses/server/settlement-service";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
+
+async function requireCurrentMember(
+  transaction: Prisma.TransactionClient,
+  actorId: string,
+  tripId: string,
+) {
+  // Called after lockTrip: lock order User -> Trip -> TripMember, as requireMember in expense-service.
+  const rows = await transaction.$queryRaw<Array<{ userId: string }>>`
+    SELECT "userId" FROM "TripMember"
+    WHERE "tripId" = ${tripId} AND "userId" = ${actorId} FOR SHARE
+  `;
+  if (!rows.length)
+    throw new AppError({
+      code: "FORBIDDEN",
+      message: "You do not have access to this trip.",
+      status: 403,
+    });
+}
+
+function requireParty(actorId: string, payment: { fromUserId: string; toUserId: string }) {
+  if (actorId !== payment.fromUserId && actorId !== payment.toUserId)
+    throw new AppError({
+      code: "FORBIDDEN",
+      message: "Only the payer or the receiver can mark this transfer.",
+      status: 403,
+    });
+}
+
+function settlementChanged(): never {
+  throw new AppError({
+    code: "SETTLEMENT_CHANGED",
+    message: "Balances changed. Reload the suggested transfers.",
+    status: 409,
+  });
+}
+
+function amountInMinorUnits(amount: string, currency: string): bigint | null {
+  try {
+    return decimalToMinorUnits(amount, currency);
+  } catch (error) {
+    if (error instanceof AppError && error.code === "INVALID_AMOUNT") return null;
+    throw error;
+  }
+}
+
+/**
+ * Records one full suggested transfer as paid (FEAT-01 S2, S4). Lock order matches Expense writes:
+ * User FOR SHARE, then Trip FOR UPDATE, so ticks, Expense writes and currency changes serialize.
+ */
+export async function createSettlementPayment(
+  actorId: string,
+  tripId: string,
+  input: CreateSettlementPaymentInput,
+): Promise<SettlementPaymentDto> {
+  return prisma.$transaction(async (transaction) => {
+    await lockActiveActor(transaction, actorId);
+    const currency = await lockTrip(transaction, tripId);
+    await requireCurrentMember(transaction, actorId, tripId);
+    requireParty(actorId, input);
+    currencyPrecision(currency);
+    const amount = amountInMinorUnits(input.amount, currency);
+    if (amount === null) settlementChanged();
+    const { transfers } = await readTripSettlement(transaction, tripId, currency);
+    const matches = transfers.some(
+      (transfer) =>
+        transfer.fromUserId === input.fromUserId &&
+        transfer.toUserId === input.toUserId &&
+        decimalToMinorUnits(transfer.amount, currency) === amount,
+    );
+    if (!matches) settlementChanged();
+    const payment = await transaction.settlementPayment.create({
+      data: {
+        tripId,
+        fromUserId: input.fromUserId,
+        toUserId: input.toUserId,
+        amount: minorUnitsToDecimal(amount, currency),
+        createdBy: actorId,
+      },
+    });
+    return toSettlementPaymentDto(payment, currency);
+  });
+}
+
+/** Removes a recorded payment (FEAT-01 S5). Only its payer or receiver, as a current member. */
+export async function deleteSettlementPayment(
+  actorId: string,
+  tripId: string,
+  paymentId: string,
+): Promise<void> {
+  await prisma.$transaction(async (transaction) => {
+    await lockActiveActor(transaction, actorId);
+    await lockTrip(transaction, tripId);
+    await requireCurrentMember(transaction, actorId, tripId);
+    const payment = await transaction.settlementPayment.findFirst({
+      where: { id: paymentId, tripId },
+      select: { id: true, fromUserId: true, toUserId: true },
+    });
+    if (!payment)
+      throw new AppError({
+        code: "SETTLEMENT_PAYMENT_NOT_FOUND",
+        message: "Settlement payment was not found.",
+        status: 404,
+      });
+    requireParty(actorId, payment);
+    await transaction.settlementPayment.delete({ where: { id: payment.id } });
+  });
+}

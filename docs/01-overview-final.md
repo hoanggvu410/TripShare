@@ -52,6 +52,7 @@ TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉn
 
 **Bản đồ & địa điểm**
 - Hiển thị địa điểm trên bản đồ (OpenStreetMap/Leaflet)
+- Tìm địa điểm theo tên khi thêm Place: server proxy tới Photon (dữ liệu OpenStreetMap), tối đa 5 gợi ý, chọn một gợi ý thì form tự điền tên, địa chỉ, tọa độ, category; trình duyệt không gọi Photon trực tiếp. Khi tìm kiếm không khả dụng, click bản đồ hoặc nhập tọa độ tay vẫn dùng được
 - Ghi chú/feedback theo từng địa điểm, gắn liền với ngữ cảnh chuyến đi
 
 **Expense Tracking**
@@ -60,6 +61,7 @@ TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉn
 - Mọi thành viên trong trip đều có thể tạo expense; chỉ người tạo expense mới được sửa/xóa expense đó
 - Người tạo expense có thể khác người thực tế thanh toán (`paidBy`)
 - **Tối giản hóa giao dịch hoàn trả** (debt simplification) — dùng heuristic dựa trên net balance để giảm đáng kể số giao dịch cần thực hiện để mọi người hòa vốn, thay vì hoàn trả từng cặp một cách thủ công
+- **Settle-up checklist**: mọi thành viên xem danh sách giao dịch gợi ý; chỉ người trả hoặc người nhận của một giao dịch được đánh dấu "đã trả" (đúng toàn bộ số tiền) và bỏ đánh dấu. Khoản đã trả được cộng vào balance; khi expense không đổi, đánh dấu một dòng chỉ làm dòng đó biến mất khỏi danh sách. Settlement hiện thêm một dòng "N khoản nợ trực tiếp → M giao dịch". Không hỗ trợ trả một phần hoặc số tiền tự nhập.
 
 **Nền tảng kỹ thuật**
 - Xác thực người dùng, kiểm soát truy cập theo vai trò

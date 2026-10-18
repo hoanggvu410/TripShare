@@ -1,7 +1,27 @@
 # FEAT-01 — Detailed implementation plan
 
 - Nguồn quyết định: `docs/plans/23-feat-01-pre-release-plan.md` (G, S, R). Task Contracts: `docs/agents/tasks/feat-01-contracts.md`.
-- Trạng thái: **PLANNED 2026-10-18, chưa code.**
+- Trạng thái: **COMPLETE 2026-10-18.** Verifier PASS, E2E 10/10 ba lần liên tiếp, `tripshare_dev` đã migrate, smoke qua app đạt, merge vào `main` (xem "Đóng đợt O2").
+
+## Kết quả thực hiện (2026-10-18)
+
+- Nhánh tích hợp `feat/feat-01` từ baseline `73522ed` (= `main` `76f5760` + commit ghi SHA). Merge theo thứ tự: B2 `1f1adb6` → B1 `5a846a7` → F2 `3140362` → F1 `1dc5675` → gộp docs nháp `b3a337c` + `e77d4ac` → sửa Minor của verifier: B2 `275bdda`, F1 `8c9bf49`.
+- Gates cuối trên `8c9bf49` (Orchestrator chạy): `corepack pnpm typecheck` exit 0; `lint` exit 0; `format:check` exit 0; `test:unit` 48 file, **257/257** (baseline 199); `node scripts/check-client-boundary.mjs` 31 entry, 0 server leak; số exception module 1 mỗi file; `build` thành công, 3 route mới là dynamic; `test:integration` trên `tripshare_test` 7 file, **99/99** (baseline 80); `git diff --check 73522ed..HEAD` sạch.
+- Migration: B2 chạy `prisma migrate deploy` trên schema tạm trống trong `tripshare_test` (7/7) và trên schema tạm chỉ có 001–006 (chỉ áp 007, giữ dữ liệu), `migrate diff` không lệch, rồi xóa schema tạm; `tripshare_test` (`public`) đã áp 007. Verifier xác nhận SQL = diff sinh tự động + 2 CHECK viết tay, `migrate status` up to date, không drift; verifier không tự deploy lại được vì hook chặn đọc `.env.test.local` cho config tạm.
+- Property test danh sách ổn định: seed `0xfea701`, 5.000 bộ; B2 và verifier đều thử thay bằng greedy chạy lại từ đầu → fail (set 76 + ca A–F), hoàn lại → pass.
+- Verifier (V1): **PASS**, 0 Critical/Major, 4 Minor. Đã sửa: (1) khóa `TripMember FOR SHARE` khi ghi payment (+1 integration test có kiểm tra bắt lỗi); (3) `encodeURIComponent(tripId)` trong `place-search.tsx`; (4) `INVALID_ORIGIN` cho DELETE payment trong `docs/03`. (2) B2 sửa fixture `expense-dashboard.test.tsx` ngoài allowlist: sai lệch được Orchestrator duyệt trước (chỉ thêm `payments`/`reduction` cho typecheck).
+- Quyết định tùy ý được chấp nhận: 409 `SETTLEMENT_CHANGED` cho số tiền currency không biểu diễn được; Undo gặp 404 thì tải lại và báo "This payment was already removed."; Escape đóng danh sách gợi ý trước, lần hai mới đóng sheet; mã lỗi `GEOCODING_BASE_URL` sai → 500.
+- Smoke Photon thật (gọi thẳng endpoint bằng Node, không qua app): "Cầu Rồng" 941 ms, "Hội An" 292 ms, "Chợ Bến Thành" 233 ms, "My Khe" 220 ms, đều HTTP 200, 5 feature; GeoJSON `Point [lon, lat]` và các trường `name/street/district/city/state/country/osm_value` khớp mapping; tên tiếng Việt giữ dấu.
+
+### Đóng đợt O2 (2026-10-18)
+
+- `review follow-ups` (a) `clock_timestamp()` ở `prisma/schema.prisma:222` và `migration.sql:9`, (b) ví dụ A–F ở `docs/06-debt-simplification-revised.md:200-234`, (c) Undo payment không phải mới nhất ở `money-splits-settlement.test.ts:403` và `expense.integration.test.ts:599`: đã có sẵn, không cần commit sửa.
+- Gates full trên `6374581`: typecheck/lint/format exit 0; unit 257/257; boundary 0 leak; exception 1 mỗi file; build OK. `test:integration` 99/99 (lần đầu 99 fail do PostgreSQL `localhost:5432` không chạy, `P1001`; chạy lại sau khi user bật DB: 99/99).
+- E2E lần đầu: 9/10. `plan-flow.spec.ts:151` tìm "Saved places" trong khi sheet chi tiết (modal) còn mở, nên vùng nền bị ẩn khỏi accessibility tree; Place đã lưu đúng. Lỗi test, user duyệt sửa: `6993094` test(e2e): assert saved place after closing the detail sheet. Sau đó `corepack pnpm test:e2e` ba lần liên tiếp: 10/10 (4.1m), 10/10 (3.9m), 10/10 (3.9m).
+- `tripshare_dev`: `prisma migrate status` báo chờ đúng `20261019000000_settlement_payment`; user đồng ý; `prisma migrate deploy` áp migration này; status sau đó "Database schema is up to date!".
+- Smoke qua app trên `tripshare_dev` (3 tài khoản smoke `feat01-{owner,member,friend}@example.test`, trip "FEAT-01 Đà Nẵng smoke"): `GET /place-search` "Cầu Rồng" 200, 5 kết quả, 3752 ms (lần đầu, gồm compile route trong dev); "Hội An" 200, 5 kết quả, 342 ms; "Cầu Rồng" lần hai 200, 61 ms (Data Cache). Expenses: 2 expense → `reduction` 4 → 2; tick `Feat Member → Feat Owner 40,000` → dòng còn lại giữ nguyên, Paid 1; tick dòng còn lại → "Everyone is settled up."; Undo khoản của Friend → dòng `Feat Friend → Feat Owner 130,000` quay lại, khoản kia giữ nguyên.
+- Ảnh chụp (gitignored) `.tripshare/playwright-mcp/feat01-*.png`: Expenses chưa tick / đã tick / settled up và dialog thêm Place có gợi ý / lỗi 503 (503 giả lập bằng `page.route` trong trình duyệt), mỗi trạng thái ở 1440 và 390, sáng và tối (20 ảnh).
+- Ghi chú quan sát (không chặn): trình duyệt MCP không tải được tile OSM (`ERR_CONNECTION_REFUSED`), có từ trước FEAT-01; ảnh đầu tiên sau khi đổi kích thước hoặc theme ở 390 có thể render cũ (computed style đúng), đã chụp lại; Photon có thể trả hai kết quả cùng tên khác tọa độ ("Cầu Hằng Điều"), bộ lọc trùng theo tên + tọa độ giữ cả hai đúng thiết kế.
 - Baseline: `main` @ `e431ff0` (UI-01 P0–P2 đã merge; E2E 10/10, integration 80/80 theo báo cáo UI-01). Nếu session UI còn commit sửa border thì baseline là `main` sau commit đó; Orchestrator ghi SHA vào contracts trước khi giao việc.
 - Ước lượng: B2 ~2–2,5 ngày (gồm danh sách ổn định và property test), B1 ~1 ngày, F2 ~1–1,5 ngày, F1 ~1 ngày, V1 + O2 ~0,5–1 ngày. Tuần tự ~5–6 ngày; chạy B1 ∥ B2 và F1 ∥ F2 thì ~3–4 ngày.
 

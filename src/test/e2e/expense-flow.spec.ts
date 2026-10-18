@@ -153,6 +153,26 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
     .click();
   await expect(memberPage.getByText("Taxi", { exact: true })).toHaveCount(0);
 
+  // FEAT-01 S9: the payer ticks, the receiver sees it Paid and unticks it.
+  const settleTick = /^Mark Expense Member pays Expense Owner 101\s₫ as paid$/;
+  await memberPage.getByRole("checkbox", { name: settleTick }).click();
+  const memberPaid = memberPage.getByRole("region", { name: "Paid" });
+  await expect(memberPaid).toContainText("Expense Member paid Expense Owner");
+  await expect(memberPage.getByText("Everyone is settled up.")).toBeVisible();
+  await expect(memberPage.getByRole("checkbox", { name: settleTick })).toHaveCount(0);
+
+  await ownerPage.reload();
+  const ownerPaid = ownerPage.getByRole("region", { name: "Paid" });
+  await expect(ownerPaid).toContainText("Expense Member paid Expense Owner");
+  await expect(ownerPaid).toContainText("Marked by Expense Member");
+  await expect(ownerPage.getByText("Everyone is settled up.")).toBeVisible();
+  await ownerPaid
+    .getByRole("button", { name: /^Undo Expense Member paid Expense Owner 101\s₫$/ })
+    .click();
+  await expect(ownerPage.getByRole("checkbox", { name: settleTick })).toBeEnabled();
+  await expect(ownerPage.getByRole("region", { name: "Paid" })).toHaveCount(0);
+  await expect(ownerPage.getByText(/-101\s*₫/).first()).toBeVisible();
+
   await memberPage.getByRole("link", { name: /^Members/ }).click();
   await memberPage.getByRole("button", { name: "Leave trip" }).click();
   await memberPage.getByRole("dialog").getByRole("button", { name: "Leave trip" }).click();

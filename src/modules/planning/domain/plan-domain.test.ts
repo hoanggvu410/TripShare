@@ -9,6 +9,7 @@ import {
 import {
   createCommentSchema,
   createPlaceSchema,
+  placeSearchQuerySchema,
   updatePlaceSchema,
 } from "@/modules/planning/domain/validation";
 import {
@@ -42,6 +43,35 @@ describe("M3 Plan domain", () => {
     expect(updatePlaceSchema.parse({ address: null })).toEqual({ address: null });
     expect(updatePlaceSchema.parse({ category: "   " })).toEqual({ category: null });
     expect(updatePlaceSchema.safeParse({ name: null }).success).toBe(false);
+  });
+
+  it("validates the place-search query length, bias pair, and coordinate ranges", () => {
+    expect(placeSearchQuerySchema.parse({ q: "  Cau Rong  " })).toEqual({ q: "Cau Rong" });
+    expect(placeSearchQuerySchema.parse({ q: "abc", lat: "", lon: " " })).toEqual({ q: "abc" });
+    expect(placeSearchQuerySchema.parse({ q: "abc", lat: "16.05", lon: "-108.2" })).toEqual({
+      q: "abc",
+      lat: 16.05,
+      lon: -108.2,
+    });
+    expect(placeSearchQuerySchema.parse({ q: "x".repeat(200) }).q).toHaveLength(200);
+    for (const input of [
+      {},
+      { q: "ab" },
+      { q: "  ab  " },
+      { q: "x".repeat(201) },
+      { q: "abc", lat: "16" },
+      { q: "abc", lon: "108" },
+      { q: "abc", lat: "16", lon: "" },
+      { q: "abc", lat: "90.01", lon: "0" },
+      { q: "abc", lat: "0", lon: "-180.01" },
+      { q: "abc", lat: "north", lon: "108" },
+      { q: "abc", lat: "Infinity", lon: "108" },
+    ]) {
+      expect(placeSearchQuerySchema.safeParse(input).success).toBe(false);
+    }
+    expect(placeSearchQuerySchema.safeParse({ q: "abc", lat: "-90", lon: "180" }).success).toBe(
+      true,
+    );
   });
 
   it("validates optional Comment ratings as integers from one through five", () => {

@@ -220,9 +220,21 @@ EMAIL_FROM
 Liveblocks credentials
 
 Sentry credentials
+
+GEOCODING_BASE_URL (tùy chọn)
 ```
 
 `EMAIL_FROM` phải thuộc sender/domain đã verify trong Resend. Preview/test không dùng production recipient list hoặc production API key.
+
+## Geocoding (tìm kiếm Place, FEAT-01)
+
+`GEOCODING_BASE_URL` là biến server-only, tùy chọn: base URL của một geocoder tương thích Photon (`<base>/api/?q=&limit=5[&lat=&lon=]`). Để trống hoặc không đặt thì dùng Photon public `https://photon.komoot.io`. Giá trị phải là URL `http(s)`; nếu sai, route tìm kiếm trả `500 INTERNAL_ERROR` (lỗi cấu hình, không gọi ra ngoài) còn các route khác không bị ảnh hưởng.
+
+Trình duyệt không gọi Photon; route `GET /api/v1/trips/:tripId/place-search` là nơi duy nhất gọi upstream (timeout 5 s, Next Data Cache `revalidate: 86400` cho response `200`, header `User-Agent: TripShare/0.1 (+APP_URL)`).
+
+Vì mọi request tìm kiếm đi ra từ IP của server (Vercel), nếu Photon public throttle hoặc chặn IP đó thì **toàn bộ người dùng cùng mất tìm kiếm** cùng lúc: route trả `503 GEOCODING_UNAVAILABLE`, UI hiện thông báo dự phòng, và click bản đồ hoặc nhập tọa độ tay vẫn dùng được. Rate limit theo user cho route này thuộc M9 (G9); FEAT-01 chỉ dựa vào auth và debounce.
+
+Hướng xử lý khi bị throttle kéo dài: đặt `GEOCODING_BASE_URL` sang Photon tự host, hoặc sang một proxy của provider có API key với cùng request/response Photon, rồi redeploy. Không cần sửa code.
 
 Không commit secrets vào repository.
 

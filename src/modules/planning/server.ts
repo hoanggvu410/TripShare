@@ -4,4 +4,5 @@ import "server-only";
 export * from "./server/comment-service";
 export * from "./server/itinerary-service";
 export * from "./server/itinerary-sync-service";
+export * from "./server/place-search-service";
 export * from "./server/place-service";

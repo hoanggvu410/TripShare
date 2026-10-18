@@ -1,11 +1,102 @@
 import "server-only";
 
 import { Prisma, UserStatus } from "@/generated/prisma/client";
-import type { SettlementDto } from "@/modules/expenses/domain/dto";
-import { currencyPrecision } from "@/modules/expenses/domain/money";
-import { calculateSettlement } from "@/modules/expenses/domain/settlement";
+import type { SettlementDto, SettlementPaymentDto } from "@/modules/expenses/domain/dto";
+import {
+  currencyPrecision,
+  decimalToMinorUnits,
+  minorUnitsToDecimalString,
+} from "@/modules/expenses/domain/money";
+import {
+  calculateSettlement,
+  countBaselineObligations,
+} from "@/modules/expenses/domain/settlement";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
+
+const paymentSelect = {
+  id: true,
+  fromUserId: true,
+  toUserId: true,
+  amount: true,
+  createdBy: true,
+  createdAt: true,
+} satisfies Prisma.SettlementPaymentSelect;
+type PaymentRow = Prisma.SettlementPaymentGetPayload<{ select: typeof paymentSelect }>;
+
+export function toSettlementPaymentDto(
+  payment: PaymentRow,
+  currency: string,
+): SettlementPaymentDto {
+  return {
+    id: payment.id,
+    fromUserId: payment.fromUserId,
+    toUserId: payment.toUserId,
+    amount: minorUnitsToDecimalString(
+      decimalToMinorUnits(payment.amount.toString(), currency),
+      currency,
+    ),
+    createdBy: payment.createdBy,
+    createdAt: payment.createdAt.toISOString(),
+  };
+}
+
+/**
+ * Reads members, Expenses and SettlementPayments of one Trip and computes the settlement DTO.
+ * Callers own authorization, the transaction and its isolation/locking.
+ */
+export async function readTripSettlement(
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+  currency: string,
+): Promise<SettlementDto> {
+  currencyPrecision(currency);
+  const [members, expenseRows, payments] = await Promise.all([
+    transaction.tripMember.findMany({ where: { tripId }, select: { userId: true } }),
+    transaction.expense.findMany({
+      where: { tripId },
+      select: {
+        paidBy: true,
+        amount: true,
+        splits: { select: { userId: true, amount: true } },
+      },
+    }),
+    transaction.settlementPayment.findMany({
+      where: { tripId },
+      select: paymentSelect,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    }),
+  ]);
+  const memberIds = members.map((member) => member.userId);
+  const expenses = expenseRows.map((expense) => ({
+    paidBy: expense.paidBy,
+    amount: expense.amount.toString(),
+    splits: expense.splits.map((split) => ({
+      userId: split.userId,
+      amount: split.amount.toString(),
+    })),
+  }));
+  const settlement = calculateSettlement(
+    currency,
+    memberIds,
+    expenses,
+    payments.map((payment) => ({
+      id: payment.id,
+      fromUserId: payment.fromUserId,
+      toUserId: payment.toUserId,
+      amount: payment.amount.toString(),
+      createdAt: payment.createdAt.toISOString(),
+    })),
+  );
+  return {
+    ...settlement,
+    payments: payments.map((payment) => toSettlementPaymentDto(payment, currency)),
+    reduction: {
+      directCount: countBaselineObligations(expenses),
+      simplifiedCount: calculateSettlement(currency, memberIds, expenses).transfers.length,
+    },
+  };
+}
 
 export async function getSettlement(userId: string, tripId: string): Promise<SettlementDto> {
   return prisma.$transaction(
@@ -42,30 +133,7 @@ export async function getSettlement(userId: string, tripId: string): Promise<Set
           message: "You do not have access to this trip.",
           status: 403,
         });
-      currencyPrecision(trip.currency);
-      const [members, expenses] = await Promise.all([
-        transaction.tripMember.findMany({ where: { tripId }, select: { userId: true } }),
-        transaction.expense.findMany({
-          where: { tripId },
-          select: {
-            paidBy: true,
-            amount: true,
-            splits: { select: { userId: true, amount: true } },
-          },
-        }),
-      ]);
-      return calculateSettlement(
-        trip.currency,
-        members.map((member) => member.userId),
-        expenses.map((expense) => ({
-          paidBy: expense.paidBy,
-          amount: expense.amount.toString(),
-          splits: expense.splits.map((split) => ({
-            userId: split.userId,
-            amount: split.amount.toString(),
-          })),
-        })),
-      );
+      return readTripSettlement(transaction, tripId, trip.currency);
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
   );
