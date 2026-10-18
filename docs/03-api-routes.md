@@ -213,15 +213,15 @@ OWNER luôn có quyền chỉnh sửa Plan kể cả khi `planMode = VIEW`.
 
 Expense Tracking **không kiểm tra `planMode`**.
 
-| Action                         | OWNER | MEMBER |
-| ------------------------------ | ----: | -----: |
-| Xem expense/settlement         |    ✅ |     ✅ |
-| Tạo expense                    |    ✅ |     ✅ |
-| Sửa expense do chính mình tạo  |    ✅ |     ✅ |
-| Xóa expense do chính mình tạo  |    ✅ |     ✅ |
-| Sửa/xóa expense của người khác |    ❌ |     ❌ |
+| Action                                     | OWNER | MEMBER |
+| ------------------------------------------ | ----: | -----: |
+| Xem expense/settlement                     |    ✅ |     ✅ |
+| Tạo expense                                |    ✅ |     ✅ |
+| Sửa expense do chính mình tạo              |    ✅ |     ✅ |
+| Xóa expense do chính mình tạo              |    ✅ |     ✅ |
+| Sửa/xóa expense của người khác             |    ❌ |     ❌ |
 | Tick/bỏ tick giao dịch mình là payer/payee |    ✅ |     ✅ |
-| Tick/bỏ tick giao dịch của người khác       |    ❌ |     ❌ |
+| Tick/bỏ tick giao dịch của người khác      |    ❌ |     ❌ |
 
 Quyền sửa/xóa dựa trên `Expense.createdBy`, **không dựa trên `paidBy` và không có owner override ở v1**.
 
@@ -1180,9 +1180,7 @@ Không phụ thuộc `planMode`.
     { "userId": "user_b", "balance": "0" },
     { "userId": "user_c", "balance": "-120000" }
   ],
-  "transfers": [
-    { "fromUserId": "user_c", "toUserId": "user_a", "amount": "120000" }
-  ],
+  "transfers": [{ "fromUserId": "user_c", "toUserId": "user_a", "amount": "120000" }],
   "payments": [
     {
       "id": "cm1payment",
@@ -1239,16 +1237,16 @@ Kết quả được tính lại ở mỗi request nên tự phản ánh expense
 
 **Errors:**
 
-| Code | HTTP | Khi nào |
-|---|---:|---|
-| `VALIDATION_ERROR` | 400 | body sai format, `fromUserId == toUserId`, field thừa |
-| `INVALID_ORIGIN` | 403 | origin không hợp lệ |
-| `AUTH_REQUIRED` | 401 | không có session |
-| `ACCOUNT_DISABLED` | 403 | User không còn `ACTIVE` |
-| `TRIP_NOT_FOUND` | 404 | Trip không tồn tại |
-| `FORBIDDEN` | 403 | không phải member hiện tại, hoặc không phải payer/payee của giao dịch |
-| `SETTLEMENT_CHANGED` | 409 | không khớp giao dịch gợi ý hiện tại (expense hoặc payment vừa đổi, tick trùng đồng thời, amount không biểu diễn được theo currency); client tải lại settlement |
-| `UNSUPPORTED_EXPENSE_CURRENCY` | 422 | currency của Trip không được Expense Tracking hỗ trợ |
+| Code                           | HTTP | Khi nào                                                                                                                                                        |
+| ------------------------------ | ---: | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VALIDATION_ERROR`             |  400 | body sai format, `fromUserId == toUserId`, field thừa                                                                                                          |
+| `INVALID_ORIGIN`               |  403 | origin không hợp lệ                                                                                                                                            |
+| `AUTH_REQUIRED`                |  401 | không có session                                                                                                                                               |
+| `ACCOUNT_DISABLED`             |  403 | User không còn `ACTIVE`                                                                                                                                        |
+| `TRIP_NOT_FOUND`               |  404 | Trip không tồn tại                                                                                                                                             |
+| `FORBIDDEN`                    |  403 | không phải member hiện tại, hoặc không phải payer/payee của giao dịch                                                                                          |
+| `SETTLEMENT_CHANGED`           |  409 | không khớp giao dịch gợi ý hiện tại (expense hoặc payment vừa đổi, tick trùng đồng thời, amount không biểu diễn được theo currency); client tải lại settlement |
+| `UNSUPPORTED_EXPENSE_CURRENCY` |  422 | currency của Trip không được Expense Tracking hỗ trợ                                                                                                           |
 
 ## `DELETE /api/v1/trips/:tripId/settlement/payments/:paymentId`
 
@@ -1500,14 +1498,14 @@ Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN
 
 ## Expense Tracking
 
-| Method | Route                                       | Permission      |
-| ------ | ------------------------------------------- | --------------- |
-| GET    | `/api/v1/trips/:tripId/expenses`            | Trip member     |
-| POST   | `/api/v1/trips/:tripId/expenses`            | Trip member     |
-| GET    | `/api/v1/trips/:tripId/expenses/:expenseId` | Trip member     |
-| PATCH  | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
-| DELETE | `/api/v1/trips/:tripId/expenses/:expenseId` | Expense creator |
-| GET    | `/api/v1/trips/:tripId/settlement`          | Trip member     |
+| Method | Route                                                  | Permission                                  |
+| ------ | ------------------------------------------------------ | ------------------------------------------- |
+| GET    | `/api/v1/trips/:tripId/expenses`                       | Trip member                                 |
+| POST   | `/api/v1/trips/:tripId/expenses`                       | Trip member                                 |
+| GET    | `/api/v1/trips/:tripId/expenses/:expenseId`            | Trip member                                 |
+| PATCH  | `/api/v1/trips/:tripId/expenses/:expenseId`            | Expense creator                             |
+| DELETE | `/api/v1/trips/:tripId/expenses/:expenseId`            | Expense creator                             |
+| GET    | `/api/v1/trips/:tripId/settlement`                     | Trip member                                 |
 | POST   | `/api/v1/trips/:tripId/settlement/payments`            | Trip member; payer or payee of the transfer |
 | DELETE | `/api/v1/trips/:tripId/settlement/payments/:paymentId` | Trip member; payer or payee of the payment  |
 
