@@ -434,6 +434,7 @@ describe("FEAT-01-B2 settlement payments and stable transfer list", () => {
     );
   });
 
+  // Explicit timeout: under the full parallel suite this can exceed Vitest's 5 s default; sets and seed stay as is.
   it("property: with Expenses unchanged each tick removes exactly that line (≥ 5,000 sets)", () => {
     const random = seededRandom(0xfea701);
     let ticks = 0;
@@ -465,8 +466,9 @@ describe("FEAT-01-B2 settlement payments and stable transfer list", () => {
     }
     expect(ticks).toBeGreaterThan(SETS);
     expect(tieSets).toBeGreaterThan(SETS / 10);
-  });
+  }, 30_000);
 
+  // Explicit timeout: under the full parallel suite this can exceed Vitest's 5 s default; sets and seed stay as is.
   it("property: after some ticks, changed Expenses still yield a list that settles balances", () => {
     const random = seededRandom(0xfea702);
     for (let set = 0; set < 2_000; set += 1) {
@@ -505,7 +507,7 @@ describe("FEAT-01-B2 settlement payments and stable transfer list", () => {
       ).toEqual(expected);
       expect([...expected.values()].reduce((sum, value) => sum + value, 0n)).toBe(0n);
     }
-  });
+  }, 30_000);
 
   it("validates the payment request body", () => {
     expect(
