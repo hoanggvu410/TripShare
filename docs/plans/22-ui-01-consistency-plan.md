@@ -101,7 +101,7 @@ Task Contract: `docs/agents/tasks/ui-01-t4-small-fixes.md`
 
 Task Contracts: `docs/agents/tasks/ui-01-p1-contracts.md` (T5 Expenses, T6 destination identity, T7 Overview, T8 Plan connecting state, T9 publication/public detail), làm tuần tự trên `ui/ui-01-p1`.
 
-**D9 (OPEN):** khi realtime đang kết nối, Plan có hiện lịch trình read-only từ SQL read model không? Khuyến nghị: chưa — T8 chỉ làm một chỉ báo + skeleton; hiện read-only là thay đổi hành vi cần đối chiếu `docs/07-realtime-sync.md`.
+**D9 (DECIDED 2026-10-18, Orchestrator theo ủy quyền của user):** không hiện lịch trình read-only từ SQL read model khi đang kết nối; T8 chỉ làm một chỉ báo + skeleton.
 
 
 1. ~~Typography theo D5~~ — đã chuyển lên P0 thành UI-01-T0.
@@ -112,6 +112,8 @@ Task Contracts: `docs/agents/tasks/ui-01-p1-contracts.md` (T5 Expenses, T6 desti
 6. Sau khi publish: link "View public page" trong Manage dialog; public detail bỏ nhãn "ITINERARY" lặp lại ở mỗi ngày, bỏ một trong ba danh sách địa điểm trùng, map sticky trên desktop.
 
 ## 6. Đợt P2 — hoàn thiện
+
+Task Contracts: `docs/agents/tasks/ui-01-p2-contracts.md` (T10 polish/a11y, T11 cleanup). User ủy quyền (2026-10-18) cho Orchestrator tự làm P1–P2 và tự quyết theo khuyến nghị; các quyết định đó ghi trong file contract.
 
 Thêm từ quá trình làm P0:
 
