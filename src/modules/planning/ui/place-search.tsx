@@ -71,9 +71,12 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
       setStatus("loading");
       void (async () => {
         try {
-          const response = await fetch(`/api/v1/trips/${tripId}/place-search?${params}`, {
-            signal: controller.signal,
-          });
+          const response = await fetch(
+            `/api/v1/trips/${encodeURIComponent(tripId)}/place-search?${params}`,
+            {
+              signal: controller.signal,
+            },
+          );
           if (!response.ok) {
             if (controller.signal.aborted) return;
             setResults([]);
