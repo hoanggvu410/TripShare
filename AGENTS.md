@@ -16,6 +16,7 @@ This file governs AI-assisted development in this repository. It is a developmen
 
 - M0–M8 are complete.
 - M9 has not started.
+- FEAT-01 (place search, settle-up checklist, reduction count) is frozen and runs after UI-01 and before M9: `docs/plans/23-feat-01-pre-release-plan.md`.
 - The M6 DAG in `docs/agents/orchestrator.md` remains a worked orchestration example; it does not authorize M9 implementation.
 
 ## Roles and communication

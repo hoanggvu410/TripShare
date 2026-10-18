@@ -36,7 +36,7 @@ TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉn
 ### v1 Core
 
 **Quản lý chuyến đi & thành viên**
-- Tạo trip, mời thành viên qua email hoặc link mời bằng generic signed invitation token có thời hạn
+- Tạo trip, mời thành viên bằng link mời (generic signed invitation token có thời hạn); v1 không gửi lời mời qua email
 - Chỉ owner được mời/xóa thành viên và xóa toàn bộ trip; member có thể tự rời trip
 - Owner không thể rời trip ở v1 vì chưa hỗ trợ transfer ownership
 

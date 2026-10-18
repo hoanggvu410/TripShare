@@ -233,7 +233,7 @@ Tài khoản người dùng hệ thống — độc lập với trip, 1 user có
 |---|---|---|---|
 | id | String | **PK** | |
 | name | String? | optional | display name từ local input/provider khi có; không fabricate persisted name từ email |
-| email | String | **Unique** | email đăng nhập/mời thành viên; khi `DELETED`, thay bằng tombstone duy nhất |
+| email | String | **Unique** | email đăng nhập; khi `DELETED`, thay bằng tombstone duy nhất |
 | passwordHash | String? | optional | Argon2id encoded hash; user đăng nhập Google có thể không có password |
 | emailVerified | DateTime? | optional | email/password chỉ được đăng nhập khi field này đã có giá trị |
 | image | String? | optional | avatar từ OAuth provider |
@@ -461,7 +461,7 @@ Giữ đơn giản, tránh thêm 1 lớp join không cần thiết cho quy mô d
 
 
 **4. Invitation dùng signed token, không thêm bảng `TripInvitation` ở v1.**
-Owner tạo link/email invite chứa signed token có thời hạn. Token mang tối thiểu `tripId`, thời điểm hết hạn và dữ liệu cần thiết để xác nhận lời mời; server kiểm tra chữ ký và expiry trước khi tạo `TripMember`. Cách này giữ schema gọn và phù hợp quy mô v1. Revocation từng lời mời chưa được hỗ trợ ở v1; nếu sau này cần audit/revoke invitation riêng lẻ thì mới bổ sung persistence cho invitation.
+Owner tạo invite link chứa signed token có thời hạn; v1 không gửi lời mời qua email. Token mang tối thiểu `tripId`, thời điểm hết hạn và dữ liệu cần thiết để xác nhận lời mời; server kiểm tra chữ ký và expiry trước khi tạo `TripMember`. Cách này giữ schema gọn và phù hợp quy mô v1. Revocation từng lời mời chưa được hỗ trợ ở v1; nếu sau này cần audit/revoke invitation riêng lẻ thì mới bổ sung persistence cho invitation.
 
 **5. `Trip.createdBy` và `TripMember.OWNER` phải nhất quán.**
 Khi tạo trip, service thực hiện cùng một transaction để tạo `Trip` và dòng `TripMember` với `userId = createdBy`, `role = OWNER`. v1 không hỗ trợ transfer ownership. Invariant này được enforce ở application/service layer vì database schema hiện tại không biểu diễn trực tiếp được quan hệ bắt buộc đó.
