@@ -15,10 +15,15 @@ export async function assertTripCurrencyChangeAllowed(
   if (!trip)
     throw new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 });
   if (requestedCurrency !== undefined && requestedCurrency !== trip.currency) {
-    if (await transaction.expense.count({ where: { tripId } })) {
+    // FEAT-01 S7: recorded SettlementPayments lock the currency like Expenses do.
+    const [expenses, payments] = await Promise.all([
+      transaction.expense.count({ where: { tripId } }),
+      transaction.settlementPayment.count({ where: { tripId } }),
+    ]);
+    if (expenses > 0 || payments > 0) {
       throw new AppError({
         code: "TRIP_CURRENCY_LOCKED",
-        message: "Trip currency cannot change after expenses are recorded.",
+        message: "Trip currency cannot change after expenses or payments are recorded.",
         status: 409,
       });
     }
