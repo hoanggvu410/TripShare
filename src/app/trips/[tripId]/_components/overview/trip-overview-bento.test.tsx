@@ -92,6 +92,22 @@ describe("Trip Overview bento states", () => {
     expect(timeline!).toHaveTextContent("Started 12 Nov 2026");
   });
 
+  it("counts the group in words and announces each member name once", () => {
+    const members = ["Lan", "Minh", "Hoa", "Tuấn", "Vy", "Phúc"].map((name, index) => ({
+      ...props.members[0],
+      userId: `user-${index + 1}`,
+      name,
+    }));
+    render(<TripOverviewBento {...props} members={members} />);
+
+    expect(screen.getByText("6 people planning this trip together.")).toBeInTheDocument();
+    expect(screen.getByText("And 1 more member")).toBeInTheDocument();
+    const groupCard = screen.getByRole("heading", { name: "Your group" }).closest("article")!;
+    const avatars = groupCard.querySelectorAll("[title]");
+    expect(avatars).toHaveLength(5);
+    avatars.forEach((avatar) => expect(avatar).toHaveAttribute("aria-hidden", "true"));
+  });
+
   it("keeps the full long title in the accessible heading and tooltip", () => {
     const name =
       "A very long trip name describing many destinations and every traveler in the group";

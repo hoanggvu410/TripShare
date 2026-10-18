@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { TripTabs } from "@/modules/trips/ui/trip-tabs";
 import { createCoreTripNavigation } from "@/modules/trips/ui/trip-navigation";
@@ -15,6 +15,47 @@ describe("TripTabs", () => {
 
     expect(screen.getByRole("link", { name: /plan/i })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("scrolls the tab row with an edge fade instead of a small-screen scrollbar", () => {
+    render(<TripTabs items={items} activeValue="plan" />);
+
+    const scroller = screen.getByTestId("trip-tabs-scroller");
+    expect(scroller).toHaveClass("overflow-x-auto", "max-sm:[scrollbar-width:none]");
+    expect(scroller.className).toContain("[mask-image:linear-gradient(");
+    expect(screen.getByRole("navigation", { name: "Trip sections" })).toContainElement(scroller);
+  });
+
+  it("scrolls the current tab into view when it starts past the right edge", () => {
+    const rect = (right: number) => ({ right }) as DOMRect;
+    const spy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === "trip-tabs-scroller") return rect(343);
+        if (this.getAttribute("aria-current") === "page") return rect(420);
+        return rect(0);
+      });
+    try {
+      render(<TripTabs items={items} activeValue="plan" />);
+      expect(screen.getByTestId("trip-tabs-scroller").scrollLeft).toBe(420 + 32 - 343);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("leaves the row alone when the current tab is already visible", () => {
+    const rect = (right: number) => ({ right }) as DOMRect;
+    const spy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return rect(this.dataset.testid === "trip-tabs-scroller" ? 343 : 120);
+      });
+    try {
+      render(<TripTabs items={items} activeValue="overview" />);
+      expect(screen.getByTestId("trip-tabs-scroller").scrollLeft).toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("exposes the completed M5 Expenses tab with its route", () => {

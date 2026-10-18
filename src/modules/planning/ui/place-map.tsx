@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L, { type LatLngExpression } from "leaflet";
 import {
   MapContainer,
@@ -51,6 +51,57 @@ function MapViewport({
   return null;
 }
 
+/** Stop number shown on each marker: route order when a route is shown, otherwise list order. */
+export function placeMarkerNumbers(places: PlaceDto[], routePlaceIds: string[]) {
+  return new Map(
+    places.map((place, index) => {
+      if (!routePlaceIds.length) return [place.id, index + 1] as const;
+      const routeIndex = routePlaceIds.indexOf(place.id);
+      return [place.id, routeIndex >= 0 ? routeIndex + 1 : null] as const;
+    }),
+  );
+}
+
+export function placeMarkerLabel(number: number | null, name: string) {
+  return number === null ? name : `${number}. ${name}`;
+}
+
+function PlaceMarker({
+  place,
+  icon,
+  label,
+  onSelect,
+}: {
+  place: PlaceDto;
+  icon: L.DivIcon | undefined;
+  label: string;
+  onSelect: (placeId: string) => void;
+}) {
+  const markerRef = useRef<L.Marker | null>(null);
+  // Leaflet owns the marker element. The accessible name is set as an attribute, so no HTML is
+  // built from the place name; it is reapplied when the label or icon changes.
+  useEffect(() => {
+    markerRef.current?.getElement()?.setAttribute("aria-label", label);
+  }, [icon, label]);
+  return (
+    <Marker
+      ref={markerRef}
+      position={[place.latitude, place.longitude]}
+      icon={icon}
+      eventHandlers={{
+        add: (event) => (event.target as L.Marker).getElement()?.setAttribute("aria-label", label),
+        click: () => onSelect(place.id),
+      }}
+      keyboard
+      title={place.name}
+    >
+      <Tooltip direction="top" offset={[0, -34]}>
+        {place.name}
+      </Tooltip>
+    </Marker>
+  );
+}
+
 function LocationPicker({ onPick }: { onPick?: (latitude: number, longitude: number) => void }) {
   useMapEvents({ click: ({ latlng }) => onPick?.(latlng.lat, latlng.lng) });
   return null;
@@ -74,20 +125,21 @@ export default function PlaceMap({
   onLocationSelect,
 }: PlaceMapProps) {
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
+  const numbers = useMemo(() => placeMarkerNumbers(places, routePlaceIds), [places, routePlaceIds]);
   const icons = useMemo(
     () =>
       new Map(
-        places.map((place, index) => [
+        places.map((place) => [
           place.id,
           L.divIcon({
             className: "tripshare-map-marker",
-            html: `<span class="${place.id === selectedId ? "is-selected" : ""}"><b>${routePlaceIds.length ? (routePlaceIds.indexOf(place.id) >= 0 ? routePlaceIds.indexOf(place.id) + 1 : "•") : index + 1}</b></span>`,
+            html: `<span class="${place.id === selectedId ? "is-selected" : ""}"><b>${numbers.get(place.id) ?? "•"}</b></span>`,
             iconSize: [36, 42],
             iconAnchor: [18, 40],
           }),
         ]),
       ),
-    [places, routePlaceIds, selectedId],
+    [numbers, places, selectedId],
   );
   const routePositions = routePlaceIds
     .map((id) => places.find((place) => place.id === id))
@@ -121,18 +173,13 @@ export default function PlaceMap({
           />
         ) : null}
         {places.map((place) => (
-          <Marker
+          <PlaceMarker
             key={place.id}
-            position={[place.latitude, place.longitude]}
+            place={place}
             icon={icons.get(place.id)}
-            eventHandlers={{ click: () => onSelect(place.id) }}
-            keyboard
-            title={place.name}
-          >
-            <Tooltip direction="top" offset={[0, -34]}>
-              {place.name}
-            </Tooltip>
-          </Marker>
+            label={placeMarkerLabel(numbers.get(place.id) ?? null, place.name)}
+            onSelect={onSelect}
+          />
         ))}
       </MapContainer>
       {tilesUnavailable ? (

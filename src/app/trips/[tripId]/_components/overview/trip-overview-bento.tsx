@@ -14,6 +14,7 @@ import { TripOverviewMap } from "@/app/trips/[tripId]/_components/overview/trip-
 import { formatTripDates } from "@/modules/trips/ui/directory/trip-directory";
 import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { formatCalendarDate } from "@/shared/format/date";
+import { plural } from "@/shared/format/plural";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ExpenseDto } from "@/modules/expenses/domain/dto";
 import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
@@ -321,7 +322,9 @@ export function TripOverviewBento({
                 {place.name}
               </li>
             ))}
-            {places.length > 4 ? <li>+{places.length - 4} more places</li> : null}
+            {places.length > 4 ? (
+              <li>+{plural(places.length - 4, "more place", "more places")}</li>
+            ) : null}
           </ul>
         ) : null}
         <Link href={`${routeBase}/plan`} className="ov-text-link">
@@ -335,7 +338,7 @@ export function TripOverviewBento({
             <CalendarDays size={18} aria-hidden="true" />
           </span>
           <h2 id="ov-itinerary-title">Days & activities</h2>
-          <span className="ov-heading-count">{activeDays.length} days</span>
+          <span className="ov-heading-count">{plural(activeDays.length, "day")}</span>
         </div>
         {featuredDays.length === 0 ? (
           <div className="ov-itinerary-empty">
@@ -357,7 +360,7 @@ export function TripOverviewBento({
                     <h3>{formatCalendarDate(day.date, { year: false })}</h3>
                     <p>
                       {stops.length ? stops.slice(0, 3).join(" · ") : day.notes}
-                      {stops.length > 3 ? ` · +${stops.length - 3} stops` : ""}
+                      {stops.length > 3 ? ` · +${plural(stops.length - 3, "stop")}` : ""}
                     </p>
                     {stops.length > 0 && day.notes ? (
                       <p className="ov-day-note">{day.notes}</p>
@@ -370,7 +373,8 @@ export function TripOverviewBento({
         )}
         {activeDays.length > featuredDays.length ? (
           <p className="ov-more-days">
-            And {activeDays.length - featuredDays.length} more days in the plan
+            And {plural(activeDays.length - featuredDays.length, "more day", "more days")} in the
+            plan
           </p>
         ) : null}
         <Link href={`${routeBase}/plan`} className="ov-text-link mt-auto">
@@ -389,7 +393,7 @@ export function TripOverviewBento({
         <p className="ov-people-intro">
           {members.length === 1
             ? "Every journey starts with you."
-            : `${members.length} people planning this trip together.`}
+            : `${plural(members.length, "person", "people")} planning this trip together.`}
         </p>
         <ul className="ov-people-list">
           {members.slice(0, 5).map((member) => (
@@ -398,6 +402,7 @@ export function TripOverviewBento({
                 name={member.nickname ?? member.name ?? "Member"}
                 src={member.image ?? undefined}
                 size="sm"
+                aria-hidden="true"
               />
               <span className="min-w-0 truncate">{member.nickname ?? member.name ?? "Member"}</span>
               <small>{member.role === "OWNER" ? "Trip owner" : "Member"}</small>
@@ -405,7 +410,9 @@ export function TripOverviewBento({
           ))}
         </ul>
         {members.length > 5 ? (
-          <p className="ov-people-more">And {members.length - 5} more members</p>
+          <p className="ov-people-more">
+            And {plural(members.length - 5, "more member", "more members")}
+          </p>
         ) : null}
         <p className="ov-people-mode">
           {trip.planMode === "EDIT"

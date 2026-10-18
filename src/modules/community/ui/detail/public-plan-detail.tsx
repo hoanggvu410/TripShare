@@ -18,7 +18,7 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <div className="flex items-center gap-2.5">
-        <Avatar name={plan.author.name} size="default" />
+        <Avatar name={plan.author.name} size="default" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold">{plan.author.name}</p>
           <p className="text-xs text-muted-foreground">Contributor</p>

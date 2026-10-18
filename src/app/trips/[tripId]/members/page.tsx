@@ -17,6 +17,7 @@ import { loadTripWorkspaceCounts } from "@/app/trips/[tripId]/_components/worksp
 import { Avatar } from "@/shared/ui/avatar";
 import { formatCalendarRange } from "@/shared/format/date";
 import { LocalTime } from "@/shared/format/local-time";
+import { plural } from "@/shared/format/plural";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
 import { requireCurrentUser } from "@/modules/identity/session";
@@ -71,7 +72,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                   id="members-heading"
                   className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em]"
                 >
-                  {members.length} people on this trip
+                  {plural(members.length, "person", "people")} on this trip
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   People planning this trip together.
@@ -87,7 +88,12 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                     key={member.userId}
                     className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-surface p-4 sm:gap-4"
                   >
-                    <Avatar name={name} src={member.image ?? undefined} size="default" />
+                    <Avatar
+                      name={name}
+                      src={member.image ?? undefined}
+                      size="default"
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="break-words font-semibold">{name}</h3>

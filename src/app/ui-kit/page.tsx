@@ -340,7 +340,7 @@ export default function UIKitPage() {
               <TripHeader
                 title="Japan Spring 2027"
                 destination="Tokyo, Kyoto and Osaka"
-                dateRange="Mar 10 – Mar 17, 2027"
+                dateRange="10–17 Mar 2027"
                 status="Active planning"
                 members={people}
                 canShare
@@ -422,7 +422,7 @@ export default function UIKitPage() {
             <ExpenseItem
               title="Kyoto Hotel"
               category="Lodging"
-              date="Mar 12, 2027"
+              date="12 Mar 2027"
               paidBy="Hoang"
               amount="7,200,000"
               currency="VND"
@@ -434,7 +434,7 @@ export default function UIKitPage() {
             <ExpenseItem
               title="Shinkansen Tickets"
               category="Transit"
-              date="Mar 11, 2027"
+              date="11 Mar 2027"
               paidBy="Minh"
               amount="5,600,000"
               currency="VND"
@@ -445,7 +445,7 @@ export default function UIKitPage() {
             <ExpenseItem
               title="Dinner in Gion"
               category="Dining"
-              date="Mar 12, 2027"
+              date="12 Mar 2027"
               paidBy="Lan"
               amount="3,200,000"
               currency="VND"

@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 
@@ -17,38 +19,59 @@ export interface TripTabsProps extends React.HTMLAttributes<HTMLElement> {
   activeValue: string;
 }
 
+// Width of the edge fade, which is also the scroller's trailing padding and scroll padding (2rem).
+const FADE_PX = 32;
+
 export function TripTabs({ items, activeValue, className, ...props }: TripTabsProps) {
+  const scrollerRef = React.useRef<HTMLDivElement>(null);
+
+  // On narrow screens the current tab can start past the right edge (e.g. Members); bring it into
+  // view without moving the page.
+  React.useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const active = scroller?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!scroller || !active) return;
+    const hidden =
+      active.getBoundingClientRect().right + FADE_PX - scroller.getBoundingClientRect().right;
+    if (hidden > 0) scroller.scrollLeft += hidden;
+  }, [activeValue]);
+
   return (
-    <nav
-      aria-label="Trip sections"
-      className={cn("overflow-x-auto border-b border-border", className)}
-      {...props}
-    >
-      <div className="flex min-w-max items-end gap-7">
-        {items.map((item) => {
-          const active = item.value === activeValue;
-          return (
-            <Link
-              key={item.value}
-              href={item.disabled ? "#" : item.href}
-              aria-current={active ? "page" : undefined}
-              aria-disabled={item.disabled || undefined}
-              tabIndex={item.disabled ? -1 : undefined}
-              className={cn(
-                "relative flex h-11 items-center gap-2 border-b-2 border-transparent px-0.5 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring",
-                active && "border-primary text-primary",
-                item.disabled && "pointer-events-none opacity-45",
-              )}
-            >
-              {item.label}
-              {typeof item.count === "number" ? (
-                <Badge variant={active ? "primary" : "neutral"} className="px-2 py-0.5">
-                  {item.count}
-                </Badge>
-              ) : null}
-            </Link>
-          );
-        })}
+    <nav aria-label="Trip sections" className={cn("border-b border-border", className)} {...props}>
+      {/* When the row overflows, the right edge fades out instead of showing a scrollbar on small
+          screens. The trailing padding lets the last tab scroll clear of the fade, and the scroll
+          padding keeps a keyboard-focused tab out of it. */}
+      <div
+        ref={scrollerRef}
+        data-testid="trip-tabs-scroller"
+        className="scroll-pr-8 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%_-_2rem),transparent)] max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden"
+      >
+        <div className="flex min-w-max items-end gap-7 pr-8">
+          {items.map((item) => {
+            const active = item.value === activeValue;
+            return (
+              <Link
+                key={item.value}
+                href={item.disabled ? "#" : item.href}
+                aria-current={active ? "page" : undefined}
+                aria-disabled={item.disabled || undefined}
+                tabIndex={item.disabled ? -1 : undefined}
+                className={cn(
+                  "relative flex h-11 items-center gap-2 border-b-2 border-transparent px-0.5 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring",
+                  active && "border-primary text-primary",
+                  item.disabled && "pointer-events-none opacity-45",
+                )}
+              >
+                {item.label}
+                {typeof item.count === "number" ? (
+                  <Badge variant={active ? "primary" : "neutral"} className="px-2 py-0.5">
+                    {item.count}
+                  </Badge>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );

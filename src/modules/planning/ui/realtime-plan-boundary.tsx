@@ -7,6 +7,7 @@ import * as Y from "yjs";
 
 import { CollaborativePlanWorkspace } from "@/modules/planning/ui/collaborative-plan-workspace";
 import { SyncHintController, type SyncState } from "@/modules/planning/ui/sync-hint-controller";
+import { plural } from "@/shared/format/plural";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -230,7 +231,11 @@ export function RealtimePlanBoundary({
         <Badge variant={connected && !isOffline ? "primary" : "yellow"}>
           {isOffline ? "You are offline" : connectionStatus}
         </Badge>
-        {connected ? <Badge variant="outline">{connected.onlineCount} people online</Badge> : null}
+        {connected ? (
+          <Badge variant="outline">
+            {plural(connected.onlineCount, "person", "people")} online
+          </Badge>
+        ) : null}
         {connected && !isOffline ? (
           <Badge variant={syncState === "delayed" ? "coral" : "outline"}>
             {syncState === "saved"

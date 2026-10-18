@@ -21,6 +21,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 import { LocalTime } from "@/shared/format/local-time";
+import { plural } from "@/shared/format/plural";
 import { currencyLabel, formatAmount, formatMoney } from "@/shared/money/format-money";
 import { cn } from "@/shared/utils";
 
@@ -286,7 +287,7 @@ export function ExpenseDashboard({
           icon={ReceiptText}
           tone="primary"
           value={formatMoney(total, currency)}
-          helper={`${expenses.length} expenses recorded`}
+          helper={`${plural(expenses.length, "expense")} recorded`}
         />
         <SummaryCard
           label="Your share"
@@ -349,7 +350,10 @@ export function ExpenseDashboard({
                     key={`${transfer.fromUserId}-${transfer.toUserId}-${index}`}
                     className="my-2 flex items-center gap-3 rounded-card border border-border bg-surface-muted/55 p-3"
                   >
-                    <Avatar name={names[transfer.fromUserId] ?? "Former member"} />
+                    <Avatar
+                      name={names[transfer.fromUserId] ?? "Former member"}
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1 text-sm font-semibold">
                       {names[transfer.fromUserId] ?? "Former member"}{" "}
                       <ArrowRight
@@ -383,7 +387,7 @@ export function ExpenseDashboard({
                   Group balances
                 </h3>
                 <span className="text-sm text-muted-foreground">
-                  {settlement.balances.length} people
+                  {plural(settlement.balances.length, "person", "people")}
                 </span>
               </div>
               <ul className="divide-y divide-border">
@@ -392,7 +396,7 @@ export function ExpenseDashboard({
                     key={userId}
                     className="flex items-center gap-3 px-5 py-3 hover:bg-surface-muted/65"
                   >
-                    <Avatar name={names[userId] ?? "Former member"} />
+                    <Avatar name={names[userId] ?? "Former member"} aria-hidden="true" />
                     <div className="min-w-0 flex-1 text-sm font-semibold">
                       {names[userId] ?? "Former member"}
                       {userId === currentUserId ? (
@@ -504,7 +508,7 @@ export function ExpenseDashboard({
                   paidBy={names[expense.paidBy] ?? "Former member"}
                   amount={formatAmount(expense.amount)}
                   currency={currencyLabel(currency)}
-                  splitSummary={`${expense.splitType === "EQUAL" ? "Split equally" : expense.splitType === "PERCENTAGE" ? "By percentage" : "By amount"} · ${expense.splits.length} people`}
+                  splitSummary={`${expense.splitType === "EQUAL" ? "Split equally" : expense.splitType === "PERCENTAGE" ? "By percentage" : "By amount"} · ${plural(expense.splits.length, "person", "people")}`}
                   splitDetails={
                     <ul className="mt-2 grid gap-1.5">
                       {expense.splits.map((split) => (

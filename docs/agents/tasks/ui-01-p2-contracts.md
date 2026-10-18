@@ -18,11 +18,13 @@ Shared header (same rules as `ui-01-p1-contracts.md`):
   - `src/modules/planning/ui/place-map.tsx`
   - new `src/shared/format/plural.ts` (+ test); plural call sites in `src/modules/planning/ui/{realtime-plan-boundary,plan-place-workspace,collaborative-plan-workspace}.tsx`, `src/modules/expenses/ui/expense-dashboard.tsx`, `src/app/trips/[tripId]/members/page.tsx`, `src/app/trips/[tripId]/_components/overview/trip-overview-bento.tsx`
   - Avatar double-read call sites: `src/app/trips/[tripId]/_components/overview/trip-overview-bento.tsx`, `src/app/trips/[tripId]/members/page.tsx`, `src/modules/expenses/ui/expense-dashboard.tsx`
+    - Amendment (Orchestrator, during T10): the same pattern also appears in `src/app/profile/page.tsx`, `src/modules/community/ui/explore/discover.tsx`, `src/modules/community/ui/detail/public-plan-detail.tsx` and the comment list in `src/modules/planning/ui/plan-place-workspace.tsx`; they are in scope. The navbar avatar is not: its link has its own `aria-label`.
   - `src/app/trips/[tripId]/error.tsx` (copy only)
   - `src/app/ui-kit/page.tsx` (sample date strings only)
   - matching tests
 - Acceptance:
   - Trip tabs: on small screens the overflowing tab row shows a fade at the right edge and no browser scrollbar; desktop unchanged; keyboard focus still scrolls tabs into view.
+    - Amendment (Orchestrator, during T10): at 390 px the Members tab started off-screen, so `trip-tabs.tsx` becomes a client component that scrolls the current tab clear of the fade on load (horizontal only; the page does not move).
   - Wordmark: inline SVG colored by tokens (`--primary` for "Trip", `--accent-coral` for "Share") so it follows light/dark; decorative inside the labelled brand link; same size as before.
   - Map markers have an accessible name "N. Place name" set as an attribute (no HTML string built from user data).
   - Counts read "1 place / 2 places", "1 person online / 2 people online", "1 expense recorded", "1 person / 3 people".

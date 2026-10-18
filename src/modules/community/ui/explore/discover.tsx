@@ -232,7 +232,7 @@ export function PublicPlanCard({ plan, referenceDate, className, ...props }: Pub
             </p>
           ) : null}
           <div className="mt-3 flex items-center gap-2">
-            <Avatar name={plan.author.name} size="sm" />
+            <Avatar name={plan.author.name} size="sm" aria-hidden="true" />
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold">Shared by {plan.author.name}</p>
               <p className="text-xs text-muted-foreground">

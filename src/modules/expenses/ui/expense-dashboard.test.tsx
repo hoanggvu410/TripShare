@@ -37,6 +37,8 @@ describe("Expense dashboard", () => {
     expect(screen.getByText("No expenses yet")).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("all");
     expect(screen.getByText("No transfers are needed right now.")).toBeVisible();
+    expect(screen.getByText("0 expenses recorded")).toBeVisible();
+    expect(screen.getByText("1 person")).toBeVisible();
   });
 
   it("shows real Vietnamese balances, suggested transfers and split details without payment actions", async () => {
@@ -81,6 +83,9 @@ describe("Expense dashboard", () => {
     expect(screen.getByText("24 Mar 2027", { exact: false })).toBeVisible();
     expect(screen.getAllByText(/12,480,000\s*₫/).length).toBeGreaterThan(0);
     expect(screen.getByText("You owe")).toBeVisible();
+    expect(screen.getByText("1 expense recorded")).toBeVisible();
+    expect(screen.getByText("2 people")).toBeVisible();
+    expect(screen.getByText(/Split equally · 2 people/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Received" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Edit expense Tiền homestay/ }),
@@ -92,6 +97,10 @@ describe("Expense dashboard", () => {
     const balances = screen.getByRole("complementary", {
       name: "Balances and suggested transfers",
     });
+    // Each name next to an avatar is announced once: the avatar copy is hidden.
+    const balanceAvatars = balances.querySelectorAll('[title="Mai"], [title="Linh"]');
+    expect(balanceAvatars.length).toBeGreaterThan(0);
+    balanceAvatars.forEach((avatar) => expect(avatar).toHaveAttribute("aria-hidden", "true"));
     const firstExpense = screen.getByText("Tiền homestay");
     expect(
       balances.compareDocumentPosition(firstExpense) & Node.DOCUMENT_POSITION_FOLLOWING,

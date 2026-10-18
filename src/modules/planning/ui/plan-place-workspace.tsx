@@ -14,6 +14,7 @@ import {
 
 import { PlaceMapLoader } from "@/modules/planning/ui/place-map-loader";
 import { RealtimePlanBoundary } from "@/modules/planning/ui/realtime-plan-boundary";
+import { plural } from "@/shared/format/plural";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -350,7 +351,9 @@ export function PlanPlaceWorkspace({
                 <h3 id="saved-places-heading" className="font-bold">
                   Saved places
                 </h3>
-                <span className="text-xs text-muted-foreground">{places.length} places</span>
+                <span className="text-xs text-muted-foreground">
+                  {plural(places.length, "place")}
+                </span>
               </div>
               {places.length ? (
                 <ul className="mt-3 space-y-2">
@@ -558,6 +561,7 @@ export function PlanPlaceWorkspace({
                           name={item.author.name ?? "Traveler"}
                           src={item.author.image ?? undefined}
                           size="sm"
+                          aria-hidden="true"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
