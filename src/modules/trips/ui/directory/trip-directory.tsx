@@ -3,7 +3,7 @@ import { ArrowUpRight, MapPin, Plus } from "lucide-react";
 
 import { formatCalendarRange } from "@/shared/format/date";
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/utils";
+import { DestinationMark } from "@/shared/ui/destination-mark";
 
 export interface TripListItem {
   id: string;
@@ -39,20 +39,8 @@ function getCountdown(startDate: string, referenceDate: string) {
   return days === 1 ? "Departs tomorrow" : `${days} days to go`;
 }
 
-function getCover(destination: string) {
-  const place = destination.toLocaleLowerCase("vi-VN");
-  if (/phú quốc|nha trang|vũng tàu|đà nẵng/.test(place)) {
-    return { emoji: "🏖️", tone: "from-[#dbe6ff] to-[#fcded6]" };
-  }
-  if (/hội an|huế|hà nội/.test(place)) {
-    return { emoji: "🏮", tone: "from-[#fcded6] to-[#fff0da]" };
-  }
-  return { emoji: "🌲", tone: "from-[#dce5f8] to-[#f7e4d7]" };
-}
-
 export function TripRow({ trip, referenceDate }: { trip: TripListItem; referenceDate: string }) {
   const timing = getTripTiming(trip, referenceDate);
-  const cover = getCover(trip.destination);
   return (
     <li className="border-b border-border last:border-b-0">
       <Link
@@ -60,15 +48,7 @@ export function TripRow({ trip, referenceDate }: { trip: TripListItem; reference
         aria-label={`Open trip ${trip.name}`}
         className="group grid min-h-32 grid-cols-[74px_minmax(0,1fr)_auto] items-center gap-4 rounded-control px-2 py-4 outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[88px_minmax(0,1fr)_142px_120px_28px] sm:gap-5 sm:px-3"
       >
-        <span
-          className={cn(
-            "flex size-[74px] items-center justify-center rounded-control bg-gradient-to-br text-3xl sm:size-[88px]",
-            cover.tone,
-          )}
-          aria-hidden="true"
-        >
-          {cover.emoji}
-        </span>
+        <DestinationMark destination={trip.destination} size="lg" />
         <span className="min-w-0">
           <span className="block text-base font-bold leading-6 text-foreground group-hover:text-primary sm:text-lg">
             {trip.name}

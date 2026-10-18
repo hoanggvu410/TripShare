@@ -33,7 +33,12 @@ export default async function ProfilePage() {
 
           <Card variant="elevated" className="mt-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-              <Avatar name={displayName} src={user.image ?? undefined} size="lg" />
+              <Avatar
+                name={displayName}
+                src={user.image ?? undefined}
+                size="lg"
+                aria-hidden="true"
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <UserRound className="size-4" aria-hidden /> Personal details

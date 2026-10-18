@@ -4,20 +4,12 @@ import { ArrowRight, CalendarDays, Compass, MapPin, Search, X } from "lucide-rea
 
 import { formatInstant } from "@/shared/format/date";
 import { Avatar } from "@/shared/ui/avatar";
+import { DestinationMark } from "@/shared/ui/destination-mark";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 import { cn } from "@/shared/utils";
-
-export type PublicPlanVisualTone = "primary" | "yellow" | "coral" | "soft";
-
-const visualToneClasses: Record<PublicPlanVisualTone, string> = {
-  primary: "bg-primary-soft text-primary",
-  yellow: "bg-yellow-soft text-foreground",
-  coral: "bg-coral-soft text-foreground",
-  soft: "bg-surface-muted text-primary",
-};
 
 const filterInputClasses =
   "h-12 w-full rounded-control border border-border bg-surface px-3 text-sm font-medium text-foreground shadow-xs outline-none transition-[border-color,box-shadow] hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25";
@@ -204,16 +196,9 @@ export function PublicPlanFilters({
 export interface PublicPlanCardProps extends React.HTMLAttributes<HTMLElement> {
   plan: PublicPlanListItemDto;
   referenceDate: string;
-  tone?: PublicPlanVisualTone;
 }
 
-export function PublicPlanCard({
-  plan,
-  referenceDate,
-  tone = "primary",
-  className,
-  ...props
-}: PublicPlanCardProps) {
+export function PublicPlanCard({ plan, referenceDate, className, ...props }: PublicPlanCardProps) {
   return (
     <article className={cn("h-full", className)} {...props}>
       <Card
@@ -221,17 +206,13 @@ export function PublicPlanCard({
         padding="none"
         className="group relative flex h-full flex-col overflow-hidden"
       >
-        <div
-          className={cn(
-            "flex min-h-28 items-end justify-between gap-4 border-b border-border p-5",
-            visualToneClasses[tone],
-          )}
-        >
-          <p className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+        <div className="flex items-center gap-3 border-b border-border p-5">
+          <DestinationMark destination={plan.destination} size="sm" />
+          <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-primary">
             <MapPin className="size-4 shrink-0" aria-hidden="true" />
             <span className="break-words">{plan.destination}</span>
           </p>
-          <span className="shrink-0 text-xs font-semibold">
+          <span className="shrink-0 text-xs font-semibold text-muted-foreground">
             {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
           </span>
         </div>
@@ -251,7 +232,7 @@ export function PublicPlanCard({
             </p>
           ) : null}
           <div className="mt-3 flex items-center gap-2">
-            <Avatar name={plan.author.name} size="sm" />
+            <Avatar name={plan.author.name} size="sm" aria-hidden="true" />
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold">Shared by {plan.author.name}</p>
               <p className="text-xs text-muted-foreground">
@@ -288,8 +269,6 @@ export function LatestPlansSection({
   className,
   ...props
 }: LatestPlansSectionProps) {
-  const tones: PublicPlanVisualTone[] = ["primary", "yellow", "soft", "coral"];
-
   return (
     <section
       id="latest-plans"
@@ -306,13 +285,8 @@ export function LatestPlansSection({
 
       {plans.length > 0 ? (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {plans.map((plan, index) => (
-            <PublicPlanCard
-              key={plan.id}
-              plan={plan}
-              referenceDate={referenceDate}
-              tone={tones[index % tones.length]}
-            />
+          {plans.map((plan) => (
+            <PublicPlanCard key={plan.id} plan={plan} referenceDate={referenceDate} />
           ))}
         </div>
       ) : hasActiveFilters ? (

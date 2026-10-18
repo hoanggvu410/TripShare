@@ -16,6 +16,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { formatCalendarDate } from "@/shared/format/date";
+import { plural } from "@/shared/format/plural";
 import { Input } from "@/shared/ui/input";
 import type { PlaceDto } from "@/modules/planning/domain/dto";
 import type { PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-document";
@@ -78,7 +79,9 @@ export function CollaborativePlanWorkspace({
               <span className="block font-bold">
                 Day {day.dayIndex} · {formatCalendarDate(day.date, { year: false })}
               </span>
-              <span className="block text-xs text-muted-foreground">{day.items.length} places</span>
+              <span className="block text-xs text-muted-foreground">
+                {plural(day.items.length, "place")}
+              </span>
             </button>
           ))}
         </div>
@@ -112,7 +115,7 @@ export function CollaborativePlanWorkspace({
                     <h3 className="text-lg font-bold">Day {day.dayIndex}</h3>
                     <p className="text-sm text-muted-foreground">{formatCalendarDate(day.date)}</p>
                   </div>
-                  <Badge variant="outline">{day.items.length} places</Badge>
+                  <Badge variant="outline">{plural(day.items.length, "place")}</Badge>
                 </div>
                 <label className="mt-4 block text-sm font-semibold" htmlFor={`day-notes-${day.id}`}>
                   Notes for this day

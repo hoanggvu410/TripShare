@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,7 +12,9 @@ import {
 
 import { TripOverviewMap } from "@/app/trips/[tripId]/_components/overview/trip-overview-map";
 import { formatTripDates } from "@/modules/trips/ui/directory/trip-directory";
+import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { formatCalendarDate } from "@/shared/format/date";
+import { plural } from "@/shared/format/plural";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ExpenseDto } from "@/modules/expenses/domain/dto";
 import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
@@ -39,25 +42,34 @@ function donutGradient(percentages: number[]): string {
   return `conic-gradient(${stops.join(", ")})`;
 }
 
+function ExpenseCategoryGlyph({ category }: { category: string | null }) {
+  // Picks one of a fixed set of lucide icons; createElement avoids a render-time component alias.
+  return createElement(expenseCategoryIcon(category), { size: 14, "aria-hidden": true });
+}
+
 function DepartureText({ state }: { state: TripCalendarState }) {
   if (state.status === "upcoming") {
     return (
       <>
-        <span className="ov-departure-number">{state.daysUntilStart}</span>
+        <span className="ov-departure-number">{state.daysUntilStart}</span>{" "}
         <span className="ov-departure-unit">
           {state.daysUntilStart === 1 ? "day away" : "days to go"}
         </span>
       </>
     );
   }
+  if (state.status === "ongoing") {
+    return (
+      <>
+        <span className="ov-departure-word">Day {state.dayNumber}</span>{" "}
+        <span className="ov-departure-unit">of {state.totalDays}</span>
+      </>
+    );
+  }
   return (
     <>
-      <span className="ov-departure-word">
-        {state.status === "ongoing" ? "On the road" : "Finished"}
-      </span>
-      <span className="ov-departure-unit">
-        {state.status === "ongoing" ? "This trip is underway" : "This trip has ended"}
-      </span>
+      <span className="ov-departure-word">Finished</span>{" "}
+      <span className="ov-departure-unit">This trip has ended</span>
     </>
   );
 }
@@ -132,7 +144,6 @@ export function TripOverviewBento({
               strokeWidth="2"
               strokeDasharray="7 10"
             />
-            <circle cx="281" cy="241" r="8" fill="#FCDED6" stroke="white" strokeWidth="3" />
           </svg>
         </div>
         <div className="ov-hero-top">
@@ -200,7 +211,7 @@ export function TripOverviewBento({
             >
               <span className="ov-donut-center">
                 <span>{composition.categories.length}</span>
-                <small>categories</small>
+                <small>{composition.categories.length === 1 ? "category" : "categories"}</small>
               </span>
             </div>
             <ul className="ov-legend">
@@ -238,10 +249,13 @@ export function TripOverviewBento({
             {expenses.slice(0, 4).map((expense) => (
               <li key={expense.id}>
                 <span className="ov-expense-marker" aria-hidden="true">
-                  {(expense.category?.trim() || "•").slice(0, 1).toUpperCase()}
+                  <ExpenseCategoryGlyph category={expense.category} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate font-medium" title={expense.description}>
+                  <span
+                    className="line-clamp-2 font-medium leading-snug"
+                    title={expense.description}
+                  >
                     {expense.description}
                   </span>
                   <span className="block truncate text-xs ov-muted">
@@ -308,7 +322,9 @@ export function TripOverviewBento({
                 {place.name}
               </li>
             ))}
-            {places.length > 4 ? <li>+{places.length - 4} more places</li> : null}
+            {places.length > 4 ? (
+              <li>+{plural(places.length - 4, "more place", "more places")}</li>
+            ) : null}
           </ul>
         ) : null}
         <Link href={`${routeBase}/plan`} className="ov-text-link">
@@ -322,7 +338,7 @@ export function TripOverviewBento({
             <CalendarDays size={18} aria-hidden="true" />
           </span>
           <h2 id="ov-itinerary-title">Days & activities</h2>
-          <span className="ov-heading-count">{activeDays.length} days</span>
+          <span className="ov-heading-count">{plural(activeDays.length, "day")}</span>
         </div>
         {featuredDays.length === 0 ? (
           <div className="ov-itinerary-empty">
@@ -344,7 +360,7 @@ export function TripOverviewBento({
                     <h3>{formatCalendarDate(day.date, { year: false })}</h3>
                     <p>
                       {stops.length ? stops.slice(0, 3).join(" · ") : day.notes}
-                      {stops.length > 3 ? ` · +${stops.length - 3} stops` : ""}
+                      {stops.length > 3 ? ` · +${plural(stops.length - 3, "stop")}` : ""}
                     </p>
                     {stops.length > 0 && day.notes ? (
                       <p className="ov-day-note">{day.notes}</p>
@@ -357,7 +373,8 @@ export function TripOverviewBento({
         )}
         {activeDays.length > featuredDays.length ? (
           <p className="ov-more-days">
-            And {activeDays.length - featuredDays.length} more days in the plan
+            And {plural(activeDays.length - featuredDays.length, "more day", "more days")} in the
+            plan
           </p>
         ) : null}
         <Link href={`${routeBase}/plan`} className="ov-text-link mt-auto">
@@ -376,7 +393,7 @@ export function TripOverviewBento({
         <p className="ov-people-intro">
           {members.length === 1
             ? "Every journey starts with you."
-            : `${members.length} people planning this trip together.`}
+            : `${plural(members.length, "person", "people")} planning this trip together.`}
         </p>
         <ul className="ov-people-list">
           {members.slice(0, 5).map((member) => (
@@ -385,6 +402,7 @@ export function TripOverviewBento({
                 name={member.nickname ?? member.name ?? "Member"}
                 src={member.image ?? undefined}
                 size="sm"
+                aria-hidden="true"
               />
               <span className="min-w-0 truncate">{member.nickname ?? member.name ?? "Member"}</span>
               <small>{member.role === "OWNER" ? "Trip owner" : "Member"}</small>
@@ -392,7 +410,9 @@ export function TripOverviewBento({
           ))}
         </ul>
         {members.length > 5 ? (
-          <p className="ov-people-more">And {members.length - 5} more members</p>
+          <p className="ov-people-more">
+            And {plural(members.length - 5, "more member", "more members")}
+          </p>
         ) : null}
         <p className="ov-people-mode">
           {trip.planMode === "EDIT"

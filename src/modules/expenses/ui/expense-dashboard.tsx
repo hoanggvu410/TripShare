@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ArrowRight, ArrowRightLeft, Plus, ReceiptText, Scale } from "lucide-react";
 
+import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { ExpenseItem } from "@/modules/expenses/ui/expense-item";
 import { SummaryCard } from "@/modules/trips/ui/summary-card";
 import { Avatar } from "@/shared/ui/avatar";
@@ -20,6 +21,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 import { LocalTime } from "@/shared/format/local-time";
+import { plural } from "@/shared/format/plural";
 import { currencyLabel, formatAmount, formatMoney } from "@/shared/money/format-money";
 import { cn } from "@/shared/utils";
 
@@ -285,7 +287,7 @@ export function ExpenseDashboard({
           icon={ReceiptText}
           tone="primary"
           value={formatMoney(total, currency)}
-          helper={`${expenses.length} expenses recorded`}
+          helper={`${plural(expenses.length, "expense")} recorded`}
         />
         <SummaryCard
           label="Your share"
@@ -325,83 +327,10 @@ export function ExpenseDashboard({
       ) : null}
 
       <div className="mt-8 grid gap-7 xl:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)]">
-        <div className="min-w-0">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h3 className="text-2xl font-semibold">Expenses</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Every expense shows who paid and how it was split.
-              </p>
-            </div>
-            <label
-              htmlFor="expense-category-filter"
-              className="flex items-center gap-2 text-sm font-medium"
-            >
-              Category
-              <select
-                id="expense-category-filter"
-                value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
-                className="min-h-11 max-w-48 rounded-control border border-border bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="all">All ({expenses.length})</option>
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {visible.length ? (
-            <Card padding="none" className="overflow-hidden">
-              {visible.map((expense) => (
-                <ExpenseItem
-                  key={expense.id}
-                  title={expense.description}
-                  category={expense.category ?? undefined}
-                  date={<LocalTime value={expense.expenseDate} />}
-                  paidBy={names[expense.paidBy] ?? "Former member"}
-                  amount={formatAmount(expense.amount)}
-                  currency={currencyLabel(currency)}
-                  splitSummary={`${expense.splitType === "EQUAL" ? "Split equally" : expense.splitType === "PERCENTAGE" ? "By percentage" : "By amount"} · ${expense.splits.length} people`}
-                  splitDetails={
-                    <ul className="mt-2 grid gap-1.5">
-                      {expense.splits.map((split) => (
-                        <li key={split.userId} className="flex justify-between gap-3 text-sm">
-                          <span className="min-w-0 truncate">
-                            {names[split.userId] ?? "Former member"}
-                          </span>
-                          <span className="shrink-0 font-semibold tabular-nums">
-                            {formatMoney(split.amount, currency)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  }
-                  canEdit={expense.createdBy === currentUserId}
-                  onMenu={expense.createdBy === currentUserId ? () => openEdit(expense) : undefined}
-                />
-              ))}
-            </Card>
-          ) : (
-            <Card
-              variant="dashed"
-              className="flex min-h-64 flex-col items-center justify-center text-center"
-            >
-              <ReceiptText className="size-8 text-muted-foreground" aria-hidden="true" />
-              <h3 className="mt-4 text-lg font-bold">
-                {expenses.length ? "No expenses in this category" : "No expenses yet"}
-              </h3>
-              <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                {expenses.length
-                  ? "Choose another category to view expenses."
-                  : "Add the first expense so everyone can track spending."}
-              </p>
-            </Card>
-          )}
-        </div>
-        <aside className="grid content-start gap-5" aria-label="Balances and suggested transfers">
+        <aside
+          className="grid content-start gap-5 xl:col-start-2 xl:row-start-1"
+          aria-label="Balances and suggested transfers"
+        >
           <Card padding="none" className="overflow-hidden">
             <section aria-labelledby="suggested-transfers-heading">
               <div className="p-5 pb-3">
@@ -421,13 +350,17 @@ export function ExpenseDashboard({
                     key={`${transfer.fromUserId}-${transfer.toUserId}-${index}`}
                     className="my-2 flex items-center gap-3 rounded-card border border-border bg-surface-muted/55 p-3"
                   >
-                    <Avatar name={names[transfer.fromUserId] ?? "Former member"} />
+                    <Avatar
+                      name={names[transfer.fromUserId] ?? "Former member"}
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1 text-sm font-semibold">
                       {names[transfer.fromUserId] ?? "Former member"}{" "}
                       <ArrowRight
                         className="inline size-4 text-muted-foreground"
                         aria-hidden="true"
-                      />{" "}
+                      />
+                      <span className="sr-only">pays</span>{" "}
                       {names[transfer.toUserId] ?? "Former member"}
                     </div>
                     <p className="text-sm font-bold tabular-nums">
@@ -455,7 +388,7 @@ export function ExpenseDashboard({
                   Group balances
                 </h3>
                 <span className="text-sm text-muted-foreground">
-                  {settlement.balances.length} people
+                  {plural(settlement.balances.length, "person", "people")}
                 </span>
               </div>
               <ul className="divide-y divide-border">
@@ -464,7 +397,7 @@ export function ExpenseDashboard({
                     key={userId}
                     className="flex items-center gap-3 px-5 py-3 hover:bg-surface-muted/65"
                   >
-                    <Avatar name={names[userId] ?? "Former member"} />
+                    <Avatar name={names[userId] ?? "Former member"} aria-hidden="true" />
                     <div className="min-w-0 flex-1 text-sm font-semibold">
                       {names[userId] ?? "Former member"}
                       {userId === currentUserId ? (
@@ -536,6 +469,83 @@ export function ExpenseDashboard({
             </section>
           </Card>
         </aside>
+        <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 className="text-2xl font-semibold">Expenses</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Every expense shows who paid and how it was split.
+              </p>
+            </div>
+            <label
+              htmlFor="expense-category-filter"
+              className="flex items-center gap-2 text-sm font-medium"
+            >
+              Category
+              <select
+                id="expense-category-filter"
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+                className="min-h-11 max-w-48 rounded-control border border-border bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="all">All ({expenses.length})</option>
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {visible.length ? (
+            <Card padding="none" className="overflow-hidden">
+              {visible.map((expense) => (
+                <ExpenseItem
+                  key={expense.id}
+                  title={expense.description}
+                  category={expense.category ?? undefined}
+                  icon={expenseCategoryIcon(expense.category)}
+                  date={<LocalTime value={expense.expenseDate} />}
+                  paidBy={names[expense.paidBy] ?? "Former member"}
+                  amount={formatAmount(expense.amount)}
+                  currency={currencyLabel(currency)}
+                  splitSummary={`${expense.splitType === "EQUAL" ? "Split equally" : expense.splitType === "PERCENTAGE" ? "By percentage" : "By amount"} · ${plural(expense.splits.length, "person", "people")}`}
+                  splitDetails={
+                    <ul className="mt-2 grid gap-1.5">
+                      {expense.splits.map((split) => (
+                        <li key={split.userId} className="flex justify-between gap-3 text-sm">
+                          <span className="min-w-0 truncate">
+                            {names[split.userId] ?? "Former member"}
+                          </span>
+                          <span className="shrink-0 font-semibold tabular-nums">
+                            {formatMoney(split.amount, currency)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  }
+                  canEdit={expense.createdBy === currentUserId}
+                  onMenu={expense.createdBy === currentUserId ? () => openEdit(expense) : undefined}
+                />
+              ))}
+            </Card>
+          ) : (
+            <Card
+              variant="dashed"
+              className="flex min-h-64 flex-col items-center justify-center text-center"
+            >
+              <ReceiptText className="size-8 text-muted-foreground" aria-hidden="true" />
+              <h3 className="mt-4 text-lg font-bold">
+                {expenses.length ? "No expenses in this category" : "No expenses yet"}
+              </h3>
+              <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                {expenses.length
+                  ? "Choose another category to view expenses."
+                  : "Add the first expense so everyone can track spending."}
+              </p>
+            </Card>
+          )}
+        </div>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>

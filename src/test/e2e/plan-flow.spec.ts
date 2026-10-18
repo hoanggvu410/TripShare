@@ -129,9 +129,10 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await ownerItinerary.getByRole("button", { name: /^Day 2/ }).click();
   await ownerItinerary.locator("details > summary").first().click();
   await expect(ownerItinerary.getByLabel("Place notes").first()).toHaveValue("Two-browser note");
+  // Map markers are named "N. Place name" too, so open the place from the Saved places list.
   await memberPage
+    .getByRole("region", { name: "Saved places" })
     .getByRole("button", { name: /My Khe Beach/ })
-    .last()
     .click();
   await expect(memberPage.getByRole("dialog")).toBeVisible();
   await expect(memberPage.getByRole("button", { name: "Edit" })).toBeVisible();

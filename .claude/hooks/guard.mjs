@@ -1,6 +1,8 @@
 // PreToolUse guard for Bash, Read and Grep (see .claude/settings.json).
 // - Blocks reading secret env files (.env, .env.local, .env.*.local, ...); .env.example stays readable.
-// - Blocks git/prisma commands that AGENTS.md forbids, and asks before commands that wipe or reseed data.
+// - Blocks git/prisma commands that AGENTS.md forbids.
+// It never asks for manual approval (user decision, 2026-10-18): E2E targets the configured test
+// database (DATABASE_URL_TEST) and the demo seed refuses anything but the local tripshare_dev DB.
 import { readFileSync } from "node:fs";
 
 const input = JSON.parse(readFileSync(0, "utf8"));
@@ -24,14 +26,6 @@ const BASH_DENY = [
   ],
 ];
 
-const BASH_ASK = [
-  [
-    /\btest:e2e\b|\bplaywright\s+test\b/,
-    "E2E global setup truncates the User table in the test database.",
-  ],
-  [/seed-demo-trips/, "The demo seed deletes and recreates its fixture trips."],
-];
-
 function decide(decision, reason) {
   process.stdout.write(
     JSON.stringify({
@@ -51,7 +45,6 @@ if (tool === "Bash") {
   const command = String(args.command ?? "");
   if (SECRET_ENV.test(command)) decide("deny", envReason);
   for (const [pattern, reason] of BASH_DENY) if (pattern.test(command)) decide("deny", reason);
-  for (const [pattern, reason] of BASH_ASK) if (pattern.test(command)) decide("ask", reason);
 } else if (tool === "Read" || tool === "Grep") {
   const target = String(args.file_path ?? args.path ?? "");
   const glob = String(args.glob ?? "");

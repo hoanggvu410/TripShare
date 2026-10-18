@@ -27,11 +27,22 @@ describe("Discover", () => {
     expect(screen.getByRole("heading", { name: publicPlan.title })).toBeVisible();
     expect(screen.getByText(publicPlan.destination)).toBeVisible();
     expect(screen.getByText(`Shared by ${publicPlan.author.name}`)).toBeVisible();
+    expect(screen.getByTitle(publicPlan.author.name)).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("link", { name: publicPlan.title })).toHaveAttribute(
       "href",
       `/plans/${publicPlan.id}`,
     );
     expect(screen.queryByText(/likes|clones|favorite/i)).not.toBeInTheDocument();
+  });
+
+  it("marks each card with decorative destination initials", () => {
+    const { container } = render(
+      <PublicPlanCard plan={publicPlan} referenceDate="2026-09-26T00:00:00.000Z" />,
+    );
+
+    const mark = container.querySelector("[data-tone]");
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(mark).toHaveTextContent("KY");
   });
 
   it("submits real search, destination and positive-duration fields", () => {
