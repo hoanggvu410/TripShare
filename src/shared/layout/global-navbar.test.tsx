@@ -62,6 +62,7 @@ describe("GlobalNavbar", () => {
     ["/plans/public-plan-1", "Explore"],
     ["/trips", "My Trips"],
     ["/trips/new", "My Trips"],
+    ["/trips/japan-spring-2027", "My Trips"],
     ["/trips/japan-spring-2027/plan", "My Trips"],
     ["/trips/japan-spring-2027/members", "My Trips"],
     ["/trips/japan-spring-2027/expenses", "My Trips"],
@@ -83,6 +84,22 @@ describe("GlobalNavbar", () => {
       expect(link).toHaveAttribute("href", "/profile");
     }
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
+  it("never marks the mobile Expenses picker current, even on a trip's Expenses tab", async () => {
+    usePathname.mockReturnValue("/trips/japan-spring-2027/expenses");
+    const user = userEvent.setup();
+    render(<GlobalNavbar />);
+
+    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const mobileNav = screen.getByRole("navigation", { name: "Mobile navigation" });
+    expect(within(mobileNav).getByRole("link", { name: "My Trips" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(mobileNav).getByRole("button", { name: "Expenses" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
   it("keeps Expenses inside the mobile Sheet instead of opening a nested dialog", async () => {
@@ -108,11 +125,11 @@ describe("GlobalNavbar", () => {
     const mobileCreateLink = within(mobileNav).getByRole("link", { name: "New Trip" });
     expect(mobileCreateLink).toHaveAttribute("href", "/trips/new");
     expect(mobileCreateLink).toHaveClass("border-yellow", "bg-surface");
-    await user.click(within(mobileNav).getByRole("button", { name: "Expenses" }));
-    expect(within(mobileNav).getByRole("button", { name: "Expenses" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    const mobileExpenses = within(mobileNav).getByRole("button", { name: "Expenses" });
+    expect(mobileExpenses).not.toHaveAttribute("aria-current");
+    await user.click(mobileExpenses);
+    expect(mobileExpenses).toHaveAttribute("aria-expanded", "true");
+    expect(mobileExpenses).not.toHaveAttribute("aria-current");
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     const tripLink = await within(mobileNav).findByRole("link", { name: /Hà Giang/ });
     await user.tab();

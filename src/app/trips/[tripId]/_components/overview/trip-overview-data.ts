@@ -7,14 +7,6 @@ export type TripCalendarState =
   | { status: "ongoing"; daysUntilStart: 0; dayNumber: number; totalDays: number }
   | { status: "completed"; daysUntilStart: 0 };
 
-export function tripOverviewAccess(role: "OWNER" | "MEMBER", planMode: "VIEW" | "EDIT") {
-  return {
-    canManageTrip: role === "OWNER",
-    canPublish: role === "OWNER",
-    canWritePlan: role === "OWNER" || planMode === "EDIT",
-  };
-}
-
 export function tripOverviewHeroCopy(status: TripCalendarState["status"], destination: string) {
   switch (status) {
     case "upcoming":

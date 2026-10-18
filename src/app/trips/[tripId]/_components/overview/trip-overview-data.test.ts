@@ -4,7 +4,6 @@ import {
   spendingComposition,
   todayInHoChiMinh,
   tripCalendarState,
-  tripOverviewAccess,
   tripOverviewHeroCopy,
 } from "@/app/trips/[tripId]/_components/overview/trip-overview-data";
 
@@ -34,29 +33,6 @@ describe("Trip Overview calendar date", () => {
     expect(tripCalendarState("2026-10-12", "2026-10-14", "2026-10-15")).toEqual({
       status: "completed",
       daysUntilStart: 0,
-    });
-  });
-});
-
-describe("Trip Overview role affordances", () => {
-  it("keeps owner management independent of Plan mode", () => {
-    expect(tripOverviewAccess("OWNER", "VIEW")).toEqual({
-      canManageTrip: true,
-      canPublish: true,
-      canWritePlan: true,
-    });
-  });
-
-  it("never exposes owner actions to members", () => {
-    expect(tripOverviewAccess("MEMBER", "VIEW")).toEqual({
-      canManageTrip: false,
-      canPublish: false,
-      canWritePlan: false,
-    });
-    expect(tripOverviewAccess("MEMBER", "EDIT")).toEqual({
-      canManageTrip: false,
-      canPublish: false,
-      canWritePlan: true,
     });
   });
 });

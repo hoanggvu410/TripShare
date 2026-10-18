@@ -113,13 +113,8 @@ function ExpenseTripList({
   );
 }
 
-export function ExpenseTripPicker({
-  active = false,
-  variant = "dialog",
-}: {
-  active?: boolean;
-  variant?: "dialog" | "inline";
-}) {
+// The picker opens a list of trips; it is never a page itself, so it is never marked current (D4).
+export function ExpenseTripPicker({ variant = "dialog" }: { variant?: "dialog" | "inline" }) {
   const [open, setOpen] = React.useState(false);
   const [status, setStatus] = React.useState<LoadState>("idle");
   const [trips, setTrips] = React.useState<PickerTrip[]>([]);
@@ -167,12 +162,11 @@ export function ExpenseTripPicker({
     setStatus("loading");
     setRequestVersion((current) => current + 1);
   };
-  const selected = active || open;
   const triggerClass = cn(
     variant === "inline"
       ? "inline-flex min-h-11 w-full items-center justify-between rounded-control px-4 text-sm font-semibold"
       : "inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-medium",
-    selected
+    open
       ? "bg-primary-fill text-primary-foreground shadow-xs hover:text-primary-foreground"
       : "text-secondary-foreground hover:bg-surface-raised hover:text-foreground",
     "shrink-0 cursor-pointer whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted",
@@ -185,7 +179,6 @@ export function ExpenseTripPicker({
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          aria-current={active ? "page" : undefined}
           onClick={() => setPickerOpen(!open)}
           className={triggerClass}
         >
@@ -208,7 +201,7 @@ export function ExpenseTripPicker({
   return (
     <Dialog open={open} onOpenChange={setPickerOpen}>
       <DialogTrigger asChild>
-        <button type="button" aria-current={active ? "page" : undefined} className={triggerClass}>
+        <button type="button" className={triggerClass}>
           Expenses
         </button>
       </DialogTrigger>

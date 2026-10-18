@@ -109,12 +109,13 @@ describe("ExpenseTripPicker", () => {
         ),
     );
     const user = userEvent.setup();
-    render(<ExpenseTripPicker variant="inline" active />);
+    render(<ExpenseTripPicker variant="inline" />);
     const trigger = screen.getByRole("button", { name: "Expenses" });
-    expect(trigger).toHaveAttribute("aria-current", "page");
+    expect(trigger).not.toHaveAttribute("aria-current");
     await user.tab();
     await user.keyboard("{Enter}");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).not.toHaveAttribute("aria-current");
     expect(await screen.findByRole("link", { name: /Hà Giang/ })).toHaveAttribute(
       "href",
       "/trips/trip-a/expenses",

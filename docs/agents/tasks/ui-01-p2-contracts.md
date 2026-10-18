@@ -39,4 +39,4 @@ Shared header (same rules as `ui-01-p1-contracts.md`):
   - `tripOverviewAccess` (no production caller) and its test are removed.
   - `ExpenseTripPicker` loses the unused `active` prop and its `aria-current` branch, so the picker can never be marked current (D4); its test asserts that instead.
   - Navbar tests gain a `/trips/<id>` row and a check that the mobile picker is never `aria-current`.
-  - `src/app/icon.svg` drops the embedded C2PA `<metadata>` block; the rendered icon is unchanged.
+  - ~~`src/app/icon.svg` drops the embedded C2PA `<metadata>` block; the rendered icon is unchanged.~~ Not done (Orchestrator, during T11): the block is a C2PA provenance manifest stating that Claude produced the file. Removing AI-provenance data is left to the user, not done as cleanup; the cost is about 9 KB on a cached icon.
