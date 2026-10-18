@@ -30,10 +30,9 @@ export function TripManagementDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          variant="secondary"
-          className="rounded-full border-[var(--ov-line)] bg-[var(--ov-panel)] px-4 hover:border-[var(--ov-blue)] focus-visible:ring-[var(--ov-blue)]"
-        >
+        {/* Global tokens, not the Overview's --ov-* variables: this trigger sits in the shared
+            workspace top bar, and the Overview maps --border/--surface/--ring to its palette. */}
+        <Button variant="secondary" className="rounded-full px-4 hover:border-primary">
           <Settings2 size={16} aria-hidden="true" />
           Manage & share
         </Button>

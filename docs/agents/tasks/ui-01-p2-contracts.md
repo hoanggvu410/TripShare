@@ -52,3 +52,15 @@ Verifier: PASS for `04eac83..dc405ab` with four Minors and six Notes. Fixed on `
 - N1: the on-load tab scroll reads the scroller's computed `scroll-padding-right` (the 2rem fade) instead of assuming 32 px.
 - N3 (added to scope, `expense-dashboard.tsx`): a suggested transfer reads "Linh pays Mai" to screen readers; the arrow stays decorative.
 - Not changed: N2 (a marker's native `title` keeps the name from when Leaflet created it; predates UI-01), N4 (keep `public/brand/tripshare-wordmark.svg` and `brand-wordmark.tsx` in sync), N5 (a jsdom "navigation" message from an unchanged test), N6 (`icon.svg` provenance kept, see T11).
+
+## UI-01-T12 — Border-color utilities take effect (user-approved 2026-10-18)
+
+- Cause: since M0 (`ea617c5`), `src/app/globals.css` sets `* { border-color: var(--border); }` outside any cascade layer. Unlayered styles beat every rule in Tailwind's `@layer utilities`, so all `border-<color>` classes render as `--border`.
+- Allowed files: `src/app/globals.css` (move that rule into `@layer base`, same selector and value), a new colocated regression test, `docs/plans/22-ui-01-consistency-plan.md`, this file.
+  - Amendment (Orchestrator, during T12): `src/app/trips/[tripId]/_components/management/trip-management-dialog.tsx`. The Manage & share trigger in the shared workspace top bar used the Overview-only `--ov-line`/`--ov-panel`/`--ov-blue` variables; on Plan, Expenses and Members they are undefined, so once utilities won, its border fell back to `currentColor` (dark). It now uses the secondary button's global tokens; the Overview maps `--border`, `--surface` and `--ring` to the same `--ov-*` values, so the Overview looks the same.
+- Acceptance:
+  - Border-color utilities apply: the active trip tab underline is `--primary`, inactive tabs are transparent, `outline` buttons have a primary border, `hero` cards have no visible border, badges, inputs, alerts and the New Trip pill use their own tints, avatars get the `--surface` ring.
+  - Elements without a border-color utility keep `var(--border)`; pseudo-elements are unchanged.
+  - A computed border-color diff before and after the change, on the affected screens in light and dark, shows only elements that carry a border-color utility. Screenshots of the changed areas are reviewed.
+  - `gates` full passes.
+- Result (2026-10-18): computed border colors of every bordered element on 11 screens (Explore, a public plan, My Trips, the trip's Overview, Plan, Expenses and Members, profile, new trip, ui-kit, Manage & share dialog), light and dark, before and after. A control run without the change reported no differences. After the change every difference is an element with a border-color class: `border-yellow` (New Trip), `border-surface` (avatar rings), `border-primary/15`, `border-yellow/35`, `border-coral/20` (badges), `border-primary` and `border-transparent` (trip tabs, selected items, outline button), `border-primary-soft` (expense split list), `aria-invalid:border-coral` (invalid input). Screenshots: Members light/dark at 1440, Expenses and ui-kit at 1440, trip tabs at 390.

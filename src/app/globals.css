@@ -75,8 +75,12 @@
   --radius-nav: 0.75rem;
 }
 
-* {
-  border-color: var(--border);
+/* Default border color. It must stay in the base layer: an unlayered rule beats every utility in
+   @layer utilities, which would silently turn all border-<color> classes into --border. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 html {
