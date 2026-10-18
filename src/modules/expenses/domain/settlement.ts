@@ -30,28 +30,27 @@ export function countBaselineObligations(expenses: AccountingExpense[]): number 
   );
 }
 
-export function calculateSettlement(
-  currency: string,
-  currentMemberIds: string[],
-  expenses: AccountingExpense[],
-) {
-  const balances = new Map<string, bigint>(currentMemberIds.map((id) => [id, 0n]));
-  for (const expense of expenses) {
-    const amount = decimalToMinorUnits(expense.amount, currency);
-    balances.set(expense.paidBy, (balances.get(expense.paidBy) ?? 0n) + amount);
-    let splitTotal = 0n;
-    for (const split of expense.splits) {
-      const value = decimalToMinorUnits(split.amount, currency, { allowZero: true });
-      splitTotal += value;
-      balances.set(split.userId, (balances.get(split.userId) ?? 0n) - value);
-    }
-    if (splitTotal !== amount) invalidAccounting();
-  }
-  if ([...balances.values()].reduce((sum, balance) => sum + balance, 0n) !== 0n) {
-    invalidAccounting();
-  }
+export interface AccountingPayment {
+  id: string;
+  fromUserId: string;
+  toUserId: string;
+  amount: string;
+  createdAt: string;
+}
+
+export interface MinorUnitTransfer {
+  fromUserId: string;
+  toUserId: string;
+  amount: bigint;
+}
+
+/**
+ * Greedy debt simplification (docs/06): repeatedly settle the largest debtor against the largest
+ * creditor, ties broken by userId ASC. Extracted unchanged from calculateSettlement (FEAT-01-B2).
+ */
+export function simplifyBalances(balances: Map<string, bigint>): MinorUnitTransfer[] {
   const mutable = new Map(balances);
-  const transfers: Array<{ fromUserId: string; toUserId: string; amount: string }> = [];
+  const transfers: MinorUnitTransfer[] = [];
   while (true) {
     const creditors = [...mutable].filter(([, balance]) => balance > 0n);
     const debtors = [...mutable].filter(([, balance]) => balance < 0n);
@@ -64,9 +63,60 @@ export function calculateSettlement(
     if (toUserId === fromUserId) invalidAccounting();
     const amount = credit < -negativeDebt ? credit : -negativeDebt;
     if (amount <= 0n) invalidAccounting();
-    transfers.push({ fromUserId, toUserId, amount: minorUnitsToDecimalString(amount, currency) });
+    transfers.push({ fromUserId, toUserId, amount });
     mutable.set(toUserId, credit - amount);
     mutable.set(fromUserId, negativeDebt + amount);
+  }
+  return transfers;
+}
+
+function comparePayments(left: AccountingPayment, right: AccountingPayment): number {
+  const byTime = Date.parse(left.createdAt) - Date.parse(right.createdAt);
+  return byTime !== 0 ? byTime : compareUserIds(left.id, right.id);
+}
+
+/**
+ * Live settlement. `balances` = Expense balances plus every SettlementPayment
+ * (`from += amount`, `to -= amount`). `transfers` is the stable list (D-FEAT01-S10, plan 24
+ * §1.3): greedy on Expense-only balances, then payments replayed by (createdAt ASC, id ASC). A
+ * payment equal to a listed transfer removes the first such line and keeps the order of the rest;
+ * any other payment (Expenses changed since that tick) re-simplifies the running balances.
+ */
+export function calculateSettlement(
+  currency: string,
+  currentMemberIds: string[],
+  expenses: AccountingExpense[],
+  payments: AccountingPayment[] = [],
+) {
+  const expenseBalances = new Map<string, bigint>(currentMemberIds.map((id) => [id, 0n]));
+  for (const expense of expenses) {
+    const amount = decimalToMinorUnits(expense.amount, currency);
+    expenseBalances.set(expense.paidBy, (expenseBalances.get(expense.paidBy) ?? 0n) + amount);
+    let splitTotal = 0n;
+    for (const split of expense.splits) {
+      const value = decimalToMinorUnits(split.amount, currency, { allowZero: true });
+      splitTotal += value;
+      expenseBalances.set(split.userId, (expenseBalances.get(split.userId) ?? 0n) - value);
+    }
+    if (splitTotal !== amount) invalidAccounting();
+  }
+  if ([...expenseBalances.values()].reduce((sum, balance) => sum + balance, 0n) !== 0n) {
+    invalidAccounting();
+  }
+  const balances = new Map(expenseBalances);
+  let plan = simplifyBalances(expenseBalances);
+  for (const payment of [...payments].sort(comparePayments)) {
+    const amount = decimalToMinorUnits(payment.amount, currency);
+    balances.set(payment.fromUserId, (balances.get(payment.fromUserId) ?? 0n) + amount);
+    balances.set(payment.toUserId, (balances.get(payment.toUserId) ?? 0n) - amount);
+    const index = plan.findIndex(
+      (transfer) =>
+        transfer.fromUserId === payment.fromUserId &&
+        transfer.toUserId === payment.toUserId &&
+        transfer.amount === amount,
+    );
+    plan =
+      index >= 0 ? plan.filter((_, position) => position !== index) : simplifyBalances(balances);
   }
   return {
     currency,
@@ -76,6 +126,10 @@ export function calculateSettlement(
         userId,
         balance: minorUnitsToDecimalString(balance, currency),
       })),
-    transfers,
+    transfers: plan.map((transfer) => ({
+      fromUserId: transfer.fromUserId,
+      toUserId: transfer.toUserId,
+      amount: minorUnitsToDecimalString(transfer.amount, currency),
+    })),
   };
 }

@@ -15,7 +15,12 @@ import {
   updateTrip,
   updateTripPlanMode,
 } from "@/modules/trips/server";
-import { createTripSchema } from "@/modules/trips/domain/validation";
+import { createTripSchema, updateTripSchema } from "@/modules/trips/domain/validation";
+import {
+  createExpenseSchema,
+  createSettlementPaymentSchema,
+} from "@/modules/expenses/domain/validation";
+import { createExpense, createSettlementPayment, deleteExpense } from "@/modules/expenses/server";
 import { PlanMode, TripRole } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
@@ -237,5 +242,54 @@ describe("M2 PostgreSQL Trip, membership, and invitations", () => {
     expect(await prisma.tripMember.count({ where: { tripId: trip.id } })).toBe(0);
     expect(await prisma.yjsDocument.count({ where: { tripId: trip.id } })).toBe(0);
     expect(await prisma.user.count({ where: { id: { in: [owner.id, member.id] } } })).toBe(2);
+  });
+
+  it("locks the currency when only SettlementPayments remain (FEAT-01 S7)", async () => {
+    const owner = await user("Owner");
+    const member = await user("Member");
+    const trip = await createTrip(owner.id, input());
+    await prisma.tripMember.create({
+      data: { tripId: trip.id, userId: member.id, role: TripRole.MEMBER },
+    });
+    const expense = await createExpense(
+      owner.id,
+      trip.id,
+      createExpenseSchema.parse({
+        paidBy: owner.id,
+        amount: "100",
+        description: "Taxi",
+        splitType: "CUSTOM",
+        expenseDate: "2026-06-10T08:00:00.000Z",
+        splits: [{ userId: member.id, amount: "100" }],
+      }),
+    );
+    await createSettlementPayment(
+      member.id,
+      trip.id,
+      createSettlementPaymentSchema.parse({
+        fromUserId: member.id,
+        toUserId: owner.id,
+        amount: "100",
+      }),
+    );
+    await deleteExpense(owner.id, trip.id, expense.id);
+    expect(await prisma.expense.count({ where: { tripId: trip.id } })).toBe(0);
+    await expect(
+      updateTrip(owner.id, trip.id, updateTripSchema.parse({ currency: "USD" })),
+    ).rejects.toMatchObject({ code: "TRIP_CURRENCY_LOCKED", status: 409 });
+    await expect(
+      updateTrip(
+        owner.id,
+        trip.id,
+        updateTripSchema.parse({ currency: "USD", startDate: "2026-06-11" }),
+      ),
+    ).rejects.toMatchObject({ code: "TRIP_CURRENCY_LOCKED", status: 409 });
+    const current = await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } });
+    expect(current.currency).toBe("VND");
+    expect(current.startDate.toISOString().slice(0, 10)).toBe("2026-06-10");
+    await prisma.settlementPayment.deleteMany({ where: { tripId: trip.id } });
+    await expect(
+      updateTrip(owner.id, trip.id, updateTripSchema.parse({ currency: "USD" })),
+    ).resolves.toMatchObject({ currency: "USD" });
   });
 });

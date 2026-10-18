@@ -10,6 +10,7 @@ import {
 } from "@/modules/expenses/domain/money";
 import { normalizeSplits, type SplitInput } from "@/modules/expenses/domain/splits";
 import type { CreateExpenseInput, UpdateExpenseInput } from "@/modules/expenses/domain/validation";
+import { lockActiveActor, lockTrip } from "@/modules/expenses/server/expense-locks";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -42,35 +43,6 @@ function toDto(expense: ExpenseWithSplits, currency: string): ExpenseDto {
       }))
       .sort((a, b) => a.userId.localeCompare(b.userId)),
   };
-}
-
-async function lockTrip(transaction: Prisma.TransactionClient, tripId: string) {
-  const rows = await transaction.$queryRaw<Array<{ currency: string }>>`
-    SELECT "currency" FROM "Trip" WHERE "id" = ${tripId} FOR UPDATE
-  `;
-  const trip = rows[0];
-  if (!trip)
-    throw new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 });
-  return trip.currency;
-}
-
-async function lockActiveActor(transaction: Prisma.TransactionClient, actorId: string) {
-  const users = await transaction.$queryRaw<Array<{ status: UserStatus }>>`
-    SELECT "status" FROM "User" WHERE "id" = ${actorId} FOR SHARE
-  `;
-  if (!users.length)
-    throw new AppError({
-      code: "AUTH_REQUIRED",
-      message: "Authentication is required.",
-      status: 401,
-    });
-  if (users[0].status !== UserStatus.ACTIVE) {
-    throw new AppError({
-      code: "ACCOUNT_DISABLED",
-      message: "This account is not active.",
-      status: 403,
-    });
-  }
 }
 
 async function requireMember(

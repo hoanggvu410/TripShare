@@ -16,6 +16,8 @@ const props = {
     currency: "VND",
     balances: [{ userId: "user-1", balance: "0" }],
     transfers: [],
+    payments: [],
+    reduction: { directCount: 0, simplifiedCount: 0 },
   },
 };
 
@@ -68,6 +70,8 @@ describe("Expense dashboard", () => {
         { userId: "user-2", balance: "6240000" },
       ],
       transfers: [{ fromUserId: "user-1", toUserId: "user-2", amount: "6240000" }],
+      payments: [],
+      reduction: { directCount: 0, simplifiedCount: 0 },
     };
     render(
       <ExpenseDashboard

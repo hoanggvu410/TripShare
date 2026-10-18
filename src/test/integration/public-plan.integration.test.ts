@@ -216,7 +216,17 @@ afterAll(async () => {
 
 describe("M6 PostgreSQL PublicPlan publication management", () => {
   it("first-publishes, republishes, unpublishes idempotently, and reactivates one stable row", async () => {
-    const { owner, trip, place } = await tripFixture();
+    const { owner, member, trip, place } = await tripFixture();
+    // FEAT-01 S8: recorded payments are private Trip accounting and never enter a publication.
+    const payment = await prisma.settlementPayment.create({
+      data: {
+        tripId: trip.id,
+        fromUserId: member.id,
+        toUserId: owner.id,
+        amount: "98765",
+        createdBy: member.id,
+      },
+    });
     const firstTime = new Date("2026-10-04T10:00:00.000Z");
     const first = await publishPlan(owner.id, trip.id, metadata(), {
       ...noProviderSync,
@@ -245,6 +255,14 @@ describe("M6 PostgreSQL PublicPlan publication management", () => {
     expect(serialized).not.toContain(trip.id);
     expect(serialized).not.toContain(place.id);
     expect(serialized).not.toContain("2026-06-10");
+    const publicationJson = JSON.stringify(first.publication);
+    const persisted = JSON.stringify(
+      await prisma.publicPlan.findUniqueOrThrow({ where: { id: first.publication.id } }),
+    );
+    for (const text of [publicationJson, persisted]) {
+      expect(text).not.toContain(payment.id);
+      expect(text).not.toContain("98765");
+    }
 
     const privateEdit: PlanDocumentSnapshot = {
       ...plan,

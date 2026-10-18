@@ -255,8 +255,18 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
   });
 
   it("atomically creates an independent defaulted graph whose Yjs and read model match", async () => {
-    const { sourceTrip, privatePlace, publication } = await sourceFixture();
+    const { author, sourceMember, sourceTrip, privatePlace, publication } = await sourceFixture();
     const cloner = await user("Cloner");
+    // FEAT-01 S8: a recorded payment on the source Trip must never reach the clone.
+    const sourcePayment = await prisma.settlementPayment.create({
+      data: {
+        tripId: sourceTrip.id,
+        fromUserId: sourceMember.id,
+        toUserId: author.id,
+        amount: "4321.5",
+        createdBy: sourceMember.id,
+      },
+    });
     authMock.mockResolvedValue({ user: { id: cloner.id } });
 
     const response = await cloneRequest(publication.id, { startDate: "2027-12-30" });
@@ -288,6 +298,7 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
         },
         yjsDocument: true,
         expenses: true,
+        settlementPayments: true,
       },
     });
     expect(clone.description).toBe("Public description");
@@ -299,6 +310,12 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
     expect(clone.places.map((place) => place.addedBy)).toEqual([cloner.id, cloner.id]);
     expect(clone.places.map((place) => place.id)).not.toContain(privatePlace.id);
     expect(clone.expenses).toHaveLength(0);
+    expect(clone.settlementPayments).toHaveLength(0);
+    expect(await prisma.settlementPayment.findMany({ select: { id: true } })).toEqual([
+      { id: sourcePayment.id },
+    ]);
+    expect(JSON.stringify(result)).not.toContain(sourcePayment.id);
+    expect(JSON.stringify(result)).not.toContain("4321");
     expect(await prisma.comment.count({ where: { place: { tripId: clone.id } } })).toBe(0);
 
     const plan = decodePlanSnapshot(new Uint8Array(clone.yjsDocument!.docState));
@@ -322,6 +339,8 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
     ).toEqual(plan.days);
     expect(JSON.stringify(plan)).not.toContain(sourceTrip.id);
     expect(JSON.stringify(plan)).not.toContain(privatePlace.id);
+    expect(JSON.stringify(plan)).not.toContain(sourcePayment.id);
+    expect(JSON.stringify(plan)).not.toContain("4321");
   });
 
   it("supports a leap-day start, custom name/currency, and current-status attribution", async () => {

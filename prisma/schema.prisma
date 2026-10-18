@@ -40,54 +40,58 @@ enum PublicPlanStatus {
 }
 
 model User {
-  id              String         @id @default(cuid())
-  name            String?        @db.VarChar(80)
-  email           String         @unique @db.VarChar(254)
-  passwordHash    String?        @db.Text
-  emailVerified   DateTime?      @db.Timestamptz(3)
-  image           String?        @db.Text
-  status          UserStatus     @default(ACTIVE)
-  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
-  accounts        Account[]
-  authTokens      AuthToken[]
-  tripsCreated    Trip[]         @relation("TripCreator")
-  tripMemberships TripMember[]
-  placesAdded     Place[]        @relation("PlaceAuthor")
-  comments        Comment[]
-  expensesPaid    Expense[]      @relation("ExpensePayer")
-  expensesCreated Expense[]      @relation("ExpenseCreator")
-  expenseSplits   ExpenseSplit[] @relation("ExpenseParticipant")
-  publicPlans     PublicPlan[]   @relation("PublicPlanAuthor")
-  sourceTrips     Trip[]         @relation("TripSourceAuthor")
+  id               String              @id @default(cuid())
+  name             String?             @db.VarChar(80)
+  email            String              @unique @db.VarChar(254)
+  passwordHash     String?             @db.Text
+  emailVerified    DateTime?           @db.Timestamptz(3)
+  image            String?             @db.Text
+  status           UserStatus          @default(ACTIVE)
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
+  accounts         Account[]
+  authTokens       AuthToken[]
+  tripsCreated     Trip[]              @relation("TripCreator")
+  tripMemberships  TripMember[]
+  placesAdded      Place[]             @relation("PlaceAuthor")
+  comments         Comment[]
+  expensesPaid     Expense[]           @relation("ExpensePayer")
+  expensesCreated  Expense[]           @relation("ExpenseCreator")
+  expenseSplits    ExpenseSplit[]      @relation("ExpenseParticipant")
+  publicPlans      PublicPlan[]        @relation("PublicPlanAuthor")
+  sourceTrips      Trip[]              @relation("TripSourceAuthor")
+  paymentsSent     SettlementPayment[] @relation("SettlementPaymentFrom")
+  paymentsReceived SettlementPayment[] @relation("SettlementPaymentTo")
+  paymentsCreated  SettlementPayment[] @relation("SettlementPaymentCreator")
 
   @@index([status])
 }
 
 model Trip {
-  id                       String       @id @default(cuid())
-  name                     String       @db.Text
-  description              String?      @db.Text
-  destination              String       @db.Text
-  startDate                DateTime     @db.Date
-  endDate                  DateTime     @db.Date
-  currency                 String       @default("VND") @db.VarChar(3)
-  planMode                 PlanMode     @default(EDIT)
+  id                       String              @id @default(cuid())
+  name                     String              @db.Text
+  description              String?             @db.Text
+  destination              String              @db.Text
+  startDate                DateTime            @db.Date
+  endDate                  DateTime            @db.Date
+  currency                 String              @default("VND") @db.VarChar(3)
+  planMode                 PlanMode            @default(EDIT)
   createdBy                String
   sourcePublicPlanId       String?
   sourceAuthorId           String?
-  sourceAuthorNameSnapshot String?      @db.Text
-  createdAt                DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt                DateTime     @updatedAt @db.Timestamptz(3)
-  creator                  User         @relation("TripCreator", fields: [createdBy], references: [id], onDelete: Restrict)
-  sourcePublicPlan         PublicPlan?  @relation("TripSourcePublicPlan", fields: [sourcePublicPlanId], references: [id], onDelete: Restrict)
-  sourceAuthor             User?        @relation("TripSourceAuthor", fields: [sourceAuthorId], references: [id], onDelete: Restrict)
-  publication              PublicPlan?  @relation("PublicPlanSourceTrip")
+  sourceAuthorNameSnapshot String?             @db.Text
+  createdAt                DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime            @updatedAt @db.Timestamptz(3)
+  creator                  User                @relation("TripCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  sourcePublicPlan         PublicPlan?         @relation("TripSourcePublicPlan", fields: [sourcePublicPlanId], references: [id], onDelete: Restrict)
+  sourceAuthor             User?               @relation("TripSourceAuthor", fields: [sourceAuthorId], references: [id], onDelete: Restrict)
+  publication              PublicPlan?         @relation("PublicPlanSourceTrip")
   members                  TripMember[]
   yjsDocument              YjsDocument?
   places                   Place[]
   itineraries              Itinerary[]
   expenses                 Expense[]
+  settlementPayments       SettlementPayment[]
 
   @@index([createdBy])
   @@index([updatedAt, id])
@@ -206,6 +210,25 @@ model ExpenseSplit {
 
   @@unique([expenseId, userId])
   @@index([userId])
+}
+
+model SettlementPayment {
+  id         String   @id @default(cuid())
+  tripId     String
+  fromUserId String
+  toUserId   String
+  amount     Decimal  @db.Decimal(20, 4)
+  createdBy  String
+  createdAt  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  fromUser   User     @relation("SettlementPaymentFrom", fields: [fromUserId], references: [id], onDelete: Restrict)
+  toUser     User     @relation("SettlementPaymentTo", fields: [toUserId], references: [id], onDelete: Restrict)
+  creator    User     @relation("SettlementPaymentCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([tripId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([fromUserId])
+  @@index([toUserId])
+  @@index([createdBy])
 }
 
 model PublicPlan {
