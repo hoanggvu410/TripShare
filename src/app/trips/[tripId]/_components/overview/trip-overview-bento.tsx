@@ -50,7 +50,7 @@ function DepartureText({ state }: { state: TripCalendarState }) {
   if (state.status === "upcoming") {
     return (
       <>
-        <span className="ov-departure-number">{state.daysUntilStart}</span>
+        <span className="ov-departure-number">{state.daysUntilStart}</span>{" "}
         <span className="ov-departure-unit">
           {state.daysUntilStart === 1 ? "day away" : "days to go"}
         </span>
@@ -60,14 +60,14 @@ function DepartureText({ state }: { state: TripCalendarState }) {
   if (state.status === "ongoing") {
     return (
       <>
-        <span className="ov-departure-word">Day {state.dayNumber}</span>
-        <span className="ov-departure-unit">of {state.totalDays} days</span>
+        <span className="ov-departure-word">Day {state.dayNumber}</span>{" "}
+        <span className="ov-departure-unit">of {state.totalDays}</span>
       </>
     );
   }
   return (
     <>
-      <span className="ov-departure-word">Finished</span>
+      <span className="ov-departure-word">Finished</span>{" "}
       <span className="ov-departure-unit">This trip has ended</span>
     </>
   );

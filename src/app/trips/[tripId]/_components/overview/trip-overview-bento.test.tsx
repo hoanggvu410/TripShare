@@ -84,6 +84,14 @@ describe("Trip Overview bento states", () => {
     expect(screen.queryByText(/budget|readiness|packing/i)).not.toBeInTheDocument();
   });
 
+  it("shows the current trip day while the trip is ongoing", () => {
+    render(<TripOverviewBento {...props} today="2026-11-13" />);
+    const timeline = screen.getByRole("heading", { name: "Trip timeline" }).closest("article");
+    expect(timeline).not.toBeNull();
+    expect(timeline!.querySelector(".ov-count-inner")).toHaveTextContent("Day 2 of 4");
+    expect(timeline!).toHaveTextContent("Started 12 Nov 2026");
+  });
+
   it("keeps the full long title in the accessible heading and tooltip", () => {
     const name =
       "A very long trip name describing many destinations and every traveler in the group";

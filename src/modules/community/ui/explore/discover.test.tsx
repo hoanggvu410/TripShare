@@ -34,6 +34,16 @@ describe("Discover", () => {
     expect(screen.queryByText(/likes|clones|favorite/i)).not.toBeInTheDocument();
   });
 
+  it("marks each card with decorative destination initials", () => {
+    const { container } = render(
+      <PublicPlanCard plan={publicPlan} referenceDate="2026-09-26T00:00:00.000Z" />,
+    );
+
+    const mark = container.querySelector("[data-tone]");
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(mark).toHaveTextContent("KY");
+  });
+
   it("submits real search, destination and positive-duration fields", () => {
     render(<DiscoverHero query="temple" destination="Kyoto, Japan" durationDays="4" />);
 

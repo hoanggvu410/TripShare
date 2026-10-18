@@ -25,6 +25,9 @@ interface ConnectedPlan {
 
 export const SLOW_CONNECT_MS = 10_000;
 
+// Statuses that mean a connection attempt is still running (failures and lost access are not).
+const IN_PROGRESS_STATUSES = new Set(["Connecting…", "Reconnecting…", "Loading the latest plan…"]);
+
 function PlanDaysSkeleton() {
   return (
     <div className="mt-5 space-y-4" aria-hidden="true" data-testid="plan-days-skeleton">
@@ -210,11 +213,16 @@ export function RealtimePlanBoundary({
     };
   }, [generation, tripId]);
 
-  // First connection attempt with nothing to show yet: the badge is the only status and a
-  // skeleton holds the itinerary area. Reconnect appears after a drop or failure, or when the
-  // first attempt is slow (for example a network that blocks the realtime socket).
-  const initialConnect = !connected && !stale && !isOffline && connectionStatus === "Connecting…";
+  // While an attempt is in progress and there is no plan to show yet, the badge is the only status
+  // and a skeleton holds the itinerary area. Reconnect appears after a failure, when an older plan
+  // is shown, or when the attempt is slow (for example a network that blocks the realtime socket).
+  const attemptInProgress = IN_PROGRESS_STATUSES.has(connectionStatus);
+  const waitingForFirstPlan = !connected && !stale && !isOffline && attemptInProgress;
   const slowConnect = slowGeneration === generation;
+  const reconnect = () => {
+    setConnectionStatus("Connecting…");
+    setGeneration((value) => value + 1);
+  };
 
   return (
     <div>
@@ -242,13 +250,8 @@ export function RealtimePlanBoundary({
             Retry sync
           </Button>
         ) : null}
-        {!connected && (!initialConnect || slowConnect) ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setGeneration((value) => value + 1)}
-          >
+        {!connected && (!waitingForFirstPlan || slowConnect) ? (
+          <Button type="button" size="sm" variant="outline" onClick={reconnect}>
             Reconnect
           </Button>
         ) : null}
@@ -272,7 +275,7 @@ export function RealtimePlanBoundary({
         </>
       ) : (
         <>
-          {initialConnect ? <PlanDaysSkeleton /> : null}
+          {waitingForFirstPlan ? <PlanDaysSkeleton /> : null}
           {isOffline && stale ? (
             <Card variant="muted" className="mt-4 text-sm text-muted-foreground">
               The plan below has not received your group&apos;s latest changes.

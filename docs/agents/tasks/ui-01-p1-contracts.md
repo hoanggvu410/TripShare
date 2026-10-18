@@ -19,7 +19,7 @@ Shared header for every contract below:
 - Acceptance:
   - "View split" is a compact disclosure on the expense row (button with `aria-expanded`, or `<details>` styled inline), no full-width tinted band; split details still reachable by keyboard.
   - Each expense shows a category icon (Accommodation, Transport, Food, Activities, Shopping, fallback) instead of the same receipt icon on every row.
-  - Below the `lg` breakpoint, Suggested transfers and Group balances render before the expense list; desktop two-column layout unchanged. DOM/reading order follows the visual order.
+  - Below the `xl` breakpoint, Suggested transfers and Group balances render before the expense list; desktop two-column layout unchanged. DOM/reading order follows the visual order.
   - Amounts, split math and edit/delete permissions unchanged.
 
 ## UI-01-T6 — Destination identity (D8)

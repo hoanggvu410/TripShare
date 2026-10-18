@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -52,6 +53,23 @@ describe("RealtimePlanBoundary", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("restarts the attempt from Reconnect with a fresh connecting state", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockImplementation(() => new Promise(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(<RealtimePlanBoundary {...props} />);
+
+    await user.click(await screen.findByRole("button", { name: "Reconnect" }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByText("Connecting…")).toHaveLength(1);
+    expect(screen.getByTestId("plan-days-skeleton")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reconnect" })).not.toBeInTheDocument();
   });
 
   it("offers Reconnect next to the status once the connection fails", async () => {

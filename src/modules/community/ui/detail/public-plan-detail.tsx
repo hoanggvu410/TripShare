@@ -160,6 +160,11 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
                                     {place.address}
                                   </p>
                                 ) : null}
+                                {place?.category ? (
+                                  <Badge variant="outline" className="mt-2">
+                                    {place.category}
+                                  </Badge>
+                                ) : null}
                                 {item.notes ? (
                                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
                                     {item.notes}

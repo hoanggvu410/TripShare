@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   CalendarClock,
-  ExternalLink,
   Globe2,
   RefreshCw,
   ShieldCheck,
@@ -298,7 +298,7 @@ export function PublicationManagement({
                     className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     View public page
-                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 ) : null}
               </span>
