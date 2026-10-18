@@ -698,6 +698,23 @@ mới được update/delete.
 
 OWNER không có quyền override expense của user khác trong v1.
 
+## 16.1 Settle-up: đánh dấu đã trả (FEAT-01 S4, S5, S8)
+
+Tick (tạo `SettlementPayment`) và bỏ tick (xóa) một giao dịch gợi ý:
+
+```text
+User.status == ACTIVE
+TripMember(tripId, currentUser.id) tồn tại
+currentUser.id == fromUserId || currentUser.id == toUserId
+```
+
+- Chỉ người trả hoặc người nhận của giao dịch đó; member khác (kể cả OWNER) chỉ xem. Vi phạm → `403 FORBIDDEN` ("Only the payer or the receiver can mark this transfer.").
+- Không kiểm tra `planMode`.
+- Bên kia của giao dịch có thể đã rời trip hoặc `DELETED`/`BANNED`; bên còn lại vẫn tick/bỏ tick được nếu là member hiện tại và `ACTIVE`. Payment lịch sử của người đã rời vẫn giữ.
+- Tạo payment: trong cùng transaction (khóa User `FOR SHARE` rồi Trip `FOR UPDATE`, cùng thứ tự với ghi Expense) server tính lại danh sách gợi ý; `(fromUserId, toUserId, amount)` không khớp chính xác một dòng hiện tại → `409 SETTLEMENT_CHANGED`.
+- Bỏ tick: payment không thuộc Trip → `404 SETTLEMENT_PAYMENT_NOT_FOUND` (kiểm tra membership trước, nên non-member nhận `403` mà không biết payment có tồn tại hay không).
+- Payment không có sửa; không được publish hoặc clone.
+
 ---
 
 # 17. Expense permission matrix
@@ -711,6 +728,8 @@ OWNER không có quyền override expense của user khác trong v1.
 | Xóa expense của mình | ✅ | ✅ |
 | Sửa expense người khác | ❌ | ❌ |
 | Xóa expense người khác | ❌ | ❌ |
+| Tick/bỏ tick giao dịch mà mình là payer hoặc payee (member hiện tại, `ACTIVE`) | ✅ | ✅ |
+| Tick/bỏ tick giao dịch của hai người khác | ❌ | ❌ |
 
 ---
 
@@ -865,6 +884,8 @@ Khi Trip nguồn bị hard delete, cùng transaction phải unpublish publicatio
 | `OWNER_ONLY` | 403 | action chỉ OWNER được làm |
 | `PLAN_READ_ONLY` | 403 | MEMBER cố ghi Plan khi `planMode = VIEW` |
 | `NOT_RESOURCE_OWNER` | 403 | cố sửa/xóa expense/comment không thuộc ownership của mình |
+| `SETTLEMENT_CHANGED` | 409 | tick một giao dịch không còn khớp danh sách gợi ý hiện tại (FEAT-01) |
+| `SETTLEMENT_PAYMENT_NOT_FOUND` | 404 | bỏ tick payment không thuộc Trip (FEAT-01) |
 | `OWNER_CANNOT_LEAVE` | 403 | OWNER cố leave trip |
 | `INVALID_INVITE_TOKEN` | 400 | signed invite không hợp lệ |
 | `INVITE_EXPIRED` | 400 | invite hết hạn |
@@ -997,6 +1018,7 @@ Các phần trên được hoãn để giữ scope tập trung vào:
 8. Comment chỉ creator được delete.
 9. Expense chỉ `createdBy` được update/delete.
 10. `paidBy` không quyết định ownership của Expense.
+10a. SettlementPayment chỉ payer hoặc payee (member hiện tại, `ACTIVE`) được tạo/xóa; không phụ thuộc `planMode`.
 11. Remove/leave member có hiệu lực ngay ở request tiếp theo.
 12. `BANNED` không thể đăng nhập hoặc đăng ký lại email.
 13. `DELETED` không thể đăng nhập account cũ nhưng email và unlinked provider identity được phép tạo/link User mới.
