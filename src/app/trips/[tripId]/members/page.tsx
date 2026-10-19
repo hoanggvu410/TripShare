@@ -54,6 +54,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
           dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
           members={members.map((member) => ({
             name: member.nickname ?? member.name ?? "Traveler",
+            seed: member.userId,
             src: member.image ?? undefined,
           }))}
         />
@@ -90,6 +91,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                   >
                     <Avatar
                       name={name}
+                      seed={member.userId}
                       src={member.image ?? undefined}
                       size="default"
                       aria-hidden="true"

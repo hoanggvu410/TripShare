@@ -12,7 +12,7 @@ export interface TripHeaderProps extends React.HTMLAttributes<HTMLElement> {
   destination: string;
   dateRange: string;
   status?: string;
-  members?: Array<Pick<AvatarProps, "name" | "src" | "alt">>;
+  members?: Array<Pick<AvatarProps, "name" | "src" | "alt" | "seed">>;
   backHref?: string;
   showBackLink?: boolean;
   onShare?: () => void;

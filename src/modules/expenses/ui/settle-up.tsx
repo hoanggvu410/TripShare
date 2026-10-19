@@ -210,7 +210,7 @@ export function SettleUp({
                       className="size-5 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed"
                     />
                   </label>
-                  <Avatar name={from} aria-hidden="true" />
+                  <Avatar name={from} seed={transfer.fromUserId} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold break-words">
                       {from}{" "}
@@ -277,7 +277,7 @@ export function SettleUp({
                     aria-busy={pending || undefined}
                     className="flex items-center gap-3 px-5 py-3"
                   >
-                    <Avatar name={from} aria-hidden="true" />
+                    <Avatar name={from} seed={payment.fromUserId} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold break-words">
                         {from} paid {to}

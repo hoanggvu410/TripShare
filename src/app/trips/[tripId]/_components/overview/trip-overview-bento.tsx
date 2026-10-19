@@ -400,6 +400,7 @@ export function TripOverviewBento({
             <li key={member.userId}>
               <Avatar
                 name={member.nickname ?? member.name ?? "Member"}
+                seed={member.userId}
                 src={member.image ?? undefined}
                 size="sm"
                 aria-hidden="true"

@@ -610,6 +610,7 @@ export function PlanPlaceWorkspace({
                       <div className="flex items-start gap-3">
                         <Avatar
                           name={item.author.name ?? "Traveler"}
+                          seed={item.author.userId}
                           src={item.author.image ?? undefined}
                           size="sm"
                           aria-hidden="true"

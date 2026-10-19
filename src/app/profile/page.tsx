@@ -35,6 +35,7 @@ export default async function ProfilePage() {
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <Avatar
                 name={displayName}
+                seed={user.id}
                 src={user.image ?? undefined}
                 size="lg"
                 aria-hidden="true"

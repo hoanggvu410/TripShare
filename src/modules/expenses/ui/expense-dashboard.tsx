@@ -356,7 +356,11 @@ export function ExpenseDashboard({
                     key={userId}
                     className="flex items-center gap-3 px-5 py-3 hover:bg-surface-muted/65"
                   >
-                    <Avatar name={names[userId] ?? "Former member"} aria-hidden="true" />
+                    <Avatar
+                      name={names[userId] ?? "Former member"}
+                      seed={userId}
+                      aria-hidden="true"
+                    />
                     <div className="min-w-0 flex-1 text-sm font-semibold">
                       {names[userId] ?? "Former member"}
                       {userId === currentUserId ? (
