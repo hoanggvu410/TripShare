@@ -217,6 +217,9 @@ Owner theo `AGENTS.md`. Mỗi task một Task Contract khi plan được freeze.
 | M9-B5 | Script vận hành cho runbook ban/delete (gọi `banUser`/`softDeleteUser`, yêu cầu xác nhận DB đích) — tùy chọn | BACKEND | `scripts/ops/*`, `docs/auth-account-lifecycle-runbook.md` | |
 | M9-B6 | Kết nối DB production: URL pooled/direct theo D2 | BACKEND | `prisma.config.ts`, `src/shared/env/**`, `.env.example` | |
 | M9-F1 | `app/global-error.tsx` / `error.tsx` cấp app; sửa label "Paid by" (`expense-dashboard.tsx:558`); xác nhận a11y "đọc tên hai lần" | FRONTEND | `src/app/error.tsx`, `src/app/global-error.tsx`, `src/modules/expenses/ui/expense-dashboard.tsx` + test | backend |
+| M9-F2 | Đổi tile bản đồ OSM → CARTO raster (`light_all` / `dark_all` theo theme), attribution "© OpenStreetMap contributors © CARTO"; bỏ filter đảo màu dark | FRONTEND | `src/modules/planning/ui/place-map.tsx`, map ở public detail nếu có + test | backend |
+| M9-B7 | **Ngoại lệ tính năng (user duyệt 2026-10-20):** cột `User.avatarKey` (nullable, migration mới), gán ngẫu nhiên theo hash `userId` khi null, API user tự đổi avatar | BACKEND (schema owner, tuần tự với B2) | `prisma/schema.prisma`, migration mới, identity domain/server/route, test | module khác |
+| M9-F3 | **Ngoại lệ tính năng:** 15 SVG Boring Avatars sinh sẵn trong `public/avatars/`, `Avatar` dùng ảnh (giữ chữ cái tắt khi lỗi), bộ chọn ở Profile | FRONTEND | `public/avatars/**`, `src/shared/ui/avatar*`, Profile UI + test | schema |
 | M9-C1 | CI (§5): secret Liveblocks CI, artifact khi fail, `trace: retain-on-failure`, `screenshot: only-on-failure`, concurrency, cache | ORCH (CI owner) | `.github/workflows/ci.yml`, `playwright.config.ts` | app code |
 | M9-D1 | Docs vận hành: README (trạng thái), docs/10 (stack thực tế, biến env, Photon/OSM), runbook release | ORCH | `README.md`, `docs/10-deployment.md`, `docs/release-runbook.md` (mới) | |
 | M9-V1 | Verifier độc lập trên diff tích hợp | VERIFIER | — | mọi file |
@@ -238,7 +241,7 @@ M9-O1 (freeze) ──► M9-O2 (user tạo dịch vụ)
                └─► M9-V1 ─► M9-D1 ─► M9-R1
 ```
 
-Thứ tự làm (tuần tự vì một người, 1–2 h/ngày): **C1 → B1 → F1 → B2 → B6 → B4 → B3 → (B5) → V1 → D1 → R1**. C1 trước để mọi task sau đều có CI làm lưới an toàn. `src/shared/env/**` thuộc B1 rồi B6 (tuần tự); `next.config.js` thuộc B4 rồi B3 (tuần tự).
+Thứ tự làm (tuần tự vì một người, 1–2 h/ngày): **C1 → B1 → F1 → F2 → B2 → B7 → F3 → B6 → B4 → B3 → (B5) → V1 → D1 → R1**. C1 trước để mọi task sau đều có CI làm lưới an toàn. `src/shared/env/**` thuộc B1 rồi B6 (tuần tự); `next.config.js` thuộc B4 rồi B3 (tuần tự).
 
 ## 5. CI
 
@@ -307,7 +310,7 @@ Thêm `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`. 
 | Email đăng ký không tới (domain chưa verify, vào spam) | D3-A, SPF/DKIM, smoke bước 2 với vài nhà cung cấp mail |
 | Google OAuth chỉ cho test users | Kiểm tra trạng thái publish của OAuth consent trước release |
 | Photon public throttle IP server | Rate limit (B2), dự phòng `GEOCODING_BASE_URL` (`docs/10-deployment.md:237`) |
-| Tile OSM vi phạm Tile Usage Policy | Đối chiếu https://operations.osmfoundation.org/policies/tiles/ (cần xác minh), thêm attribution đúng (đã có), cân nhắc provider tile khác nếu cần — đổi URL tile là thay đổi nhỏ, không phải tính năng |
+| Tile OSM vi phạm Tile Usage Policy | Đối chiếu https://operations.osmfoundation.org/policies/tiles/ (cần xác minh), thêm attribution đúng (đã có), **2026-10-20: máy dev và trình duyệt của user không kết nối được `tile.openstreetmap.org`**; CARTO `basemaps.cartocdn.com` trả 200 → M9-F2. Điều khoản free/thương mại của CARTO cần xác minh: https://carto.com/basemaps |
 | Migration chạy nhầm DB | Checklist §6, `migrate status` in ra tên DB trước khi deploy |
 | Log/Sentry rò dữ liệu cá nhân | Lọc trường nhạy cảm; test log; không log body request |
 | Lỗi 500 âm thầm | B1 log có cấu trúc |
@@ -321,6 +324,8 @@ Thêm `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }`. 
 | C1 CI | 2–3 |
 | B1 log 500, health, env check | 2–3 |
 | F1 error pages + a11y | 1–2 |
+| F2 đổi tile CARTO | 1 |
+| B7 + F3 avatar (migration, API, 15 SVG, picker) | 4–6 |
 | B2 rate limit (migration + service + test) | 4–6 |
 | B6 DB URL pooled/direct + deploy thử | 2–3 |
 | B4 security headers | 1–2 |
