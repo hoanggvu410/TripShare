@@ -31,6 +31,8 @@ export interface GlobalNavbarProps extends React.HTMLAttributes<HTMLElement> {
   newTripHref?: string;
   profileHref?: string;
   user?: Readonly<{
+    /** User id; keys the generated default avatar so it matches the person elsewhere. */
+    id?: string;
     name: string;
     avatarUrl?: string;
   }>;
@@ -96,7 +98,12 @@ export function GlobalNavbar({
         aria-label={`Open ${user.name}'s profile`}
         className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        <Avatar name={user.name} src={user.avatarUrl} size={mobile ? "sm" : undefined} />
+        <Avatar
+          name={user.name}
+          seed={user.id}
+          src={user.avatarUrl}
+          size={mobile ? "sm" : undefined}
+        />
       </Link>
     ) : (
       <Link

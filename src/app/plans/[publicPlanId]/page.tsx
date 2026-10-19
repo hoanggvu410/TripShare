@@ -43,7 +43,9 @@ export default async function PublicPlanPage({
         activeHref="/discover"
         profileHref="/profile"
         user={
-          user ? { name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined } : undefined
+          user
+            ? { id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }
+            : undefined
         }
       />
       <PageContainer as="main" className="pt-5 sm:pt-8">

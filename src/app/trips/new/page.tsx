@@ -14,7 +14,7 @@ export default async function NewTripPage() {
       <GlobalNavbar
         activeHref="/trips"
         profileHref="/profile"
-        user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
         <header className="py-8 text-center sm:py-12">

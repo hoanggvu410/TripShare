@@ -26,7 +26,7 @@ export default async function TripsPage() {
         activeHref="/trips"
         newTripHref={trips.length ? "/trips/new" : undefined}
         profileHref="/profile"
-        user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
         <header className="border-b border-border py-8 sm:py-12">
