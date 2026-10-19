@@ -31,6 +31,10 @@ interface PlaceResponse {
   name: string;
 }
 
+// Map tiles are aborted so tests never depend on a tile provider (OpenStreetMap fallback or CARTO).
+const MAP_TILE_REQUESTS =
+  /^https:\/\/(?:[a-z]\.)?tile\.openstreetmap\.org\/|^https:\/\/basemaps\.cartocdn\.com\//;
+
 const captureFile = path.resolve(process.cwd(), ".tripshare/e2e-auth-emails.jsonl");
 
 async function verificationLink(email: string) {
@@ -138,7 +142,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   test.setTimeout(420_000);
   const ownerEmail = "m8-publisher@example.com";
   const ownerContext = await browser.newContext();
-  await ownerContext.route("**/tile.openstreetmap.org/**", (route) => route.abort());
+  await ownerContext.route(MAP_TILE_REQUESTS, (route) => route.abort());
   const ownerPage = await ownerContext.newPage();
   await registerVerifyAndLogin(ownerPage, "M8 Publisher", ownerEmail);
 
@@ -275,7 +279,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   expect(loginUrl.searchParams.get("callbackUrl")).toBe(`/plans/${publication.id}`);
 
   const clonerContext = await browser.newContext();
-  await clonerContext.route("**/tile.openstreetmap.org/**", (route) => route.abort());
+  await clonerContext.route(MAP_TILE_REQUESTS, (route) => route.abort());
   const clonerPage = await clonerContext.newPage();
   await registerVerifyAndLogin(clonerPage, "M8 Cloner", "m8-cloner@example.com");
   await clonerPage.goto(`/plans/${publication.id}`);

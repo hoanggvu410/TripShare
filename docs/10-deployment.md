@@ -222,6 +222,8 @@ Liveblocks credentials
 Sentry credentials
 
 GEOCODING_BASE_URL (tùy chọn)
+
+NEXT_PUBLIC_CARTO_BASEMAPS_KEY (tùy chọn, public)
 ```
 
 `EMAIL_FROM` phải thuộc sender/domain đã verify trong Resend. Preview/test không dùng production recipient list hoặc production API key.
@@ -235,6 +237,17 @@ Trình duyệt không gọi Photon; route `GET /api/v1/trips/:tripId/place-searc
 Vì mọi request tìm kiếm đi ra từ IP của server (Vercel), nếu Photon public throttle hoặc chặn IP đó thì **toàn bộ người dùng cùng mất tìm kiếm** cùng lúc: route trả `503 GEOCODING_UNAVAILABLE`, UI hiện thông báo dự phòng, và click bản đồ hoặc nhập tọa độ tay vẫn dùng được. Rate limit theo user cho route này thuộc M9 (G9); FEAT-01 chỉ dựa vào auth và debounce.
 
 Hướng xử lý khi bị throttle kéo dài: đặt `GEOCODING_BASE_URL` sang Photon tự host, hoặc sang một proxy của provider có API key với cùng request/response Photon, rồi redeploy. Không cần sửa code.
+
+## Tile bản đồ (CARTO Basemaps, M9-F2)
+
+`NEXT_PUBLIC_CARTO_BASEMAPS_KEY` là key **public** của CARTO Basemaps cho tile raster của bản đồ Plan và bản đồ public plan (`src/shared/ui/map-tiles.ts`, đọc qua `src/shared/env/public.ts`). Next inline biến `NEXT_PUBLIC_*` vào bundle lúc `next build`, nên đổi key phải build/deploy lại; ở local phải khởi động lại `next dev`.
+
+- Có key: tile `https://basemaps.cartocdn.com/rastertiles/light_all|dark_all/{z}/{x}/{y}{r}.png?key=…` theo theme của app. Không có key, CARTO trả mọi tile là ảnh "API KEY REQUIRED" (HTTP 200), nên code không gọi CARTO khi biến trống.
+- Không có key (để trống): dùng tile OpenStreetMap như trước M9, để dev/test chạy được không cần key. Production nên đặt key: tile OpenStreetMap có Tile Usage Policy riêng (https://operations.osmfoundation.org/policies/tiles/) và có mạng không truy cập được `tile.openstreetmap.org` (quan sát 2026-10-20).
+- Xin key miễn phí qua e-mail tại https://carto.com/basemaps/apikey. Giới hạn fair-use, các gói trả phí và định nghĩa "commercial use" nằm trong điều khoản https://carto.com/legal/basemap-terms/ và trang https://carto.com/basemaps; đọc lại trước khi release, không coi con số nào ở đây là cam kết.
+- Key nằm trong URL tile mà trình duyệt thấy. Bảo vệ bằng cách giới hạn website/referrer trong dashboard CARTO: chỉ domain production và `localhost`. Dùng key riêng cho preview nếu preview có domain khác.
+- Trình duyệt tải tile trực tiếp từ CARTO. Không proxy hoặc cache tile qua server TripShare (điều khoản CARTO cấm, mục 9.c).
+- Attribution bắt buộc và phải dễ thấy: "© OpenStreetMap contributors © CARTO", link tới https://www.openstreetmap.org/copyright và https://carto.com/attribution/ (đã có trong control attribution của Leaflet).
 
 Không commit secrets vào repository.
 

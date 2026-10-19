@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L, { type LatLngExpression } from "leaflet";
 import {
   MapContainer,
@@ -13,61 +13,9 @@ import {
 } from "react-leaflet";
 
 import type { PlaceDto } from "@/modules/planning/domain/dto";
+import { MAP_THEME_STYLES, mapTileLayerOptions, useMapTheme } from "@/shared/ui/map-tiles";
 
 const DEFAULT_CENTER: LatLngExpression = [16.0544, 108.2022];
-
-export type MapTheme = "light" | "dark";
-
-const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
-
-/** Same rule as the app theme: an explicit `data-theme` wins, otherwise the device preference. */
-export function resolveMapTheme(
-  dataTheme: string | null | undefined,
-  prefersDark: boolean,
-): MapTheme {
-  if (dataTheme === "dark" || dataTheme === "light") return dataTheme;
-  return prefersDark ? "dark" : "light";
-}
-
-function prefersDarkScheme() {
-  return typeof window.matchMedia === "function" && window.matchMedia(DARK_SCHEME_QUERY).matches;
-}
-
-function getMapTheme(): MapTheme {
-  return resolveMapTheme(document.documentElement.getAttribute("data-theme"), prefersDarkScheme());
-}
-
-function subscribeToMapTheme(callback: () => void) {
-  // The theme control sets or removes `data-theme` on <html>; "Match device" follows the media query.
-  const observer = new MutationObserver(callback);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  const media =
-    typeof window.matchMedia === "function" ? window.matchMedia(DARK_SCHEME_QUERY) : null;
-  media?.addEventListener("change", callback);
-  return () => {
-    observer.disconnect();
-    media?.removeEventListener("change", callback);
-  };
-}
-
-/**
- * CARTO raster basemaps (no API key). `{r}` asks for `@2x` tiles on high-density screens; CARTO
- * serves zoom levels up to 20.
- */
-export function mapTileLayerOptions(theme: MapTheme) {
-  return {
-    url: `https://{s}.basemaps.cartocdn.com/${theme === "dark" ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: "abcd",
-    maxZoom: 20,
-  } as const;
-}
-
-const darkAttributionRules =
-  ".tripshare-plan-map .leaflet-control-attribution { background: var(--surface); color: var(--text); } .tripshare-plan-map .leaflet-control-attribution a { color: #c8dcff; text-decoration: underline; text-underline-offset: 2px; } .tripshare-plan-map .leaflet-control-attribution a:focus-visible { outline: 2px solid #ffad86; outline-offset: 2px; border-radius: 2px; }";
-
-const darkAttributionStyles = `${darkAttributionRules.replaceAll(".tripshare-plan-map", '[data-theme="dark"] .tripshare-plan-map')} @media (prefers-color-scheme: dark) { ${darkAttributionRules.replaceAll(".tripshare-plan-map", ":root:not([data-theme]) .tripshare-plan-map")} }`;
 
 function MapViewport({
   places,
@@ -178,7 +126,7 @@ export default function PlaceMap({
   onLocationSelect,
 }: PlaceMapProps) {
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
-  const theme = useSyncExternalStore(subscribeToMapTheme, getMapTheme, () => "light" as const);
+  const theme = useMapTheme();
   const tiles = mapTileLayerOptions(theme);
   const numbers = useMemo(() => placeMarkerNumbers(places, routePlaceIds), [places, routePlaceIds]);
   const icons = useMemo(
@@ -202,8 +150,12 @@ export default function PlaceMap({
     .map((place) => [place.latitude, place.longitude] as [number, number]);
 
   return (
-    <div className="tripshare-plan-map relative isolate h-full">
-      <style>{darkAttributionStyles}</style>
+    <div
+      className="tripshare-map tripshare-plan-map relative isolate h-full"
+      data-map-theme={theme}
+      data-map-tiles={tiles.provider}
+    >
+      <style>{MAP_THEME_STYLES}</style>
       <MapContainer
         center={DEFAULT_CENTER}
         zoom={places.length ? 12 : 5}
@@ -214,7 +166,6 @@ export default function PlaceMap({
         <TileLayer
           url={tiles.url}
           attribution={tiles.attribution}
-          subdomains={tiles.subdomains}
           maxZoom={tiles.maxZoom}
           eventHandlers={{
             tileerror: () => setTilesUnavailable(true),
