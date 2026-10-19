@@ -4,6 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { stableHash } from "@/shared/ui/stable-hash";
 import { cn, getInitials } from "@/shared/utils";
 
 const avatarVariants = cva(
@@ -26,15 +27,8 @@ const avatarVariants = cva(
 /** Number of generated avatars in `public/avatars/` (`avatar-01.svg` … `avatar-15.svg`). */
 export const DEFAULT_AVATAR_COUNT = 15;
 
-/** 32-bit FNV-1a over UTF-16 code units: the same value on every run, browser and server. */
-export function avatarSeedHash(seed: string) {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash ^= seed.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
-}
+/** Stable 32-bit hash of an avatar seed (shared FNV-1a helper). */
+export const avatarSeedHash = stableHash;
 
 /** Generated avatar for a person: `avatar-NN.svg` with `NN = hash(seed) mod 15 + 1`. */
 export function defaultAvatarSrc(seed: string) {

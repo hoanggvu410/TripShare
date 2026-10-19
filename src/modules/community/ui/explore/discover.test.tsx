@@ -9,6 +9,7 @@ import {
   PublicPlanFilters,
 } from "@/modules/community/ui/explore/discover";
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
+import { destinationCoverSrc } from "@/shared/ui/destination-mark";
 
 const publicPlan: PublicPlanListItemDto = {
   id: "kyoto-cultural-escape",
@@ -35,14 +36,17 @@ describe("Discover", () => {
     expect(screen.queryByText(/likes|clones|favorite/i)).not.toBeInTheDocument();
   });
 
-  it("marks each card with decorative destination initials", () => {
+  it("marks each card with a decorative destination cover and no initials", () => {
     const { container } = render(
       <PublicPlanCard plan={publicPlan} referenceDate="2026-09-26T00:00:00.000Z" />,
     );
 
     const mark = container.querySelector("[data-tone]");
     expect(mark).toHaveAttribute("aria-hidden", "true");
-    expect(mark).toHaveTextContent("KY");
+    expect(mark).toHaveTextContent("");
+    expect(mark?.querySelector("img")?.getAttribute("src")).toContain(
+      destinationCoverSrc(publicPlan.destination),
+    );
   });
 
   it("submits real search, destination and positive-duration fields", () => {
