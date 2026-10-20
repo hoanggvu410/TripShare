@@ -2,6 +2,11 @@
 
 - Task family: M9-F5, **ngoại lệ đóng băng tính năng** do user duyệt 2026-10-20 (thêm schema + endpoint). Không phải upload.
 - Status: **FROZEN 2026-10-20** (user duyệt; triển khai B1 → F1 trong lúc user tìm ảnh, A1 làm khi có ảnh). Task Contracts: `docs/agents/tasks/m9-f5-contracts.md`.
+- **DONE 2026-10-21**: B1 merge `4ff8ad8`; F1 + A1 trên `agent/m9/f5-f1-cover-ui` (HEAD `4baf9d2`) merge vào `main`. Verifier PASS (0 Blocker/Major, 4 Minor).
+  - Kiểm chứng (Orchestrator, `4baf9d2`): `test:e2e` 10/10 (4.1 m). Verifier: typecheck/lint/format exit 0; unit 322/322; integration 104/104; boundary 0 leak; exception 1 mỗi file; build OK; `migrate status`/drift trên `tripshare_test` sạch; 24 WebP đúng kích thước, không EXIF/XMP/ICC, lớn nhất 88,852 B (800) và 247,968 B (1600).
+  - `tripshare_dev` đã migrate `20261020000000_trip_cover` (user đồng ý 2026-10-20). Dữ liệu smoke trên dev: trip "FEAT-01 Đà Nẵng smoke" có cover `hoian-lantern` và đã được publish lần đầu (PublicPlan `cmvgxm8ab0000oowx3mv9539x`).
+  - Sai lệch được chấp nhận: không có `srcset` 800/1600 (mỗi chỗ dùng đúng một cỡ theo contract F1); 3 thẻ đầu Explore dùng `loading="eager"`.
+  - Backlog (không chặn): E2E nên chỉ chấp nhận `data-cover-state="image"` khi đã có ảnh; thêm `srcset` để điện thoại tải bản 800; ảnh My Trips hàng đầu dùng eager.
 - Baseline: `main` @ `dad747d` (M9-F2/F3/F4 đã merge).
 - Liên quan: `docs/plans/25-m9-release-plan.md` (M9), marble cover của M9-F4 (`src/shared/ui/destination-mark.tsx`) giữ làm fallback.
 
