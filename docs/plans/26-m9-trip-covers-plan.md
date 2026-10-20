@@ -1,7 +1,7 @@
 # M9-F5 — Trip cover photos (curated set, owner picks)
 
 - Task family: M9-F5, **ngoại lệ đóng băng tính năng** do user duyệt 2026-10-20 (thêm schema + endpoint). Không phải upload.
-- Status: **DRAFT 2026-10-20** — chờ user cung cấp bộ ảnh (O1) và duyệt plan này trước khi freeze Task Contracts.
+- Status: **FROZEN 2026-10-20** (user duyệt; triển khai B1 → F1 trong lúc user tìm ảnh, A1 làm khi có ảnh). Task Contracts: `docs/agents/tasks/m9-f5-contracts.md`.
 - Baseline: `main` @ `dad747d` (M9-F2/F3/F4 đã merge).
 - Liên quan: `docs/plans/25-m9-release-plan.md` (M9), marble cover của M9-F4 (`src/shared/ui/destination-mark.tsx`) giữ làm fallback.
 
@@ -20,6 +20,8 @@ Quyết định đã chốt (user, 2026-10-20):
 | C5 | Không tự động match ảnh theo điểm đến. |
 | C6 | Marble (M9-F4) là fallback khi chưa chọn hoặc ảnh lỗi. |
 | C7 | Upload ảnh (avatar, ảnh bìa riêng) **chưa làm**, quyết định sau. |
+| C8 | **Không tạo `credits.csv`/`CREDITS.md`** (user 2026-10-20). Ảnh vẫn lấy từ Unsplash/Pexels; user tự chịu trách nhiệm license khi tải. |
+| C9 | **Danh sách key chốt trước** (§3.1) để B1/F1 làm song song với việc user tìm ảnh; key chưa có file ảnh → UI hiện marble. |
 
 Ngoài phạm vi: upload; tự động gán ảnh; ảnh bìa ở Overview hero (giữ bento hiện tại); nhiều ảnh mỗi trip; crop/vị trí focus do user chỉnh; CDN/storage ngoài.
 
@@ -41,9 +43,42 @@ Ngoài phạm vi: upload; tự động gán ảnh; ảnh bìa ở Overview hero 
 
 - File ảnh: `public/covers/<key>-800.webp` (thẻ, thumbnail) và `public/covers/<key>-1600.webp` (banner). Tỷ lệ 16:9 (crop giữa), WebP chất lượng ~75, mục tiêu ≤ 120 KB (800) và ≤ 250 KB (1600). Xóa toàn bộ metadata (EXIF/GPS).
 - Catalog thuần: `src/shared/covers/catalog.ts` — mảng `{ key, label, group, alt, credit: { author, sourceUrl, license } }`, `key` dạng kebab-case (`beach-tropical`, `mountain-snow`, `old-town`…). `group` để nhóm trong picker: Biển & đảo, Núi & cao nguyên, Sông hồ & thác, Thiên nhiên khác, Thành phố, Văn hóa & ẩm thực.
-- `public/covers/CREDITS.md`: danh sách ảnh, tác giả, link gốc, license (Unsplash/Pexels License — điều khoản **cần xác minh** tại https://unsplash.com/license và https://www.pexels.com/license/ khi user chọn ảnh).
+- Không có file credit (C8).
 - Không hotlink, không gọi API ngoài, không cần key.
 - Ảnh hiển thị bằng `<img>`/`next/image` với `unoptimized` và `srcset` 800/1600 (đã tối ưu sẵn, không phụ thuộc Image Optimization của host).
+
+**Danh sách key chốt (C9, 26 key):**
+
+| group | key | label |
+|---|---|---|
+| `beach-island` | `beach-tropical` | Tropical beach |
+| `beach-island` | `island-aerial` | Island from above |
+| `beach-island` | `ocean-sunset` | Ocean sunset |
+| `beach-island` | `coastal-cliffs` | Coastal cliffs |
+| `mountains` | `mountain-landscape` | Mountain landscape |
+| `mountains` | `mountain-snow` | Snowy peaks |
+| `mountains` | `rice-terraces` | Rice terraces |
+| `mountains` | `misty-highlands` | Misty highlands |
+| `mountains` | `mountain-road` | Mountain road |
+| `water` | `lake-reflection` | Lake reflection |
+| `water` | `river-valley` | River valley |
+| `water` | `waterfall` | Waterfall |
+| `nature` | `forest-path` | Forest path |
+| `nature` | `desert-dunes` | Desert dunes |
+| `nature` | `countryside-fields` | Countryside fields |
+| `nature` | `flower-garden` | Flower garden |
+| `nature` | `camping-stars` | Camping under the stars |
+| `city` | `city-night` | City at night |
+| `city` | `city-street` | City street |
+| `city` | `old-town` | Old town |
+| `city` | `city-bridge` | City bridge |
+| `culture` | `temple` | Temple |
+| `culture` | `street-food` | Street food |
+| `culture` | `lantern-street` | Lantern street |
+| `culture` | `hoi-an` | Hội An |
+| `culture` | `ha-long-bay` | Hạ Long Bay |
+
+Group labels: `beach-island` Beaches & islands, `mountains` Mountains & highlands, `water` Lakes, rivers & waterfalls, `nature` More nature, `city` Cities, `culture` Culture & food. Thêm/bớt key sau này chỉ sửa catalog, không cần migration.
 
 ### 3.2 Dữ liệu
 
@@ -73,8 +108,8 @@ Ngoài phạm vi: upload; tự động gán ảnh; ảnh bìa ở Overview hero 
 
 | ID | Việc | Role | File (dự kiến) | Không sửa |
 |---|---|---|---|---|
-| F5-O1 | **User** chọn và tải ~24 ảnh từ Unsplash/Pexels vào `D:\tripshare-covers-raw\`, kèm `credits.csv` (`file,key,label,group,author,sourceUrl,license`) | USER | ngoài repo | repo |
-| F5-A1 | Script một lần (trong scratchpad, ngoài repo) dùng `sharp` có sẵn: crop 16:9, resize 800/1600, WebP, xóa metadata; sinh `public/covers/*.webp`, `public/covers/CREDITS.md`, `src/shared/covers/catalog.ts` (+ test catalog: key duy nhất, file tồn tại, kích thước ≤ mục tiêu) | FRONTEND | `public/covers/**`, `src/shared/covers/**` | `package.json`, lockfile |
+| F5-O1 | **User** chọn và tải ảnh (Unsplash/Pexels, ảnh ngang) theo từng key ở §3.1, đặt tên file theo key (ví dụ `beach-tropical.jpg`), để ngoài repo `D:	ripshare-covers-raw` | USER | ngoài repo | repo |
+| F5-A1 | Khi có ảnh: script một lần (scratchpad, ngoài repo) dùng `sharp` có sẵn: crop 16:9, resize 800/1600, WebP, xóa metadata → `public/covers/<key>-{800,1600}.webp`; test catalog kiểm tra file của các key đã có ảnh tồn tại và đúng dung lượng | FRONTEND | `public/covers/**`, test catalog | `package.json`, lockfile, danh sách key |
 | F5-B1 | Migration + schema `coverKey`; validation; `PUT /cover` + service; DTO; publish copy; clone copy; test unit + integration (quyền OWNER/MEMBER/non-member/DELETED/VIEW, key sai, null, publish/republish copy, đổi cover sau publish không đổi PublicPlan, clone copy, privacy allowlist) | BACKEND (schema owner) | `prisma/schema.prisma`, migration mới, `src/modules/trips/{domain,server}/**`, `src/modules/community/{domain,server}/**`, route mới `src/app/api/v1/trips/[tripId]/cover/route.ts`, `src/test/integration/**` | migrations cũ |
 | F5-F1 | Picker trong Manage & share; hiển thị ở My Trips, Explore, public detail; gợi ý republish; component test; E2E: owner chọn cover → publish → Explore thấy ảnh, member không có nút | FRONTEND | `src/app/trips/[tripId]/_components/management/**`, `src/modules/trips/ui/**`, `src/modules/community/ui/**`, `src/shared/ui/**` (component ảnh bìa dùng chung), `src/test/e2e/*.spec.ts` | backend |
 | F5-V1 | Verifier | VERIFIER | — | mọi file |
@@ -95,7 +130,7 @@ Docs cập nhật trong các task: `docs/02-erd-final.md` (2 cột), `docs/03-ap
 1. OWNER chọn/bỏ ảnh bìa được; MEMBER không thấy nút và API trả 403 (integration + E2E).
 2. Explore, My Trips, public detail hiện ảnh đã chọn; chưa chọn hoặc key không còn trong catalog → marble.
 3. Publish/republish copy cover; đổi cover sau publish không đổi PublicPlan cho tới republish; clone giữ cover (integration).
-4. Mọi ảnh trong `public/covers/` ≤ mục tiêu dung lượng, không còn EXIF; `CREDITS.md` đủ nguồn cho từng ảnh.
+4. Mọi ảnh trong `public/covers/` ≤ mục tiêu dung lượng, không còn EXIF.
 5. Gates full, integration, E2E xanh; không thêm dependency; không key/secret.
 
 ## 6. Rủi ro
