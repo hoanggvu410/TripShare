@@ -41,3 +41,26 @@ Shared header:
 - Input: user photos in `D:\tripshare-covers-raw\`, file names = catalog keys (any image extension).
 - Allowed files: `public/covers/<key>-800.webp`, `public/covers/<key>-1600.webp`, `src/shared/covers/catalog.test.ts` (assert files exist for provided keys and sizes ≤ 120 KB / ≤ 250 KB).
 - Process: one-off script outside the repo using the already-installed `sharp` (no `package.json` change): center-crop 16:9, resize 800×450 and 1600×900, WebP quality ~75, strip metadata. Report keys without a photo; never invent images. No credits file (plan 26 C8).
+
+## M9-F5-A1 amendment (user decision 2026-10-20, plan 26 C10)
+
+The user supplied 12 photos in `D:\tripshare-covers-raw\` with their own names. The catalog is replaced by exactly these 12 keys (file → key, label, group); the 26-key list in plan 26 §3.1 is void.
+
+| Source file | key | label | group |
+|---|---|---|---|
+| `coastal-beach.jpg` | `coastal-beach` | Coastal beach | `sea` |
+| `simon-spring-3ZSpxUASAQ4-unsplash.jpg` | `tropical-beach` | Tropical beach | `sea` |
+| `coral-sea.jpg` | `coral-sea` | Coral reef | `sea` |
+| `mountain-sea.jpg` | `mountain-lake` | Mountain lake | `nature` |
+| `fuji-mountain.jpg` | `fuji-mountain` | Mount Fuji | `nature` |
+| `sunset-valley.jpg` | `sunset-valley` | Sunset valley | `nature` |
+| `effel-tower.jpg` | `eiffel-tower` | Eiffel Tower | `landmarks` |
+| `opera-sydney.jpg` | `opera-sydney` | Sydney Opera House | `landmarks` |
+| `great-wall.jpg` | `great-wall` | Great Wall | `landmarks` |
+| `santorini.jpg` | `santorini` | Santorini | `landmarks` |
+| `hoian-lantern.jpg` | `hoian-lantern` | Hội An lanterns | `culture` |
+| `mountain-temple.jpg` | `mountain-temple` | Mountain temple | `culture` |
+
+Groups (order): `sea` Beaches & sea, `nature` Mountains & nature, `landmarks` Landmarks, `culture` Culture. Write an accurate short English `alt` per photo after looking at it.
+
+Allowed files for this amendment (owner: FRONTEND, exclusive for the catalog during A1): `public/covers/<key>-{800,1600}.webp`; `src/shared/covers/catalog.ts` + `catalog.test.ts` (catalog content and file/size assertions for all 12 keys); every unit, integration and E2E test that references a removed key (replace with a key from the new list; assertions otherwise unchanged); `docs/03-api-routes.md`, `docs/13-ui-ux-spec.md` and plan 26 §3.1 only where they list example or catalog keys. Processing per the A1 section (sharp outside the repo, 16:9 center crop, 800×450 and 1600×900 WebP ~q75, metadata stripped, ≤ 120 KB / ≤ 250 KB — lower quality per image if needed). Required: gates full + `node scripts/check-test-db.mjs` + `corepack pnpm test:integration`.

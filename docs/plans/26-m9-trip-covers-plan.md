@@ -22,6 +22,7 @@ Quyết định đã chốt (user, 2026-10-20):
 | C7 | Upload ảnh (avatar, ảnh bìa riêng) **chưa làm**, quyết định sau. |
 | C8 | **Không tạo `credits.csv`/`CREDITS.md`** (user 2026-10-20). Ảnh vẫn lấy từ Unsplash/Pexels; user tự chịu trách nhiệm license khi tải. |
 | C9 | **Danh sách key chốt trước** (§3.1) để B1/F1 làm song song với việc user tìm ảnh; key chưa có file ảnh → UI hiện marble. |
+| C10 | **Thay danh sách key (user 2026-10-20):** user tự chọn 12 ảnh, không theo 26 key ở §3.1. Catalog chuyển sang đúng 12 key trong `docs/agents/tasks/m9-f5-contracts.md` mục "A1 amendment"; 4 nhóm. Không cần migration (DB chưa có cover nào được lưu; `tripshare_dev` migrate `20261020000000_trip_cover` ngày 2026-10-20 với sự đồng ý của user). Danh sách 26 key ở §3.1 không còn hiệu lực. |
 
 Ngoài phạm vi: upload; tự động gán ảnh; ảnh bìa ở Overview hero (giữ bento hiện tại); nhiều ảnh mỗi trip; crop/vị trí focus do user chỉnh; CDN/storage ngoài.
 
