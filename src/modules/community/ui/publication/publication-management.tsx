@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CalendarClock,
   Globe2,
+  ImageIcon,
   RefreshCw,
   ShieldCheck,
   Upload,
@@ -34,6 +35,11 @@ export interface PublicationManagementProps extends React.HTMLAttributes<HTMLEle
   tripName: string;
   destination: string;
   description?: string | null;
+  /**
+   * The Trip's current cover key (M9-F5). `undefined` while it is unknown, which hides the
+   * republish hint; the public cover only changes when the owner republishes.
+   */
+  tripCoverKey?: string | null;
 }
 
 interface PublicationFields {
@@ -79,6 +85,7 @@ export function PublicationManagement({
   tripName,
   destination,
   description = null,
+  tripCoverKey,
   className,
   ...props
 }: PublicationManagementProps) {
@@ -240,6 +247,10 @@ export function PublicationManagement({
   const hasPublication = publication !== null;
   const submitLabel = hasPublication ? "Update plan template" : "Share plan";
   const pendingLabel = hasPublication ? "Updating…" : "Sharing…";
+  const coverOutdated =
+    publication !== null &&
+    tripCoverKey !== undefined &&
+    (tripCoverKey ?? null) !== (publication.coverKey ?? null);
 
   return (
     <section
@@ -313,6 +324,19 @@ export function PublicationManagement({
               </p>
             </div>
           )}
+
+          {coverOutdated ? (
+            <p className="mb-5 flex items-start gap-3 rounded-card border border-border bg-surface-muted p-4 text-sm leading-6">
+              <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <span>
+                <span className="font-semibold">Republish to update the public cover.</span>{" "}
+                <span className="text-muted-foreground">
+                  The trip cover changed after this plan was last shared. Select “Update plan
+                  template” to use it on the public page.
+                </span>
+              </span>
+            </p>
+          ) : null}
 
           <form onSubmit={publish} className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">

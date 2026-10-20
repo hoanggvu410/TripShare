@@ -16,17 +16,29 @@ const props = {
   description: null,
 };
 
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          error: { code: "PUBLICATION_NOT_FOUND", message: "Publication not found." },
-        }),
-        { status: 404, headers: { "content-type": "application/json" } },
-      ),
-    ),
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/v1/trips/trip-1" && (init?.method ?? "GET") === "GET") {
+        return jsonResponse({ id: "trip-1", coverKey: null, currentUserRole: "OWNER" });
+      }
+      if (url === "/api/v1/trips/trip-1/publication") {
+        return jsonResponse(
+          { error: { code: "PUBLICATION_NOT_FOUND", message: "Publication not found." } },
+          404,
+        );
+      }
+      return jsonResponse({});
+    }),
   );
 });
 
@@ -45,6 +57,7 @@ describe("TripManagementDialog", () => {
     await user.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "Manage trip" });
     expect(within(dialog).getByRole("heading", { name: "Trip settings" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: "Cover photo" })).toBeInTheDocument();
     expect(
       await within(dialog).findByRole("heading", { name: "Share this plan" }),
     ).toBeInTheDocument();
@@ -98,6 +111,9 @@ describe("TripManagementDialog", () => {
     await user.click(within(outer).getByRole("button", { name: "Delete trip" }));
     expect(screen.getByRole("dialog", { name: "Delete this trip?" })).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith("/api/v1/trips/trip-1/publication", expect.anything());
-    expect(fetch).not.toHaveBeenCalledWith("/api/v1/trips/trip-1", expect.anything());
+    expect(fetch).not.toHaveBeenCalledWith(
+      "/api/v1/trips/trip-1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
   });
 });
