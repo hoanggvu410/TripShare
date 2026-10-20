@@ -68,7 +68,7 @@ export function TripOwnerActions({
     <Card>
       <h2 className="font-bold">Trip settings</h2>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        Choose how the group edits the plan. The trip owner can always edit.
+        The owner can always edit.
       </p>
       {error ? (
         <p role="alert" className="mt-3 text-sm text-foreground">
@@ -109,7 +109,7 @@ export function TripOwnerActions({
       <div className="mt-6 border-t border-border pt-5">
         <h3 className="text-sm font-semibold">Delete trip</h3>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Permanently removes the trip for everyone. This cannot be undone.
+          Removes it for everyone. This cannot be undone.
         </p>
         <Dialog>
           <DialogTrigger asChild>
