@@ -39,6 +39,8 @@ const sizes = {
   sm: { className: "size-10 rounded-control", pixels: "40px" },
   md: { className: "size-12 rounded-control", pixels: "48px" },
   lg: { className: "size-[74px] rounded-control sm:size-[88px]", pixels: "88px" },
+  // Fills a positioned parent frame, e.g. the fixed-ratio `TripCover` frame (M9-F5).
+  fill: { className: "absolute inset-0 size-full", pixels: "100vw" },
 } as const;
 
 export interface DestinationMarkProps {
