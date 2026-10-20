@@ -35,6 +35,7 @@ const publicPlanSelect = {
   createdAt: true,
   updatedAt: true,
   snapshot: true,
+  coverKey: true,
 } satisfies Prisma.PublicPlanSelect;
 
 type PublicPlanRow = Prisma.PublicPlanGetPayload<{ select: typeof publicPlanSelect }>;
@@ -47,6 +48,7 @@ const publicReadSelect = {
   durationDays: true,
   authorNameSnapshot: true,
   publishedAt: true,
+  coverKey: true,
 } satisfies Prisma.PublicPlanSelect;
 
 type PublicReadRow = Prisma.PublicPlanGetPayload<{ select: typeof publicReadSelect }>;
@@ -105,6 +107,7 @@ function toManagementDto(publication: PublicPlanRow): PublicPlanManagementDto {
     createdAt: publication.createdAt.toISOString(),
     updatedAt: publication.updatedAt.toISOString(),
     snapshot: snapshot.data,
+    coverKey: publication.coverKey,
   };
 }
 
@@ -117,6 +120,7 @@ function toPublicListItem(publication: PublicReadRow): PublicPlanListItemDto {
     durationDays: publication.durationDays,
     author: { name: publication.authorNameSnapshot },
     publishedAt: publication.publishedAt.toISOString(),
+    coverKey: publication.coverKey,
   };
 }
 
@@ -230,6 +234,12 @@ export async function publishPlan(
     async (transaction) => {
       const user = await requireActiveOwner(transaction, userId, tripId, { lockTrip: true });
       const snapshot = await authoritativeSnapshot(transaction, tripId);
+      // M9-F5: the cover is copied like the snapshot; later Trip cover changes stay private
+      // until the next publish. Read after lockTrip so a concurrent cover change serializes.
+      const { coverKey } = await transaction.trip.findUniqueOrThrow({
+        where: { id: tripId },
+        select: { coverKey: true },
+      });
       const existing = await transaction.publicPlan.findUnique({
         where: { sourceTripId: tripId },
         select: { id: true },
@@ -247,6 +257,7 @@ export async function publishPlan(
           durationDays: snapshot.days.length,
           status: PublicPlanStatus.PUBLISHED,
           snapshot: snapshot as unknown as Prisma.InputJsonValue,
+          coverKey,
           publishedAt: now,
           createdAt: now,
           updatedAt: now,
@@ -260,6 +271,7 @@ export async function publishPlan(
           durationDays: snapshot.days.length,
           status: PublicPlanStatus.PUBLISHED,
           snapshot: snapshot as unknown as Prisma.InputJsonValue,
+          coverKey,
           publishedAt: now,
           updatedAt: now,
         },
@@ -338,7 +350,8 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
       p."destination",
       p."durationDays",
       p."authorNameSnapshot",
-      p."publishedAt"
+      p."publishedAt",
+      p."coverKey"
     FROM "PublicPlan" AS p
     WHERE ${Prisma.join(conditions, " AND ")}
     ORDER BY p."publishedAt" DESC, p."id" DESC

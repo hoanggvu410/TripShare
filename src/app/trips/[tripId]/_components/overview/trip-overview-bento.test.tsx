@@ -20,6 +20,7 @@ const trip: Props["trip"] = {
   endDate: "2026-11-15",
   currency: "VND",
   planMode: "VIEW",
+  coverKey: null,
   createdBy: "user-1",
   createdAt: "2026-10-01T00:00:00Z",
   updatedAt: "2026-10-01T00:00:00Z",

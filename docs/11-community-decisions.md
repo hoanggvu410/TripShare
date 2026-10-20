@@ -37,8 +37,10 @@ DM/chat
 notification/activity feed
 algorithmic social feed
 social graph
-cover image/media
+uploaded cover image/media
 ```
+
+Ngoại lệ M9-F5 (user duyệt 2026-10-20, `docs/plans/26-m9-trip-covers-plan.md`): OWNER chọn một **ảnh bìa tuyển sẵn** từ catalog cố định (`coverKey`), không upload, không URL ngoài. Xem mục 3.1.
 
 ---
 
@@ -70,6 +72,7 @@ Physical ERD tiếp theo phải biểu diễn tối thiểu:
 | `durationDays` | required positive integer, filterable |
 | `status` | `PUBLISHED` hoặc `UNPUBLISHED` |
 | `snapshot` | JSON public-safe Plan/Place snapshot |
+| `coverKey` | M9-F5: key ảnh bìa catalog hoặc `NULL`; copy từ Trip khi publish/republish |
 | `publishedAt` | thời điểm publish/republish gần nhất; dùng cho sort latest |
 | `createdAt` | thời điểm tạo PublicPlan lần đầu |
 | `updatedAt` | thời điểm record thay đổi gần nhất |
@@ -138,7 +141,14 @@ UI có thể prefill `title`, `destination` và `description` từ `Trip.name`, 
 
 `durationDays` được derive từ snapshot day structure; client không tự gán giá trị mâu thuẫn.
 
-Không có cover image, image URL, upload storage hoặc media table trong Community v1.
+Không có image URL, upload storage hoặc media table trong Community v1.
+
+## 3.1 Ảnh bìa tuyển sẵn (M9-F5)
+
+- Ảnh bìa gắn với Trip (`Trip.coverKey`); chỉ OWNER chọn/bỏ qua `PUT /api/v1/trips/:tripId/cover`, không phụ thuộc `planMode`.
+- Publish và republish copy `Trip.coverKey` hiện tại sang `PublicPlan.coverKey` trong cùng transaction publish. Giống snapshot, đổi ảnh bìa Trip sau publish **không** đổi ảnh public cho tới lần republish; UI quản lý publication gợi ý republish khi hai giá trị khác nhau.
+- Clone copy `PublicPlan.coverKey` sang Trip mới (không đọc Trip nguồn).
+- `coverKey` là key catalog công khai, đi qua allowlist hiện có như một trường thêm vào; Explore list, public detail và management DTO đều trả nó. Key không còn trong catalog → UI hiện marble.
 
 ---
 
@@ -321,6 +331,7 @@ Rules:
 5. Cloner là thành viên duy nhất lúc tạo và có role `OWNER`.
 6. Editing clone không mutate PublicPlan hoặc Trip nguồn.
 7. Unpublish/delete/republish nguồn sau đó không mutate clone đã tạo.
+8. `Trip.coverKey = PublicPlan.coverKey` (M9-F5).
 
 Không clone:
 
@@ -418,7 +429,7 @@ AI API
 13. Hard-delete Trip nguồn phải unpublish và null `sourceTripId` trước khi delete.
 14. Existing clones không bị mutate bởi lifecycle của nguồn.
 15. Attribution không cấp authorization.
-16. Community v1 không có cover, likes hoặc public comments.
+16. Community v1 không có upload ảnh, likes hoặc public comments; ảnh bìa chỉ là key catalog tuyển sẵn (M9-F5), chỉ đổi trên PublicPlan khi publish/republish.
 17. Explore v1 không cần AI/vector infrastructure.
 18. Explore dùng cursor `(publishedAt, id)`, mặc định 20 và tối đa 50 item.
 19. Public item time chỉ lưu optional local `HH:mm`, không mang ngày/timezone nguồn.
@@ -459,7 +470,7 @@ Latest:
 most recent publish/republish time
 
 Cover:
-none in v1
+M9-F5 curated catalog key only (no upload); Trip-owned, copied on publish/republish, kept on clone
 
 Attribution:
 store PublicPlan source + original author + author-name snapshot

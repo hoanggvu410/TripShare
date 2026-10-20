@@ -445,6 +445,7 @@ get trip
 list trips
 update trip metadata
 update planMode
+update cover (M9-F5)
 delete trip
 ```
 
@@ -456,6 +457,7 @@ listTripsForUser()
 getTrip()
 updateTrip()
 updatePlanMode()
+updateTripCover()
 deleteTrip()
 ```
 
@@ -529,6 +531,12 @@ EDIT
 Sau khi đổi mode, realtime permission của MEMBER phải phản ánh trạng thái mới.
 
 Chi tiết connection refresh nằm trong `docs/07-realtime-sync.md`.
+
+## updateTripCover()
+
+M9-F5. Chỉ ACTIVE OWNER, **không phụ thuộc `planMode`**. Route `PUT /api/v1/trips/:tripId/cover` validate `{ coverKey: catalog key | null }` bằng `updateTripCoverSchema` (catalog thuần `src/shared/covers/catalog.ts`).
+
+Trong một transaction: kiểm tra User `ACTIVE` và membership OWNER (`requireMembership(..., true)`), rồi cập nhật `Trip.coverKey` và trả Trip DTO. Service không đụng `PublicPlan`; ảnh bìa public chỉ đổi khi republish.
 
 ## deleteTrip()
 
@@ -1291,6 +1299,8 @@ source calendar dates / private-only metadata
 
 First publish tạo `PUBLISHED` record và `publishedAt = now`; republish giữ `id`/`createdAt`, thay metadata/snapshot/`authorNameSnapshot`, đặt `PUBLISHED` và cập nhật `publishedAt`/`updatedAt`. Implement bằng atomic upsert theo unique `sourceTripId` để concurrent first-publish không tạo hai row. Snapshot và metadata thay cùng một DB write; không có publication version row. Private Yjs edit không tự mutate publication.
 
+M9-F5: sau khi khóa Trip (`FOR UPDATE`), publish đọc `Trip.coverKey` và ghi vào `PublicPlan.coverKey` trong cùng upsert, cả first publish lẫn republish. Đổi ảnh bìa Trip sau đó không mutate publication cho tới republish. Management DTO, list item và detail đều có `coverKey`.
+
 ## Unpublish và management read
 
 `unpublishPlan()` chỉ dành cho ACTIVE OWNER, chuyển `status` sang `UNPUBLISHED`, giữ metadata/snapshot/`publishedAt`; gọi lại trên record đã ẩn vẫn thành công. `getTripPublication()` trả cả record ẩn cho ACTIVE OWNER khi Trip nguồn còn tồn tại. Trip chưa từng publish trả `PUBLICATION_NOT_FOUND`.
@@ -1299,7 +1309,7 @@ First publish tạo `PUBLISHED` record và `publishedAt = now`; republish giữ 
 
 ## Explore và public detail
 
-`listPublicPlans()` chỉ query `status = PUBLISHED`, dùng `plainto_tsquery('simple', q)` trên vector của `title`, `destination`, `description`, filter destination case-insensitive exact và `durationDays` exact. PostgreSQL thực hiện search/filter/sort bằng các index trong ERD. Sort cố định `(publishedAt DESC, id DESC)`; cursor opaque chứa cặp đó, dùng keyset predicate cho trang sau. `limit` mặc định 20, tối đa 50. List trả public metadata, không trả snapshot.
+`listPublicPlans()` chỉ query `status = PUBLISHED`, dùng `plainto_tsquery('simple', q)` trên vector của `title`, `destination`, `description`, filter destination case-insensitive exact và `durationDays` exact. PostgreSQL thực hiện search/filter/sort bằng các index trong ERD. Sort cố định `(publishedAt DESC, id DESC)`; cursor opaque chứa cặp đó, dùng keyset predicate cho trang sau. `limit` mặc định 20, tối đa 50. List trả public metadata (gồm `coverKey`), không trả snapshot.
 
 `getPublicPlan()` chỉ trả persisted `PUBLISHED` metadata/snapshot. Plan ẩn và không tồn tại đều thành `PUBLIC_PLAN_NOT_FOUND`; không join Trip nguồn hoặc Liveblocks room.
 
@@ -1324,7 +1334,7 @@ assert authenticated ACTIVE User
 
 Input là calendar date `startDate` (`YYYY-MM-DD`) bắt buộc; `name` optional mặc định `PublicPlan.title`; `currency` optional mặc định `VND`, không copy currency từ Trip nguồn. Trip clone luôn lấy `destination = PublicPlan.destination`; v1 không nhận destination override trong clone input. `endDate = startDate + (durationDays - 1 ngày)` bằng date arithmetic, không qua UTC timestamp. `HH:mm` được ghép với ngày clone tương ứng, giữ nguyên local wall-clock time.
 
-Trip mới có `planMode = EDIT`, `createdBy = cloner.id`, `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot`. Cloner là OWNER và thành viên duy nhất lúc tạo. Không reuse private/source ID hoặc Yjs bytes/room identity; không copy Expense, ExpenseSplit, source TripMember, private Comment hoặc private ownership metadata. Chỉnh sửa Trip clone không mutate PublicPlan hoặc Trip nguồn.
+Trip mới có `planMode = EDIT`, `createdBy = cloner.id`, `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot` và `coverKey = PublicPlan.coverKey` (M9-F5, đọc từ row PublicPlan đã khóa). Cloner là OWNER và thành viên duy nhất lúc tạo. Không reuse private/source ID hoặc Yjs bytes/room identity; không copy Expense, ExpenseSplit, source TripMember, private Comment hoặc private ownership metadata. Chỉnh sửa Trip clone không mutate PublicPlan hoặc Trip nguồn.
 
 Attribution display chỉ link tới source khi source còn `PUBLISHED`; khi source ẩn, vẫn hiện tên snapshot nhưng không link. Lineage không cấp quyền vào nguồn. Source unpublish/republish/delete hoặc author disable không mutate Trip clone đã tạo.
 

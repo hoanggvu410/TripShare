@@ -250,6 +250,7 @@ Lấy danh sách trip mà user hiện tại là thành viên.
     "endDate": "2026-06-13",
     "currency": "VND",
     "planMode": "EDIT",
+    "coverKey": "beach-tropical",
     "role": "OWNER",
     "createdAt": "2026-05-01T10:00:00.000Z",
     "updatedAt": "2026-05-01T10:00:00.000Z"
@@ -319,6 +320,7 @@ Lấy thông tin trip và role của current user.
   "endDate": "2026-06-13",
   "currency": "VND",
   "planMode": "VIEW",
+  "coverKey": null,
   "currentUserRole": "MEMBER",
   "createdBy": "user_owner",
   "attribution": {
@@ -333,6 +335,8 @@ Lấy thông tin trip và role của current user.
 
 `attribution` là `null` với Trip được tạo trực tiếp. Với Trip clone, server luôn trả tên snapshot; `publicLinkAvailable` được tính từ trạng thái hiện tại của source PublicPlan và chỉ là `true` khi source còn `PUBLISHED`. Response không expose `sourceAuthorId`.
 
+`coverKey` (M9-F5) là key ảnh bìa trong catalog hoặc `null` (marble). Mọi Trip DTO (`GET /trips`, `GET /trips/:tripId`, response của `POST`/`PATCH /trips/:tripId` và `PUT /trips/:tripId/cover`) có trường này. Server trả nguyên giá trị đã lưu; key không còn trong catalog được UI coi như `null`.
+
 ---
 
 ## `PATCH /api/v1/trips/:tripId`
@@ -341,7 +345,7 @@ Sửa metadata cấp trip: `name`, `description`, `destination`, `startDate`, `e
 
 **Permission:** OWNER.
 
-`planMode` không cập nhật qua route này; dùng route riêng bên dưới.
+`planMode` và `coverKey` không cập nhật qua route này; dùng route riêng bên dưới.
 
 **Request:** gửi các field cần thay đổi.
 
@@ -358,6 +362,30 @@ Nếu gửi `destination`, giá trị sau trim phải non-empty. Date và curren
 Đổi `currency` bị chặn khi Trip đã có `Expense` **hoặc** `SettlementPayment` → `409 TRIP_CURRENCY_LOCKED` (FEAT-01 S7).
 
 **Response:** `200`.
+
+---
+
+## `PUT /api/v1/trips/:tripId/cover`
+
+Chọn hoặc bỏ ảnh bìa tuyển sẵn của Trip (M9-F5, `docs/plans/26-m9-trip-covers-plan.md` §3.3).
+
+**Permission:** User `ACTIVE`, OWNER của Trip. **Không phụ thuộc `planMode`.** Mutation phải qua same-origin check (`403 INVALID_ORIGIN`).
+
+**Request:** strict object, `coverKey` bắt buộc.
+
+```json
+{
+  "coverKey": "beach-tropical"
+}
+```
+
+`coverKey` là một key trong `src/shared/covers/catalog.ts` hoặc `null` (bỏ ảnh, quay về marble). Thiếu field, field lạ, chuỗi rỗng, sai hoa/thường hoặc key không có trong catalog → `400 VALIDATION_ERROR`.
+
+**Errors:** chưa đăng nhập `401 AUTH_REQUIRED`; user không `ACTIVE` `403 ACCOUNT_DISABLED`; MEMBER hoặc không phải member `403 FORBIDDEN`; Trip không tồn tại `404 TRIP_NOT_FOUND`.
+
+**Response `200`:** Trip DTO như `GET /api/v1/trips/:tripId` (có `coverKey`, `currentUserRole = OWNER`, `attribution`).
+
+Route chỉ đổi `Trip.coverKey`. `PublicPlan.coverKey` chỉ đổi khi OWNER publish/republish (mục 11).
 
 ---
 
@@ -1275,6 +1303,7 @@ Community route chỉ thao tác trên persisted `PublicPlan`, không public tr�
     "name": "An Nguyen"
   },
   "publishedAt": "2026-05-04T09:30:00.000Z",
+  "coverKey": "ha-long-bay",
   "snapshot": {
     "schemaVersion": 1,
     "places": [
@@ -1330,8 +1359,9 @@ Service đọc authoritative Plan state, tạo snapshot version 1, derive `durat
 - Chưa có publication: tạo record `PUBLISHED`, trả `201 Created`.
 - Đã có publication: giữ `PublicPlan.id`/`createdAt`, thay metadata và snapshot, đặt `PUBLISHED`, cập nhật `authorNameSnapshot`, `publishedAt`, `updatedAt`, trả `200 OK`.
 - Private edits sau publish không tự mutate snapshot.
+- M9-F5: trong cùng transaction publish (sau khi khóa Trip), server copy `Trip.coverKey` hiện tại sang `PublicPlan.coverKey`. Đổi ảnh bìa Trip sau đó không đổi `PublicPlan.coverKey` cho tới lần republish kế tiếp.
 
-Response là public representation ở trên cộng `status`, `createdAt`, `updatedAt`. Management response không expose `sourceTripId`.
+Response là public representation ở trên (có `coverKey`) cộng `status`, `createdAt`, `updatedAt`. Management response không expose `sourceTripId`.
 
 ---
 
@@ -1392,14 +1422,15 @@ OR (publishedAt = cursor.publishedAt AND id < cursor.id)
       "destination": "Da Nang",
       "durationDays": 3,
       "author": { "name": "An Nguyen" },
-      "publishedAt": "2026-05-04T09:30:00.000Z"
+      "publishedAt": "2026-05-04T09:30:00.000Z",
+      "coverKey": "ha-long-bay"
     }
   ],
   "nextCursor": "opaque_cursor_or_null"
 }
 ```
 
-List item không chứa `snapshot` hoặc cover. `nextCursor` là `null` khi không còn dữ liệu. Cursor malformed hoặc không khớp contract trả `400 INVALID_CURSOR`.
+List item không chứa `snapshot`; có `coverKey` (key catalog hoặc `null`, M9-F5) lấy từ `PublicPlan`, không join Trip nguồn. `nextCursor` là `null` khi không còn dữ liệu. Cursor malformed hoặc không khớp contract trả `400 INVALID_CURSOR`.
 
 Client phải bỏ cursor và tải lại từ trang đầu khi đổi `q` hoặc filter. Republish có thể đưa một plan lên trước cursor hiện tại; client refresh Explore để thấy thứ tự mới.
 
@@ -1435,7 +1466,7 @@ Clone stable `PublicPlan` snapshot thành một private Trip mới và độc l�
 
 Clone tạo atomically Trip `planMode = EDIT`, OWNER TripMember cho cloner, Place/Itinerary/ItineraryItem IDs mới và YjsDocument mới khớp read model. Không copy Expense, ExpenseSplit, source TripMember, private Comment, source Yjs bytes/room identity hoặc ownership metadata.
 
-Trip clone lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot`. Lifecycle về sau của source không mutate clone. Attribution có link khi source còn `PUBLISHED`; nếu source bị ẩn thì chỉ hiện tên snapshot.
+Trip clone lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot` và nhận `coverKey = PublicPlan.coverKey` (M9-F5; không đọc ảnh bìa hiện tại của Trip nguồn). Lifecycle về sau của source không mutate clone. Attribution có link khi source còn `PUBLISHED`; nếu source bị ẩn thì chỉ hiện tên snapshot.
 
 **Response:** `201 Created`.
 
@@ -1472,6 +1503,7 @@ Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN
 | GET    | `/api/v1/trips/:tripId`                 | Trip member   |
 | PATCH  | `/api/v1/trips/:tripId`                 | OWNER         |
 | PATCH  | `/api/v1/trips/:tripId/plan-mode`       | OWNER         |
+| PUT    | `/api/v1/trips/:tripId/cover`           | ACTIVE OWNER  |
 | DELETE | `/api/v1/trips/:tripId`                 | OWNER         |
 | GET    | `/api/v1/trips/:tripId/members`         | Trip member   |
 | POST   | `/api/v1/trips/:tripId/invites`         | OWNER         |

@@ -32,6 +32,7 @@ interface LockedPublicPlan {
   durationDays: number;
   status: PublicPlanStatus;
   snapshot: Prisma.JsonValue;
+  coverKey: string | null;
 }
 
 interface CandidatePublicPlan {
@@ -138,7 +139,8 @@ export async function clonePublicPlan(
           "destination",
           "durationDays",
           "status",
-          "snapshot"
+          "snapshot",
+          "coverKey"
         FROM "PublicPlan"
         WHERE "id" = ${publicPlanId}
           AND "authorId" = ${candidate.authorId}
@@ -176,6 +178,8 @@ export async function clonePublicPlan(
           endDate,
           currency: input.currency,
           planMode: PlanMode.EDIT,
+          // M9-F5 (C2): the clone keeps the published cover, not the source Trip's current one.
+          coverKey: source.coverKey,
           createdBy: userId,
           sourcePublicPlanId: source.id,
           sourceAuthorId: source.authorId,

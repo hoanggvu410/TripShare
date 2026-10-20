@@ -30,7 +30,7 @@ import {
   unpublishPlan,
   type PublicationServiceDependencies,
 } from "@/modules/community/server";
-import { deleteTrip } from "@/modules/trips/server";
+import { deleteTrip, getTripForUser, updateTripCover } from "@/modules/trips/server";
 
 const plan: PlanDocumentSnapshot = {
   schemaVersion: 1,
@@ -175,6 +175,7 @@ interface PublicSeed {
   durationDays?: number;
   status?: PublicPlanStatus;
   publishedAt: Date;
+  coverKey?: string | null;
 }
 
 async function seedPublicPlans(seeds: PublicSeed[]) {
@@ -203,6 +204,7 @@ async function seedPublicPlans(seeds: PublicSeed[]) {
       status: seed.status ?? PublicPlanStatus.PUBLISHED,
       snapshot: publicSnapshot,
       publishedAt: seed.publishedAt,
+      coverKey: seed.coverKey ?? null,
     })),
   });
   return { author, trips };
@@ -313,6 +315,46 @@ describe("M6 PostgreSQL PublicPlan publication management", () => {
       created: false,
       publication: { id: first.publication.id, status: "PUBLISHED", title: "Visible again" },
     });
+  });
+
+  it("copies the Trip cover on publish and republish only (M9-F5)", async () => {
+    const { owner, member, trip } = await tripFixture();
+    const first = await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
+    expect(first.publication.coverKey).toBeNull();
+
+    await updateTripCover(owner.id, trip.id, { coverKey: "beach-tropical" });
+    expect((await getTripPublication(owner.id, trip.id)).coverKey).toBeNull();
+    expect((await getPublicPlan(first.publication.id)).coverKey).toBeNull();
+
+    const second = await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
+    expect(second.publication).toMatchObject({
+      id: first.publication.id,
+      coverKey: "beach-tropical",
+    });
+
+    // A later private cover change (VIEW mode included) does not reach any public read.
+    await prisma.trip.update({ where: { id: trip.id }, data: { planMode: "VIEW" } });
+    await updateTripCover(owner.id, trip.id, { coverKey: "old-town" });
+    expect(await getTripForUser(member.id, trip.id)).toMatchObject({ coverKey: "old-town" });
+    expect((await getTripPublication(owner.id, trip.id)).coverKey).toBe("beach-tropical");
+    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("beach-tropical");
+    expect(
+      (await listPublicPlans(publicPlanListQuerySchema.parse({}))).items.map((item) => [
+        item.id,
+        item.coverKey,
+      ]),
+    ).toEqual([[first.publication.id, "beach-tropical"]]);
+
+    const third = await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
+    expect(third.publication.coverKey).toBe("old-town");
+    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("old-town");
+
+    // Clearing the Trip cover and republishing clears the public cover too.
+    await updateTripCover(owner.id, trip.id, { coverKey: null });
+    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("old-town");
+    await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
+    expect((await getPublicPlan(first.publication.id)).coverKey).toBeNull();
+    expect(await prisma.publicPlan.count({ where: { sourceTripId: trip.id } })).toBe(1);
   });
 
   it("requires an ACTIVE OWNER and reports a never-published Trip without leaking state", async () => {
@@ -771,6 +813,7 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
           durationDays: 3,
           author: { name: "Public Author" },
           publishedAt: publishedAt.toISOString(),
+          coverKey: null,
         },
       ],
       nextCursor: null,
@@ -779,6 +822,60 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
     expect(body.items[0]).not.toHaveProperty("status");
     expect(body.items[0]).not.toHaveProperty("sourceTripId");
     expect(body.items[0]).not.toHaveProperty("authorId");
+  });
+
+  it("returns the stored coverKey in anonymous list and detail reads (M9-F5)", async () => {
+    const publishedAt = new Date("2026-10-06T08:00:00.000Z");
+    await seedPublicPlans([
+      { id: "plan-with-cover", title: "Covered", publishedAt, coverKey: "ha-long-bay" },
+      {
+        id: "plan-removed-cover",
+        title: "Removed cover",
+        publishedAt: new Date("2026-10-06T07:00:00.000Z"),
+        coverKey: "removed-from-catalog",
+      },
+      {
+        id: "plan-without-cover",
+        title: "Plain",
+        publishedAt: new Date("2026-10-06T06:00:00.000Z"),
+      },
+    ]);
+
+    const list = await listPublicPlansRoute(new Request("http://localhost/api/v1/public-plans"));
+    expect(list.status).toBe(200);
+    const listBody = await list.json();
+    expect(
+      listBody.items.map((item: { id: string; coverKey: string | null }) => [
+        item.id,
+        item.coverKey,
+      ]),
+    ).toEqual([
+      ["plan-with-cover", "ha-long-bay"],
+      ["plan-removed-cover", "removed-from-catalog"],
+      ["plan-without-cover", null],
+    ]);
+    expect(Object.keys(listBody.items[0]).sort()).toEqual(
+      [
+        "author",
+        "coverKey",
+        "description",
+        "destination",
+        "durationDays",
+        "id",
+        "publishedAt",
+        "title",
+      ].sort(),
+    );
+
+    const detail = await getPublicPlanRoute(new Request("http://localhost"), {
+      params: Promise.resolve({ publicPlanId: "plan-with-cover" }),
+    });
+    expect(detail.status).toBe(200);
+    const detailBody = await detail.json();
+    expect(detailBody).toMatchObject({ id: "plan-with-cover", coverKey: "ha-long-bay" });
+    expect(detailBody).not.toHaveProperty("sourceTripId");
+    expect(detailBody).not.toHaveProperty("authorId");
+    expect(detailBody).not.toHaveProperty("status");
   });
 
   it("uses deterministic latest keyset pagination without duplicates and default limit 20", async () => {
@@ -847,6 +944,7 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
       durationDays: 1,
       author: { name: "Public Author" },
       publishedAt: publishedAt.toISOString(),
+      coverKey: null,
       snapshot: publicSnapshot,
     });
 
