@@ -140,30 +140,30 @@ describe("TripCoverSettings", () => {
   });
 
   it("shows the owner's current cover and a grouped, labelled radio picker", async () => {
-    setup({ coverKey: "old-town" });
+    setup({ coverKey: "santorini" });
     const { user, section } = await openManagement();
 
-    await waitFor(() => expect(currentCover(section)).toHaveTextContent("Old town"));
-    expect(previewOf(section)).toHaveAttribute("data-cover-key", "old-town");
-    expect(pathOf(previewOf(section).querySelector("img"))).toBe(coverImagePath("old-town", 800));
+    await waitFor(() => expect(currentCover(section)).toHaveTextContent("Santorini"));
+    expect(previewOf(section)).toHaveAttribute("data-cover-key", "santorini");
+    expect(pathOf(previewOf(section).querySelector("img"))).toBe(coverImagePath("santorini", 800));
 
     await user.click(within(section).getByRole("button", { name: "Change cover" }));
     const picker = screen.getByRole("dialog", { name: "Choose a cover photo" });
 
     expect(within(picker).getAllByRole("radio")).toHaveLength(COVERS.length + 1);
     expect(within(picker).getByRole("radio", { name: "No cover" })).not.toBeChecked();
-    const selected = within(picker).getByRole("radio", { name: "Old town" });
+    const selected = within(picker).getByRole("radio", { name: "Santorini" });
     expect(selected).toBeChecked();
     expect(selected).toHaveFocus();
-    for (const group of ["Beaches & islands", "Mountains & highlands", "Culture & food"]) {
+    for (const group of ["Beaches & sea", "Mountains & nature", "Culture"]) {
       expect(within(picker).getByRole("group", { name: group })).toBeVisible();
     }
-    const cities = within(picker).getByRole("group", { name: "Cities" });
+    const landmarks = within(picker).getByRole("group", { name: "Landmarks" });
     expect(
-      within(cities)
+      within(landmarks)
         .getAllByRole("radio")
         .map((radio) => radio.getAttribute("value")),
-    ).toEqual(["city-night", "city-street", "old-town", "city-bridge"]);
+    ).toEqual(["eiffel-tower", "opera-sydney", "great-wall", "santorini"]);
     expect(within(picker).getByRole("button", { name: "Save cover" })).toBeDisabled();
   });
 
@@ -178,7 +178,7 @@ describe("TripCoverSettings", () => {
     expect(within(picker).getByRole("radio", { name: "No cover" })).toHaveFocus();
 
     await user.keyboard("{ArrowDown}");
-    expect(within(picker).getByRole("radio", { name: "Tropical beach" })).toBeChecked();
+    expect(within(picker).getByRole("radio", { name: "Coastal beach" })).toBeChecked();
     await user.click(within(picker).getByRole("button", { name: "Save cover" }));
 
     await waitFor(() =>
@@ -187,11 +187,11 @@ describe("TripCoverSettings", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/trips/trip-1/cover", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ coverKey: "beach-tropical" }),
+      body: JSON.stringify({ coverKey: "coastal-beach" }),
     });
-    expect(currentCover(section)).toHaveTextContent("Tropical beach");
-    expect(previewOf(section)).toHaveAttribute("data-cover-key", "beach-tropical");
-    expect(within(section).getByText("Cover set to Tropical beach.")).toHaveAttribute(
+    expect(currentCover(section)).toHaveTextContent("Coastal beach");
+    expect(previewOf(section)).toHaveAttribute("data-cover-key", "coastal-beach");
+    expect(within(section).getByText("Cover set to Coastal beach.")).toHaveAttribute(
       "role",
       "status",
     );
@@ -201,7 +201,7 @@ describe("TripCoverSettings", () => {
   });
 
   it("clears the cover with No cover and goes back to the marble", async () => {
-    setup({ coverKey: "temple", publicCoverKey: "temple" });
+    setup({ coverKey: "mountain-temple", publicCoverKey: "mountain-temple" });
     const { user, dialog, section } = await openManagement();
     await within(dialog).findByRole("heading", { name: "Share this plan" });
     expect(screen.queryByText("Republish to update the public cover.")).not.toBeInTheDocument();
@@ -228,8 +228,8 @@ describe("TripCoverSettings", () => {
   it("shows the choice while saving, then rolls back and keeps the picker open on error", async () => {
     let reject!: (response: Response) => void;
     setup({
-      coverKey: "temple",
-      publicCoverKey: "temple",
+      coverKey: "mountain-temple",
+      publicCoverKey: "mountain-temple",
       coverResponse: () =>
         new Promise<Response>((resolve) => {
           reject = resolve;
@@ -240,14 +240,14 @@ describe("TripCoverSettings", () => {
 
     await user.click(await within(section).findByRole("button", { name: "Change cover" }));
     const picker = screen.getByRole("dialog", { name: "Choose a cover photo" });
-    await user.click(within(picker).getByText("Waterfall"));
+    await user.click(within(picker).getByText("Great Wall"));
     await user.click(within(picker).getByRole("button", { name: "Save cover" }));
 
     // Pending: optimistic preview, controls disabled.
     expect(within(picker).getByRole("button", { name: "Saving…" })).toBeDisabled();
     expect(within(picker).getByRole("button", { name: "Cancel" })).toBeDisabled();
-    expect(within(picker).getByRole("radio", { name: "Temple" })).toBeDisabled();
-    expect(currentCover(section)).toHaveTextContent("Waterfall");
+    expect(within(picker).getByRole("radio", { name: "Mountain temple" })).toBeDisabled();
+    expect(currentCover(section)).toHaveTextContent("Great Wall");
     expect(section).toHaveAttribute("aria-busy", "true");
 
     reject(
@@ -260,28 +260,28 @@ describe("TripCoverSettings", () => {
     expect(await within(picker).findByRole("alert")).toHaveTextContent(
       "Only the trip owner can do this.",
     );
-    expect(currentCover(section)).toHaveTextContent("Temple");
-    expect(previewOf(section)).toHaveAttribute("data-cover-key", "temple");
+    expect(currentCover(section)).toHaveTextContent("Mountain temple");
+    expect(previewOf(section)).toHaveAttribute("data-cover-key", "mountain-temple");
     expect(screen.queryByText("Republish to update the public cover.")).not.toBeInTheDocument();
-    expect(within(picker).getByRole("radio", { name: "Waterfall" })).toBeChecked();
+    expect(within(picker).getByRole("radio", { name: "Great Wall" })).toBeChecked();
     expect(within(picker).getByRole("button", { name: "Save cover" })).toBeEnabled();
     expect(section).not.toHaveAttribute("aria-busy");
   });
 
   it("discards an unsaved choice on Cancel", async () => {
-    setup({ coverKey: "temple" });
+    setup({ coverKey: "mountain-temple" });
     const { user, section } = await openManagement();
 
     await user.click(await within(section).findByRole("button", { name: "Change cover" }));
     let picker = screen.getByRole("dialog", { name: "Choose a cover photo" });
-    await user.click(within(picker).getByText("Desert dunes"));
+    await user.click(within(picker).getByText("Sydney Opera House"));
     expect(within(picker).getByRole("button", { name: "Save cover" })).toBeEnabled();
     await user.click(within(picker).getByRole("button", { name: "Cancel" }));
 
-    expect(currentCover(section)).toHaveTextContent("Temple");
+    expect(currentCover(section)).toHaveTextContent("Mountain temple");
     await user.click(within(section).getByRole("button", { name: "Change cover" }));
     picker = screen.getByRole("dialog", { name: "Choose a cover photo" });
-    expect(within(picker).getByRole("radio", { name: "Temple" })).toBeChecked();
+    expect(within(picker).getByRole("radio", { name: "Mountain temple" })).toBeChecked();
     expect(fetchMock).not.toHaveBeenCalledWith("/api/v1/trips/trip-1/cover", expect.anything());
   });
 
@@ -298,7 +298,7 @@ describe("TripCoverSettings", () => {
   });
 
   it("falls back to the marble in the same preview frame when the photo fails", async () => {
-    setup({ coverKey: "lake-reflection" });
+    setup({ coverKey: "mountain-lake" });
     const { section } = await openManagement();
     await waitFor(() => expect(previewOf(section)).toHaveAttribute("data-cover-state", "image"));
     const frame = previewOf(section);
@@ -309,15 +309,15 @@ describe("TripCoverSettings", () => {
     expect(previewOf(section)).toBe(frame);
     expect(frame).toHaveAttribute("data-cover-state", "fallback");
     expect(frame.className).toBe(frameClasses);
-    expect(currentCover(section)).toHaveTextContent("Lake reflection");
+    expect(currentCover(section)).toHaveTextContent("Mountain lake");
   });
 
   it("shows a MEMBER the cover without any controls", async () => {
-    setup({ coverKey: "rice-terraces", role: "MEMBER" });
+    setup({ coverKey: "sunset-valley", role: "MEMBER" });
     const { section } = await openManagement();
 
-    await waitFor(() => expect(currentCover(section)).toHaveTextContent("Rice terraces"));
-    expect(previewOf(section)).toHaveAttribute("data-cover-key", "rice-terraces");
+    await waitFor(() => expect(currentCover(section)).toHaveTextContent("Sunset valley"));
+    expect(previewOf(section)).toHaveAttribute("data-cover-key", "sunset-valley");
     expect(within(section).queryByRole("button", { name: "Change cover" })).toBeNull();
     expect(within(section).getByText("Only the trip owner can change the cover.")).toBeVisible();
   });
@@ -325,7 +325,7 @@ describe("TripCoverSettings", () => {
   it("reports a load error and retries the trip request", async () => {
     const responses = [
       jsonResponse({ error: { code: "INTERNAL_ERROR", message: "Cover unavailable." } }, 500),
-      jsonResponse(tripDto("waterfall")),
+      jsonResponse(tripDto("great-wall")),
     ];
     setup({ tripResponse: () => responses.shift()! });
     const { user, section } = await openManagement();
@@ -333,6 +333,6 @@ describe("TripCoverSettings", () => {
     expect(await within(section).findByRole("alert")).toHaveTextContent("Cover unavailable.");
     await user.click(within(section).getByRole("button", { name: "Try again" }));
 
-    await waitFor(() => expect(currentCover(section)).toHaveTextContent("Waterfall"));
+    await waitFor(() => expect(currentCover(section)).toHaveTextContent("Great Wall"));
   });
 });

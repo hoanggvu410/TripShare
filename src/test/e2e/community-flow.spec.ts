@@ -239,7 +239,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   const coverSection = ownerPage.getByRole("region", { name: "Cover photo" });
   await coverSection.getByRole("button", { name: "Change cover" }).click();
   const coverPicker = ownerPage.getByRole("dialog", { name: "Choose a cover photo" });
-  await coverPicker.getByText("Temple", { exact: true }).click();
+  await coverPicker.getByText("Mountain temple", { exact: true }).click();
   const [coverResponse] = await Promise.all([
     ownerPage.waitForResponse(
       (response) =>
@@ -249,9 +249,9 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
     coverPicker.getByRole("button", { name: "Save cover" }).click(),
   ]);
   expect(coverResponse.status()).toBe(200);
-  expect(await coverResponse.json()).toMatchObject({ coverKey: "temple" });
+  expect(await coverResponse.json()).toMatchObject({ coverKey: "mountain-temple" });
   await expect(coverPicker).toHaveCount(0);
-  await expect(coverSection).toContainText("Current cover: Temple");
+  await expect(coverSection).toContainText("Current cover: Mountain temple");
 
   await ownerPage.getByLabel("Public plan name").fill("Three peaceful temple days in Kyoto");
   await ownerPage
@@ -273,7 +273,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
     coverKey: string | null;
   };
   expect(publication.status).toBe("PUBLISHED");
-  expect(publication.coverKey).toBe("temple");
+  expect(publication.coverKey).toBe("mountain-temple");
 
   await seedPaginationFixtures(ownerEmail);
 
@@ -310,8 +310,8 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await expect(anonymousPage.locator("#latest-plans article")).toHaveCount(1);
   // The Explore card has a large 16:9 cover on top: the photo, or the marble while it is missing.
   await expectCoverOrFallback(
-    anonymousPage.locator('#latest-plans article [data-cover-key="temple"]'),
-    "temple",
+    anonymousPage.locator('#latest-plans article [data-cover-key="mountain-temple"]'),
+    "mountain-temple",
     800,
     16 / 9,
   );
@@ -323,8 +323,8 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   ).toBeVisible();
   // The desktop banner is 5:2 (`sm:aspect-[5/2]`) and loads the 1600 file.
   await expectCoverOrFallback(
-    anonymousPage.locator('article header [data-cover-key="temple"]'),
-    "temple",
+    anonymousPage.locator('article header [data-cover-key="mountain-temple"]'),
+    "mountain-temple",
     1600,
     5 / 2,
   );
@@ -401,7 +401,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
     coverKey: string | null;
   };
   // Clone keeps the public plan's cover (plan 26 C2).
-  expect(clonedTrip.coverKey).toBe("temple");
+  expect(clonedTrip.coverKey).toBe("mountain-temple");
   expect(clonedTrip).toMatchObject({
     id: cloned.id,
     name: cloned.name,

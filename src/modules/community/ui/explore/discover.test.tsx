@@ -59,19 +59,19 @@ describe("Discover", () => {
   it("puts a large decorative 16:9 cover on top of the card", () => {
     const { container } = render(
       <PublicPlanCard
-        plan={{ ...publicPlan, coverKey: "temple" }}
+        plan={{ ...publicPlan, coverKey: "mountain-temple" }}
         referenceDate="2026-09-26T00:00:00.000Z"
       />,
     );
 
     const card = container.querySelector("article > div")!;
     const cover = card.firstElementChild as HTMLElement;
-    expect(cover).toHaveAttribute("data-cover-key", "temple");
+    expect(cover).toHaveAttribute("data-cover-key", "mountain-temple");
     expect(cover).toHaveAttribute("data-cover-state", "image");
     expect(cover).toHaveAttribute("aria-hidden", "true");
     expect(cover).toHaveClass("aspect-video", "w-full");
     const image = cover.querySelector("img");
-    expect(pathOf(image)).toBe(coverImagePath("temple", 800));
+    expect(pathOf(image)).toBe(coverImagePath("mountain-temple", 800));
     expect(image).toHaveAttribute("alt", "");
     expect(image).toHaveAttribute("loading", "lazy");
     expect(screen.getByRole("heading", { name: publicPlan.title })).toBeVisible();
@@ -81,11 +81,11 @@ describe("Discover", () => {
   it("keeps the 16:9 frame and shows the marble when the cover file is missing", () => {
     const { container } = render(
       <PublicPlanCard
-        plan={{ ...publicPlan, coverKey: "temple" }}
+        plan={{ ...publicPlan, coverKey: "mountain-temple" }}
         referenceDate="2026-09-26T00:00:00.000Z"
       />,
     );
-    const cover = container.querySelector("[data-cover-key='temple']") as HTMLElement;
+    const cover = container.querySelector("[data-cover-key='mountain-temple']") as HTMLElement;
 
     fireEvent.error(cover.querySelector("img")!);
 

@@ -322,36 +322,36 @@ describe("M6 PostgreSQL PublicPlan publication management", () => {
     const first = await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
     expect(first.publication.coverKey).toBeNull();
 
-    await updateTripCover(owner.id, trip.id, { coverKey: "beach-tropical" });
+    await updateTripCover(owner.id, trip.id, { coverKey: "tropical-beach" });
     expect((await getTripPublication(owner.id, trip.id)).coverKey).toBeNull();
     expect((await getPublicPlan(first.publication.id)).coverKey).toBeNull();
 
     const second = await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
     expect(second.publication).toMatchObject({
       id: first.publication.id,
-      coverKey: "beach-tropical",
+      coverKey: "tropical-beach",
     });
 
     // A later private cover change (VIEW mode included) does not reach any public read.
     await prisma.trip.update({ where: { id: trip.id }, data: { planMode: "VIEW" } });
-    await updateTripCover(owner.id, trip.id, { coverKey: "old-town" });
-    expect(await getTripForUser(member.id, trip.id)).toMatchObject({ coverKey: "old-town" });
-    expect((await getTripPublication(owner.id, trip.id)).coverKey).toBe("beach-tropical");
-    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("beach-tropical");
+    await updateTripCover(owner.id, trip.id, { coverKey: "santorini" });
+    expect(await getTripForUser(member.id, trip.id)).toMatchObject({ coverKey: "santorini" });
+    expect((await getTripPublication(owner.id, trip.id)).coverKey).toBe("tropical-beach");
+    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("tropical-beach");
     expect(
       (await listPublicPlans(publicPlanListQuerySchema.parse({}))).items.map((item) => [
         item.id,
         item.coverKey,
       ]),
-    ).toEqual([[first.publication.id, "beach-tropical"]]);
+    ).toEqual([[first.publication.id, "tropical-beach"]]);
 
     const third = await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
-    expect(third.publication.coverKey).toBe("old-town");
-    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("old-town");
+    expect(third.publication.coverKey).toBe("santorini");
+    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("santorini");
 
     // Clearing the Trip cover and republishing clears the public cover too.
     await updateTripCover(owner.id, trip.id, { coverKey: null });
-    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("old-town");
+    expect((await getPublicPlan(first.publication.id)).coverKey).toBe("santorini");
     await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
     expect((await getPublicPlan(first.publication.id)).coverKey).toBeNull();
     expect(await prisma.publicPlan.count({ where: { sourceTripId: trip.id } })).toBe(1);
@@ -827,7 +827,7 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
   it("returns the stored coverKey in anonymous list and detail reads (M9-F5)", async () => {
     const publishedAt = new Date("2026-10-06T08:00:00.000Z");
     await seedPublicPlans([
-      { id: "plan-with-cover", title: "Covered", publishedAt, coverKey: "ha-long-bay" },
+      { id: "plan-with-cover", title: "Covered", publishedAt, coverKey: "coral-sea" },
       {
         id: "plan-removed-cover",
         title: "Removed cover",
@@ -850,7 +850,7 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
         item.coverKey,
       ]),
     ).toEqual([
-      ["plan-with-cover", "ha-long-bay"],
+      ["plan-with-cover", "coral-sea"],
       ["plan-removed-cover", "removed-from-catalog"],
       ["plan-without-cover", null],
     ]);
@@ -872,7 +872,7 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
     });
     expect(detail.status).toBe(200);
     const detailBody = await detail.json();
-    expect(detailBody).toMatchObject({ id: "plan-with-cover", coverKey: "ha-long-bay" });
+    expect(detailBody).toMatchObject({ id: "plan-with-cover", coverKey: "coral-sea" });
     expect(detailBody).not.toHaveProperty("sourceTripId");
     expect(detailBody).not.toHaveProperty("authorId");
     expect(detailBody).not.toHaveProperty("status");

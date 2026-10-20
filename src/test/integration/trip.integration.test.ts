@@ -334,42 +334,42 @@ describe("M2 PostgreSQL Trip, membership, and invitations", () => {
     const set = await updateTripCover(
       owner.id,
       trip.id,
-      updateTripCoverSchema.parse({ coverKey: "beach-tropical" }),
+      updateTripCoverSchema.parse({ coverKey: "tropical-beach" }),
     );
     expect(set).toMatchObject({
       id: trip.id,
       name: "Da Nang 2026",
       destination: "Da Nang",
-      coverKey: "beach-tropical",
+      coverKey: "tropical-beach",
       currentUserRole: "OWNER",
       attribution: null,
     });
     expect(await getTripForUser(member.id, trip.id)).toMatchObject({
-      coverKey: "beach-tropical",
+      coverKey: "tropical-beach",
       currentUserRole: "MEMBER",
     });
     expect((await listTripsForUser(member.id))[0]).toMatchObject({
       id: trip.id,
-      coverKey: "beach-tropical",
+      coverKey: "tropical-beach",
       role: "MEMBER",
     });
 
     for (const actor of [member, outsider]) {
       await expect(
-        updateTripCover(actor.id, trip.id, { coverKey: "old-town" }),
+        updateTripCover(actor.id, trip.id, { coverKey: "santorini" }),
       ).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
     }
     await expect(
-      updateTripCover(owner.id, `missing-${crypto.randomUUID()}`, { coverKey: "old-town" }),
+      updateTripCover(owner.id, `missing-${crypto.randomUUID()}`, { coverKey: "santorini" }),
     ).rejects.toMatchObject({ code: "TRIP_NOT_FOUND", status: 404 });
 
     await updateTripPlanMode(owner.id, trip.id, PlanMode.VIEW);
-    expect(await updateTripCover(owner.id, trip.id, { coverKey: "ha-long-bay" })).toMatchObject({
-      coverKey: "ha-long-bay",
+    expect(await updateTripCover(owner.id, trip.id, { coverKey: "coral-sea" })).toMatchObject({
+      coverKey: "coral-sea",
       planMode: "VIEW",
     });
     await expect(
-      updateTripCover(member.id, trip.id, { coverKey: "old-town" }),
+      updateTripCover(member.id, trip.id, { coverKey: "santorini" }),
     ).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
 
     expect(await updateTripCover(owner.id, trip.id, { coverKey: null })).toMatchObject({
@@ -379,7 +379,7 @@ describe("M2 PostgreSQL Trip, membership, and invitations", () => {
 
     await prisma.user.update({ where: { id: owner.id }, data: { status: UserStatus.DELETED } });
     await expect(
-      updateTripCover(owner.id, trip.id, { coverKey: "old-town" }),
+      updateTripCover(owner.id, trip.id, { coverKey: "santorini" }),
     ).rejects.toMatchObject({ code: "ACCOUNT_DISABLED", status: 403 });
     expect((await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } })).coverKey).toBeNull();
   });
@@ -398,12 +398,16 @@ describe("M2 PostgreSQL Trip, membership, and invitations", () => {
     });
 
     authMock.mockResolvedValue(null);
-    const anonymous = await coverRequest(trip.id, { coverKey: "temple" });
+    const anonymous = await coverRequest(trip.id, { coverKey: "mountain-temple" });
     expect(anonymous.status).toBe(401);
     expect(await anonymous.json()).toMatchObject({ error: { code: "AUTH_REQUIRED" } });
 
     authMock.mockResolvedValue({ user: { id: owner.id } });
-    const crossOrigin = await coverRequest(trip.id, { coverKey: "temple" }, "https://evil.example");
+    const crossOrigin = await coverRequest(
+      trip.id,
+      { coverKey: "mountain-temple" },
+      "https://evil.example",
+    );
     expect(crossOrigin.status).toBe(403);
     expect(await crossOrigin.json()).toMatchObject({ error: { code: "INVALID_ORIGIN" } });
 
@@ -414,32 +418,34 @@ describe("M2 PostgreSQL Trip, membership, and invitations", () => {
     }
     expect((await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } })).coverKey).toBeNull();
 
-    const ok = await coverRequest(trip.id, { coverKey: "temple" });
+    const ok = await coverRequest(trip.id, { coverKey: "mountain-temple" });
     expect(ok.status).toBe(200);
     const body = await ok.json();
     expect(body).toMatchObject({
       id: trip.id,
-      coverKey: "temple",
+      coverKey: "mountain-temple",
       currentUserRole: "OWNER",
       startDate: "2026-06-10",
     });
     expect(body).not.toHaveProperty("sourceAuthorId");
     expect(body).not.toHaveProperty("sourcePublicPlan");
 
-    const missing = await coverRequest(`missing-${crypto.randomUUID()}`, { coverKey: "temple" });
+    const missing = await coverRequest(`missing-${crypto.randomUUID()}`, {
+      coverKey: "mountain-temple",
+    });
     expect(missing.status).toBe(404);
     expect(await missing.json()).toMatchObject({ error: { code: "TRIP_NOT_FOUND" } });
 
     for (const actor of [member, outsider]) {
       authMock.mockResolvedValue({ user: { id: actor.id } });
-      const forbidden = await coverRequest(trip.id, { coverKey: "old-town" });
+      const forbidden = await coverRequest(trip.id, { coverKey: "santorini" });
       expect(forbidden.status).toBe(403);
       expect(await forbidden.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
     }
 
     await prisma.user.update({ where: { id: banned.id }, data: { status: UserStatus.BANNED } });
     authMock.mockResolvedValue({ user: { id: banned.id } });
-    const disabled = await coverRequest(trip.id, { coverKey: "old-town" });
+    const disabled = await coverRequest(trip.id, { coverKey: "santorini" });
     expect(disabled.status).toBe(403);
     expect(await disabled.json()).toMatchObject({ error: { code: "ACCOUNT_DISABLED" } });
 

@@ -108,7 +108,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await expect(ownerPage.getByRole("region", { name: "Cover photo" })).toContainText(
     "Current cover: No cover",
   );
-  await pickCover(ownerPage, tripId, "Old town", "old-town");
+  await pickCover(ownerPage, tripId, "Santorini", "santorini");
   await ownerPage.getByLabel("Public plan name").fill("Three days in Da Nang");
   await ownerPage.getByLabel(/Description/).fill("Food and city highlights");
 
@@ -127,7 +127,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
     coverKey: string | null;
   };
   expect(firstPublication.status).toBe("PUBLISHED");
-  expect(firstPublication.coverKey).toBe("old-town");
+  expect(firstPublication.coverKey).toBe("santorini");
   const republishHint = ownerPage.getByText("Republish to update the public cover.");
   await expect(republishHint).toHaveCount(0);
   await expect(ownerPage.getByText("Shared", { exact: true }).first()).toBeVisible();
@@ -146,7 +146,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await expect(ownerPage.getByText("Sharing stopped", { exact: true })).toBeVisible();
 
   // A later Trip cover change does not reach the public plan until the owner republishes.
-  await pickCover(ownerPage, tripId, "City at night", "city-night");
+  await pickCover(ownerPage, tripId, "Eiffel Tower", "eiffel-tower");
   await expect(republishHint).toBeVisible();
 
   const [republish] = await Promise.all([
@@ -166,7 +166,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   expect(republished).toMatchObject({
     id: firstPublication.id,
     status: "PUBLISHED",
-    coverKey: "city-night",
+    coverKey: "eiffel-tower",
   });
   await expect(republishHint).toHaveCount(0);
 
@@ -198,7 +198,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await expect(
     ownerPage
       .getByRole("link", { name: "Open trip Da Nang Highlights" })
-      .locator('[data-cover-key="city-night"]'),
+      .locator('[data-cover-key="eiffel-tower"]'),
   ).toHaveCount(1);
 
   const memberContext = await browser.newContext();

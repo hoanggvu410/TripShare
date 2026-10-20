@@ -60,19 +60,23 @@ const plan: PublicPlanDetailDto = {
 
 describe("PublicPlanDetail", () => {
   it("shows a 1600 banner with the catalog alt text on top of the header", () => {
-    render(<PublicPlanDetail plan={{ ...plan, coverKey: "temple" }} isAuthenticated={false} />);
+    render(
+      <PublicPlanDetail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />,
+    );
 
     const header = screen.getByRole("banner");
     const banner = header.firstElementChild as HTMLElement;
-    expect(banner).toHaveAttribute("data-cover-key", "temple");
-    const image = within(header).getByRole("img", { name: getCover("temple")!.alt });
-    expect(pathOf(image)).toBe(coverImagePath("temple", 1600));
+    expect(banner).toHaveAttribute("data-cover-key", "mountain-temple");
+    const image = within(header).getByRole("img", { name: getCover("mountain-temple")!.alt });
+    expect(pathOf(image)).toBe(coverImagePath("mountain-temple", 1600));
     expect(image).toHaveAttribute("loading", "eager");
     expect(within(header).getByRole("heading", { level: 1, name: plan.title })).toBeVisible();
   });
 
   it("keeps the banner frame with the marble when the cover file fails to load", () => {
-    render(<PublicPlanDetail plan={{ ...plan, coverKey: "temple" }} isAuthenticated={false} />);
+    render(
+      <PublicPlanDetail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />,
+    );
     const banner = screen.getByRole("banner").firstElementChild as HTMLElement;
     const frameClasses = banner.className;
 

@@ -19,7 +19,7 @@ describe("TripCover", () => {
   it("loads the requested catalog size as a decorative image by default", () => {
     const { container } = render(
       <TripCover
-        coverKey="old-town"
+        coverKey="santorini"
         destination="Hội An"
         size={800}
         className="aspect-video w-full"
@@ -27,11 +27,11 @@ describe("TripCover", () => {
     );
     const frame = frameOf(container);
 
-    expect(frame).toHaveAttribute("data-cover-key", "old-town");
+    expect(frame).toHaveAttribute("data-cover-key", "santorini");
     expect(frame).toHaveAttribute("data-cover-state", "image");
     expect(frame).toHaveAttribute("aria-hidden", "true");
     const image = frame.querySelector("img");
-    expect(pathOf(image)).toBe(coverImagePath("old-town", 800));
+    expect(pathOf(image)).toBe(coverImagePath("santorini", 800));
     expect(image).toHaveAttribute("alt", "");
     expect(image).toHaveAttribute("loading", "lazy");
     expect(frame.querySelector("[data-tone]")).toBeNull();
@@ -39,17 +39,11 @@ describe("TripCover", () => {
 
   it("uses the catalog alt text when it describes a banner", () => {
     const { container, getByRole } = render(
-      <TripCover
-        coverKey="ha-long-bay"
-        destination="Hạ Long"
-        size={1600}
-        describe
-        loading="eager"
-      />,
+      <TripCover coverKey="coral-sea" destination="Hạ Long" size={1600} describe loading="eager" />,
     );
 
-    const image = getByRole("img", { name: getCover("ha-long-bay")!.alt });
-    expect(pathOf(image)).toBe(coverImagePath("ha-long-bay", 1600));
+    const image = getByRole("img", { name: getCover("coral-sea")!.alt });
+    expect(pathOf(image)).toBe(coverImagePath("coral-sea", 1600));
     expect(image).toHaveAttribute("loading", "eager");
     expect(frameOf(container)).not.toHaveAttribute("aria-hidden");
   });
@@ -57,7 +51,7 @@ describe("TripCover", () => {
   it("falls back to the destination marble in the same frame when the image fails", () => {
     const { container } = render(
       <TripCover
-        coverKey="ha-long-bay"
+        coverKey="coral-sea"
         destination="Hạ Long"
         size={1600}
         describe
@@ -72,7 +66,7 @@ describe("TripCover", () => {
     expect(frameOf(container)).toBe(frame);
     expect(frame.className).toBe(frameClasses);
     expect(frame).toHaveAttribute("data-cover-state", "fallback");
-    expect(frame).toHaveAttribute("data-cover-key", "ha-long-bay");
+    expect(frame).toHaveAttribute("data-cover-key", "coral-sea");
     // The marble is decorative, so the frame no longer exposes the photo description.
     expect(frame).toHaveAttribute("aria-hidden", "true");
     const mark = frame.querySelector("[data-tone]");

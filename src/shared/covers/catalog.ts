@@ -1,13 +1,12 @@
-// Curated Trip cover catalog (M9-F5, plan 26 §3.1). Pure data: no module, server or browser imports.
+// Curated Trip cover catalog (M9-F5, plan 26 §3.1 as amended by C10).
+// Pure data: no module, server or browser imports.
 // Adding or removing a cover only changes this file; the database stores the key without a CHECK.
 
 export const COVER_GROUPS = [
-  { key: "beach-island", label: "Beaches & islands" },
-  { key: "mountains", label: "Mountains & highlands" },
-  { key: "water", label: "Lakes, rivers & waterfalls" },
-  { key: "nature", label: "More nature" },
-  { key: "city", label: "Cities" },
-  { key: "culture", label: "Culture & food" },
+  { key: "sea", label: "Beaches & sea" },
+  { key: "nature", label: "Mountains & nature" },
+  { key: "landmarks", label: "Landmarks" },
+  { key: "culture", label: "Culture" },
 ] as const;
 
 export type CoverGroupKey = (typeof COVER_GROUPS)[number]["key"];
@@ -19,162 +18,79 @@ export interface CoverEntry {
   alt: string;
 }
 
+// The 12 user-supplied photos (plan 26 C10, A1 amendment). Each `alt` describes the photo itself.
 export const COVERS = [
   {
-    key: "beach-tropical",
+    key: "coastal-beach",
+    label: "Coastal beach",
+    group: "sea",
+    alt: "Aerial view of a sandy shore and turquoise bay with boats and rusting shipwrecks",
+  },
+  {
+    key: "tropical-beach",
     label: "Tropical beach",
-    group: "beach-island",
-    alt: "White sand beach with palm trees and turquoise water",
+    group: "sea",
+    alt: "White sand beach lined with palm trees beside clear turquoise sea",
   },
   {
-    key: "island-aerial",
-    label: "Island from above",
-    group: "beach-island",
-    alt: "Aerial view of a green island surrounded by clear sea",
+    key: "coral-sea",
+    label: "Coral reef",
+    group: "sea",
+    alt: "Orange reef fish swimming above branching coral in sunlit blue water",
   },
   {
-    key: "ocean-sunset",
-    label: "Ocean sunset",
-    group: "beach-island",
-    alt: "Sun setting over a calm ocean horizon",
-  },
-  {
-    key: "coastal-cliffs",
-    label: "Coastal cliffs",
-    group: "beach-island",
-    alt: "Rocky cliffs rising above crashing waves",
-  },
-  {
-    key: "mountain-landscape",
-    label: "Mountain landscape",
-    group: "mountains",
-    alt: "Wide valley framed by green mountain ridges",
-  },
-  {
-    key: "mountain-snow",
-    label: "Snowy peaks",
-    group: "mountains",
-    alt: "Snow-capped mountain peaks under a clear sky",
-  },
-  {
-    key: "rice-terraces",
-    label: "Rice terraces",
-    group: "mountains",
-    alt: "Green rice terraces stepping down a hillside",
-  },
-  {
-    key: "misty-highlands",
-    label: "Misty highlands",
-    group: "mountains",
-    alt: "Rolling highland hills covered in morning mist",
-  },
-  {
-    key: "mountain-road",
-    label: "Mountain road",
-    group: "mountains",
-    alt: "Winding road climbing through mountain passes",
-  },
-  {
-    key: "lake-reflection",
-    label: "Lake reflection",
-    group: "water",
-    alt: "Still lake reflecting the surrounding hills",
-  },
-  {
-    key: "river-valley",
-    label: "River valley",
-    group: "water",
-    alt: "River winding through a deep green valley",
-  },
-  {
-    key: "waterfall",
-    label: "Waterfall",
-    group: "water",
-    alt: "Waterfall pouring into a pool surrounded by forest",
-  },
-  {
-    key: "forest-path",
-    label: "Forest path",
+    key: "mountain-lake",
+    label: "Mountain lake",
     group: "nature",
-    alt: "Narrow trail through a dense green forest",
+    alt: "Wooden rowboats on a turquoise lake below rocky mountain peaks",
   },
   {
-    key: "desert-dunes",
-    label: "Desert dunes",
+    key: "fuji-mountain",
+    label: "Mount Fuji",
     group: "nature",
-    alt: "Golden sand dunes with long shadows",
+    alt: "Snow-capped Mount Fuji above a town, with a red pagoda in the foreground",
   },
   {
-    key: "countryside-fields",
-    label: "Countryside fields",
+    key: "sunset-valley",
+    label: "Sunset valley",
     group: "nature",
-    alt: "Open countryside fields under a wide sky",
+    alt: "Green hills and a valley under an orange sunset sky with low clouds",
   },
   {
-    key: "flower-garden",
-    label: "Flower garden",
-    group: "nature",
-    alt: "Rows of colorful flowers in bloom",
+    key: "eiffel-tower",
+    label: "Eiffel Tower",
+    group: "landmarks",
+    alt: "Eiffel Tower under a blue sky, rising above trees in Paris",
   },
   {
-    key: "camping-stars",
-    label: "Camping under the stars",
-    group: "nature",
-    alt: "Tent glowing under a starry night sky",
+    key: "opera-sydney",
+    label: "Sydney Opera House",
+    group: "landmarks",
+    alt: "Sydney Opera House and Harbour Bridge on the harbour, seen from above",
   },
   {
-    key: "city-night",
-    label: "City at night",
-    group: "city",
-    alt: "City skyline lit up at night",
+    key: "great-wall",
+    label: "Great Wall",
+    group: "landmarks",
+    alt: "Great Wall of China winding over green mountain ridges",
   },
   {
-    key: "city-street",
-    label: "City street",
-    group: "city",
-    alt: "Busy city street lined with shops",
+    key: "santorini",
+    label: "Santorini",
+    group: "landmarks",
+    alt: "White hillside houses of Santorini at dusk, overlooking the sea",
   },
   {
-    key: "old-town",
-    label: "Old town",
-    group: "city",
-    alt: "Historic old town street with traditional buildings",
-  },
-  {
-    key: "city-bridge",
-    label: "City bridge",
-    group: "city",
-    alt: "Bridge crossing a river in the city",
-  },
-  {
-    key: "temple",
-    label: "Temple",
+    key: "hoian-lantern",
+    label: "Hội An lanterns",
     group: "culture",
-    alt: "Traditional temple with ornate roofs",
+    alt: "Colorful silk lanterns glowing in a Hội An lantern shop at night",
   },
   {
-    key: "street-food",
-    label: "Street food",
+    key: "mountain-temple",
+    label: "Mountain temple",
     group: "culture",
-    alt: "Street food stall with dishes being prepared",
-  },
-  {
-    key: "lantern-street",
-    label: "Lantern street",
-    group: "culture",
-    alt: "Street strung with glowing colorful lanterns",
-  },
-  {
-    key: "hoi-an",
-    label: "Hội An",
-    group: "culture",
-    alt: "Yellow houses and lanterns along the river in Hội An",
-  },
-  {
-    key: "ha-long-bay",
-    label: "Hạ Long Bay",
-    group: "culture",
-    alt: "Limestone islands rising from the water in Hạ Long Bay",
+    alt: "Golden ornaments on a temple roof overlooking misty mountains at sunrise",
   },
 ] as const satisfies readonly CoverEntry[];
 

@@ -58,15 +58,15 @@ describe("TripRow", () => {
   it("shows the chosen cover as a decorative 800 thumbnail in the fixed square frame", () => {
     render(
       <ul>
-        <TripRow trip={{ ...trip, coverKey: "hoi-an" }} referenceDate="2027-03-01" />
+        <TripRow trip={{ ...trip, coverKey: "hoian-lantern" }} referenceDate="2027-03-01" />
       </ul>,
     );
 
     const link = screen.getByRole("link", { name: "Open trip Đà Nẵng – Hội An" });
-    const cover = link.querySelector("[data-cover-key='hoi-an']");
+    const cover = link.querySelector("[data-cover-key='hoian-lantern']");
     expect(cover).toHaveAttribute("aria-hidden", "true");
     expect(cover).toHaveClass("size-[74px]", "sm:size-[88px]");
-    expect(pathOf(cover?.querySelector("img"))).toBe(coverImagePath("hoi-an", 800));
+    expect(pathOf(cover?.querySelector("img"))).toBe(coverImagePath("hoian-lantern", 800));
     expect(cover?.querySelector("img")).toHaveAttribute("alt", "");
 
     // Until the photo files exist the request fails: the marble takes the same frame.
