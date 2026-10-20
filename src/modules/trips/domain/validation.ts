@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isCalendarDate, parseCalendarDate } from "@/shared/calendar/calendar-date";
+import { isCoverKey } from "@/shared/covers/catalog";
 
 const nonEmptyText = z.string().trim().min(1);
 const calendarDate = z.string().refine(isCalendarDate, "Use a valid YYYY-MM-DD calendar date.");
@@ -48,7 +49,11 @@ export const updateTripSchema = z
 
 export const updatePlanModeSchema = z.strictObject({ mode: z.enum(["VIEW", "EDIT"]) });
 export const acceptInviteSchema = z.strictObject({ token: z.string().min(1) });
+export const updateTripCoverSchema = z.strictObject({
+  coverKey: z.string().refine(isCoverKey, "Choose a cover from the catalog.").nullable(),
+});
 
 export type CreateTripInput = z.input<typeof createTripSchema>;
 export type ParsedCreateTripInput = z.output<typeof createTripSchema>;
 export type UpdateTripInput = z.output<typeof updateTripSchema>;
+export type UpdateTripCoverInput = z.output<typeof updateTripCoverSchema>;

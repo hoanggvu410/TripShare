@@ -9,7 +9,11 @@ import {
 } from "@/generated/prisma/client";
 import { createEmptyPlanDocument } from "@/modules/collaboration/domain/yjs-document";
 import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
-import type { ParsedCreateTripInput, UpdateTripInput } from "@/modules/trips/domain/validation";
+import type {
+  ParsedCreateTripInput,
+  UpdateTripCoverInput,
+  UpdateTripInput,
+} from "@/modules/trips/domain/validation";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { assertTripCurrencyChangeAllowed } from "@/modules/trips/server/trip-currency-guard";
@@ -24,6 +28,7 @@ const tripProjection = {
   endDate: true,
   currency: true,
   planMode: true,
+  coverKey: true,
   createdBy: true,
   createdAt: true,
   updatedAt: true,
@@ -44,6 +49,7 @@ function tripDto(trip: ProjectedTrip) {
     endDate: serializeCalendarDate(trip.endDate),
     currency: trip.currency,
     planMode: trip.planMode,
+    coverKey: trip.coverKey,
     createdBy: trip.createdBy,
     createdAt: trip.createdAt.toISOString(),
     updatedAt: trip.updatedAt.toISOString(),
@@ -192,6 +198,24 @@ export async function updateTrip(userId: string, tripId: string, input: UpdateTr
         ...(input.endDate !== undefined ? { endDate } : {}),
         ...(input.currency !== undefined ? { currency: input.currency } : {}),
       },
+      select: tripProjection,
+    });
+    return {
+      ...tripDto(trip),
+      currentUserRole: TripRole.OWNER,
+      attribution: tripAttribution(trip),
+    };
+  });
+}
+
+// M9-F5: OWNER-only and independent of planMode. The Trip's PublicPlan keeps its own copy until
+// the next publish/republish (plan 26 §3.3), so this never touches PublicPlan.
+export async function updateTripCover(userId: string, tripId: string, input: UpdateTripCoverInput) {
+  return prisma.$transaction(async (transaction) => {
+    await requireMembership(transaction, userId, tripId, true);
+    const trip = await transaction.trip.update({
+      where: { id: tripId },
+      data: { coverKey: input.coverKey },
       select: tripProjection,
     });
     return {

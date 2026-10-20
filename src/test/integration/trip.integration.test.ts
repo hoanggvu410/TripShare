@@ -1,5 +1,9 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
+vi.mock("@/auth", () => ({ auth: authMock }));
+
+import { PUT as putTripCoverRoute } from "@/app/api/v1/trips/[tripId]/cover/route";
 import { decodePlanDocument } from "@/modules/collaboration/domain/yjs-document";
 import {
   createInviteToken,
@@ -13,15 +17,20 @@ import {
   getTripForUser,
   listTripsForUser,
   updateTrip,
+  updateTripCover,
   updateTripPlanMode,
 } from "@/modules/trips/server";
-import { createTripSchema, updateTripSchema } from "@/modules/trips/domain/validation";
+import {
+  createTripSchema,
+  updateTripCoverSchema,
+  updateTripSchema,
+} from "@/modules/trips/domain/validation";
 import {
   createExpenseSchema,
   createSettlementPaymentSchema,
 } from "@/modules/expenses/domain/validation";
 import { createExpense, createSettlementPayment, deleteExpense } from "@/modules/expenses/server";
-import { PlanMode, TripRole } from "@/generated/prisma/client";
+import { PlanMode, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 
@@ -61,7 +70,21 @@ function input(overrides: Record<string, unknown> = {}) {
   });
 }
 
-beforeEach(clearM2Tables);
+function coverRequest(tripId: string, body: unknown, origin = getAuthEnvironment().APP_URL) {
+  return putTripCoverRoute(
+    new Request(`http://localhost/api/v1/trips/${tripId}/cover`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", origin: new URL(origin).origin },
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ tripId }) },
+  );
+}
+
+beforeEach(async () => {
+  authMock.mockReset();
+  await clearM2Tables();
+});
 afterAll(async () => {
   await clearM2Tables();
   await prisma.$disconnect();
@@ -89,8 +112,14 @@ describe("M2 PostgreSQL Trip, membership, and invitations", () => {
       (decodePlanDocument(stored.docState).getMap("root").get("days") as { length: number }).length,
     ).toBe(0);
     expect(await listTripsForUser(owner.id)).toEqual([
-      expect.objectContaining({ id: created.id, role: "OWNER", startDate: "2026-06-10" }),
+      expect.objectContaining({
+        id: created.id,
+        role: "OWNER",
+        startDate: "2026-06-10",
+        coverKey: null,
+      }),
     ]);
+    expect(created.coverKey).toBeNull();
   });
 
   it("rolls back Trip creation when OWNER membership creation fails", async () => {
@@ -291,5 +320,133 @@ describe("M2 PostgreSQL Trip, membership, and invitations", () => {
     await expect(
       updateTrip(owner.id, trip.id, updateTripSchema.parse({ currency: "USD" })),
     ).resolves.toMatchObject({ currency: "USD" });
+  });
+
+  it("lets only an ACTIVE OWNER set and clear the cover, independent of planMode (M9-F5)", async () => {
+    const owner = await user("Owner");
+    const member = await user("Member");
+    const outsider = await user("Outsider");
+    const trip = await createTrip(owner.id, input());
+    await prisma.tripMember.create({
+      data: { tripId: trip.id, userId: member.id, role: TripRole.MEMBER },
+    });
+
+    const set = await updateTripCover(
+      owner.id,
+      trip.id,
+      updateTripCoverSchema.parse({ coverKey: "beach-tropical" }),
+    );
+    expect(set).toMatchObject({
+      id: trip.id,
+      name: "Da Nang 2026",
+      destination: "Da Nang",
+      coverKey: "beach-tropical",
+      currentUserRole: "OWNER",
+      attribution: null,
+    });
+    expect(await getTripForUser(member.id, trip.id)).toMatchObject({
+      coverKey: "beach-tropical",
+      currentUserRole: "MEMBER",
+    });
+    expect((await listTripsForUser(member.id))[0]).toMatchObject({
+      id: trip.id,
+      coverKey: "beach-tropical",
+      role: "MEMBER",
+    });
+
+    for (const actor of [member, outsider]) {
+      await expect(
+        updateTripCover(actor.id, trip.id, { coverKey: "old-town" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+    }
+    await expect(
+      updateTripCover(owner.id, `missing-${crypto.randomUUID()}`, { coverKey: "old-town" }),
+    ).rejects.toMatchObject({ code: "TRIP_NOT_FOUND", status: 404 });
+
+    await updateTripPlanMode(owner.id, trip.id, PlanMode.VIEW);
+    expect(await updateTripCover(owner.id, trip.id, { coverKey: "ha-long-bay" })).toMatchObject({
+      coverKey: "ha-long-bay",
+      planMode: "VIEW",
+    });
+    await expect(
+      updateTripCover(member.id, trip.id, { coverKey: "old-town" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+
+    expect(await updateTripCover(owner.id, trip.id, { coverKey: null })).toMatchObject({
+      coverKey: null,
+    });
+    expect((await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } })).coverKey).toBeNull();
+
+    await prisma.user.update({ where: { id: owner.id }, data: { status: UserStatus.DELETED } });
+    await expect(
+      updateTripCover(owner.id, trip.id, { coverKey: "old-town" }),
+    ).rejects.toMatchObject({ code: "ACCOUNT_DISABLED", status: 403 });
+    expect((await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } })).coverKey).toBeNull();
+  });
+
+  it("serves PUT /cover with origin, auth, validation and owner checks (M9-F5)", async () => {
+    const owner = await user("Owner");
+    const member = await user("Member");
+    const outsider = await user("Outsider");
+    const banned = await user("Banned");
+    const trip = await createTrip(owner.id, input());
+    await prisma.tripMember.createMany({
+      data: [
+        { tripId: trip.id, userId: member.id, role: TripRole.MEMBER },
+        { tripId: trip.id, userId: banned.id, role: TripRole.MEMBER },
+      ],
+    });
+
+    authMock.mockResolvedValue(null);
+    const anonymous = await coverRequest(trip.id, { coverKey: "temple" });
+    expect(anonymous.status).toBe(401);
+    expect(await anonymous.json()).toMatchObject({ error: { code: "AUTH_REQUIRED" } });
+
+    authMock.mockResolvedValue({ user: { id: owner.id } });
+    const crossOrigin = await coverRequest(trip.id, { coverKey: "temple" }, "https://evil.example");
+    expect(crossOrigin.status).toBe(403);
+    expect(await crossOrigin.json()).toMatchObject({ error: { code: "INVALID_ORIGIN" } });
+
+    for (const body of [{}, { coverKey: "unknown-cover" }, { coverKey: "" }, { coverKey: 7 }]) {
+      const invalid = await coverRequest(trip.id, body);
+      expect(invalid.status).toBe(400);
+      expect(await invalid.json()).toMatchObject({ error: { code: "VALIDATION_ERROR" } });
+    }
+    expect((await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } })).coverKey).toBeNull();
+
+    const ok = await coverRequest(trip.id, { coverKey: "temple" });
+    expect(ok.status).toBe(200);
+    const body = await ok.json();
+    expect(body).toMatchObject({
+      id: trip.id,
+      coverKey: "temple",
+      currentUserRole: "OWNER",
+      startDate: "2026-06-10",
+    });
+    expect(body).not.toHaveProperty("sourceAuthorId");
+    expect(body).not.toHaveProperty("sourcePublicPlan");
+
+    const missing = await coverRequest(`missing-${crypto.randomUUID()}`, { coverKey: "temple" });
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({ error: { code: "TRIP_NOT_FOUND" } });
+
+    for (const actor of [member, outsider]) {
+      authMock.mockResolvedValue({ user: { id: actor.id } });
+      const forbidden = await coverRequest(trip.id, { coverKey: "old-town" });
+      expect(forbidden.status).toBe(403);
+      expect(await forbidden.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
+    }
+
+    await prisma.user.update({ where: { id: banned.id }, data: { status: UserStatus.BANNED } });
+    authMock.mockResolvedValue({ user: { id: banned.id } });
+    const disabled = await coverRequest(trip.id, { coverKey: "old-town" });
+    expect(disabled.status).toBe(403);
+    expect(await disabled.json()).toMatchObject({ error: { code: "ACCOUNT_DISABLED" } });
+
+    authMock.mockResolvedValue({ user: { id: owner.id } });
+    const cleared = await coverRequest(trip.id, { coverKey: null });
+    expect(cleared.status).toBe(200);
+    expect(await cleared.json()).toMatchObject({ coverKey: null });
+    expect((await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } })).coverKey).toBeNull();
   });
 });

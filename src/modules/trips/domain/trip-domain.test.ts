@@ -14,7 +14,11 @@ import {
   verifyInviteToken,
 } from "@/modules/trips/server/invite-token";
 import { canPerformTripAction } from "@/modules/trips/domain/permissions";
-import { createTripSchema, updateTripSchema } from "@/modules/trips/domain/validation";
+import {
+  createTripSchema,
+  updateTripCoverSchema,
+  updateTripSchema,
+} from "@/modules/trips/domain/validation";
 
 const secret = "unit-test-trip-invite-secret-with-32-characters";
 
@@ -108,5 +112,23 @@ describe("M2 Trip domain", () => {
     const root = decodePlanDocument(state).getMap("root");
     expect(root.get("schemaVersion")).toBe(PLAN_SCHEMA_VERSION);
     expect((root.get("days") as { length: number }).length).toBe(0);
+  });
+
+  it("accepts only a catalog cover key or null for the Trip cover (M9-F5)", () => {
+    expect(updateTripCoverSchema.parse({ coverKey: "beach-tropical" })).toEqual({
+      coverKey: "beach-tropical",
+    });
+    expect(updateTripCoverSchema.parse({ coverKey: null })).toEqual({ coverKey: null });
+    for (const body of [
+      {},
+      { coverKey: "" },
+      { coverKey: "unknown-cover" },
+      { coverKey: "Beach-Tropical" },
+      { coverKey: " beach-tropical" },
+      { coverKey: 1 },
+      { coverKey: "beach-tropical", name: "extra" },
+    ]) {
+      expect(updateTripCoverSchema.safeParse(body).success).toBe(false);
+    }
   });
 });
