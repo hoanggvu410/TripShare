@@ -3,7 +3,7 @@ import { ArrowUpRight, MapPin, Plus } from "lucide-react";
 
 import { formatCalendarRange } from "@/shared/format/date";
 import { Button } from "@/shared/ui/button";
-import { DestinationMark } from "@/shared/ui/destination-mark";
+import { TripCover } from "@/shared/ui/trip-cover";
 
 export interface TripListItem {
   id: string;
@@ -15,6 +15,8 @@ export interface TripListItem {
   currency: string;
   planMode: "VIEW" | "EDIT";
   role: "OWNER" | "MEMBER";
+  /** Curated cover key (M9-F5); `null` or an unknown key shows the destination marble. */
+  coverKey: string | null;
 }
 
 export type TripTiming = "ongoing" | "upcoming" | "completed";
@@ -48,7 +50,13 @@ export function TripRow({ trip, referenceDate }: { trip: TripListItem; reference
         aria-label={`Open trip ${trip.name}`}
         className="group grid min-h-32 grid-cols-[74px_minmax(0,1fr)_auto] items-center gap-4 rounded-control px-2 py-4 outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[88px_minmax(0,1fr)_142px_120px_28px] sm:gap-5 sm:px-3"
       >
-        <DestinationMark destination={trip.destination} size="lg" />
+        <TripCover
+          coverKey={trip.coverKey}
+          destination={trip.destination}
+          size={800}
+          sizes="88px"
+          className="size-[74px] rounded-control sm:size-[88px]"
+        />
         <span className="min-w-0">
           <span className="block text-base font-bold leading-6 text-foreground group-hover:text-primary sm:text-lg">
             {trip.name}

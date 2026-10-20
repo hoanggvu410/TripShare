@@ -7,6 +7,8 @@ import { LocalTime } from "@/shared/format/local-time";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
+import { TripCover } from "@/shared/ui/trip-cover";
+import { getCover } from "@/shared/covers/catalog";
 import type { PublicPlanDetailDto } from "@/modules/community/domain/dto";
 
 export interface PublicPlanDetailProps {
@@ -44,43 +46,58 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
         <ArrowLeft aria-hidden="true" className="size-4" />
         Explore itineraries
       </Link>
-      <header className="rounded-card border border-border bg-surface px-5 py-7 shadow-xs sm:px-8 sm:py-9 lg:px-10">
-        <div className="max-w-4xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-            Community itinerary · {plan.destination}
-          </p>
-          <h1 className="mt-3 break-words font-display text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-5xl">
-            {plan.title}
-          </h1>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Badge variant="primary">
-              <MapPin aria-hidden="true" className="size-3.5" />
-              {plan.destination}
-            </Badge>
-            <Badge variant="outline">
-              <CalendarDays aria-hidden="true" className="size-3.5" />
-              {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
-            </Badge>
-          </div>
-          {plan.description ? (
-            <p className="mt-5 max-w-3xl text-base leading-7 text-muted-foreground">
-              {plan.description}
+      <header className="overflow-hidden rounded-card border border-border bg-surface shadow-xs">
+        {/* M9-F5: banner only when the plan has a catalog cover; without one the header stays as
+            before. A missing photo file falls back to the marble inside the same frame. */}
+        {getCover(plan.coverKey) ? (
+          <TripCover
+            coverKey={plan.coverKey}
+            destination={plan.destination}
+            size={1600}
+            describe
+            loading="eager"
+            sizes="(min-width: 1280px) 80rem, 100vw"
+            className="aspect-video w-full border-b border-border sm:aspect-[5/2]"
+          />
+        ) : null}
+        <div className="px-5 py-7 sm:px-8 sm:py-9 lg:px-10">
+          <div className="max-w-4xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+              Community itinerary · {plan.destination}
             </p>
-          ) : null}
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <ClonePlanDialog
-              publicPlanId={plan.id}
-              title={plan.title}
-              destination={plan.destination}
-              durationDays={plan.durationDays}
-              isAuthenticated={isAuthenticated}
-            />
-            <p className="text-sm text-muted-foreground">
-              Make your own trip from this itinerary and tailor it later.
-            </p>
-          </div>
-          <div className="mt-8 border-t border-border pt-5">
-            <PublishedBy plan={plan} />
+            <h1 className="mt-3 break-words font-display text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-5xl">
+              {plan.title}
+            </h1>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Badge variant="primary">
+                <MapPin aria-hidden="true" className="size-3.5" />
+                {plan.destination}
+              </Badge>
+              <Badge variant="outline">
+                <CalendarDays aria-hidden="true" className="size-3.5" />
+                {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
+              </Badge>
+            </div>
+            {plan.description ? (
+              <p className="mt-5 max-w-3xl text-base leading-7 text-muted-foreground">
+                {plan.description}
+              </p>
+            ) : null}
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <ClonePlanDialog
+                publicPlanId={plan.id}
+                title={plan.title}
+                destination={plan.destination}
+                durationDays={plan.durationDays}
+                isAuthenticated={isAuthenticated}
+              />
+              <p className="text-sm text-muted-foreground">
+                Make your own trip from this itinerary and tailor it later.
+              </p>
+            </div>
+            <div className="mt-8 border-t border-border pt-5">
+              <PublishedBy plan={plan} />
+            </div>
           </div>
         </div>
       </header>

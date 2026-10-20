@@ -1,8 +1,31 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { formatTripDates, TripRow } from "@/modules/trips/ui/directory/trip-directory";
+import {
+  formatTripDates,
+  TripRow,
+  type TripListItem,
+} from "@/modules/trips/ui/directory/trip-directory";
+import { coverImagePath } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
+
+const trip: TripListItem = {
+  id: "trip-1",
+  name: "Đà Nẵng – Hội An",
+  description: null,
+  destination: "Hội An",
+  startDate: "2027-03-24",
+  endDate: "2027-03-26",
+  currency: "VND",
+  planMode: "EDIT",
+  role: "OWNER",
+  coverKey: null,
+};
+
+function pathOf(image: Element | null | undefined) {
+  const src = image?.getAttribute("src");
+  return src ? new URL(src, window.location.href).pathname : null;
+}
 
 describe("formatTripDates", () => {
   it("keeps same-month dates compact", () => {
@@ -18,20 +41,7 @@ describe("TripRow", () => {
   it("shows a decorative destination mark next to the destination text", () => {
     render(
       <ul>
-        <TripRow
-          trip={{
-            id: "trip-1",
-            name: "Đà Nẵng – Hội An",
-            description: null,
-            destination: "Hội An",
-            startDate: "2027-03-24",
-            endDate: "2027-03-26",
-            currency: "VND",
-            planMode: "EDIT",
-            role: "OWNER",
-          }}
-          referenceDate="2027-03-01"
-        />
+        <TripRow trip={trip} referenceDate="2027-03-01" />
       </ul>,
     );
 
@@ -43,5 +53,26 @@ describe("TripRow", () => {
       destinationCoverSrc("Hội An"),
     );
     expect(screen.getByText("Hội An")).toBeVisible();
+  });
+
+  it("shows the chosen cover as a decorative 800 thumbnail in the fixed square frame", () => {
+    render(
+      <ul>
+        <TripRow trip={{ ...trip, coverKey: "hoi-an" }} referenceDate="2027-03-01" />
+      </ul>,
+    );
+
+    const link = screen.getByRole("link", { name: "Open trip Đà Nẵng – Hội An" });
+    const cover = link.querySelector("[data-cover-key='hoi-an']");
+    expect(cover).toHaveAttribute("aria-hidden", "true");
+    expect(cover).toHaveClass("size-[74px]", "sm:size-[88px]");
+    expect(pathOf(cover?.querySelector("img"))).toBe(coverImagePath("hoi-an", 800));
+    expect(cover?.querySelector("img")).toHaveAttribute("alt", "");
+
+    // Until the photo files exist the request fails: the marble takes the same frame.
+    fireEvent.error(cover!.querySelector("img")!);
+    expect(cover).toHaveAttribute("data-cover-state", "fallback");
+    expect(cover).toHaveClass("size-[74px]", "sm:size-[88px]");
+    expect(pathOf(cover?.querySelector("[data-tone] img"))).toBe(destinationCoverSrc("Hội An"));
   });
 });

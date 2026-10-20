@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,7 +9,13 @@ import {
   PublicPlanFilters,
 } from "@/modules/community/ui/explore/discover";
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
+import { coverImagePath } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
+
+function pathOf(image: Element | null | undefined) {
+  const src = image?.getAttribute("src");
+  return src ? new URL(src, window.location.href).pathname : null;
+}
 
 const publicPlan: PublicPlanListItemDto = {
   id: "kyoto-cultural-escape",
@@ -48,6 +54,59 @@ describe("Discover", () => {
     expect(mark?.querySelector("img")?.getAttribute("src")).toContain(
       destinationCoverSrc(publicPlan.destination),
     );
+  });
+
+  it("puts a large decorative 16:9 cover on top of the card", () => {
+    const { container } = render(
+      <PublicPlanCard
+        plan={{ ...publicPlan, coverKey: "temple" }}
+        referenceDate="2026-09-26T00:00:00.000Z"
+      />,
+    );
+
+    const card = container.querySelector("article > div")!;
+    const cover = card.firstElementChild as HTMLElement;
+    expect(cover).toHaveAttribute("data-cover-key", "temple");
+    expect(cover).toHaveAttribute("data-cover-state", "image");
+    expect(cover).toHaveAttribute("aria-hidden", "true");
+    expect(cover).toHaveClass("aspect-video", "w-full");
+    const image = cover.querySelector("img");
+    expect(pathOf(image)).toBe(coverImagePath("temple", 800));
+    expect(image).toHaveAttribute("alt", "");
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(screen.getByRole("heading", { name: publicPlan.title })).toBeVisible();
+    expect(screen.queryByText(/likes|views|share this/i)).not.toBeInTheDocument();
+  });
+
+  it("keeps the 16:9 frame and shows the marble when the cover file is missing", () => {
+    const { container } = render(
+      <PublicPlanCard
+        plan={{ ...publicPlan, coverKey: "temple" }}
+        referenceDate="2026-09-26T00:00:00.000Z"
+      />,
+    );
+    const cover = container.querySelector("[data-cover-key='temple']") as HTMLElement;
+
+    fireEvent.error(cover.querySelector("img")!);
+
+    expect(cover).toHaveAttribute("data-cover-state", "fallback");
+    expect(cover).toHaveClass("aspect-video", "w-full");
+    expect(pathOf(cover.querySelector("[data-tone] img"))).toBe(
+      destinationCoverSrc(publicPlan.destination),
+    );
+  });
+
+  it("uses the marble cover frame when the plan has no cover or an unknown key", () => {
+    for (const coverKey of [null, "retired-cover"]) {
+      const { container, unmount } = render(
+        <PublicPlanCard plan={{ ...publicPlan, coverKey }} referenceDate="2026-09-26" />,
+      );
+      const cover = container.querySelector("article > div")!.firstElementChild!;
+      expect(cover).toHaveAttribute("data-cover-state", "fallback");
+      expect(cover).toHaveClass("aspect-video");
+      expect(cover.querySelector("[data-tone]")).not.toBeNull();
+      unmount();
+    }
   });
 
   it("submits real search, destination and positive-duration fields", () => {

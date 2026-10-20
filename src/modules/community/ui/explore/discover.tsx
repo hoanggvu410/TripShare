@@ -4,10 +4,10 @@ import { ArrowRight, CalendarDays, Compass, MapPin, Search, X } from "lucide-rea
 
 import { formatInstant } from "@/shared/format/date";
 import { Avatar } from "@/shared/ui/avatar";
-import { DestinationMark } from "@/shared/ui/destination-mark";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
+import { TripCover } from "@/shared/ui/trip-cover";
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 import { cn } from "@/shared/utils";
 
@@ -206,19 +206,28 @@ export function PublicPlanCard({ plan, referenceDate, className, ...props }: Pub
         padding="none"
         className="group relative flex h-full flex-col overflow-hidden"
       >
-        <div className="flex items-center gap-3 border-b border-border p-5">
-          <DestinationMark destination={plan.destination} size="sm" />
-          <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-primary">
-            <MapPin className="size-4 shrink-0" aria-hidden="true" />
-            <span className="break-words">{plan.destination}</span>
-          </p>
-          <span className="shrink-0 text-xs font-semibold text-muted-foreground">
-            {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
-          </span>
-        </div>
+        {/* M9-F5: large 16:9 cover on top, travel-guide style; marble in the same frame when the
+            plan has no cover or the photo is missing. Decorative: the title and destination
+            follow as text. */}
+        <TripCover
+          coverKey={plan.coverKey}
+          destination={plan.destination}
+          size={800}
+          sizes="(min-width: 1280px) 25rem, (min-width: 640px) 50vw, 100vw"
+          className="aspect-video w-full border-b border-border"
+        />
 
         <div className="flex flex-1 flex-col p-5">
-          <h3 className="text-lg font-semibold leading-snug tracking-[-0.01em]">
+          <div className="flex items-center gap-3">
+            <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-primary">
+              <MapPin className="size-4 shrink-0" aria-hidden="true" />
+              <span className="break-words">{plan.destination}</span>
+            </p>
+            <span className="shrink-0 text-xs font-semibold text-muted-foreground">
+              {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
+            </span>
+          </div>
+          <h3 className="mt-2 text-lg font-semibold leading-snug tracking-[-0.01em]">
             <Link
               href={`/plans/${encodeURIComponent(plan.id)}`}
               className="rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring"
