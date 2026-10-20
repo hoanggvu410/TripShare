@@ -66,11 +66,9 @@ describe("Trip Overview bento states", () => {
       "title",
       trip.name,
     );
-    expect(screen.getByText("No expenses have been recorded yet.")).toBeInTheDocument();
-    expect(
-      screen.getByText("No destinations have been added to this trip yet."),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/There are no activities in the plan yet/)).toBeInTheDocument();
+    expect(screen.getAllByText("No expenses yet")).toHaveLength(2);
+    expect(screen.getByText("No destinations yet")).toBeInTheDocument();
+    expect(screen.getByText("No activities yet")).toBeInTheDocument();
     const itineraryCard = screen
       .getByRole("heading", { name: "Days & activities" })
       .closest("article");
@@ -101,7 +99,7 @@ describe("Trip Overview bento states", () => {
     }));
     render(<TripOverviewBento {...props} members={members} />);
 
-    expect(screen.getByText("6 people planning this trip together.")).toBeInTheDocument();
+    expect(screen.getByText("6 people on this trip")).toBeInTheDocument();
     expect(screen.getByText("And 1 more member")).toBeInTheDocument();
     const groupCard = screen.getByRole("heading", { name: "Your group" }).closest("article")!;
     const avatars = groupCard.querySelectorAll("[title]");
@@ -139,8 +137,8 @@ describe("Trip Overview bento states", () => {
 
   it("shows unsupported currency as unavailable, not zero spending", () => {
     render(<TripOverviewBento {...props} expenses={null} />);
-    expect(screen.getByText(/This trip's currency does not support/)).toBeInTheDocument();
-    expect(screen.queryByText("No expenses have been recorded yet.")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Currency not supported yet")).toHaveLength(2);
+    expect(screen.queryByText("No expenses yet")).not.toBeInTheDocument();
   });
 
   it("includes real itinerary/map data without invalid coordinates", () => {
@@ -199,9 +197,7 @@ describe("Trip Overview bento states", () => {
       />,
     );
     expect(screen.queryByTestId("overview-map")).not.toBeInTheDocument();
-    expect(
-      screen.getByText("No valid coordinates are available for the map yet."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("No map locations yet")).toBeInTheDocument();
     expect(screen.getByText("Địa điểm thiếu tọa độ")).toBeInTheDocument();
   });
 });

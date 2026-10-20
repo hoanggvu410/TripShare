@@ -188,11 +188,11 @@ export function TripOverviewBento({
         </div>
         {composition === null ? (
           <div className="ov-empty">
-            <p>This trip&apos;s currency does not support expense tracking yet.</p>
+            <p>Currency not supported yet</p>
           </div>
         ) : composition.categories.length === 0 ? (
           <div className="ov-empty">
-            <p>No expenses have been recorded yet.</p>
+            <p>No expenses yet</p>
             <Link href={`${routeBase}/expenses`} className="ov-text-link">
               Open expenses <ArrowRight size={15} aria-hidden="true" />
             </Link>
@@ -241,9 +241,9 @@ export function TripOverviewBento({
           <h2 id="ov-recent-title">Recent expenses</h2>
         </div>
         {expenses === null ? (
-          <p className="ov-empty">Expenses cannot be displayed in this currency yet.</p>
+          <p className="ov-empty">Currency not supported yet</p>
         ) : expenses.length === 0 ? (
-          <p className="ov-empty">Your group&apos;s newest expenses will appear here.</p>
+          <p className="ov-empty">No expenses yet</p>
         ) : (
           <ul className="ov-expense-list">
             {expenses.slice(0, 4).map((expense) => (
@@ -308,8 +308,8 @@ export function TripOverviewBento({
               <MapPin size={30} aria-hidden="true" />
               <p>
                 {places.length
-                  ? "No valid coordinates are available for the map yet."
-                  : "No destinations have been added to this trip yet."}
+                  ? "No map locations yet"
+                  : "No destinations yet"}
               </p>
             </div>
           )}
@@ -342,10 +342,7 @@ export function TripOverviewBento({
         </div>
         {featuredDays.length === 0 ? (
           <div className="ov-itinerary-empty">
-            <p>
-              There are no activities in the plan yet. Start with a place your group wants to
-              explore.
-            </p>
+            <p>No activities yet</p>
           </div>
         ) : (
           <ol className="ov-day-list">
@@ -373,8 +370,7 @@ export function TripOverviewBento({
         )}
         {activeDays.length > featuredDays.length ? (
           <p className="ov-more-days">
-            And {plural(activeDays.length - featuredDays.length, "more day", "more days")} in the
-            plan
+            And {plural(activeDays.length - featuredDays.length, "more day", "more days")}
           </p>
         ) : null}
         <Link href={`${routeBase}/plan`} className="ov-text-link mt-auto">
@@ -392,8 +388,8 @@ export function TripOverviewBento({
         </div>
         <p className="ov-people-intro">
           {members.length === 1
-            ? "Every journey starts with you."
-            : `${plural(members.length, "person", "people")} planning this trip together.`}
+            ? "Just you so far"
+            : `${plural(members.length, "person", "people")} on this trip`}
         </p>
         <ul className="ov-people-list">
           {members.slice(0, 5).map((member) => (
@@ -418,7 +414,7 @@ export function TripOverviewBento({
         <p className="ov-people-mode">
           {trip.planMode === "EDIT"
             ? "Everyone can edit the plan"
-            : "Members can view the plan; the owner manages edits"}
+            : "Only the owner edits the plan"}
         </p>
         <Link href={`${routeBase}/members`} className="ov-text-link mt-auto">
           View members <ArrowRight size={15} aria-hidden="true" />
