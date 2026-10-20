@@ -43,43 +43,29 @@ Ngoài phạm vi: upload; tự động gán ảnh; ảnh bìa ở Overview hero 
 ### 3.1 Bộ ảnh (catalog)
 
 - File ảnh: `public/covers/<key>-800.webp` (thẻ, thumbnail) và `public/covers/<key>-1600.webp` (banner). Tỷ lệ 16:9 (crop giữa), WebP chất lượng ~75, mục tiêu ≤ 120 KB (800) và ≤ 250 KB (1600). Xóa toàn bộ metadata (EXIF/GPS).
-- Catalog thuần: `src/shared/covers/catalog.ts` — mảng `{ key, label, group, alt, credit: { author, sourceUrl, license } }`, `key` dạng kebab-case (`beach-tropical`, `mountain-snow`, `old-town`…). `group` để nhóm trong picker: Biển & đảo, Núi & cao nguyên, Sông hồ & thác, Thiên nhiên khác, Thành phố, Văn hóa & ẩm thực.
+- Catalog thuần: `src/shared/covers/catalog.ts` — mảng `{ key, label, group, alt }` (không có `credit`, C8), `key` dạng kebab-case (`tropical-beach`, `fuji-mountain`, `santorini`…). `group` để nhóm trong picker: Biển, Núi & thiên nhiên, Địa danh, Văn hóa (C10).
 - Không có file credit (C8).
 - Không hotlink, không gọi API ngoài, không cần key.
 - Ảnh hiển thị bằng `<img>`/`next/image` với `unoptimized` và `srcset` 800/1600 (đã tối ưu sẵn, không phụ thuộc Image Optimization của host).
 
-**Danh sách key chốt (C9, 26 key):**
+**Danh sách key chốt (C10, 12 key, thay danh sách 26 key của C9):**
 
-| group | key | label |
-|---|---|---|
-| `beach-island` | `beach-tropical` | Tropical beach |
-| `beach-island` | `island-aerial` | Island from above |
-| `beach-island` | `ocean-sunset` | Ocean sunset |
-| `beach-island` | `coastal-cliffs` | Coastal cliffs |
-| `mountains` | `mountain-landscape` | Mountain landscape |
-| `mountains` | `mountain-snow` | Snowy peaks |
-| `mountains` | `rice-terraces` | Rice terraces |
-| `mountains` | `misty-highlands` | Misty highlands |
-| `mountains` | `mountain-road` | Mountain road |
-| `water` | `lake-reflection` | Lake reflection |
-| `water` | `river-valley` | River valley |
-| `water` | `waterfall` | Waterfall |
-| `nature` | `forest-path` | Forest path |
-| `nature` | `desert-dunes` | Desert dunes |
-| `nature` | `countryside-fields` | Countryside fields |
-| `nature` | `flower-garden` | Flower garden |
-| `nature` | `camping-stars` | Camping under the stars |
-| `city` | `city-night` | City at night |
-| `city` | `city-street` | City street |
-| `city` | `old-town` | Old town |
-| `city` | `city-bridge` | City bridge |
-| `culture` | `temple` | Temple |
-| `culture` | `street-food` | Street food |
-| `culture` | `lantern-street` | Lantern street |
-| `culture` | `hoi-an` | Hội An |
-| `culture` | `ha-long-bay` | Hạ Long Bay |
+| group | key | label | file gốc của user |
+|---|---|---|---|
+| `sea` | `coastal-beach` | Coastal beach | `coastal-beach.jpg` |
+| `sea` | `tropical-beach` | Tropical beach | `simon-spring-3ZSpxUASAQ4-unsplash.jpg` |
+| `sea` | `coral-sea` | Coral reef | `coral-sea.jpg` |
+| `nature` | `mountain-lake` | Mountain lake | `mountain-sea.jpg` |
+| `nature` | `fuji-mountain` | Mount Fuji | `fuji-mountain.jpg` |
+| `nature` | `sunset-valley` | Sunset valley | `sunset-valley.jpg` |
+| `landmarks` | `eiffel-tower` | Eiffel Tower | `effel-tower.jpg` |
+| `landmarks` | `opera-sydney` | Sydney Opera House | `opera-sydney.jpg` |
+| `landmarks` | `great-wall` | Great Wall | `great-wall.jpg` |
+| `landmarks` | `santorini` | Santorini | `santorini.jpg` |
+| `culture` | `hoian-lantern` | Hội An lanterns | `hoian-lantern.jpg` |
+| `culture` | `mountain-temple` | Mountain temple | `mountain-temple.jpg` |
 
-Group labels: `beach-island` Beaches & islands, `mountains` Mountains & highlands, `water` Lakes, rivers & waterfalls, `nature` More nature, `city` Cities, `culture` Culture & food. Thêm/bớt key sau này chỉ sửa catalog, không cần migration.
+Group labels (thứ tự): `sea` Beaches & sea, `nature` Mountains & nature, `landmarks` Landmarks, `culture` Culture. Thêm/bớt key sau này chỉ sửa catalog, không cần migration.
 
 ### 3.2 Dữ liệu
 

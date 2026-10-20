@@ -250,7 +250,7 @@ Lấy danh sách trip mà user hiện tại là thành viên.
     "endDate": "2026-06-13",
     "currency": "VND",
     "planMode": "EDIT",
-    "coverKey": "beach-tropical",
+    "coverKey": "tropical-beach",
     "role": "OWNER",
     "createdAt": "2026-05-01T10:00:00.000Z",
     "updatedAt": "2026-05-01T10:00:00.000Z"
@@ -375,7 +375,7 @@ Chọn hoặc bỏ ảnh bìa tuyển sẵn của Trip (M9-F5, `docs/plans/26-m9
 
 ```json
 {
-  "coverKey": "beach-tropical"
+  "coverKey": "tropical-beach"
 }
 ```
 
@@ -1303,7 +1303,7 @@ Community route chỉ thao tác trên persisted `PublicPlan`, không public tr�
     "name": "An Nguyen"
   },
   "publishedAt": "2026-05-04T09:30:00.000Z",
-  "coverKey": "ha-long-bay",
+  "coverKey": "coral-sea",
   "snapshot": {
     "schemaVersion": 1,
     "places": [
@@ -1423,7 +1423,7 @@ OR (publishedAt = cursor.publishedAt AND id < cursor.id)
       "durationDays": 3,
       "author": { "name": "An Nguyen" },
       "publishedAt": "2026-05-04T09:30:00.000Z",
-      "coverKey": "ha-long-bay"
+      "coverKey": "coral-sea"
     }
   ],
   "nextCursor": "opaque_cursor_or_null"

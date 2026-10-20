@@ -39,7 +39,7 @@ TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉn
 - Tạo trip, mời thành viên bằng link mời (generic signed invitation token có thời hạn); v1 không gửi lời mời qua email
 - Chỉ owner được mời/xóa thành viên và xóa toàn bộ trip; member có thể tự rời trip
 - Owner không thể rời trip ở v1 vì chưa hỗ trợ transfer ownership
-- Ảnh bìa (M9-F5): OWNER chọn một ảnh bìa từ bộ ảnh tuyển sẵn (catalog tĩnh, 26 ảnh theo vibe) hoặc "No cover"; ảnh hiện ở My Trips, thẻ Explore và banner trang public plan. Không có upload. Chưa chọn, key không còn trong catalog hoặc ảnh lỗi thì dùng marble theo điểm đến. Publish/republish copy ảnh bìa sang PublicPlan; clone giữ ảnh bìa của plan gốc
+- Ảnh bìa (M9-F5): OWNER chọn một ảnh bìa từ bộ ảnh tuyển sẵn (catalog tĩnh, 12 ảnh: biển, thiên nhiên, địa danh, văn hóa) hoặc "No cover"; ảnh hiện ở My Trips, thẻ Explore và banner trang public plan. Không có upload. Chưa chọn, key không còn trong catalog hoặc ảnh lỗi thì dùng marble theo điểm đến. Publish/republish copy ảnh bìa sang PublicPlan; clone giữ ảnh bìa của plan gốc
 
 **Plan**
 - Plan và Expense Tracking là **hai tab/chức năng tách biệt**
