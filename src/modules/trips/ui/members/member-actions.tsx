@@ -119,7 +119,7 @@ export function RemoveMemberButton({
           <DialogHeader>
             <DialogTitle>Remove {name} from the trip?</DialogTitle>
             <DialogDescription>
-              This person will lose access immediately. Their account will not be deleted.
+              They lose access right away. Their account stays.
             </DialogDescription>
           </DialogHeader>
           {error ? (
@@ -172,7 +172,7 @@ export function LeaveTripButton({ tripId }: { tripId: string }) {
           <DialogHeader>
             <DialogTitle>Leave this trip?</DialogTitle>
             <DialogDescription>
-              You will lose access immediately. You can rejoin with a valid invitation link.
+              You lose access right away. An invite link lets you rejoin.
             </DialogDescription>
           </DialogHeader>
           {error ? (

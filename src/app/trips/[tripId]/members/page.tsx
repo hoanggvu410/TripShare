@@ -75,9 +75,6 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                 >
                   {plural(members.length, "person", "people")} on this trip
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  People planning this trip together.
-                </p>
               </div>
             </div>
             <ul className="grid gap-2">
@@ -129,15 +126,14 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
               <UsersRound className="size-5 text-primary" aria-hidden />
               <h2 className="mt-3 text-lg font-semibold">Member permissions</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                The owner manages trip details and members. Members can leave the group; a valid
-                invitation link lets them rejoin.
+                The owner manages the trip and members.
               </p>
             </Card>
             {trip.currentUserRole === "OWNER" ? (
               <Card className="shadow-none">
                 <h2 className="text-lg font-semibold">Invite companions</h2>
                 <p className="mb-4 mt-2 text-sm leading-6 text-muted-foreground">
-                  Create a time-limited link for others to join this trip.
+                  Links are time-limited.
                 </p>
                 <InviteLinkButton tripId={tripId} />
               </Card>
