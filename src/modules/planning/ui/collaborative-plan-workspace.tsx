@@ -58,9 +58,6 @@ export function CollaborativePlanWorkspace({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold tracking-tight">Trip days</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Changes sync with the group. Use the move buttons or drag and drop on desktop.
-          </p>
         </div>
         <Badge variant={canWrite ? "primary" : "neutral"}>
           {canWrite ? "Collaborative editing" : "View only"}
@@ -87,7 +84,7 @@ export function CollaborativePlanWorkspace({
         </div>
       ) : (
         <p className="rounded-card border border-dashed border-border bg-surface-muted p-5 text-sm text-muted-foreground">
-          No days are available in the plan. Check the trip dates in trip details.
+          No days yet. Check the trip dates.
         </p>
       )}
       <div>
@@ -186,7 +183,7 @@ export function CollaborativePlanWorkspace({
                               <p className="text-xs text-muted-foreground">
                                 {place
                                   ? (place.category ?? place.address ?? "Saved place")
-                                  : "This place was removed from the trip."}
+                                  : "Removed from the trip"}
                               </p>
                               {item.notes ? (
                                 <p className="mt-1 line-clamp-2 text-sm text-secondary-foreground">
@@ -315,7 +312,7 @@ export function CollaborativePlanWorkspace({
                   </ol>
                 ) : (
                   <p className="mt-4 rounded-control border border-dashed border-border p-4 text-sm text-muted-foreground">
-                    No places have been added to this day.
+                    No places yet
                   </p>
                 )}
 

@@ -314,9 +314,6 @@ export function PlanPlaceWorkspace({
           <h2 className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-tight sm:text-3xl">
             Where to, and when?
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Select a place on the map or in the list to view details and comments.
-          </p>
         </div>
         <div className="flex items-center gap-3">
           {access.planMode === "VIEW" && access.currentUserRole === "MEMBER" ? (
@@ -332,7 +329,7 @@ export function PlanPlaceWorkspace({
 
       {!canWrite ? (
         <p className="mt-4 rounded-control border border-border bg-surface-muted px-4 py-3 text-sm">
-          You can view the plan and comments; place editing is currently disabled.
+          Place editing is turned off.
         </p>
       ) : null}
 
@@ -427,8 +424,8 @@ export function PlanPlaceWorkspace({
                   <p className="mt-2 font-semibold">No places yet</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {canWrite
-                      ? "Add your first place or select a location on the map."
-                      : "Members with edit access can add places."}
+                      ? "Add one or click the map."
+                      : "Only editors can add places."}
                   </p>
                 </div>
               )}
@@ -442,11 +439,6 @@ export function PlanPlaceWorkspace({
         >
           <div className="hidden border-b border-border px-4 py-3 md:block">
             <p className="font-semibold">Trip map</p>
-            <p className="text-xs text-muted-foreground">
-              {canWrite
-                ? "Select a map location to add a place."
-                : "Pins show saved place locations."}
-            </p>
           </div>
           <div className="h-[min(75vh,42rem)] min-h-[34rem] md:h-[40rem] md:min-h-0">
             <PlaceMapLoader
@@ -472,8 +464,8 @@ export function PlanPlaceWorkspace({
             <SheetTitle>{creating ? "Add place" : (selected?.name ?? "Place details")}</SheetTitle>
             <SheetDescription>
               {creating
-                ? "Save a real location to your group's trip."
-                : (selected?.address ?? "Saved location and group comments.")}
+                ? "Search or pick a spot on the map."
+                : (selected?.address ?? "Saved place")}
             </SheetDescription>
           </SheetHeader>
 
