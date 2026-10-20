@@ -302,6 +302,7 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
       },
     });
     expect(clone.description).toBe("Public description");
+    expect(clone.coverKey).toBeNull();
     expect(clone.sourcePublicPlanId).toBe(publication.id);
     expect(clone.sourceAuthorNameSnapshot).toBe("Original Author Snapshot");
     expect(clone.members).toHaveLength(1);
@@ -341,6 +342,28 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
     expect(JSON.stringify(plan)).not.toContain(privatePlace.id);
     expect(JSON.stringify(plan)).not.toContain(sourcePayment.id);
     expect(JSON.stringify(plan)).not.toContain("4321");
+  });
+
+  it("copies the published cover, not the source Trip's current cover (M9-F5)", async () => {
+    const { sourceTrip, publication } = await sourceFixture();
+    await prisma.publicPlan.update({
+      where: { id: publication.id },
+      data: { coverKey: "rice-terraces" },
+    });
+    await prisma.trip.update({ where: { id: sourceTrip.id }, data: { coverKey: "city-night" } });
+    const cloner = await user("Cloner");
+    authMock.mockResolvedValue({ user: { id: cloner.id } });
+
+    const response = await cloneRequest(publication.id, { startDate: "2027-05-01" });
+    expect(response.status).toBe(201);
+    const result = await response.json();
+    expect((await prisma.trip.findUniqueOrThrow({ where: { id: result.id } })).coverKey).toBe(
+      "rice-terraces",
+    );
+    expect(await getTripForUser(cloner.id, result.id)).toMatchObject({ coverKey: "rice-terraces" });
+    expect((await prisma.trip.findUniqueOrThrow({ where: { id: sourceTrip.id } })).coverKey).toBe(
+      "city-night",
+    );
   });
 
   it("supports a leap-day start, custom name/currency, and current-status attribution", async () => {

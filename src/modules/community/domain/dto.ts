@@ -38,6 +38,8 @@ export interface PublicPlanManagementDto {
   createdAt: string;
   updatedAt: string;
   snapshot: PublicPlanSnapshotV1;
+  /** Catalog key copied from the Trip at the last publish/republish (M9-F5). */
+  coverKey: string | null;
 }
 
 export interface PublicPlanListItemDto {
@@ -48,6 +50,8 @@ export interface PublicPlanListItemDto {
   durationDays: number;
   author: { name: string };
   publishedAt: string;
+  /** Catalog key; the UI falls back to the marble cover when it is unknown (M9-F5). */
+  coverKey: string | null;
 }
 
 export interface PublicPlanListDto {

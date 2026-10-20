@@ -12,6 +12,7 @@ const plan: PublicPlanDetailDto = {
   durationDays: 2,
   author: { name: "Ari Traveler" },
   publishedAt: "2027-03-03T08:30:00.000Z",
+  coverKey: null,
   snapshot: {
     schemaVersion: 1,
     places: [

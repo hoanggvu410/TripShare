@@ -19,6 +19,7 @@ const publicPlan: PublicPlanListItemDto = {
   durationDays: 4,
   author: { name: "Minh Le" },
   publishedAt: "2026-09-24T09:30:00.000Z",
+  coverKey: null,
 };
 
 describe("Discover", () => {
