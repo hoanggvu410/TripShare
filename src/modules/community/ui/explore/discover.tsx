@@ -196,9 +196,20 @@ export function PublicPlanFilters({
 export interface PublicPlanCardProps extends React.HTMLAttributes<HTMLElement> {
   plan: PublicPlanListItemDto;
   referenceDate: string;
+  /** `eager` for cards in the first row, which are above the fold (plan 26 §3.4); else lazy. */
+  coverLoading?: "lazy" | "eager";
 }
 
-export function PublicPlanCard({ plan, referenceDate, className, ...props }: PublicPlanCardProps) {
+/** Cards in the first rendered row (up to three columns) load their cover eagerly. */
+export const EAGER_COVER_CARD_COUNT = 3;
+
+export function PublicPlanCard({
+  plan,
+  referenceDate,
+  coverLoading = "lazy",
+  className,
+  ...props
+}: PublicPlanCardProps) {
   return (
     <article className={cn("h-full", className)} {...props}>
       <Card
@@ -213,6 +224,7 @@ export function PublicPlanCard({ plan, referenceDate, className, ...props }: Pub
           coverKey={plan.coverKey}
           destination={plan.destination}
           size={800}
+          loading={coverLoading}
           sizes="(min-width: 1280px) 25rem, (min-width: 640px) 50vw, 100vw"
           className="aspect-video w-full border-b border-border"
         />
@@ -294,8 +306,13 @@ export function LatestPlansSection({
 
       {plans.length > 0 ? (
         <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {plans.map((plan) => (
-            <PublicPlanCard key={plan.id} plan={plan} referenceDate={referenceDate} />
+          {plans.map((plan, index) => (
+            <PublicPlanCard
+              key={plan.id}
+              plan={plan}
+              referenceDate={referenceDate}
+              coverLoading={index < EAGER_COVER_CARD_COUNT ? "eager" : "lazy"}
+            />
           ))}
         </div>
       ) : hasActiveFilters ? (

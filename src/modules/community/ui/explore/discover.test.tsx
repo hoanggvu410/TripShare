@@ -9,7 +9,7 @@ import {
   PublicPlanFilters,
 } from "@/modules/community/ui/explore/discover";
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
-import { coverImagePath } from "@/shared/covers/catalog";
+import { COVER_KEYS, coverImagePath } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
 
 function pathOf(image: Element | null | undefined) {
@@ -76,6 +76,23 @@ describe("Discover", () => {
     expect(image).toHaveAttribute("loading", "lazy");
     expect(screen.getByRole("heading", { name: publicPlan.title })).toBeVisible();
     expect(screen.queryByText(/likes|views|share this/i)).not.toBeInTheDocument();
+  });
+
+  it("loads the covers of the first three listed cards eagerly and the rest lazily", () => {
+    const plans = COVER_KEYS.slice(0, 5).map((coverKey, index) => ({
+      ...publicPlan,
+      id: `plan-${index}`,
+      title: `Plan ${index}`,
+      coverKey,
+    }));
+    const { container } = render(
+      <LatestPlansSection plans={plans} referenceDate="2026-09-26T00:00:00.000Z" />,
+    );
+
+    const loading = Array.from(container.querySelectorAll("article"), (article) =>
+      article.querySelector("[data-cover-key] img")?.getAttribute("loading"),
+    );
+    expect(loading).toEqual(["eager", "eager", "eager", "lazy", "lazy"]);
   });
 
   it("keeps the 16:9 frame and shows the marble when the cover file is missing", () => {
