@@ -249,7 +249,7 @@ describe("SettleUp", () => {
   it("says everyone is settled up once every transfer is paid", () => {
     renderSettleUp({ settlement: { ...settlement, transfers: [] } });
 
-    expect(screen.getByText("Everyone is settled up.")).toBeVisible();
+    expect(screen.getByText("All paid up")).toBeVisible();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByText(/^Tick a transfer/)).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Paid" })).toBeVisible();
@@ -259,10 +259,6 @@ describe("SettleUp", () => {
     renderSettleUp({ settlement: { ...settlement, payments: [] } });
 
     expect(screen.queryByRole("region", { name: "Paid" })).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Tick a transfer once the money is sent. Only the payer or the receiver can tick it.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText("Tick a transfer once paid.")).toBeVisible();
   });
 });

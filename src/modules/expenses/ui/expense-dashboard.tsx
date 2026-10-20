@@ -273,9 +273,6 @@ export function ExpenseDashboard({
           >
             Shared expenses
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Track each expense and see who owes whom.
-          </p>
         </div>
         <Button size="lg" className="w-full sm:w-auto" onClick={openAdd}>
           <Plus aria-hidden="true" /> Add expense
@@ -295,18 +292,13 @@ export function ExpenseDashboard({
           icon={Scale}
           tone="neutral"
           value={formatMoney(myShare, currency)}
-          helper="Your total share across all expenses"
         />
         <SummaryCard
           label={myBalance.startsWith("-") ? "You owe" : "You are owed"}
           icon={ArrowRightLeft}
           tone={myBalance.startsWith("-") ? "coral" : "primary"}
           value={formatMoney(myBalance.startsWith("-") ? myBalance.slice(1) : myBalance, currency)}
-          helper={
-            myBalance === "0" || myBalance === "0.00"
-              ? "Everything is settled"
-              : "Based on current balances"
-          }
+          helper={myBalance === "0" || myBalance === "0.00" ? "Everything is settled" : undefined}
         />
       </div>
 
@@ -426,7 +418,7 @@ export function ExpenseDashboard({
                 </>
               ) : (
                 <p className="mt-3 text-sm text-muted-foreground">
-                  No expenses have been categorized yet.
+                  No categories yet
                 </p>
               )}
             </section>
@@ -436,9 +428,6 @@ export function ExpenseDashboard({
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h3 className="text-2xl font-semibold">Expenses</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Every expense shows who paid and how it was split.
-              </p>
             </div>
             <label
               htmlFor="expense-category-filter"
@@ -503,8 +492,8 @@ export function ExpenseDashboard({
               </h3>
               <p className="mt-2 max-w-sm text-sm text-muted-foreground">
                 {expenses.length
-                  ? "Choose another category to view expenses."
-                  : "Add the first expense so everyone can track spending."}
+                  ? "Try another category."
+                  : "Add the first one."}
               </p>
             </Card>
           )}
@@ -516,7 +505,7 @@ export function ExpenseDashboard({
           <DialogHeader>
             <DialogTitle>{editing ? "Edit expense" : "Add expense"}</DialogTitle>
             <DialogDescription>
-              Record the expense and choose how to split it among the group.
+              Who paid and how to split it.
             </DialogDescription>
           </DialogHeader>
           <form id="expense-form" onSubmit={save} className="grid gap-4">
