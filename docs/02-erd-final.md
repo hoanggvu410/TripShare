@@ -80,6 +80,7 @@ erDiagram
         string sourcePublicPlanId FK
         string sourceAuthorId FK
         string sourceAuthorNameSnapshot
+        string coverKey
         datetime createdAt
         datetime updatedAt
     }
@@ -171,6 +172,7 @@ erDiagram
         int durationDays
         string status
         json snapshot
+        string coverKey
         datetime publishedAt
         datetime createdAt
         datetime updatedAt
@@ -309,6 +311,7 @@ Một chuyến đi cụ thể — đơn vị gốc mà mọi dữ liệu khác (
 | sourcePublicPlanId | String? | **FK → PublicPlan.id**, optional, `onDelete: Restrict` | lineage của Trip clone; null với Trip được tạo trực tiếp |
 | sourceAuthorId | String? | **FK → User.id**, optional, `onDelete: Restrict` | tác giả gốc tại thời điểm clone; không cấp quyền vào nguồn |
 | sourceAuthorNameSnapshot | String? | optional | tên attribution cố định tại thời điểm clone |
+| coverKey | String? | `VARCHAR(64)`, optional, **không CHECK** | M9-F5: key ảnh bìa trong catalog `src/shared/covers/catalog.ts`; chỉ OWNER đổi qua `PUT /cover`; `NULL` = marble. Server chỉ ghi key có trong catalog; key đã bị bỏ khỏi catalog vẫn được đọc lại và UI fallback marble |
 | createdAt | DateTime | | |
 | updatedAt | DateTime | | |
 
@@ -458,6 +461,7 @@ Public artifact ổn định dùng cho Explore, public detail và clone. Public 
 | durationDays | Int | **Check > 0** | derive từ `snapshot.days`; filterable |
 | status | Enum(`PUBLISHED`, `UNPUBLISHED`) | mặc định `PUBLISHED` | first publish tạo `PUBLISHED` |
 | snapshot | Json | | public-safe Plan/Place snapshot có `schemaVersion` |
+| coverKey | String? | `VARCHAR(64)`, optional, **không CHECK** | M9-F5: copy từ `Trip.coverKey` tại lần publish/republish gần nhất; đổi ảnh bìa Trip sau đó không mutate cột này cho tới republish; clone copy giá trị này sang Trip mới |
 | publishedAt | DateTime | | thời điểm publish/republish gần nhất; sort `latest` |
 | createdAt | DateTime | | thời điểm publish lần đầu |
 | updatedAt | DateTime | | thời điểm record thay đổi gần nhất |
@@ -533,9 +537,11 @@ Google OAuth identity lưu trong `Account`. Email verification/password reset d�
 Publish đọc authoritative Plan state hiện tại, tạo public-safe JSON snapshot và lưu metadata quan hệ. Private edit không tự cập nhật publication; republish giữ ID, thay metadata/snapshot và cập nhật `publishedAt`. Unpublish đổi `status`, không xóa row.
 
 **12. Public dates và clone lineage không phụ thuộc lịch hoặc ID riêng tư của nguồn.**
-Snapshot dùng relative `Day 1…N`, snapshot-local place keys và optional local time `HH:mm`. Clone nhận `startDate`, tạo toàn bộ ID/YjsDocument mới và lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot` để attribution. Likes, public comments, cover/media và AI/vector infrastructure không thuộc v1.
+Snapshot dùng relative `Day 1…N`, snapshot-local place keys và optional local time `HH:mm`. Clone nhận `startDate`, tạo toàn bộ ID/YjsDocument mới và lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot` để attribution. Likes, public comments, upload media và AI/vector infrastructure không thuộc v1 (ảnh bìa tuyển sẵn của M9-F5 xem quyết định 14).
 
 **13. D-M4-03 — Place tombstone/soft delete.** Migration M4 bổ sung nullable `Place.archivedAt`; migrations 001–003 không sửa. Normal DELETE chỉ đặt `archivedAt = now()` sau khi xác nhận authoritative Yjs hiện không tham chiếu Place; nếu đang tham chiếu, trả `409 PLACE_IN_USE` và client gỡ tham chiếu qua Yjs trước. DELETE không mutate Yjs. Place đã archive không xuất hiện trong catalog/list/detail bình thường, không thể PATCH/chọn cho item mới/restore trong v1; ID không tái sử dụng, tạo lại địa điểm thực tế phải có ID mới. Comment và User relation lịch sử vẫn được giữ. Tham chiếu Yjs về Place đã archive cùng Trip là tombstone hợp lệ, khác với ID không tồn tại hoặc thuộc Trip khác (cả hai invalid); materialized itinerary có thể giữ FK tới row archive để render trạng thái an toàn “Removed place”, không hồi sinh Place. Trip deletion vẫn physical cascade cả active và archived Place sau khi xóa itinerary projection.
+
+**14. M9-F5 — Ảnh bìa tuyển sẵn (`coverKey`).** Migration `20261020000000_trip_cover` thêm `Trip.coverKey` và `PublicPlan.coverKey` (`VARCHAR(64) NULL`), không sửa migration cũ. Không có DB `CHECK` theo catalog để thêm/bớt ảnh chỉ cần sửa `src/shared/covers/catalog.ts`. Giá trị là key catalog công khai, không phải dữ liệu riêng tư và không phải URL; không có bảng media hay upload (`docs/plans/26-m9-trip-covers-plan.md` C1–C9).
 
 ## Vì sao các bảng trung gian này tồn tại (không gộp thành field đơn)
 
