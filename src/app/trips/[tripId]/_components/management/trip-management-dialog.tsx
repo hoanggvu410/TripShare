@@ -2,6 +2,10 @@
 
 import { Settings2 } from "lucide-react";
 
+import {
+  TripCoverSettings,
+  useTripCover,
+} from "@/app/trips/[tripId]/_components/management/trip-cover-settings";
 import { PublicationManagement } from "@/modules/community/ui/publication/publication-management";
 import { TripOwnerActions } from "@/modules/trips/ui/management/trip-actions";
 import { Button } from "@/shared/ui/button";
@@ -14,19 +18,50 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 
-export function TripManagementDialog({
-  tripId,
-  planMode,
-  tripName,
-  destination,
-  description,
-}: {
+interface TripManagementProps {
   tripId: string;
   planMode: "VIEW" | "EDIT";
   tripName: string;
   destination: string;
   description: string | null;
-}) {
+}
+
+/**
+ * Mounted only while the dialog is open, so the cover and publication requests run on open.
+ * The Trip cover state lives here because both the picker and the republish hint read it.
+ */
+function TripManagementPanels({
+  tripId,
+  planMode,
+  tripName,
+  destination,
+  description,
+}: TripManagementProps) {
+  const cover = useTripCover(tripId);
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 content-start gap-5">
+        <TripCoverSettings
+          tripId={tripId}
+          destination={destination}
+          state={cover.state}
+          onRetry={cover.retry}
+          onCoverChange={cover.setCoverKey}
+        />
+        <TripOwnerActions tripId={tripId} planMode={planMode} />
+      </div>
+      <PublicationManagement
+        tripId={tripId}
+        tripName={tripName}
+        destination={destination}
+        description={description}
+        tripCoverKey={cover.state.status === "ready" ? cover.state.coverKey : undefined}
+      />
+    </div>
+  );
+}
+
+export function TripManagementDialog(props: TripManagementProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -49,18 +84,10 @@ export function TripManagementDialog({
         <DialogHeader>
           <DialogTitle>Manage trip</DialogTitle>
           <DialogDescription>
-            Set how your group edits the plan and manage its public version.
+            Choose a cover photo, set how your group edits the plan and manage its public version.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-5 lg:grid-cols-2">
-          <TripOwnerActions tripId={tripId} planMode={planMode} />
-          <PublicationManagement
-            tripId={tripId}
-            tripName={tripName}
-            destination={destination}
-            description={description}
-          />
-        </div>
+        <TripManagementPanels {...props} />
       </DialogContent>
     </Dialog>
   );

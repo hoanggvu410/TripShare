@@ -1,8 +1,15 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { PublicPlanDetail } from "@/modules/community/ui/detail/public-plan-detail";
 import type { PublicPlanDetailDto } from "@/modules/community/domain/dto";
+import { coverImagePath, getCover } from "@/shared/covers/catalog";
+import { destinationCoverSrc } from "@/shared/ui/destination-mark";
+
+function pathOf(image: Element | null | undefined) {
+  const src = image?.getAttribute("src");
+  return src ? new URL(src, window.location.href).pathname : null;
+}
 
 const plan: PublicPlanDetailDto = {
   id: "public-plan-1",
@@ -52,6 +59,49 @@ const plan: PublicPlanDetailDto = {
 };
 
 describe("PublicPlanDetail", () => {
+  it("shows a 1600 banner with the catalog alt text on top of the header", () => {
+    render(
+      <PublicPlanDetail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />,
+    );
+
+    const header = screen.getByRole("banner");
+    const banner = header.firstElementChild as HTMLElement;
+    expect(banner).toHaveAttribute("data-cover-key", "mountain-temple");
+    const image = within(header).getByRole("img", { name: getCover("mountain-temple")!.alt });
+    expect(pathOf(image)).toBe(coverImagePath("mountain-temple", 1600));
+    expect(image).toHaveAttribute("loading", "eager");
+    expect(within(header).getByRole("heading", { level: 1, name: plan.title })).toBeVisible();
+  });
+
+  it("keeps the banner frame with the marble when the cover file fails to load", () => {
+    render(
+      <PublicPlanDetail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />,
+    );
+    const banner = screen.getByRole("banner").firstElementChild as HTMLElement;
+    const frameClasses = banner.className;
+
+    fireEvent.error(banner.querySelector("img")!);
+
+    expect(banner).toHaveAttribute("data-cover-state", "fallback");
+    expect(banner.className).toBe(frameClasses);
+    expect(banner).toHaveAttribute("aria-hidden", "true");
+    expect(pathOf(banner.querySelector("[data-tone] img"))).toBe(
+      destinationCoverSrc(plan.destination),
+    );
+  });
+
+  it("keeps the plain header when the plan has no cover or an unknown key", () => {
+    for (const coverKey of [null, "retired-cover"]) {
+      const { unmount } = render(
+        <PublicPlanDetail plan={{ ...plan, coverKey }} isAuthenticated={false} />,
+      );
+      const header = screen.getByRole("banner");
+      expect(header.querySelector("[data-cover-state]")).toBeNull();
+      expect(within(header).queryByRole("img")).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it("renders allowlisted metadata and a relative-day itinerary", () => {
     render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
 

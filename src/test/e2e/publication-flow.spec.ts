@@ -32,6 +32,31 @@ async function verificationLink(email: string) {
   return link!;
 }
 
+/**
+ * M9-F5: OWNER picks a curated cover in Manage & share. The picker saves through
+ * `PUT /api/v1/trips/:tripId/cover` and updates the dialog without a reload.
+ */
+async function pickCover(page: Page, tripId: string, label: string, key: string) {
+  const section = page.getByRole("region", { name: "Cover photo" });
+  await section.getByRole("button", { name: "Change cover" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a cover photo" });
+  await picker.getByText(label, { exact: true }).click();
+  await expect(picker.getByRole("radio", { name: label })).toBeChecked();
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (candidate) =>
+        candidate.url().endsWith(`/api/v1/trips/${tripId}/cover`) &&
+        candidate.request().method() === "PUT",
+    ),
+    picker.getByRole("button", { name: "Save cover" }).click(),
+  ]);
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toMatchObject({ coverKey: key });
+  await expect(picker).toHaveCount(0);
+  await expect(section).toContainText(`Current cover: ${label}`);
+  await expect(section.locator(`[data-cover-key="${key}"]`)).toHaveCount(1);
+}
+
 async function registerVerifyAndLogin(page: Page, name: string, email: string) {
   const password = "tripshare-password";
   await page.goto("/register");
@@ -80,6 +105,10 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   await expect(ownerPage.getByRole("heading", { name: "Share this plan" })).toBeVisible();
   await expect(ownerPage.getByText("Not shared")).toBeVisible();
+  await expect(ownerPage.getByRole("region", { name: "Cover photo" })).toContainText(
+    "Current cover: No cover",
+  );
+  await pickCover(ownerPage, tripId, "Santorini", "santorini");
   await ownerPage.getByLabel("Public plan name").fill("Three days in Da Nang");
   await ownerPage.getByLabel(/Description/).fill("Food and city highlights");
 
@@ -92,8 +121,15 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
     ownerPage.getByRole("button", { name: "Share plan" }).click(),
   ]);
   expect(firstPublish.status()).toBe(201);
-  const firstPublication = (await firstPublish.json()) as { id: string; status: string };
+  const firstPublication = (await firstPublish.json()) as {
+    id: string;
+    status: string;
+    coverKey: string | null;
+  };
   expect(firstPublication.status).toBe("PUBLISHED");
+  expect(firstPublication.coverKey).toBe("santorini");
+  const republishHint = ownerPage.getByText("Republish to update the public cover.");
+  await expect(republishHint).toHaveCount(0);
   await expect(ownerPage.getByText("Shared", { exact: true }).first()).toBeVisible();
 
   await ownerPage.getByRole("button", { name: "Stop sharing" }).click();
@@ -109,6 +145,10 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   expect(unpublish.status()).toBe(204);
   await expect(ownerPage.getByText("Sharing stopped", { exact: true })).toBeVisible();
 
+  // A later Trip cover change does not reach the public plan until the owner republishes.
+  await pickCover(ownerPage, tripId, "Eiffel Tower", "eiffel-tower");
+  await expect(republishHint).toBeVisible();
+
   const [republish] = await Promise.all([
     ownerPage.waitForResponse(
       (response) =>
@@ -118,8 +158,17 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
     ownerPage.getByRole("button", { name: "Update plan template" }).click(),
   ]);
   expect(republish.status()).toBe(200);
-  const republished = (await republish.json()) as { id: string; status: string };
-  expect(republished).toMatchObject({ id: firstPublication.id, status: "PUBLISHED" });
+  const republished = (await republish.json()) as {
+    id: string;
+    status: string;
+    coverKey: string | null;
+  };
+  expect(republished).toMatchObject({
+    id: firstPublication.id,
+    status: "PUBLISHED",
+    coverKey: "eiffel-tower",
+  });
+  await expect(republishHint).toHaveCount(0);
 
   await ownerPage.setViewportSize({ width: 390, height: 844 });
   expect(
@@ -144,6 +193,14 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await ownerPage.getByRole("button", { name: "Create invitation link" }).click();
   const inviteUrl = await ownerPage.getByLabel("Trip invitation link").inputValue();
 
+  // My Trips shows the chosen cover (or the marble when the photo file is missing) in its row.
+  await ownerPage.goto("/trips");
+  await expect(
+    ownerPage
+      .getByRole("link", { name: "Open trip Da Nang Highlights" })
+      .locator('[data-cover-key="eiffel-tower"]'),
+  ).toHaveCount(1);
+
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
   const memberPassword = await registerVerifyAndLogin(
@@ -161,6 +218,8 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
     memberPage.getByRole("heading", { name: "Da Nang Highlights" }).first(),
   ).toBeVisible();
   await expect(memberPage.getByRole("heading", { name: "Share this plan" })).toHaveCount(0);
+  await expect(memberPage.getByRole("button", { name: "Manage & share" })).toHaveCount(0);
+  await expect(memberPage.getByRole("button", { name: "Change cover" })).toHaveCount(0);
   await expect(memberPage.getByRole("link", { name: "Explore" })).toBeVisible();
 
   await memberContext.close();

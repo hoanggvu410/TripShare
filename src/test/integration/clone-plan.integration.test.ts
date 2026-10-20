@@ -348,9 +348,9 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
     const { sourceTrip, publication } = await sourceFixture();
     await prisma.publicPlan.update({
       where: { id: publication.id },
-      data: { coverKey: "rice-terraces" },
+      data: { coverKey: "sunset-valley" },
     });
-    await prisma.trip.update({ where: { id: sourceTrip.id }, data: { coverKey: "city-night" } });
+    await prisma.trip.update({ where: { id: sourceTrip.id }, data: { coverKey: "eiffel-tower" } });
     const cloner = await user("Cloner");
     authMock.mockResolvedValue({ user: { id: cloner.id } });
 
@@ -358,11 +358,11 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
     expect(response.status).toBe(201);
     const result = await response.json();
     expect((await prisma.trip.findUniqueOrThrow({ where: { id: result.id } })).coverKey).toBe(
-      "rice-terraces",
+      "sunset-valley",
     );
-    expect(await getTripForUser(cloner.id, result.id)).toMatchObject({ coverKey: "rice-terraces" });
+    expect(await getTripForUser(cloner.id, result.id)).toMatchObject({ coverKey: "sunset-valley" });
     expect((await prisma.trip.findUniqueOrThrow({ where: { id: sourceTrip.id } })).coverKey).toBe(
-      "city-night",
+      "eiffel-tower",
     );
   });
 

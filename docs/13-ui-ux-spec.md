@@ -406,7 +406,7 @@ Use:
 
 Do not design UI requiring user-uploaded Trip photos.
 
-Trip and PublicPlan list/detail contracts do not expose a cover or image URL in v1. Decorative imagery must not imply that a plan owns persisted media.
+Trip and PublicPlan expose an optional curated cover key (`coverKey`, M9-F5, `docs/plans/26-m9-trip-covers-plan.md`), never an image URL or upload. The key points to a photo from the static catalog in `src/shared/covers/catalog.ts` (`public/covers/<key>-800.webp` for cards and thumbnails, `<key>-1600.webp` for banners). The shared `TripCover` component (`src/shared/ui/trip-cover.tsx`) renders it inside a fixed frame and falls back to the M9-F4 marble `DestinationMark` in the same frame when the key is `null`, no longer in the catalog, or the file is missing or fails to load, so a fallback never shifts the layout. Covers on cards and thumbnails are decorative (`alt=""`, the name is in text); only the public plan banner uses the catalog `alt`. Images below the first screen load lazily.
 
 OAuth avatar may be displayed separately from destination imagery.
 
@@ -868,7 +868,7 @@ short description
 latest publish/republish context
 ```
 
-The card has no persisted cover image. Use typography, spacing and restrained decorative color to preserve the editorial feel.
+The card opens with a large 16:9 cover on top, like a travel-guide card (M9-F5): the PublicPlan's curated cover at 800 px, or the destination marble in the same 16:9 frame when there is none. Below it: destination and duration, title, short description, author and publish context, as before. No likes, views or share counts.
 
 Optional visible action:
 
@@ -932,6 +932,8 @@ Day-by-day itinerary
 Map
 Place cards
 ```
+
+When the PublicPlan has a catalog cover, a 1600 px banner (16:9 on mobile, 5:2 from `sm`) sits on top of the header with the catalog `alt` text (M9-F5). Without a cover, or with a key no longer in the catalog, the header stays as before. If the photo file is missing or fails, the marble fills the banner frame.
 
 Do not show:
 
@@ -1003,7 +1005,7 @@ member avatars
 current user role
 ```
 
-The card does not depend on a persisted cover image in v1.
+The row thumbnail is the Trip's curated cover at 800 px (`object-cover` in the fixed square thumbnail frame), or the destination marble when the Trip has no cover (M9-F5).
 
 Differentiate from Explore:
 
@@ -1600,7 +1602,7 @@ Community:
 - inspiration;
 - readable itinerary preview.
 
-Community v1 creates editorial emphasis with typography, layout, destination metadata and the detail map. It does not depend on persisted cover/media.
+Community v1 creates editorial emphasis with typography, layout, destination metadata, the detail map and, since M9-F5, an optional curated cover photo (marble fallback). There is no user-uploaded media.
 
 Use same design system, different content emphasis.
 
@@ -1782,10 +1784,10 @@ Accessibility:
 WCAG 2.1 AA baseline
 
 Media:
-no Trip/PublicPlan cover field and no upload subsystem in v1
+curated cover key on Trip/PublicPlan (M9-F5, OWNER picks from a static catalog, marble fallback); no upload subsystem in v1
 
 Community discovery:
-latest + text search + destination/duration filters; no featured, tags or cover
+latest + text search + destination/duration filters; no featured or tags; cards show the curated cover (M9-F5)
 
 Route optimization UI:
 M10 optional, hidden before the feature is enabled
@@ -1879,6 +1881,16 @@ destination  required; prefill Trip.destination
 description  optional; prefill Trip.description
 ```
 
-There is no cover/media field. First publish creates the public plan. Republish updates the existing snapshot and keeps the same PublicPlan ID. Private edits do not update the public snapshot until OWNER explicitly republishes.
+There is no cover/media field in the publish form: publish and republish copy the Trip's current cover key (M9-F5). First publish creates the public plan. Republish updates the existing snapshot and keeps the same PublicPlan ID. Private edits do not update the public snapshot until OWNER explicitly republishes.
 
 Unpublish requires confirmation. It removes the plan from Explore, public detail and clone while retaining the hidden snapshot for later republish.
+
+When the Trip cover differs from the PublicPlan cover, the publication panel shows "Republish to update the public cover." with a pointer to "Update plan template". It disappears once republish copies the current cover.
+
+## 64.1 Cover photo picker (M9-F5)
+
+"Manage & share" has a "Cover photo" card above Trip settings: the current cover (16:9 preview, marble when none) and its label ("No cover" for `null` or a key no longer in the catalog). The card reads the cover from `GET /api/v1/trips/:tripId` when the dialog opens (loading skeleton; error with Try again).
+
+- OWNER sees "Change cover", which opens "Choose a cover photo": native radio inputs in one group, "No cover" first, then one labelled fieldset per catalog group, each option a 16:9 thumbnail with its label. Arrow keys move the selection; focus starts on the selected option; the focus ring and a check mark show on the tile.
+- "Save cover" is enabled only when the choice differs and sends `PUT /api/v1/trips/:tripId/cover`. While it runs, the preview shows the choice and the controls are disabled ("Saving…"). On success the picker closes, focus returns to "Change cover" and a status line confirms the change, without a reload. On error the preview rolls back, the picker stays open with the API message in an alert, and the choice is kept for a retry. Cancel discards the choice.
+- MEMBER sees the cover and "Only the trip owner can change the cover." with no controls. "Manage & share" itself is OWNER-only in the workspace; the server enforces OWNER on `PUT /cover`.

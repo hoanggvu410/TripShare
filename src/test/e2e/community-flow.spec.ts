@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { Client } from "pg";
 
 interface CapturedEmail {
@@ -56,6 +56,37 @@ async function verificationLink(email: string) {
     })
     .toBe(true);
   return link!;
+}
+
+/**
+ * M9-F5: a cover frame shows the catalog photo at `size`, or, while the photo file is missing
+ * (before the A1 assets land) or fails to load, the marble fallback in the same fixed frame.
+ */
+async function expectCoverOrFallback(
+  cover: Locator,
+  key: string,
+  size: 800 | 1600,
+  aspectRatio: number,
+) {
+  await expect(cover).toHaveCount(1);
+  await expect
+    .poll(async () => {
+      const state = await cover.getAttribute("data-cover-state");
+      if (state !== "image") return state;
+      const src = await cover.locator("img").first().getAttribute("src");
+      const pathname = src ? new URL(src, "http://localhost").pathname : null;
+      return pathname === `/covers/${key}-${size}.webp` ? "image" : `unexpected src ${src}`;
+    })
+    .toMatch(/^(image|fallback)$/);
+  if ((await cover.getAttribute("data-cover-state")) === "fallback") {
+    await expect(cover.locator("[data-tone] img")).toHaveAttribute(
+      "src",
+      /\/trip-covers\/cover-\d{2}\.svg$/,
+    );
+  }
+  const box = await cover.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width / box!.height).toBeCloseTo(aspectRatio, 1);
 }
 
 async function registerVerifyAndLogin(page: Page, name: string, email: string) {
@@ -203,6 +234,25 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
 
   await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   await expect(ownerPage.getByRole("heading", { name: "Share this plan" })).toBeVisible();
+
+  // M9-F5: the owner picks a curated cover; publishing copies it to the public plan.
+  const coverSection = ownerPage.getByRole("region", { name: "Cover photo" });
+  await coverSection.getByRole("button", { name: "Change cover" }).click();
+  const coverPicker = ownerPage.getByRole("dialog", { name: "Choose a cover photo" });
+  await coverPicker.getByText("Mountain temple", { exact: true }).click();
+  const [coverResponse] = await Promise.all([
+    ownerPage.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/v1/trips/${tripId}/cover`) &&
+        response.request().method() === "PUT",
+    ),
+    coverPicker.getByRole("button", { name: "Save cover" }).click(),
+  ]);
+  expect(coverResponse.status()).toBe(200);
+  expect(await coverResponse.json()).toMatchObject({ coverKey: "mountain-temple" });
+  await expect(coverPicker).toHaveCount(0);
+  await expect(coverSection).toContainText("Current cover: Mountain temple");
+
   await ownerPage.getByLabel("Public plan name").fill("Three peaceful temple days in Kyoto");
   await ownerPage
     .getByLabel(/Description/)
@@ -217,8 +267,13 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
     ownerPage.getByRole("button", { name: "Share plan" }).click(),
   ]);
   expect(publishResponse.status()).toBe(201);
-  const publication = (await publishResponse.json()) as { id: string; status: string };
+  const publication = (await publishResponse.json()) as {
+    id: string;
+    status: string;
+    coverKey: string | null;
+  };
   expect(publication.status).toBe("PUBLISHED");
+  expect(publication.coverKey).toBe("mountain-temple");
 
   await seedPaginationFixtures(ownerEmail);
 
@@ -253,12 +308,26 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
     anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
   ).toBeVisible();
   await expect(anonymousPage.locator("#latest-plans article")).toHaveCount(1);
+  // The Explore card has a large 16:9 cover on top: the photo, or the marble while it is missing.
+  await expectCoverOrFallback(
+    anonymousPage.locator('#latest-plans article [data-cover-key="mountain-temple"]'),
+    "mountain-temple",
+    800,
+    16 / 9,
+  );
   await anonymousPage.getByRole("link", { name: "Three peaceful temple days in Kyoto" }).click();
 
   await expect(anonymousPage).toHaveURL(`/plans/${publication.id}`);
   await expect(
     anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
   ).toBeVisible();
+  // The desktop banner is 5:2 (`sm:aspect-[5/2]`) and loads the 1600 file.
+  await expectCoverOrFallback(
+    anonymousPage.locator('article header [data-cover-key="mountain-temple"]'),
+    "mountain-temple",
+    1600,
+    5 / 2,
+  );
   await expect(anonymousPage.getByRole("link", { name: "Explore", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
@@ -328,7 +397,12 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
 
   const cloneTripResponse = await clonerPage.request.get(`/api/v1/trips/${cloned.id}`);
   expect(cloneTripResponse.status()).toBe(200);
-  expect((await cloneTripResponse.json()) as CloneTripResponse).toMatchObject({
+  const clonedTrip = (await cloneTripResponse.json()) as CloneTripResponse & {
+    coverKey: string | null;
+  };
+  // Clone keeps the public plan's cover (plan 26 C2).
+  expect(clonedTrip.coverKey).toBe("mountain-temple");
+  expect(clonedTrip).toMatchObject({
     id: cloned.id,
     name: cloned.name,
     destination: cloned.destination,

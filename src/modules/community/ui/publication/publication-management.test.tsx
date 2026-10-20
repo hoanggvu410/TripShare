@@ -246,4 +246,55 @@ describe("PublicationManagement", () => {
       method: "DELETE",
     });
   });
+
+  it("asks to republish when the trip cover differs from the public cover", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ ...publication, coverKey: "santorini" }))
+      .mockResolvedValueOnce(jsonResponse({ ...publication, coverKey: "mountain-temple" }));
+
+    render(<PublicationManagement {...defaultProps} tripCoverKey="mountain-temple" />);
+
+    expect(await screen.findByText("Republish to update the public cover.")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Update plan template" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("Republish to update the public cover.")).not.toBeInTheDocument(),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/v1/trips/trip%2Fone/publication",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("asks to republish when the trip cover was removed after sharing", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...publication, coverKey: "mountain-temple" }));
+
+    render(<PublicationManagement {...defaultProps} tripCoverKey={null} />);
+
+    expect(await screen.findByText("Republish to update the public cover.")).toBeVisible();
+  });
+
+  it.each([
+    { name: "the covers match", tripCoverKey: "mountain-temple" as string | null | undefined },
+    { name: "the trip cover is still loading", tripCoverKey: undefined },
+  ])("does not show the republish hint when $name", async ({ tripCoverKey }) => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...publication, coverKey: "mountain-temple" }));
+
+    render(<PublicationManagement {...defaultProps} tripCoverKey={tripCoverKey} />);
+
+    expect(await screen.findByRole("button", { name: "Update plan template" })).toBeEnabled();
+    expect(screen.queryByText(/Republish to update the public cover/)).not.toBeInTheDocument();
+  });
+
+  it("does not show the republish hint before the plan was ever shared", async () => {
+    fetchMock.mockResolvedValueOnce(publicationNotFound());
+
+    render(<PublicationManagement {...defaultProps} tripCoverKey="mountain-temple" />);
+
+    expect(await screen.findByRole("button", { name: "Share plan" })).toBeEnabled();
+    expect(screen.queryByText(/Republish to update the public cover/)).not.toBeInTheDocument();
+  });
 });

@@ -2,6 +2,11 @@
 
 - Task family: M9-F5, **ngoại lệ đóng băng tính năng** do user duyệt 2026-10-20 (thêm schema + endpoint). Không phải upload.
 - Status: **FROZEN 2026-10-20** (user duyệt; triển khai B1 → F1 trong lúc user tìm ảnh, A1 làm khi có ảnh). Task Contracts: `docs/agents/tasks/m9-f5-contracts.md`.
+- **DONE 2026-10-21**: B1 merge `4ff8ad8`; F1 + A1 trên `agent/m9/f5-f1-cover-ui` (HEAD `4baf9d2`) merge vào `main`. Verifier PASS (0 Blocker/Major, 4 Minor).
+  - Kiểm chứng (Orchestrator, `4baf9d2`): `test:e2e` 10/10 (4.1 m). Verifier: typecheck/lint/format exit 0; unit 322/322; integration 104/104; boundary 0 leak; exception 1 mỗi file; build OK; `migrate status`/drift trên `tripshare_test` sạch; 24 WebP đúng kích thước, không EXIF/XMP/ICC, lớn nhất 88,852 B (800) và 247,968 B (1600).
+  - `tripshare_dev` đã migrate `20261020000000_trip_cover` (user đồng ý 2026-10-20). Dữ liệu smoke trên dev: trip "FEAT-01 Đà Nẵng smoke" có cover `hoian-lantern` và đã được publish lần đầu (PublicPlan `cmvgxm8ab0000oowx3mv9539x`).
+  - Sai lệch được chấp nhận: không có `srcset` 800/1600 (mỗi chỗ dùng đúng một cỡ theo contract F1); 3 thẻ đầu Explore dùng `loading="eager"`.
+  - Backlog (không chặn): E2E nên chỉ chấp nhận `data-cover-state="image"` khi đã có ảnh; thêm `srcset` để điện thoại tải bản 800; ảnh My Trips hàng đầu dùng eager.
 - Baseline: `main` @ `dad747d` (M9-F2/F3/F4 đã merge).
 - Liên quan: `docs/plans/25-m9-release-plan.md` (M9), marble cover của M9-F4 (`src/shared/ui/destination-mark.tsx`) giữ làm fallback.
 
@@ -22,6 +27,7 @@ Quyết định đã chốt (user, 2026-10-20):
 | C7 | Upload ảnh (avatar, ảnh bìa riêng) **chưa làm**, quyết định sau. |
 | C8 | **Không tạo `credits.csv`/`CREDITS.md`** (user 2026-10-20). Ảnh vẫn lấy từ Unsplash/Pexels; user tự chịu trách nhiệm license khi tải. |
 | C9 | **Danh sách key chốt trước** (§3.1) để B1/F1 làm song song với việc user tìm ảnh; key chưa có file ảnh → UI hiện marble. |
+| C10 | **Thay danh sách key (user 2026-10-20):** user tự chọn 12 ảnh, không theo 26 key ở §3.1. Catalog chuyển sang đúng 12 key trong `docs/agents/tasks/m9-f5-contracts.md` mục "A1 amendment"; 4 nhóm. Không cần migration (DB chưa có cover nào được lưu; `tripshare_dev` migrate `20261020000000_trip_cover` ngày 2026-10-20 với sự đồng ý của user). Danh sách 26 key ở §3.1 không còn hiệu lực. |
 
 Ngoài phạm vi: upload; tự động gán ảnh; ảnh bìa ở Overview hero (giữ bento hiện tại); nhiều ảnh mỗi trip; crop/vị trí focus do user chỉnh; CDN/storage ngoài.
 
@@ -42,43 +48,29 @@ Ngoài phạm vi: upload; tự động gán ảnh; ảnh bìa ở Overview hero 
 ### 3.1 Bộ ảnh (catalog)
 
 - File ảnh: `public/covers/<key>-800.webp` (thẻ, thumbnail) và `public/covers/<key>-1600.webp` (banner). Tỷ lệ 16:9 (crop giữa), WebP chất lượng ~75, mục tiêu ≤ 120 KB (800) và ≤ 250 KB (1600). Xóa toàn bộ metadata (EXIF/GPS).
-- Catalog thuần: `src/shared/covers/catalog.ts` — mảng `{ key, label, group, alt, credit: { author, sourceUrl, license } }`, `key` dạng kebab-case (`beach-tropical`, `mountain-snow`, `old-town`…). `group` để nhóm trong picker: Biển & đảo, Núi & cao nguyên, Sông hồ & thác, Thiên nhiên khác, Thành phố, Văn hóa & ẩm thực.
+- Catalog thuần: `src/shared/covers/catalog.ts` — mảng `{ key, label, group, alt }` (không có `credit`, C8), `key` dạng kebab-case (`tropical-beach`, `fuji-mountain`, `santorini`…). `group` để nhóm trong picker: Biển, Núi & thiên nhiên, Địa danh, Văn hóa (C10).
 - Không có file credit (C8).
 - Không hotlink, không gọi API ngoài, không cần key.
 - Ảnh hiển thị bằng `<img>`/`next/image` với `unoptimized` và `srcset` 800/1600 (đã tối ưu sẵn, không phụ thuộc Image Optimization của host).
 
-**Danh sách key chốt (C9, 26 key):**
+**Danh sách key chốt (C10, 12 key, thay danh sách 26 key của C9):**
 
-| group | key | label |
-|---|---|---|
-| `beach-island` | `beach-tropical` | Tropical beach |
-| `beach-island` | `island-aerial` | Island from above |
-| `beach-island` | `ocean-sunset` | Ocean sunset |
-| `beach-island` | `coastal-cliffs` | Coastal cliffs |
-| `mountains` | `mountain-landscape` | Mountain landscape |
-| `mountains` | `mountain-snow` | Snowy peaks |
-| `mountains` | `rice-terraces` | Rice terraces |
-| `mountains` | `misty-highlands` | Misty highlands |
-| `mountains` | `mountain-road` | Mountain road |
-| `water` | `lake-reflection` | Lake reflection |
-| `water` | `river-valley` | River valley |
-| `water` | `waterfall` | Waterfall |
-| `nature` | `forest-path` | Forest path |
-| `nature` | `desert-dunes` | Desert dunes |
-| `nature` | `countryside-fields` | Countryside fields |
-| `nature` | `flower-garden` | Flower garden |
-| `nature` | `camping-stars` | Camping under the stars |
-| `city` | `city-night` | City at night |
-| `city` | `city-street` | City street |
-| `city` | `old-town` | Old town |
-| `city` | `city-bridge` | City bridge |
-| `culture` | `temple` | Temple |
-| `culture` | `street-food` | Street food |
-| `culture` | `lantern-street` | Lantern street |
-| `culture` | `hoi-an` | Hội An |
-| `culture` | `ha-long-bay` | Hạ Long Bay |
+| group | key | label | file gốc của user |
+|---|---|---|---|
+| `sea` | `coastal-beach` | Coastal beach | `coastal-beach.jpg` |
+| `sea` | `tropical-beach` | Tropical beach | `simon-spring-3ZSpxUASAQ4-unsplash.jpg` |
+| `sea` | `coral-sea` | Coral reef | `coral-sea.jpg` |
+| `nature` | `mountain-lake` | Mountain lake | `mountain-sea.jpg` |
+| `nature` | `fuji-mountain` | Mount Fuji | `fuji-mountain.jpg` |
+| `nature` | `sunset-valley` | Sunset valley | `sunset-valley.jpg` |
+| `landmarks` | `eiffel-tower` | Eiffel Tower | `effel-tower.jpg` |
+| `landmarks` | `opera-sydney` | Sydney Opera House | `opera-sydney.jpg` |
+| `landmarks` | `great-wall` | Great Wall | `great-wall.jpg` |
+| `landmarks` | `santorini` | Santorini | `santorini.jpg` |
+| `culture` | `hoian-lantern` | Hội An lanterns | `hoian-lantern.jpg` |
+| `culture` | `mountain-temple` | Mountain temple | `mountain-temple.jpg` |
 
-Group labels: `beach-island` Beaches & islands, `mountains` Mountains & highlands, `water` Lakes, rivers & waterfalls, `nature` More nature, `city` Cities, `culture` Culture & food. Thêm/bớt key sau này chỉ sửa catalog, không cần migration.
+Group labels (thứ tự): `sea` Beaches & sea, `nature` Mountains & nature, `landmarks` Landmarks, `culture` Culture. Thêm/bớt key sau này chỉ sửa catalog, không cần migration.
 
 ### 3.2 Dữ liệu
 

@@ -115,8 +115,8 @@ describe("M2 Trip domain", () => {
   });
 
   it("accepts only a catalog cover key or null for the Trip cover (M9-F5)", () => {
-    expect(updateTripCoverSchema.parse({ coverKey: "beach-tropical" })).toEqual({
-      coverKey: "beach-tropical",
+    expect(updateTripCoverSchema.parse({ coverKey: "tropical-beach" })).toEqual({
+      coverKey: "tropical-beach",
     });
     expect(updateTripCoverSchema.parse({ coverKey: null })).toEqual({ coverKey: null });
     for (const body of [
@@ -124,9 +124,9 @@ describe("M2 Trip domain", () => {
       { coverKey: "" },
       { coverKey: "unknown-cover" },
       { coverKey: "Beach-Tropical" },
-      { coverKey: " beach-tropical" },
+      { coverKey: " tropical-beach" },
       { coverKey: 1 },
-      { coverKey: "beach-tropical", name: "extra" },
+      { coverKey: "tropical-beach", name: "extra" },
     ]) {
       expect(updateTripCoverSchema.safeParse(body).success).toBe(false);
     }
