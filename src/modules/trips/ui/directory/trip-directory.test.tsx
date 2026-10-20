@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { formatTripDates, TripRow } from "@/modules/trips/ui/directory/trip-directory";
+import { destinationCoverSrc } from "@/shared/ui/destination-mark";
 
 describe("formatTripDates", () => {
   it("keeps same-month dates compact", () => {
@@ -37,7 +38,10 @@ describe("TripRow", () => {
     const link = screen.getByRole("link", { name: "Open trip Đà Nẵng – Hội An" });
     const mark = link.querySelector("[data-tone]");
     expect(mark).toHaveAttribute("aria-hidden", "true");
-    expect(mark).toHaveTextContent("HA");
+    expect(mark).toHaveTextContent("");
+    expect(mark?.querySelector("img")?.getAttribute("src")).toContain(
+      destinationCoverSrc("Hội An"),
+    );
     expect(screen.getByText("Hội An")).toBeVisible();
   });
 });

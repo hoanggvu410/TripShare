@@ -36,7 +36,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
         activeHref={routeBase}
         newTripHref="/trips/new"
         profileHref="/profile"
-        user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
         <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
@@ -48,6 +48,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
           dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
           members={members.map((member) => ({
             name: member.nickname ?? member.name ?? "Traveler",
+            seed: member.userId,
             src: member.image ?? undefined,
           }))}
         />

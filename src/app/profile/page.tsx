@@ -19,7 +19,7 @@ export default async function ProfilePage() {
       <GlobalNavbar
         activeHref="/profile"
         profileHref="/profile"
-        user={{ name: displayName, avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: displayName, avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16 pt-8 sm:pt-12">
         <div className="mx-auto max-w-2xl">
@@ -35,6 +35,7 @@ export default async function ProfilePage() {
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <Avatar
                 name={displayName}
+                seed={user.id}
                 src={user.image ?? undefined}
                 size="lg"
                 aria-hidden="true"

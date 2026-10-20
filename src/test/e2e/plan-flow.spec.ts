@@ -9,6 +9,10 @@ interface CapturedEmail {
   link: string;
 }
 
+// Map tiles are aborted so tests never depend on a tile provider (OpenStreetMap fallback or CARTO).
+const MAP_TILE_REQUESTS =
+  /^https:\/\/(?:[a-z]\.)?tile\.openstreetmap\.org\/|^https:\/\/basemaps\.cartocdn\.com\//;
+
 const captureFile = path.resolve(process.cwd(), ".tripshare/e2e-auth-emails.jsonl");
 
 async function verificationLink(email: string) {
@@ -53,7 +57,7 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   test.setTimeout(180_000);
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
-  await ownerContext.route("**/tile.openstreetmap.org/**", (route) => route.abort());
+  await ownerContext.route(MAP_TILE_REQUESTS, (route) => route.abort());
   await registerVerifyAndLogin(ownerPage, "M3 Owner", "m3-owner@example.com");
   await ownerPage.getByRole("link", { name: "New Trip" }).first().click();
   await ownerPage.getByLabel("Trip name").fill("Da Nang Plan");
@@ -71,7 +75,7 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
 
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
-  await memberContext.route("**/tile.openstreetmap.org/**", (route) => route.abort());
+  await memberContext.route(MAP_TILE_REQUESTS, (route) => route.abort());
   const memberPassword = await registerVerifyAndLogin(
     memberPage,
     "M3 Member",

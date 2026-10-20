@@ -65,13 +65,10 @@ describe("PublicPlanDetail", () => {
     expect(screen.getByText("No places were shared for this day.")).toBeVisible();
   });
 
-  it("renders a read-only OpenStreetMap view and linked snapshot places", () => {
-    render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
+  it("renders a read-only map without the OpenStreetMap iframe and linked snapshot places", () => {
+    const { container } = render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
 
-    expect(screen.getByTitle("Map of itinerary places")).toHaveAttribute(
-      "src",
-      expect.stringContaining("openstreetmap.org/export/embed.html"),
-    );
+    expect(container.querySelector("iframe")).toBeNull();
     const mappedPlaces = screen.getByRole("list", { name: "Places on the map" });
     expect(within(mappedPlaces).getAllByRole("link")).toHaveLength(2);
     expect(

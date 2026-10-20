@@ -1,8 +1,11 @@
-import { render, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, render, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import PlaceMap, { placeMarkerLabel, placeMarkerNumbers } from "@/modules/planning/ui/place-map";
 import type { PlaceDto } from "@/modules/planning/domain/dto";
+
+const environment = vi.hoisted(() => ({ cartoBasemapsKey: "" }));
+vi.mock("@/shared/env/public", () => ({ publicEnvironment: environment }));
 
 function place(id: string, name: string, latitude: number, longitude: number): PlaceDto {
   return {
@@ -60,5 +63,67 @@ describe("PlaceMap markers", () => {
     await waitFor(() =>
       expect(labels()).toEqual(["2. Chùa Cầu", '<img src=x onerror="alert(1)">', "1. Bà Nà Hills"]),
     );
+  });
+});
+
+describe("PlaceMap tile layer", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-theme");
+    environment.cartoBasemapsKey = "";
+    vi.restoreAllMocks();
+  });
+
+  function renderSizedMap() {
+    // jsdom has no layout; give the map a size so Leaflet requests tiles.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(512);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(512);
+    return render(<PlaceMap places={places} onSelect={vi.fn()} />);
+  }
+
+  function tileSources(container: HTMLElement) {
+    return Array.from(container.querySelectorAll<HTMLImageElement>("img.leaflet-tile"), (tile) =>
+      tile.getAttribute("src"),
+    );
+  }
+
+  it("uses CARTO tiles for the current theme when a key is configured and follows theme changes", async () => {
+    environment.cartoBasemapsKey = "public-test-key";
+    const { container } = renderSizedMap();
+
+    await waitFor(() => expect(tileSources(container).length).toBeGreaterThan(0));
+    expect(
+      tileSources(container).every((src) =>
+        /^https:\/\/basemaps\.cartocdn\.com\/rastertiles\/light_all\/\d+\/\d+\/\d+(@2x)?\.png\?key=public-test-key$/.test(
+          src ?? "",
+        ),
+      ),
+    ).toBe(true);
+    expect(container.querySelector(".leaflet-control-attribution")?.textContent).toContain(
+      "OpenStreetMap contributors © CARTO",
+    );
+    expect(container.querySelector(".tripshare-map")).toHaveAttribute("data-map-tiles", "carto");
+
+    act(() => document.documentElement.setAttribute("data-theme", "dark"));
+    await waitFor(() =>
+      expect(tileSources(container).some((src) => src?.includes("/rastertiles/dark_all/"))).toBe(
+        true,
+      ),
+    );
+    expect(container.querySelector(".tripshare-map")).toHaveAttribute("data-map-theme", "dark");
+  });
+
+  it("falls back to OpenStreetMap tiles without a key", async () => {
+    const { container } = renderSizedMap();
+
+    await waitFor(() => expect(tileSources(container).length).toBeGreaterThan(0));
+    expect(
+      tileSources(container).every((src) =>
+        /^https:\/\/[abc]\.tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(src ?? ""),
+      ),
+    ).toBe(true);
+    expect(container.querySelector(".leaflet-control-attribution")?.textContent).not.toContain(
+      "CARTO",
+    );
+    expect(container.querySelector(".tripshare-map")).toHaveAttribute("data-map-tiles", "osm");
   });
 });

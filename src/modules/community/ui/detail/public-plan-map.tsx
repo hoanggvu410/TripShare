@@ -1,38 +1,29 @@
+"use client";
+
+import dynamic from "next/dynamic";
 import { ExternalLink, MapPinned } from "lucide-react";
 
 import type { PublicPlanSnapshotPlaceV1 } from "@/modules/community/domain/dto";
 
+const MAP_HEIGHT = "h-72 sm:h-80 xl:h-96";
+
+// Leaflet needs the browser; the placeholder keeps the same height so nothing shifts.
+const PublicPlanLeafletMap = dynamic(
+  () => import("@/modules/community/ui/detail/public-plan-leaflet-map"),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className={`flex ${MAP_HEIGHT} items-center justify-center bg-primary-soft text-sm text-muted-foreground`}
+      >
+        Loading map…
+      </div>
+    ),
+  },
+);
+
 export interface PublicPlanMapProps {
   places: PublicPlanSnapshotPlaceV1[];
-}
-
-const MINIMUM_PADDING = 0.02;
-
-function buildEmbedUrl(places: PublicPlanSnapshotPlaceV1[]): string {
-  const latitudes = places.map((place) => place.latitude);
-  const longitudes = places.map((place) => place.longitude);
-  const minimumLatitude = Math.min(...latitudes);
-  const maximumLatitude = Math.max(...latitudes);
-  const minimumLongitude = Math.min(...longitudes);
-  const maximumLongitude = Math.max(...longitudes);
-  const latitudePadding = Math.max((maximumLatitude - minimumLatitude) * 0.15, MINIMUM_PADDING);
-  const longitudePadding = Math.max((maximumLongitude - minimumLongitude) * 0.15, MINIMUM_PADDING);
-  const bounds = [
-    minimumLongitude - longitudePadding,
-    minimumLatitude - latitudePadding,
-    maximumLongitude + longitudePadding,
-    maximumLatitude + latitudePadding,
-  ].join(",");
-  const parameters = new URLSearchParams({
-    bbox: bounds,
-    layer: "mapnik",
-  });
-
-  if (places.length === 1) {
-    parameters.set("marker", `${places[0].latitude},${places[0].longitude}`);
-  }
-
-  return `https://www.openstreetmap.org/export/embed.html?${parameters.toString()}`;
 }
 
 function buildOpenStreetMapUrl(place: PublicPlanSnapshotPlaceV1): string {
@@ -59,13 +50,9 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
 
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface shadow-xs">
-      <iframe
-        title="Map of itinerary places"
-        src={buildEmbedUrl(places)}
-        className="h-72 w-full border-0 sm:h-80 xl:h-96"
-        loading="lazy"
-        referrerPolicy="no-referrer"
-      />
+      <div className={MAP_HEIGHT}>
+        <PublicPlanLeafletMap places={places} />
+      </div>
       <div className="border-t border-border p-4">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           OpenStreetMap

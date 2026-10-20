@@ -1,65 +1,92 @@
-import { render } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
   DESTINATION_TONES,
   DestinationMark,
-  destinationInitials,
+  TRIP_COVER_COUNT,
+  destinationCoverSrc,
   destinationToneIndex,
 } from "@/shared/ui/destination-mark";
 
-function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+const COVER_PATH = /^\/trip-covers\/cover-(0[1-9]|1[0-5])\.svg$/;
+
+/** next/image re-assigns `img.src` after mount to replay early errors, which makes it absolute. */
+function pathOf(image: Element | null) {
+  const src = image?.getAttribute("src");
+  return src ? new URL(src, window.location.href).pathname : null;
+}
+
+describe("destinationCoverSrc", () => {
+  it("is stable for the same destination regardless of case, spacing and Unicode form", () => {
+    expect(destinationCoverSrc("Đà Nẵng & Hội An, Việt Nam")).toBe(
+      destinationCoverSrc("  đà nẵng & hội an, việt nam "),
+    );
+    expect(destinationCoverSrc("Hội An")).toBe(destinationCoverSrc("Hội An".normalize("NFD")));
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
 
-function contrast(a: string, b: string) {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
+  it("maps every destination, including an empty one, to one of the 15 covers", () => {
+    for (const destination of ["Kyoto, Japan", "Paris, France", "Hà Giang", "Sa Pa", "", "  "]) {
+      expect(destinationCoverSrc(destination)).toMatch(COVER_PATH);
+    }
+  });
 
-describe("destinationInitials", () => {
-  it("uses the first place and keeps Vietnamese letters", () => {
-    expect(destinationInitials("Đà Nẵng & Hội An, Việt Nam")).toBe("ĐN");
-    expect(destinationInitials("Hà Giang")).toBe("HG");
-    expect(destinationInitials("Kyoto, Japan")).toBe("KY");
-    expect(destinationInitials("Paris, France")).toBe("PA");
-    expect(destinationInitials("  ")).toBe("?");
+  it("spreads destinations across all 15 covers", () => {
+    const covers = new Set(
+      Array.from({ length: 600 }, (_, index) => destinationCoverSrc(`Destination ${index}`)),
+    );
+    expect(covers.size).toBe(TRIP_COVER_COUNT);
+  });
+
+  it("has a small, square, self-contained SVG for every cover", () => {
+    for (let number = 1; number <= TRIP_COVER_COUNT; number += 1) {
+      const file = `cover-${String(number).padStart(2, "0")}.svg`;
+      const svg = readFileSync(path.join(process.cwd(), "public", "trip-covers", file), "utf8");
+      expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 80 80"/);
+      expect(svg.length).toBeLessThan(2048);
+      expect(svg).not.toMatch(
+        /<script|<style|<image|<foreignObject|href=|\son[a-z]+=|javascript:|data:/i,
+      );
+      expect(svg.replaceAll("http://www.w3.org/2000/svg", "")).not.toMatch(/https?:|\/\//);
+      expect(svg.match(/url\([^)]*\)/g)?.every((ref) => /^url\(#[mf]\)$/.test(ref))).toBe(true);
+    }
   });
 });
 
 describe("destinationToneIndex", () => {
-  it("is stable for the same destination regardless of case and spacing", () => {
-    expect(destinationToneIndex("Đà Nẵng & Hội An, Việt Nam")).toBe(
-      destinationToneIndex("  đà nẵng & hội an, việt nam "),
-    );
-  });
-
-  it("stays inside the palette", () => {
+  it("stays inside the palette and matches case-insensitively", () => {
     for (const destination of ["Kyoto, Japan", "Paris, France", "Hà Giang", "Sa Pa", ""]) {
       const index = destinationToneIndex(destination);
       expect(index).toBeGreaterThanOrEqual(0);
       expect(index).toBeLessThan(DESTINATION_TONES.length);
     }
-  });
-});
-
-describe("DESTINATION_TONES", () => {
-  it("meets WCAG AA contrast for normal text", () => {
-    for (const tone of DESTINATION_TONES) {
-      expect(contrast(tone.background, tone.foreground)).toBeGreaterThanOrEqual(4.5);
-    }
+    expect(destinationToneIndex("Hà Giang")).toBe(destinationToneIndex(" HÀ GIANG"));
   });
 });
 
 describe("DestinationMark", () => {
-  it("is decorative and renders the initials", () => {
+  it("is a decorative cover image with no initials", () => {
     const { container } = render(<DestinationMark destination="Hội An" />);
     const mark = container.firstElementChild!;
     expect(mark).toHaveAttribute("aria-hidden", "true");
-    expect(mark).toHaveTextContent("HA");
+    expect(mark).toHaveTextContent("");
+    const image = mark.querySelector("img");
+    expect(pathOf(image)).toBe(destinationCoverSrc("Hội An"));
+    expect(image).toHaveAttribute("alt", "");
+  });
+
+  it("keeps the colour block, still without initials, when the cover fails to load", () => {
+    const { container } = render(<DestinationMark destination="Hội An" size="lg" />);
+    const mark = container.firstElementChild as HTMLElement;
+    fireEvent.error(mark.querySelector("img")!);
+    expect(mark.querySelector("img")).toBeNull();
+    expect(mark).toHaveTextContent("");
+    const tone = DESTINATION_TONES[destinationToneIndex("Hội An")];
+    expect(mark).toHaveAttribute("data-tone", tone.name);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(tone.background.slice(i, i + 2), 16));
+    expect(mark.style.backgroundColor).toBe(`rgb(${r}, ${g}, ${b})`);
   });
 });

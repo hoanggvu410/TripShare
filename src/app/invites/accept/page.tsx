@@ -25,7 +25,7 @@ export default async function AcceptInvitePage({
       <GlobalNavbar
         activeHref="/trips"
         profileHref="/profile"
-        user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="py-12 sm:py-20">
         <Card className="mx-auto max-w-lg border-border shadow-card" padding="lg">

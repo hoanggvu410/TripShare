@@ -45,7 +45,7 @@ export default async function TripOverviewPage({
       <GlobalNavbar
         newTripHref="/trips/new"
         profileHref="/profile"
-        user={{ name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <main
         id="main-content"

@@ -1,7 +1,10 @@
+"use client";
+
 import * as React from "react";
 import Image from "next/image";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { stableHash } from "@/shared/ui/stable-hash";
 import { cn, getInitials } from "@/shared/utils";
 
 const avatarVariants = cva(
@@ -21,6 +24,18 @@ const avatarVariants = cva(
   },
 );
 
+/** Number of generated avatars in `public/avatars/` (`avatar-01.svg` … `avatar-15.svg`). */
+export const DEFAULT_AVATAR_COUNT = 15;
+
+/** Stable 32-bit hash of an avatar seed (shared FNV-1a helper). */
+export const avatarSeedHash = stableHash;
+
+/** Generated avatar for a person: `avatar-NN.svg` with `NN = hash(seed) mod 15 + 1`. */
+export function defaultAvatarSrc(seed: string) {
+  const number = (avatarSeedHash(seed) % DEFAULT_AVATAR_COUNT) + 1;
+  return `/avatars/avatar-${String(number).padStart(2, "0")}.svg`;
+}
+
 export interface AvatarProps
   extends
     Omit<React.HTMLAttributes<HTMLSpanElement>, "children">,
@@ -28,13 +43,36 @@ export interface AvatarProps
   name: string;
   src?: string;
   alt?: string;
+  /** Stable key for the generated avatar, usually the user id. Falls back to `name`. */
+  seed?: string;
 }
 
-export function Avatar({ name, src, alt = "", size, className, ...props }: AvatarProps) {
+export function Avatar({ name, src, alt = "", seed, size, className, ...props }: AvatarProps) {
+  const generatedSrc = defaultAvatarSrc(seed ?? name);
+  // Explicit picture first, then the generated avatar, then initials once both fail to load.
+  const [failedSources, setFailedSources] = React.useState<readonly string[]>([]);
+  const imageSrc = [src, generatedSrc].find(
+    (candidate) => candidate && !failedSources.includes(candidate),
+  );
+
   return (
     <span className={cn(avatarVariants({ size }), className)} title={name} {...props}>
-      {src ? (
-        <Image src={src} alt={alt || name} fill sizes="64px" className="object-cover" unoptimized />
+      {imageSrc ? (
+        <Image
+          key={imageSrc}
+          src={imageSrc}
+          // The generated avatar is decorative: the name is always available as sr-only text.
+          alt={imageSrc === src ? alt || name : ""}
+          fill
+          sizes="64px"
+          className="object-cover"
+          unoptimized
+          onError={() =>
+            setFailedSources((failed) =>
+              failed.includes(imageSrc) ? failed : [...failed, imageSrc],
+            )
+          }
+        />
       ) : (
         <span aria-hidden="true">{getInitials(name)}</span>
       )}
@@ -44,7 +82,7 @@ export function Avatar({ name, src, alt = "", size, className, ...props }: Avata
 }
 
 export interface AvatarStackProps extends React.HTMLAttributes<HTMLDivElement> {
-  people: Array<Pick<AvatarProps, "name" | "src" | "alt">>;
+  people: Array<Pick<AvatarProps, "name" | "src" | "alt" | "seed">>;
   max?: number;
   size?: VariantProps<typeof avatarVariants>["size"];
 }
@@ -66,7 +104,7 @@ export function AvatarStack({
       {...props}
     >
       {visible.map((person) => (
-        <Avatar key={person.name} {...person} size={size} />
+        <Avatar key={person.seed ?? person.name} {...person} size={size} />
       ))}
       {overflow > 0 ? (
         <span className={cn(avatarVariants({ size }), "bg-surface-muted text-muted-foreground")}>

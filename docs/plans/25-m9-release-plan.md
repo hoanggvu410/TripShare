@@ -4,6 +4,13 @@
 - Status: **DRAFT 2026-10-19** — chưa freeze. Các quyết định ở §3 cần user chốt trước khi viết Task Contract.
 - Baseline: `main` @ `1a0d839` (đã push theo user).
 - **Ngoại lệ bắt đầu sớm (user duyệt 2026-10-20):** M9-F2 (tile CARTO) và M9-F3 (avatar mức A) không phụ thuộc D1–D7 nên được làm trước khi plan freeze. Task Contracts: `docs/agents/tasks/m9-f2-f3-contracts.md`.
+- **F2/F3/F4 DONE 2026-10-20** trên `agent/m9/f2-f3-tiles-avatars`, merge vào `main`. Contracts: `docs/agents/tasks/m9-f2-f3-contracts.md`, `docs/agents/tasks/m9-f2-f4-contracts.md`.
+  - F2: tile CARTO raster `rastertiles/{light_all|dark_all}` với `NEXT_PUBLIC_CARTO_BASEMAPS_KEY` (rỗng → OSM như cũ); public plan dùng map Leaflet read-only thay iframe OSM; key chỉ nằm trong file env local của user, không có trong commit nào (kiểm bằng `git log -p main..HEAD | grep -c cb1_` = 0). User cần giới hạn key theo domain trong dashboard CARTO.
+  - F3: 15 avatar Boring `beam` trong `public/avatars/`, chọn theo hash `userId` (tên ở trang public), cùng một người cùng avatar ở mọi chỗ.
+  - F4: 15 cover Boring `marble` trong `public/trip-covers/`, `DestinationMark` chọn theo hash điểm đến, không còn chữ viết tắt.
+  - Sai lệch phạm vi được Orchestrator duyệt: navbar và header nhận `id`/`seed` (amendment F3); sửa 1 test iframe ở `public-plan-detail.test.tsx`; hash chuyển sang `src/shared/ui/stable-hash.ts`.
+  - Kiểm chứng: `typecheck`/`lint`/`format:check` exit 0; `test:unit` 53 file 285/285; client boundary 0 leak; exception 1 mỗi file; `build` OK; `git diff --check main..HEAD` sạch. `test:e2e` lần 1: 9/10, `plan-flow.spec.ts:213` timeout chờ PATCH plan-mode, test chạy 2,3 h (suite 21,1 h) do máy ngủ giữa chừng → môi trường; chạy lại: 10/10 (3,9 m).
+  - Còn lại: aria-label của map Plan bị react-leaflet v5 bỏ qua (có sẵn từ trước, chưa sửa).
 - Owner: Orchestrator. Thực hiện bởi `backend` / `frontend` agent theo Task Contract, `verifier` cuối đợt.
 - Nhãn dùng trong tài liệu: **[Đã xác minh trong repo]** = đọc trực tiếp từ file ở baseline; **[Giả định]** = chưa kiểm chứng; **[Khuyến nghị]** = đề xuất của Orchestrator; **cần xác minh** = thông tin nhà cung cấp (giá, giới hạn free tier, tính năng) phải tra tài liệu chính thức trước khi chốt. Plan này không nêu con số giá hay giới hạn nào.
 

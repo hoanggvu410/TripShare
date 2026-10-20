@@ -13,6 +13,7 @@ import {
 } from "react-leaflet";
 
 import type { PlaceDto } from "@/modules/planning/domain/dto";
+import { MAP_THEME_STYLES, mapTileLayerOptions, useMapTheme } from "@/shared/ui/map-tiles";
 
 const DEFAULT_CENTER: LatLngExpression = [16.0544, 108.2022];
 
@@ -125,6 +126,8 @@ export default function PlaceMap({
   onLocationSelect,
 }: PlaceMapProps) {
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
+  const theme = useMapTheme();
+  const tiles = mapTileLayerOptions(theme);
   const numbers = useMemo(() => placeMarkerNumbers(places, routePlaceIds), [places, routePlaceIds]);
   const icons = useMemo(
     () =>
@@ -147,8 +150,12 @@ export default function PlaceMap({
     .map((place) => [place.latitude, place.longitude] as [number, number]);
 
   return (
-    <div className="tripshare-plan-map relative isolate h-full">
-      <style>{`[data-theme="dark"] .tripshare-plan-map .leaflet-tile { filter: grayscale(.72) invert(.9) hue-rotate(165deg) brightness(.83) contrast(.84); } [data-theme="dark"] .tripshare-plan-map .leaflet-control-attribution { background: var(--surface); color: var(--text); } [data-theme="dark"] .tripshare-plan-map .leaflet-control-attribution a { color: #c8dcff; text-decoration: underline; text-underline-offset: 2px; } [data-theme="dark"] .tripshare-plan-map .leaflet-control-attribution a:focus-visible { outline: 2px solid #ffad86; outline-offset: 2px; border-radius: 2px; }`}</style>
+    <div
+      className="tripshare-map tripshare-plan-map relative isolate h-full"
+      data-map-theme={theme}
+      data-map-tiles={tiles.provider}
+    >
+      <style>{MAP_THEME_STYLES}</style>
       <MapContainer
         center={DEFAULT_CENTER}
         zoom={places.length ? 12 : 5}
@@ -157,8 +164,9 @@ export default function PlaceMap({
         aria-label="Trip places map"
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          url={tiles.url}
+          attribution={tiles.attribution}
+          maxZoom={tiles.maxZoom}
           eventHandlers={{
             tileerror: () => setTilesUnavailable(true),
             tileload: () => setTilesUnavailable(false),
