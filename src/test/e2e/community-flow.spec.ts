@@ -326,6 +326,23 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
     800,
     16 / 9,
   );
+  // M9-F7: the card's "⋯" menu offers Share and Clone; signed-out Clone goes to login first.
+  const cardMenuButton = anonymousPage.getByRole("button", {
+    name: "More actions for Three peaceful temple days in Kyoto",
+  });
+  await cardMenuButton.click();
+  const cardMenu = anonymousPage.getByRole("menu");
+  await expect(cardMenu.getByRole("menuitem")).toHaveText(["Share", "Clone"]);
+  await expect(cardMenu.getByRole("menuitem", { name: "Share" })).toBeFocused();
+  await anonymousPage.keyboard.press("Escape");
+  await expect(cardMenu).toHaveCount(0);
+  await expect(cardMenuButton).toBeFocused();
+  await cardMenuButton.click();
+  await cardMenu.getByRole("menuitem", { name: "Clone" }).click();
+  await expect(anonymousPage).toHaveURL(
+    `/login?callbackUrl=${encodeURIComponent(`/plans/${publication.id}`)}`,
+  );
+  await anonymousPage.goBack();
   await anonymousPage.getByRole("link", { name: "Three peaceful temple days in Kyoto" }).click();
 
   await expect(anonymousPage).toHaveURL(`/plans/${publication.id}`);

@@ -172,6 +172,28 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await ownerPage.getByRole("button", { name: "Close panel" }).click();
   await expect(savedPlaceDetail).toHaveCount(0);
 
+  // M9-F7-1: "Manage & share" opened on the Plan tab stays above the plan list and map,
+  // on a phone-sized screen (list is a bottom sheet) and on desktop.
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    await ownerPage.setViewportSize(viewport);
+    await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+    const manageDialog = ownerPage.getByRole("dialog", { name: "Manage trip" });
+    await expect(manageDialog).toBeVisible();
+    const box = (await manageDialog.boundingBox())!;
+    // The element painted near the dialog's bottom edge must belong to the dialog itself.
+    const onTop = await manageDialog.evaluate(
+      (dialog, [x, y]) => dialog.contains(document.elementFromPoint(x, y)),
+      [box.x + box.width / 2, box.y + box.height - 24] as const,
+    );
+    expect(onTop).toBe(true);
+    await ownerPage.keyboard.press("Escape");
+    await expect(manageDialog).toHaveCount(0);
+  }
+  await ownerPage.setViewportSize({ width: 1280, height: 720 });
+
   await memberPage.goto(`${tripUrl}/plan`);
   await expect(memberPage.getByText("My Khe Beach").first()).toBeVisible();
   const ownerItinerary = ownerPage.getByRole("region", { name: "Collaborative plan" });
