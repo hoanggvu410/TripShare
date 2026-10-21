@@ -24,9 +24,6 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
             <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.2] text-foreground xl:text-5xl">
               Your group is waiting for the next plan.
             </h2>
-            <p className="mt-5 max-w-sm text-base leading-7 text-secondary-foreground">
-              Sign in to keep planning the trip together.
-            </p>
           </div>
           <p className="text-sm text-muted-foreground">Đà Lạt, Hội An, or somewhere new.</p>
         </aside>

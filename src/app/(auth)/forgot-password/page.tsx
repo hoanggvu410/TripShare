@@ -10,7 +10,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell
       title="Forgot your password?"
-      description="Enter your email to receive password reset instructions."
+      description="We'll email you a reset link."
       footer={
         <p className="text-center text-sm">
           <Link className="font-semibold text-primary hover:underline" href="/login">

@@ -178,7 +178,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
         Search for a place
       </label>
       <p id={hintId} className="mt-0.5 text-xs text-muted-foreground">
-        Pick a suggestion to fill in the details below, or click the map.
+        Pick a result or click the map.
       </p>
       <div className="relative mt-2">
         <Search

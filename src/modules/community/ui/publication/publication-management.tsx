@@ -274,8 +274,7 @@ export function PublicationManagement({
                   Share this plan
                 </CardTitle>
                 <CardDescription className="mt-1 max-w-2xl">
-                  Create a plan template for the community. Members, expenses, comments, and exact
-                  trip dates remain private.
+                  Members, expenses, comments and exact dates stay private.
                 </CardDescription>
               </div>
             </div>
@@ -318,10 +317,7 @@ export function PublicationManagement({
           ) : (
             <div className="mb-5 flex items-start gap-3 rounded-card border border-primary/15 bg-primary-soft p-4 text-sm leading-6 text-primary-hover">
               <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-              <p>
-                This plan has not been shared. Check its public name and destination before
-                continuing.
-              </p>
+              <p>Check the public name and destination.</p>
             </div>
           )}
 
@@ -329,11 +325,7 @@ export function PublicationManagement({
             <p className="mb-5 flex items-start gap-3 rounded-card border border-border bg-surface-muted p-4 text-sm leading-6">
               <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
               <span>
-                <span className="font-semibold">Republish to update the public cover.</span>{" "}
-                <span className="text-muted-foreground">
-                  The trip cover changed after this plan was last shared. Select “Update plan
-                  template” to use it on the public page.
-                </span>
+                <span className="font-semibold">Republish to update the public cover.</span>
               </span>
             </p>
           ) : null}
@@ -431,8 +423,7 @@ export function PublicationManagement({
           <DialogHeader>
             <DialogTitle>Stop sharing this plan?</DialogTitle>
             <DialogDescription>
-              The plan template will be kept so you can share it again. Your private trip will not
-              change.
+              You can share it again later. Your trip stays as is.
             </DialogDescription>
           </DialogHeader>
           {mutationError ? (

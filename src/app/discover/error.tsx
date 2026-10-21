@@ -14,9 +14,7 @@ export default function DiscoverError({ reset }: { reset: () => void }) {
           <h1 className="font-display text-2xl font-semibold leading-[1.2]">
             Couldn&apos;t load itineraries
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Explore is temporarily unavailable. Your private trips are unaffected.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">Your private trips are unaffected.</p>
           <Button className="mt-5" onClick={reset}>
             Try again
           </Button>

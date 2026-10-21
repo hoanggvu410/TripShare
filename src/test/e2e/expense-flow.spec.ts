@@ -68,6 +68,8 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   const tripUrl = ownerPage.url();
   const tripId = new URL(tripUrl).pathname.split("/").pop()!;
   await ownerPage.getByRole("link", { name: /^Expenses/ }).click();
+  // Overview also says "No expenses yet" (two cards), so wait for the Expenses tab first.
+  await expect(ownerPage).toHaveURL(/\/expenses$/);
   await expect(ownerPage.getByText("No expenses yet")).toBeVisible();
 
   await ownerPage.getByRole("link", { name: /^Members/ }).click();
@@ -158,14 +160,14 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   await memberPage.getByRole("checkbox", { name: settleTick }).click();
   const memberPaid = memberPage.getByRole("region", { name: "Paid" });
   await expect(memberPaid).toContainText("Expense Member paid Expense Owner");
-  await expect(memberPage.getByText("Everyone is settled up.")).toBeVisible();
+  await expect(memberPage.getByText("All paid up")).toBeVisible();
   await expect(memberPage.getByRole("checkbox", { name: settleTick })).toHaveCount(0);
 
   await ownerPage.reload();
   const ownerPaid = ownerPage.getByRole("region", { name: "Paid" });
   await expect(ownerPaid).toContainText("Expense Member paid Expense Owner");
   await expect(ownerPaid).toContainText("Marked by Expense Member");
-  await expect(ownerPage.getByText("Everyone is settled up.")).toBeVisible();
+  await expect(ownerPage.getByText("All paid up")).toBeVisible();
   await ownerPaid
     .getByRole("button", { name: /^Undo Expense Member paid Expense Owner 101\s₫$/ })
     .click();

@@ -37,7 +37,7 @@ export default async function AcceptInvitePage({
                 This invitation link is incomplete
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Ask the trip owner to send you the complete invitation link.
+                Ask the owner for the full link.
               </p>
               <Link
                 className="mt-5 inline-flex min-h-11 items-center rounded-control font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"

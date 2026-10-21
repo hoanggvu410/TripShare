@@ -155,7 +155,7 @@ export function GlobalNavbar({
               <SheetContent side="right">
                 <SheetHeader>
                   <SheetTitle>TripShare navigation</SheetTitle>
-                  <SheetDescription>
+                  <SheetDescription className="sr-only">
                     Explore, open your trips, or review trip expenses.
                   </SheetDescription>
                 </SheetHeader>

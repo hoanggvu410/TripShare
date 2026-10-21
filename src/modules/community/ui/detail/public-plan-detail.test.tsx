@@ -113,7 +113,7 @@ describe("PublicPlanDetail", () => {
     expect(screen.getByRole("heading", { name: "Day 2" })).toBeVisible();
     expect(screen.getByText("08:30")).toHaveAttribute("datetime", "08:30");
     expect(screen.getByText("Temple")).toBeVisible();
-    expect(screen.getByText("No places were shared for this day.")).toBeVisible();
+    expect(screen.getByText("No places shared")).toBeVisible();
   });
 
   it("renders a read-only map without the OpenStreetMap iframe and linked snapshot places", () => {

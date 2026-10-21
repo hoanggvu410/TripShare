@@ -18,7 +18,7 @@ export default async function RegisterPage({
   return (
     <AuthShell
       title="Plan your next trip together"
-      description="Make a private space for plans and shared expenses with friends."
+      description="Plans and shared expenses, together."
       footer={
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}

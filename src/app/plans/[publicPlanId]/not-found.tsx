@@ -22,8 +22,7 @@ export default function PublicPlanNotFound() {
             Itinerary not found
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            This itinerary may no longer be shared, or the link may be incorrect. You can still
-            explore other community itineraries.
+            It may no longer be shared, or the link is wrong.
           </p>
           <Button asChild className="mt-6">
             <Link href="/discover">Explore itineraries</Link>

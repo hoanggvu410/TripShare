@@ -19,7 +19,7 @@ export interface TripWorkspaceTrip {
 }
 
 /**
- * Top row shared by every trip workspace tab (UI-01 D7): Back to My Trips on the left, the
+ * Top row shared by every trip workspace tab (UI-01 D7): Back (to My Trips) on the left, the
  * viewer's role badge and, for owners, Manage & share on the right.
  */
 export function TripWorkspaceTopBar({
@@ -39,7 +39,7 @@ export function TripWorkspaceTopBar({
         className="inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronLeft className="size-4" aria-hidden="true" />
-        Back to My Trips
+        Back
       </Link>
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant="primary">{isOwner ? "Trip owner" : "Member"}</Badge>

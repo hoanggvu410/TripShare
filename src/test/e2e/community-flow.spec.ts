@@ -388,7 +388,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await expect(
     clonerPage.getByRole("heading", { name: "My independent Kyoto plan" }).first(),
   ).toBeVisible();
-  await expect(clonerPage.getByText("Every journey starts with you.")).toBeVisible();
+  await expect(clonerPage.getByText("Just you so far")).toBeVisible();
   await expect(clonerPage.getByText("Original author: M8 Publisher")).toBeVisible();
   await expect(clonerPage.getByRole("link", { name: "View original plan" })).toHaveAttribute(
     "href",

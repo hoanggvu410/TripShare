@@ -384,9 +384,7 @@ export function RegisterForm({ redirectTo }: { redirectTo: string }) {
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
-      <p className="text-xs leading-5 text-muted-foreground">
-        Use 12–128 characters. Your password is kept exactly as entered.
-      </p>
+      <p className="text-xs leading-5 text-muted-foreground">12–128 characters.</p>
       <FormStatus error={error} />
       {duplicate ? (
         <div className="grid gap-2 sm:grid-cols-3">

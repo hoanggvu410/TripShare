@@ -1885,7 +1885,7 @@ There is no cover/media field in the publish form: publish and republish copy th
 
 Unpublish requires confirmation. It removes the plan from Explore, public detail and clone while retaining the hidden snapshot for later republish.
 
-When the Trip cover differs from the PublicPlan cover, the publication panel shows "Republish to update the public cover." with a pointer to "Update plan template". It disappears once republish copies the current cover.
+When the Trip cover differs from the PublicPlan cover, the publication panel shows "Republish to update the public cover." It disappears once republish copies the current cover.
 
 ## 64.1 Cover photo picker (M9-F5)
 
@@ -1893,4 +1893,4 @@ When the Trip cover differs from the PublicPlan cover, the publication panel sho
 
 - OWNER sees "Change cover", which opens "Choose a cover photo": native radio inputs in one group, "No cover" first, then one labelled fieldset per catalog group, each option a 16:9 thumbnail with its label. Arrow keys move the selection; focus starts on the selected option; the focus ring and a check mark show on the tile.
 - "Save cover" is enabled only when the choice differs and sends `PUT /api/v1/trips/:tripId/cover`. While it runs, the preview shows the choice and the controls are disabled ("Saving…"). On success the picker closes, focus returns to "Change cover" and a status line confirms the change, without a reload. On error the preview rolls back, the picker stays open with the API message in an alert, and the choice is kept for a retry. Cancel discards the choice.
-- MEMBER sees the cover and "Only the trip owner can change the cover." with no controls. "Manage & share" itself is OWNER-only in the workspace; the server enforces OWNER on `PUT /cover`.
+- MEMBER sees the cover and "Only the owner can change the cover." with no controls. "Manage & share" itself is OWNER-only in the workspace; the server enforces OWNER on `PUT /cover`.

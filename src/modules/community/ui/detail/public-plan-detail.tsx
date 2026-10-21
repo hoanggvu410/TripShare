@@ -91,9 +91,6 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
                 durationDays={plan.durationDays}
                 isAuthenticated={isAuthenticated}
               />
-              <p className="text-sm text-muted-foreground">
-                Make your own trip from this itinerary and tailor it later.
-              </p>
             </div>
             <div className="mt-8 border-t border-border pt-5">
               <PublishedBy plan={plan} />
@@ -194,7 +191,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
                     </ol>
                   ) : (
                     <p className="mt-5 rounded-control border border-dashed border-border p-4 text-sm text-muted-foreground">
-                      No places were shared for this day.
+                      No places shared
                     </p>
                   )}
                 </Card>
@@ -207,9 +204,6 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Places</p>
             <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Map</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              See where the stops in this shared itinerary are located.
-            </p>
           </div>
           <PublicPlanMap places={plan.snapshot.places} />
         </aside>

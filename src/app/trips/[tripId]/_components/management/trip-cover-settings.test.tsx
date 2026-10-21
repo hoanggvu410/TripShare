@@ -319,7 +319,7 @@ describe("TripCoverSettings", () => {
     await waitFor(() => expect(currentCover(section)).toHaveTextContent("Sunset valley"));
     expect(previewOf(section)).toHaveAttribute("data-cover-key", "sunset-valley");
     expect(within(section).queryByRole("button", { name: "Change cover" })).toBeNull();
-    expect(within(section).getByText("Only the trip owner can change the cover.")).toBeVisible();
+    expect(within(section).getByText("Only the owner can change the cover.")).toBeVisible();
   });
 
   it("reports a load error and retries the trip request", async () => {

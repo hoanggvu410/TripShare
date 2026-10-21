@@ -42,7 +42,7 @@ describe("Expense dashboard", () => {
     render(<ExpenseDashboard {...props} />);
     expect(screen.getByText("No expenses yet")).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("all");
-    expect(screen.getByText("No transfers are needed right now.")).toBeVisible();
+    expect(screen.getByText("All settled")).toBeVisible();
     expect(screen.getByText("0 expenses recorded")).toBeVisible();
     expect(screen.getByText("1 person")).toBeVisible();
   });
@@ -166,7 +166,7 @@ describe("Expense dashboard", () => {
 
     await user.click(screen.getByRole("checkbox", { name: /^Mark Linh pays Mai 50\s₫ as paid$/ }));
 
-    expect(await screen.findByText("Everyone is settled up.")).toBeVisible();
+    expect(await screen.findByText("All paid up")).toBeVisible();
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/trips/trip-1/settlement", {
       cache: "no-store",
     });

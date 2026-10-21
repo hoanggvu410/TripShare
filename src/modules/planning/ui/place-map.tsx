@@ -195,12 +195,12 @@ export default function PlaceMap({
           role="status"
           className="absolute bottom-8 left-3 z-[450] max-w-[17rem] rounded-control border border-border bg-surface px-3 py-2 text-xs text-foreground shadow-card"
         >
-          Map tiles could not load. Saved locations remain available; check your connection.
+          Map tiles could not load. Check your connection.
         </p>
       ) : null}
       {routePositions.length > 1 ? (
         <p className="pointer-events-none absolute right-3 top-3 z-[450] w-[calc(100%-5.5rem)] max-w-[15rem] rounded-control border border-border bg-surface/95 px-3 py-2 text-xs text-foreground shadow-card">
-          Connecting lines show stop order, not a travel route.
+          Lines show stop order, not routes.
         </p>
       ) : null}
     </div>

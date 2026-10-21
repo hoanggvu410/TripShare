@@ -244,7 +244,7 @@ export function RealtimePlanBoundary({
               ? "Saved"
               : syncState === "saving"
                 ? "Syncing…"
-                : "Changes are taking longer to save"}
+                : "Saving slowly"}
           </Badge>
         ) : null}
         {syncState === "delayed" && connected && !isOffline ? (
@@ -265,7 +265,7 @@ export function RealtimePlanBoundary({
       </div>
       {uncertainEdits ? (
         <p className="mt-3 rounded-control border border-yellow/35 bg-yellow-soft p-3 text-sm">
-          Access permissions changed. You may need to repeat some unconfirmed edits.
+          Access changed. Some recent edits may not have saved.
         </p>
       ) : null}
       {connected ? (

@@ -60,7 +60,7 @@ describe("ExpenseTripPicker", () => {
     const user = userEvent.setup();
     render(<ExpenseTripPicker />);
     await user.click(screen.getByRole("button", { name: "Expenses" }));
-    expect(await screen.findByText("You do not have any trips yet.")).toBeInTheDocument();
+    expect(await screen.findByText("No trips yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New Trip" })).toHaveAttribute("href", "/trips/new");
     expect(screen.queryByRole("link", { name: /expenses/ })).not.toBeInTheDocument();
   });

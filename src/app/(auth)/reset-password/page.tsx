@@ -16,7 +16,7 @@ export default async function ResetPasswordPage({
   return (
     <AuthShell
       title="Choose a new password"
-      description="Changing your password here won't sign you out on other devices."
+      description="Other devices stay signed in."
       footer={
         <p className="text-center text-sm">
           <Link className="font-semibold text-primary hover:underline" href="/login">

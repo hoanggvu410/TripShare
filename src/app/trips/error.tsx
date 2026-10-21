@@ -15,9 +15,7 @@ export default function TripsError({
         <h1 className="font-display text-2xl font-semibold leading-[1.2]">
           Could not load your trips
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Your trips are temporarily unavailable. Please try again.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">Please try again.</p>
         <Button className="mt-5" onClick={reset}>
           Try again
         </Button>

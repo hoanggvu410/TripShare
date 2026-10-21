@@ -108,7 +108,7 @@ export default async function TripExpensesPage({
               Expenses in {trip.currency} are not supported yet
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              The trip owner can choose a supported currency before recording the first expense.
+              The owner can change the trip currency.
             </p>
           </Card>
         )}

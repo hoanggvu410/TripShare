@@ -163,9 +163,6 @@ export function SettleUp({
                 {plural(reduction.simplifiedCount, "transfer")}
               </p>
             ) : null}
-            <p className="mt-1 text-sm text-muted-foreground">
-              Suggested transfers are calculated from current group balances.
-            </p>
           </div>
           <p
             role="status"
@@ -240,15 +237,13 @@ export function SettleUp({
             })}
             {transfers.length === 0 ? (
               <li className="p-3 text-sm text-muted-foreground">
-                {payments.length > 0
-                  ? "Everyone is settled up."
-                  : "No transfers are needed right now."}
+                {payments.length > 0 ? "All paid up" : "All settled"}
               </li>
             ) : null}
           </ul>
           {transfers.length > 0 ? (
             <p className="border-t border-border px-5 py-3 text-xs leading-5 text-muted-foreground">
-              Tick a transfer once the money is sent. Only the payer or the receiver can tick it.
+              Tick a transfer once paid.
             </p>
           ) : null}
         </section>

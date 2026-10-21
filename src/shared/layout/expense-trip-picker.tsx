@@ -55,7 +55,7 @@ function ExpenseTripList({
   if (status === "unauthenticated") {
     return (
       <div className="space-y-3 py-4 text-sm">
-        <p>Sign in to see expenses for your trips.</p>
+        <p>Sign in to see expenses.</p>
         <Button asChild size="sm">
           <Link href="/login">Sign in</Link>
         </Button>
@@ -77,7 +77,7 @@ function ExpenseTripList({
   if (status === "empty") {
     return (
       <div className="space-y-3 py-4 text-sm">
-        <p>You do not have any trips yet.</p>
+        <p>No trips yet</p>
         <Button asChild size="sm">
           <Link href="/trips/new">New Trip</Link>
         </Button>
@@ -208,7 +208,7 @@ export function ExpenseTripPicker({ variant = "dialog" }: { variant?: "dialog" |
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Trip expenses</DialogTitle>
-          <DialogDescription>Choose one of your trips to view its expenses.</DialogDescription>
+          <DialogDescription>Pick a trip.</DialogDescription>
         </DialogHeader>
         <ExpenseTripList status={status} trips={trips} retry={retry} />
       </DialogContent>

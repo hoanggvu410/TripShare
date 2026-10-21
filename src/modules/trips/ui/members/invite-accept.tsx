@@ -44,10 +44,6 @@ export function InviteAccept({ token }: { token: string }) {
       <h1 className="mt-2 font-display text-3xl font-semibold leading-[1.2] tracking-[-0.02em]">
         Ready to go together?
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-        The trip remains private until you accept. Multiple signed-in people can use this link
-        before it expires.
-      </p>
       {error ? (
         <p
           role="alert"

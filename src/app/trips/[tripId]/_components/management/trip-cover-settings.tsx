@@ -225,9 +225,6 @@ export function TripCoverSettings({
         <h2 id={headingId} className="font-bold">
           Cover photo
         </h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Shown on My Trips, and on Explore once you share or republish the plan.
-        </p>
 
         {state.status === "loading" ? (
           <div className="mt-4" role="status" aria-label="Loading cover photo">
@@ -285,8 +282,7 @@ export function TripCoverSettings({
                     <DialogHeader>
                       <DialogTitle>Choose a cover photo</DialogTitle>
                       <DialogDescription>
-                        Pick a photo for this trip. Choose “No cover” to use the destination
-                        pattern.
+                        “No cover” uses the destination pattern.
                       </DialogDescription>
                     </DialogHeader>
                     <form
@@ -360,7 +356,7 @@ export function TripCoverSettings({
                 </Dialog>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Only the trip owner can change the cover.
+                  Only the owner can change the cover.
                 </p>
               )}
             </div>

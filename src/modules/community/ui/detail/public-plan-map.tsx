@@ -41,9 +41,6 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
       <div className="flex min-h-72 flex-col items-center justify-center rounded-card border border-dashed border-border bg-surface-muted p-6 text-center">
         <MapPinned aria-hidden="true" className="size-8 text-muted-foreground" />
         <p className="mt-3 text-sm font-semibold">No places to show on the map</p>
-        <p className="mt-1 max-w-xs text-sm leading-6 text-muted-foreground">
-          No place coordinates were shared in this itinerary.
-        </p>
       </div>
     );
   }

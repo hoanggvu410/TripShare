@@ -134,9 +134,7 @@ function AuthenticatedClonePlanDialog({
       <DialogContent aria-busy={pending || undefined}>
         <DialogHeader>
           <DialogTitle>Create a trip from this itinerary</DialogTitle>
-          <DialogDescription>
-            Choose a departure date. TripShare will create a private trip for your group to edit.
-          </DialogDescription>
+          <DialogDescription>You get a private copy to edit.</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-3 rounded-card border border-border bg-surface-muted p-4 sm:grid-cols-2">

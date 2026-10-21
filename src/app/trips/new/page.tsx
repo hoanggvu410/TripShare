@@ -24,9 +24,6 @@ export default async function NewTripPage() {
           <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.2]">
             Create a new trip
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-secondary-foreground">
-            Choose a destination and dates, then invite your group to plan together.
-          </p>
         </header>
         <CreateTripForm />
       </PageContainer>

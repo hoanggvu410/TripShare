@@ -22,10 +22,7 @@ describe("TripWorkspaceTopBar", () => {
   it("shows the owner badge and Manage & share for the owner", () => {
     render(<TripWorkspaceTopBar tripId="trip-1" trip={{ ...trip, currentUserRole: "OWNER" }} />);
 
-    expect(screen.getByRole("link", { name: /Back to My Trips/ })).toHaveAttribute(
-      "href",
-      "/trips",
-    );
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/trips");
     expect(screen.getByText("Trip owner")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Manage & share/ })).toBeInTheDocument();
   });
