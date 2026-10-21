@@ -68,6 +68,8 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   const tripUrl = ownerPage.url();
   const tripId = new URL(tripUrl).pathname.split("/").pop()!;
   await ownerPage.getByRole("link", { name: /^Expenses/ }).click();
+  // Overview also says "No expenses yet" (two cards), so wait for the Expenses tab first.
+  await expect(ownerPage).toHaveURL(/\/expenses$/);
   await expect(ownerPage.getByText("No expenses yet")).toBeVisible();
 
   await ownerPage.getByRole("link", { name: /^Members/ }).click();
