@@ -26,6 +26,15 @@ export interface ClonePlanDialogProps {
   isAuthenticated: boolean;
 }
 
+/** Controlled variant for callers that open the dialog themselves (e.g. the Explore card menu). */
+export interface ControlledClonePlanDialogProps extends Omit<
+  ClonePlanDialogProps,
+  "isAuthenticated"
+> {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
 interface ApiErrorBody {
   error?: { message?: string };
 }
@@ -64,14 +73,27 @@ export function ClonePlanDialog({
   );
 }
 
+export function ControlledClonePlanDialog(props: ControlledClonePlanDialogProps) {
+  return <AuthenticatedClonePlanDialog {...props} />;
+}
+
 function AuthenticatedClonePlanDialog({
   publicPlanId,
   title,
   destination,
   durationDays,
-}: Omit<ClonePlanDialogProps, "isAuthenticated">) {
+  open: controlledOpen,
+  onOpenChange,
+}: Omit<ClonePlanDialogProps, "isAuthenticated"> & {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlled ? controlledOpen : uncontrolledOpen;
+  const setOpen = (next: boolean) =>
+    controlled ? onOpenChange?.(next) : setUncontrolledOpen(next);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const nameId = React.useId();
@@ -125,12 +147,14 @@ function AuthenticatedClonePlanDialog({
         if (!nextOpen) setError(null);
       }}
     >
-      <DialogTrigger asChild>
-        <Button size="lg" className="w-full sm:w-auto">
-          <Copy aria-hidden="true" />
-          Use this itinerary
-        </Button>
-      </DialogTrigger>
+      {controlled ? null : (
+        <DialogTrigger asChild>
+          <Button size="lg" className="w-full sm:w-auto">
+            <Copy aria-hidden="true" />
+            Use this itinerary
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent aria-busy={pending || undefined}>
         <DialogHeader>
           <DialogTitle>Create a trip from this itinerary</DialogTitle>

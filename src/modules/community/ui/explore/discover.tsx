@@ -7,6 +7,7 @@ import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { TripCover } from "@/shared/ui/trip-cover";
+import { PlanCardMenu } from "@/modules/community/ui/explore/plan-card-menu";
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 import { cn } from "@/shared/utils";
 
@@ -26,12 +27,12 @@ function formatPublishedContext(publishedAt: string, referenceDate: string) {
   );
   const days = Math.max(0, Math.floor((referenceDay - publishedDay) / millisecondsPerDay));
 
-  if (days === 0) return "Shared today";
-  if (days === 1) return "Shared yesterday";
-  if (days < 30) return `Shared ${days} days ago`;
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days} days ago`;
 
   // Same UTC calendar basis as the relative labels above.
-  return `Shared ${formatInstant(publishedAt, "date", "UTC")}`;
+  return formatInstant(publishedAt, "date", "UTC");
 }
 
 export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
@@ -170,78 +171,67 @@ export interface PublicPlanCardProps extends React.HTMLAttributes<HTMLElement> {
   referenceDate: string;
   /** `eager` for cards in the first row, which are above the fold (plan 26 §3.4); else lazy. */
   coverLoading?: "lazy" | "eager";
+  /** Signed-in viewers clone from the card menu; others are sent to login first. */
+  isAuthenticated?: boolean;
 }
 
-/** Cards in the first rendered row (up to three columns) load their cover eagerly. */
-export const EAGER_COVER_CARD_COUNT = 3;
+/** Cards in the first rendered row (up to four columns) load their cover eagerly. */
+export const EAGER_COVER_CARD_COUNT = 4;
 
 export function PublicPlanCard({
   plan,
   referenceDate,
   coverLoading = "lazy",
+  isAuthenticated = false,
   className,
   ...props
 }: PublicPlanCardProps) {
+  const sharedLabel = formatPublishedContext(plan.publishedAt, referenceDate);
   return (
-    <article className={cn("h-full", className)} {...props}>
-      <Card
-        variant="interactive"
-        padding="none"
-        className="group relative flex h-full flex-col overflow-hidden"
-      >
-        {/* M9-F5: large 16:9 cover on top, travel-guide style; marble in the same frame when the
-            plan has no cover or the photo is missing. Decorative: the title and destination
-            follow as text. */}
-        <TripCover
-          coverKey={plan.coverKey}
-          destination={plan.destination}
-          size={800}
-          loading={coverLoading}
-          sizes="(min-width: 1280px) 25rem, (min-width: 640px) 50vw, 100vw"
-          className="aspect-video w-full border-b border-border"
-        />
-
-        <div className="flex flex-1 flex-col p-5">
-          <div className="flex items-center gap-3">
-            <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-primary">
-              <MapPin className="size-4 shrink-0" aria-hidden="true" />
-              <span className="break-words">{plan.destination}</span>
-            </p>
-            <span className="shrink-0 text-xs font-semibold text-muted-foreground">
-              {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
-            </span>
-          </div>
-          <h3 className="mt-2 text-lg font-semibold leading-snug tracking-[-0.01em]">
-            <Link
-              href={`/plans/${encodeURIComponent(plan.id)}`}
-              className="rounded-sm outline-none after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {plan.title}
-            </Link>
-          </h3>
-          {plan.description ? (
-            <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground">
-              {plan.description}
-            </p>
-          ) : null}
-          <div className="mt-3 flex items-center gap-2">
-            <Avatar name={plan.author.name} size="sm" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold">Shared by {plan.author.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {formatPublishedContext(plan.publishedAt, referenceDate)}
-              </p>
-            </div>
-          </div>
-          <div
-            className="mt-auto flex items-center justify-end gap-1 pt-5 text-sm font-semibold text-primary"
-            aria-hidden="true"
-          >
-            View itinerary
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </div>
+    <article className={cn("group relative flex h-full flex-col", className)} {...props}>
+      {/* M9-F7 C2: travel-guide card. The title link covers the card; the menu sits above it. */}
+      <div className="relative overflow-hidden rounded-card">
+        <div className="transition-[transform,filter] duration-300 ease-out group-hover:scale-[1.04] group-hover:brightness-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
+          <TripCover
+            coverKey={plan.coverKey}
+            destination={plan.destination}
+            size={800}
+            loading={coverLoading}
+            sizes="(min-width: 1280px) 25rem, (min-width: 640px) 50vw, 100vw"
+            className="aspect-video w-full"
+          />
         </div>
-      </Card>
+        <PlanCardMenu
+          publicPlanId={plan.id}
+          title={plan.title}
+          destination={plan.destination}
+          durationDays={plan.durationDays}
+          isAuthenticated={isAuthenticated}
+          className="absolute right-2.5 top-2.5 z-10"
+        />
+      </div>
+
+      <h3 className="mt-3 truncate text-lg font-semibold leading-snug tracking-[-0.01em]">
+        <Link
+          href={`/plans/${encodeURIComponent(plan.id)}`}
+          title={plan.title}
+          className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-card focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {plan.title}
+        </Link>
+      </h3>
+      {plan.description ? (
+        <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+          {plan.description}
+        </p>
+      ) : null}
+      <div className="mt-auto flex items-center gap-2 pt-3">
+        <Avatar name={plan.author.name} size="sm" aria-hidden="true" />
+        <p className="min-w-0 flex-1 truncate text-sm font-medium">{plan.author.name}</p>
+        <time dateTime={plan.publishedAt} className="shrink-0 text-xs text-muted-foreground">
+          {sharedLabel}
+        </time>
+      </div>
     </article>
   );
 }
@@ -252,6 +242,7 @@ export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElemen
   nextHref?: string;
   /** True when a search, destination or duration filter is applied. */
   hasActiveFilters?: boolean;
+  isAuthenticated?: boolean;
 }
 
 export function LatestPlansSection({
@@ -259,6 +250,7 @@ export function LatestPlansSection({
   referenceDate,
   nextHref,
   hasActiveFilters = false,
+  isAuthenticated = false,
   className,
   ...props
 }: LatestPlansSectionProps) {
@@ -277,13 +269,14 @@ export function LatestPlansSection({
       </h2>
 
       {plans.length > 0 ? (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {plans.map((plan, index) => (
             <PublicPlanCard
               key={plan.id}
               plan={plan}
               referenceDate={referenceDate}
               coverLoading={index < EAGER_COVER_CARD_COUNT ? "eager" : "lazy"}
+              isAuthenticated={isAuthenticated}
             />
           ))}
         </div>

@@ -1,14 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { listPublicPlans, resolveCurrentUser } = vi.hoisted(() => ({
+const { listDestinationSuggestions, listPublicPlans, resolveCurrentUser } = vi.hoisted(() => ({
+  listDestinationSuggestions: vi.fn().mockResolvedValue(["Đà Nẵng", "Hội An", "Tokyo", "Paris"]),
   listPublicPlans: vi.fn(),
   resolveCurrentUser: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("@/modules/community/server", () => ({ listPublicPlans }));
+vi.mock("@/modules/community/server", () => ({ listDestinationSuggestions, listPublicPlans }));
 vi.mock("@/modules/identity/session", () => ({ resolveCurrentUser }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/discover" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/discover",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
 
 import DiscoverPage from "@/app/discover/page";
 

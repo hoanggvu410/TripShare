@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   buildDiscoverHref,
@@ -11,6 +11,9 @@ import {
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 import { COVER_KEYS, coverImagePath } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
+
+const routerPush = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush, refresh: vi.fn() }) }));
 
 function pathOf(image: Element | null | undefined) {
   const src = image?.getAttribute("src");
@@ -33,8 +36,11 @@ describe("Discover", () => {
     render(<PublicPlanCard plan={publicPlan} referenceDate="2026-09-26T00:00:00.000Z" />);
 
     expect(screen.getByRole("heading", { name: publicPlan.title })).toBeVisible();
-    expect(screen.getByText(publicPlan.destination)).toBeVisible();
-    expect(screen.getByText(`Shared by ${publicPlan.author.name}`)).toBeVisible();
+    // M9-F7 C2: title, description, author and share date; no destination/duration line.
+    expect(screen.getByText(publicPlan.author.name, { selector: "p" })).toBeVisible();
+    const shared = screen.getByText(/ago|Today|Yesterday|d{4}/, { selector: "time" });
+    expect(shared).toHaveAttribute("dateTime", publicPlan.publishedAt);
+    expect(screen.queryByText(/views|verified/i)).not.toBeInTheDocument();
     expect(screen.getByTitle(publicPlan.author.name)).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("link", { name: publicPlan.title })).toHaveAttribute(
       "href",
@@ -64,8 +70,8 @@ describe("Discover", () => {
       />,
     );
 
-    const card = container.querySelector("article > div")!;
-    const cover = card.firstElementChild as HTMLElement;
+    const card = container.querySelector("article")!;
+    const cover = card.querySelector("[data-cover-key]") as HTMLElement;
     expect(cover).toHaveAttribute("data-cover-key", "mountain-temple");
     expect(cover).toHaveAttribute("data-cover-state", "image");
     expect(cover).toHaveAttribute("aria-hidden", "true");
@@ -78,7 +84,7 @@ describe("Discover", () => {
     expect(screen.queryByText(/likes|views|share this/i)).not.toBeInTheDocument();
   });
 
-  it("loads the covers of the first three listed cards eagerly and the rest lazily", () => {
+  it("loads the covers of the first row (four cards) eagerly and the rest lazily", () => {
     const plans = COVER_KEYS.slice(0, 5).map((coverKey, index) => ({
       ...publicPlan,
       id: `plan-${index}`,
@@ -92,7 +98,7 @@ describe("Discover", () => {
     const loading = Array.from(container.querySelectorAll("article"), (article) =>
       article.querySelector("[data-cover-key] img")?.getAttribute("loading"),
     );
-    expect(loading).toEqual(["eager", "eager", "eager", "lazy", "lazy"]);
+    expect(loading).toEqual(["eager", "eager", "eager", "eager", "lazy"]);
   });
 
   it("keeps the 16:9 frame and shows the marble when the cover file is missing", () => {
@@ -118,7 +124,7 @@ describe("Discover", () => {
       const { container, unmount } = render(
         <PublicPlanCard plan={{ ...publicPlan, coverKey }} referenceDate="2026-09-26" />,
       );
-      const cover = container.querySelector("article > div")!.firstElementChild!;
+      const cover = container.querySelector("article [data-cover-state]")!;
       expect(cover).toHaveAttribute("data-cover-state", "fallback");
       expect(cover).toHaveClass("aspect-video");
       expect(cover.querySelector("[data-tone]")).not.toBeNull();
