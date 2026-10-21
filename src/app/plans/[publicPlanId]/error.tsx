@@ -23,9 +23,7 @@ export default function PublicPlanError({ reset }: { reset: () => void }) {
           <h1 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
             Couldn&apos;t load this itinerary
           </h1>
-          <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            There was a temporary problem loading this itinerary. Please try again.
-          </p>
+          <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">Please try again.</p>
           <Button type="button" className="mt-6" onClick={reset}>
             <RotateCcw aria-hidden="true" />
             Try again

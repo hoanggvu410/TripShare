@@ -417,9 +417,7 @@ export function ExpenseDashboard({
                   </ul>
                 </>
               ) : (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  No categories yet
-                </p>
+                <p className="mt-3 text-sm text-muted-foreground">No categories yet</p>
               )}
             </section>
           </Card>
@@ -491,9 +489,7 @@ export function ExpenseDashboard({
                 {expenses.length ? "No expenses in this category" : "No expenses yet"}
               </h3>
               <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                {expenses.length
-                  ? "Try another category."
-                  : "Add the first one."}
+                {expenses.length ? "Try another category." : "Add the first one."}
               </p>
             </Card>
           )}
@@ -504,9 +500,7 @@ export function ExpenseDashboard({
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit expense" : "Add expense"}</DialogTitle>
-            <DialogDescription>
-              Who paid and how to split it.
-            </DialogDescription>
+            <DialogDescription>Who paid and how to split it.</DialogDescription>
           </DialogHeader>
           <form id="expense-form" onSubmit={save} className="grid gap-4">
             <label className="grid gap-1 text-sm font-semibold">

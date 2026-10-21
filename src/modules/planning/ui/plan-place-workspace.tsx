@@ -423,9 +423,7 @@ export function PlanPlaceWorkspace({
                   <MapPin className="mx-auto size-7 text-muted-foreground" aria-hidden />
                   <p className="mt-2 font-semibold">No places yet</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {canWrite
-                      ? "Add one or click the map."
-                      : "Only editors can add places."}
+                    {canWrite ? "Add one or click the map." : "Only editors can add places."}
                   </p>
                 </div>
               )}

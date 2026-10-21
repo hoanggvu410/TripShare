@@ -67,9 +67,7 @@ export function TripOwnerActions({
   return (
     <Card>
       <h2 className="font-bold">Trip settings</h2>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        The owner can always edit.
-      </p>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">The owner can always edit.</p>
       {error ? (
         <p role="alert" className="mt-3 text-sm text-foreground">
           {error}

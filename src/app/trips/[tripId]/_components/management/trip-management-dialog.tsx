@@ -83,9 +83,7 @@ export function TripManagementDialog(props: TripManagementProps) {
       >
         <DialogHeader>
           <DialogTitle>Manage trip</DialogTitle>
-          <DialogDescription>
-            Cover, plan editing and public version.
-          </DialogDescription>
+          <DialogDescription>Cover, plan editing and public version.</DialogDescription>
         </DialogHeader>
         <TripManagementPanels {...props} />
       </DialogContent>

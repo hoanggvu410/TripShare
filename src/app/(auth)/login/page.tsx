@@ -29,7 +29,7 @@ export default async function LoginPage({
   return (
     <AuthShell
       title="Welcome back"
-      description="Sign in to keep planning with your travel group."
+      description="Sign in to continue."
       footer={
         <p className="text-center text-sm text-muted-foreground">
           New to TripShare?{" "}

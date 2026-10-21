@@ -110,9 +110,6 @@ export function EmptyTrips({ createHref }: { createHref: string }) {
       <h2 id="empty-trips-title" className="mt-5 font-display text-2xl font-semibold">
         Your first trip starts here.
       </h2>
-      <p className="mt-2 max-w-lg text-sm leading-7 text-muted-foreground">
-        Choose a destination and dates. You can invite your group to plan together later.
-      </p>
       <Button asChild className="mt-6">
         <Link href={createHref}>
           <Plus aria-hidden="true" />

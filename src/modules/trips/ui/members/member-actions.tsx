@@ -118,9 +118,7 @@ export function RemoveMemberButton({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove {name} from the trip?</DialogTitle>
-            <DialogDescription>
-              They lose access right away. Their account stays.
-            </DialogDescription>
+            <DialogDescription>They lose access right away. Their account stays.</DialogDescription>
           </DialogHeader>
           {error ? (
             <p role="alert" className="text-sm text-foreground">

@@ -21,11 +21,7 @@ export default async function VerifyEmailPage({
   return (
     <AuthShell
       title={token ? "Verify your email" : "Almost there"}
-      description={
-        token
-          ? "Check the details, then confirm your email when you're ready."
-          : "Verify your email to start planning with TripShare."
-      }
+      description={token ? "Confirm your email below." : "Verify your email to continue."}
       footer={
         <p className="text-center text-sm">
           <Link className="font-semibold text-primary hover:underline" href="/login">

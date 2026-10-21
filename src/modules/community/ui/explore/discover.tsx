@@ -323,7 +323,7 @@ export function LatestPlansSection({
           <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
           <h3 className="mt-4 text-xl font-semibold">No matching itineraries</h3>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            Try a broader search, another destination, or a different trip length.
+            Try a broader search.
           </p>
           <Button asChild variant="secondary" className="mt-5">
             <Link href="/discover">Clear filters</Link>
@@ -337,7 +337,7 @@ export function LatestPlansSection({
           <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
           <h3 className="mt-4 text-xl font-semibold">No shared itineraries yet</h3>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            When travelers share a trip plan, it shows up here for everyone to explore.
+            Shared plans will show up here.
           </p>
         </Card>
       )}
@@ -375,8 +375,7 @@ export function DiscoverCreatorCallout({
           Have an itinerary worth sharing?
         </h2>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Choose a trip you created to share an itinerary. Expenses, members, and private comments
-          won&apos;t appear in the public version.
+          Expenses, members and comments stay private.
         </p>
         <Button asChild variant="secondary" className="mt-5">
           <Link href={tripsHref}>

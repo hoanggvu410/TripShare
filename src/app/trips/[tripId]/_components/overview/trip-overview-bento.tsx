@@ -306,11 +306,7 @@ export function TripOverviewBento({
           ) : (
             <div className="ov-map-empty">
               <MapPin size={30} aria-hidden="true" />
-              <p>
-                {places.length
-                  ? "No map locations yet"
-                  : "No destinations yet"}
-              </p>
+              <p>{places.length ? "No map locations yet" : "No destinations yet"}</p>
             </div>
           )}
         </div>

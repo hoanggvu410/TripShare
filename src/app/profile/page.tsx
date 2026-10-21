@@ -27,9 +27,6 @@ export default async function ProfilePage() {
           <h1 className="mt-2 font-display text-4xl font-bold leading-[1.2] tracking-[-0.015em]">
             Your profile
           </h1>
-          <p className="mt-3 text-muted-foreground">
-            Review your account details and choose the appearance that suits you.
-          </p>
 
           <Card variant="elevated" className="mt-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -55,9 +52,7 @@ export default async function ProfilePage() {
 
           <Card className="mt-5">
             <h2 className="text-lg font-bold">Preferences</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Your appearance preference is saved only on this device.
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">Saved on this device only.</p>
             <div className="mt-5 grid gap-5 sm:grid-cols-[1fr_auto] sm:items-end">
               <ThemeControl />
               <SignOutButton />
