@@ -868,7 +868,9 @@ short description
 latest publish/republish context
 ```
 
-The card opens with a large 16:9 cover on top, like a travel-guide card (M9-F5): the PublicPlan's curated cover at 800 px, or the destination marble in the same 16:9 frame when there is none. Below it: destination and duration, title, short description, author and publish context, as before. No likes, views or share counts.
+The card opens with a large 16:9 cover on top, like a travel-guide card (M9-F5): the PublicPlan's curated cover at 800 px, or the destination marble in the same 16:9 frame when there is none.
+
+Updated 2026-10-22 (M9-F7): rounded cover with a slight zoom on hover; a "⋯" menu button on the cover's top-right corner (Share: Web Share API or copy link; Clone: the clone dialog, or login with a callback when signed out); below it the title on one line, the description clamped to two lines, then the author avatar and name with the share date on the right. No destination/duration line, verified mark, likes, views or follow. Grid: 1 / 2 / 3 / 4 columns (mobile / sm / lg / xl); the first row loads covers eagerly.
 
 Optional visible action:
 
@@ -882,20 +884,7 @@ Clone may appear on detail page instead of every card.
 
 # 24. Explore search/filter UX
 
-Search field example:
-
-```text
-Where do you want to go?
-```
-
-Filter chips may support when finalized:
-
-```text
-destination
-duration
-```
-
-These filters are finalized for v1. Do not add interest/tag, popular or featured ranking.
+Updated 2026-10-22 (M9-F7): one centered search box (placeholder "Search a destination") with a Search button under "Where to next?", and up to four suggested destinations as chips below it (most-published destinations, topped up with a fixed list). There are no separate destination or duration inputs; old `?destination=` / `?durationDays=` links still work and show removable filter chips. Do not add interest/tag, popular or featured ranking.
 
 Do not overfill toolbar.
 

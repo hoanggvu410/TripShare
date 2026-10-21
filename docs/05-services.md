@@ -1269,6 +1269,7 @@ publishPlan()
 getTripPublication()
 unpublishPlan()
 listPublicPlans()
+listDestinationSuggestions()
 getPublicPlan()
 unpublishPlansForAuthor()
 ```
@@ -1310,6 +1311,8 @@ M9-F5: sau khi khóa Trip (`FOR UPDATE`), publish đọc `Trip.coverKey` và ghi
 ## Explore và public detail
 
 `listPublicPlans()` chỉ query `status = PUBLISHED`, dùng `plainto_tsquery('simple', q)` trên vector của `title`, `destination`, `description`, filter destination case-insensitive exact và `durationDays` exact. PostgreSQL thực hiện search/filter/sort bằng các index trong ERD. Sort cố định `(publishedAt DESC, id DESC)`; cursor opaque chứa cặp đó, dùng keyset predicate cho trang sau. `limit` mặc định 20, tối đa 50. List trả public metadata (gồm `coverKey`), không trả snapshot.
+
+`listDestinationSuggestions()` (M9-F7) trả tối đa 4 điểm đến để gợi ý dưới ô tìm Explore: nhóm PublicPlan `PUBLISHED` theo `lower(destination)` (lấy cách viết của bản publish mới nhất), sắp theo số plan giảm dần rồi thời điểm publish mới nhất; nếu thiếu thì bù bằng danh sách cố định `Đà Nẵng`, `Hội An`, `Tokyo`, `Paris` (`src/modules/community/domain/destinations.ts`), bỏ trùng không phân biệt hoa thường. Chỉ đọc, không có route riêng; trang `/discover` gọi trực tiếp.
 
 `getPublicPlan()` chỉ trả persisted `PUBLISHED` metadata/snapshot. Plan ẩn và không tồn tại đều thành `PUBLIC_PLAN_NOT_FOUND`; không join Trip nguồn hoặc Liveblocks room.
 

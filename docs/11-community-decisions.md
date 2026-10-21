@@ -90,6 +90,7 @@ Logical shape:
 ```text
 snapshot
 ├── schemaVersion
+├── notes? (trip-wide notes, M9-F7; chỉ có khi Plan có note lúc publish)
 ├── places[]
 │   ├── snapshot-local key
 │   ├── name
@@ -106,6 +107,8 @@ snapshot
         ├── startTime? (local HH:mm, ví dụ 08:30)
         └── notes?
 ```
+
+`notes` cấp gốc là trường tùy chọn thêm ngày 2026-10-22 (M9-F7), giữ `schemaVersion: 1`: snapshot publish trước đó không có `notes` vẫn hợp lệ. Publish/republish copy `root.notes` của Yjs; sửa note sau publish không lên public tới khi republish; clone ghi lại `notes` vào Yjs của Trip mới.
 
 Snapshot không dùng private `Trip`, `Place`, `Itinerary` hoặc `ItineraryItem` IDs làm public identity. Publish tạo snapshot-local keys; clone luôn remap thành database IDs mới.
 

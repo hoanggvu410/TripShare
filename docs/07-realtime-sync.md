@@ -85,6 +85,7 @@ Mọi M2 empty snapshot, M3 fixture và M4 production write dùng cùng contract
 
 ```text
 root.schemaVersion = 1
+root.notes = optional string; trip-wide notes (M9-F7), trimmed, ≤ 4.000 ký tự, rỗng = xóa key
 root.days = Y.Array<Day>
 
 Day:
