@@ -24,6 +24,8 @@ import {
   setPlanDayNotes,
   setPlanItemNotes,
   setPlanItemStartTime,
+  setPlanNotes,
+  PLAN_NOTES_MAX_LENGTH,
 } from "@/modules/planning/domain/yjs-mutations";
 
 const source: PlanDocumentSnapshot = {
@@ -167,5 +169,22 @@ describe("M4 Plan date and mutation domain", () => {
     expect(decodePlanSnapshot(Y.encodeStateAsUpdate(doc)).days.map((day) => day.id)).toEqual(
       target.days.map((day) => day.id),
     );
+  });
+
+  it("stores trip notes at root, trims, caps length, clears when empty, and survives re-encoding", () => {
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, encodePlanDocument(source));
+    expect(decodePlanSnapshot(Y.encodeStateAsUpdate(doc))).not.toHaveProperty("notes");
+    setPlanNotes(doc, "  - Bring cash\n- Book early  ");
+    const withNotes = decodePlanSnapshot(Y.encodeStateAsUpdate(doc));
+    expect(withNotes.notes).toBe("- Bring cash\n- Book early");
+    // Server round trips (permission cutover, repair, date change) re-encode the snapshot.
+    expect(decodePlanSnapshot(encodePlanDocument(withNotes)).notes).toBe(withNotes.notes);
+    setPlanNotes(doc, "x".repeat(PLAN_NOTES_MAX_LENGTH + 50));
+    expect(decodePlanSnapshot(Y.encodeStateAsUpdate(doc)).notes).toHaveLength(
+      PLAN_NOTES_MAX_LENGTH,
+    );
+    setPlanNotes(doc, "   ");
+    expect(decodePlanSnapshot(Y.encodeStateAsUpdate(doc))).not.toHaveProperty("notes");
   });
 });

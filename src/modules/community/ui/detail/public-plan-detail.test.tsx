@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PublicPlanDetail } from "@/modules/community/ui/detail/public-plan-detail";
+import { PublicPlanDetail, TripNotes } from "@/modules/community/ui/detail/public-plan-detail";
 import type { PublicPlanDetailDto } from "@/modules/community/domain/dto";
 import { coverImagePath, getCover } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
@@ -161,5 +161,33 @@ describe("PublicPlanDetail", () => {
     expect(
       screen.queryByRole("heading", { name: "Places in this itinerary" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows trip notes as a bullet list or plain text, and hides the section when absent (M9-F7)", () => {
+    const { unmount } = render(
+      <TripNotes notes={"- Bring cash" + String.fromCharCode(10) + "- Book early"} />,
+    );
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Bring cash",
+      "Book early",
+    ]);
+    unmount();
+    render(<TripNotes notes="Pack light" />);
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(screen.getByText("Pack light")).toBeVisible();
+  });
+
+  it("renders the Trip notes section only when the snapshot has notes", () => {
+    const { unmount } = render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
+    expect(screen.queryByRole("heading", { name: "Trip notes" })).not.toBeInTheDocument();
+    unmount();
+    render(
+      <PublicPlanDetail
+        plan={{ ...plan, snapshot: { ...plan.snapshot, notes: "Pack light" } }}
+        isAuthenticated={false}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Trip notes" })).toBeVisible();
+    expect(screen.getByText("Pack light")).toBeVisible();
   });
 });

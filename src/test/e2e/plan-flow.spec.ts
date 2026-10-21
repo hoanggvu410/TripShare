@@ -194,12 +194,12 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
     memberItinerary.getByRole("button", { name: "Remove My Khe Beach from day 2" }),
   ).toBeVisible();
   await memberItinerary.locator("details > summary").first().click();
-  const memberItemNotes = memberItinerary.getByLabel("Place notes").first();
+  const memberItemNotes = memberItinerary.getByLabel(/^Note for /).first();
   await memberItemNotes.fill("Two-browser note");
   await memberItemNotes.blur();
   await ownerItinerary.getByRole("button", { name: /^Day 2/ }).click();
   await ownerItinerary.locator("details > summary").first().click();
-  await expect(ownerItinerary.getByLabel("Place notes").first()).toHaveValue("Two-browser note");
+  await expect(ownerItinerary.getByLabel(/^Note for /).first()).toHaveValue("Two-browser note");
   // Map markers are named "N. Place name" too, so open the place from the Saved places list.
   await memberPage
     .getByRole("region", { name: "Saved places" })

@@ -357,6 +357,36 @@ describe("M6 PostgreSQL PublicPlan publication management", () => {
     expect(await prisma.publicPlan.count({ where: { sourceTripId: trip.id } })).toBe(1);
   });
 
+  it("publishes trip notes from Yjs on publish and republish only (M9-F7)", async () => {
+    const { owner, trip, snapshot } = await tripFixture();
+    const setNotes = (notes?: string) =>
+      prisma.yjsDocument.update({
+        where: { tripId: trip.id },
+        data: {
+          docState: Buffer.from(encodePlanDocument(notes ? { ...snapshot, notes } : snapshot)),
+        },
+      });
+
+    const first = await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
+    expect((await getPublicPlan(first.publication.id)).snapshot).not.toHaveProperty("notes");
+
+    await setNotes("- Bring cash\n- Book the boat early");
+    expect((await getPublicPlan(first.publication.id)).snapshot).not.toHaveProperty("notes");
+    await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
+    expect((await getPublicPlan(first.publication.id)).snapshot.notes).toBe(
+      "- Bring cash\n- Book the boat early",
+    );
+
+    // A later private edit stays private until the next republish.
+    await setNotes("Private draft");
+    expect((await getPublicPlan(first.publication.id)).snapshot.notes).toBe(
+      "- Bring cash\n- Book the boat early",
+    );
+    await setNotes();
+    await publishPlan(owner.id, trip.id, metadata(), noProviderSync);
+    expect((await getPublicPlan(first.publication.id)).snapshot).not.toHaveProperty("notes");
+  });
+
   it("requires an ACTIVE OWNER and reports a never-published Trip without leaking state", async () => {
     const { owner, member, outsider, trip } = await tripFixture();
     await expect(publishPlan(member.id, trip.id, metadata(), noProviderSync)).rejects.toMatchObject(

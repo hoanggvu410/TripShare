@@ -77,6 +77,8 @@ const publicPlanSnapshotDaySchema = z
 export const publicPlanSnapshotV1Schema = z
   .object({
     schemaVersion: z.literal(1),
+    // Optional trip-wide notes (M9-F7); snapshots published before it have no `notes`.
+    notes: z.string().min(1).max(4000).optional(),
     places: z.array(publicPlanSnapshotPlaceSchema),
     days: z.array(publicPlanSnapshotDaySchema).min(1),
   })

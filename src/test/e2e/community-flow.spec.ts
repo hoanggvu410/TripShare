@@ -219,8 +219,14 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await ownerItinerary.locator("details > summary").first().click();
   await ownerItinerary.getByLabel("Start time").first().fill("09:30");
   await ownerItinerary.getByLabel("Start time").first().blur();
-  await ownerItinerary.getByLabel("Place notes").first().fill("Walk through the quiet garden.");
-  await ownerItinerary.getByLabel("Place notes").first().blur();
+  await ownerItinerary
+    .getByLabel(/^Note for /)
+    .first()
+    .fill("Walk through the quiet garden.");
+  await ownerItinerary
+    .getByLabel(/^Note for /)
+    .first()
+    .blur();
   await expect(ownerPage.getByRole("status").getByText("Saved", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -424,7 +430,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   ).toBeVisible();
   await clonedItinerary.locator("details > summary").first().click();
   await expect(clonedItinerary.getByLabel("Start time").first()).toHaveValue("09:30");
-  await expect(clonedItinerary.getByLabel("Place notes").first()).toHaveValue(
+  await expect(clonedItinerary.getByLabel(/^Note for /).first()).toHaveValue(
     "Walk through the quiet garden.",
   );
 
