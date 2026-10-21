@@ -3,6 +3,10 @@ import "server-only";
 import { Prisma, PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { decodePlanSnapshot } from "@/modules/collaboration/domain/yjs-document";
 import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/modules/community/domain/cursor";
+import {
+  DESTINATION_SUGGESTION_COUNT,
+  mergeDestinationSuggestions,
+} from "@/modules/community/domain/destinations";
 import type {
   PublicPlanDetailDto,
   PublicPlanListDto,
@@ -368,6 +372,22 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
         ? encodePublicPlanCursor({ publishedAt: last.publishedAt, id: last.id })
         : null,
   };
+}
+
+/**
+ * Explore search suggestions (M9-F7 S1): the most-published destinations among PUBLISHED plans,
+ * grouped case-insensitively (most recent spelling wins), topped up with a fixed list.
+ */
+export async function listDestinationSuggestions(): Promise<string[]> {
+  const rows = await prisma.$queryRaw<Array<{ destination: string }>>(Prisma.sql`
+    SELECT (array_agg(p."destination" ORDER BY p."publishedAt" DESC))[1] AS "destination"
+    FROM "PublicPlan" AS p
+    WHERE p."status" = 'PUBLISHED'::"PublicPlanStatus"
+    GROUP BY lower(p."destination")
+    ORDER BY count(*) DESC, max(p."publishedAt") DESC
+    LIMIT ${DESTINATION_SUGGESTION_COUNT}
+  `);
+  return mergeDestinationSuggestions(rows.map((row) => row.destination));
 }
 
 export async function getPublicPlan(publicPlanId: string): Promise<PublicPlanDetailDto> {

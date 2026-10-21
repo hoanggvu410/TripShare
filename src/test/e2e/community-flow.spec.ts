@@ -303,13 +303,18 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await expect(anonymousPage.locator("#latest-plans article")).toHaveCount(1);
 
   await anonymousPage.goto("/discover");
-  await anonymousPage.getByRole("searchbox", { name: "Search itineraries" }).fill("temple");
-  await anonymousPage.getByRole("textbox", { name: "Destination" }).fill("kyoto, japan");
-  await anonymousPage.getByRole("spinbutton", { name: "Days" }).fill("3");
-  await anonymousPage.getByRole("button", { name: "Search itineraries" }).click();
-  await expect(anonymousPage).toHaveURL(
-    /\/discover\?q=temple&destination=kyoto(%2C|,)\+japan&durationDays=3/i,
+  // M9-F7: one search box + Search button, with destination suggestions below.
+  const suggestions = anonymousPage.getByRole("list", { name: "Suggested destinations" });
+  await expect(suggestions.getByRole("link")).toHaveCount(4);
+  await expect(suggestions.getByRole("link", { name: "Kyoto, Japan" })).toHaveAttribute(
+    "href",
+    /\/discover\?q=Kyoto%2C\+Japan/,
   );
+  const search = anonymousPage.getByRole("search");
+  await expect(search.getByRole("textbox")).toHaveCount(0);
+  await search.getByRole("searchbox", { name: "Search itineraries" }).fill("temple");
+  await search.getByRole("button", { name: "Search" }).click();
+  await expect(anonymousPage).toHaveURL(/\/discover\?q=temple$/);
   await expect(
     anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
   ).toBeVisible();

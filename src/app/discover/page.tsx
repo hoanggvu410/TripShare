@@ -15,7 +15,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { publicPlanListQuerySchema } from "@/modules/community/domain/validation";
 import { AppError } from "@/shared/http/errors";
-import { listPublicPlans } from "@/modules/community/server";
+import { listDestinationSuggestions, listPublicPlans } from "@/modules/community/server";
 import { resolveCurrentUser } from "@/modules/identity/session";
 
 export const metadata: Metadata = {
@@ -61,8 +61,6 @@ export default async function DiscoverPage({
     user = null;
   }
   const query = displayedValue(raw.q);
-  const destination = displayedValue(raw.destination);
-  const durationDays = displayedValue(raw.durationDays);
   const parsed = publicPlanListQuerySchema.safeParse({
     q: raw.q,
     destination: raw.destination,
@@ -72,6 +70,7 @@ export default async function DiscoverPage({
   });
   const filters = parsed.success ? parsed.data : null;
 
+  const suggestions = await listDestinationSuggestions();
   let result = null;
   let invalidQuery = filters === null;
 
@@ -109,7 +108,7 @@ export default async function DiscoverPage({
         }
       />
       <PageContainer as="main" className="pb-16">
-        <DiscoverHero query={query} destination={destination} durationDays={durationDays} />
+        <DiscoverHero query={query} suggestions={suggestions} />
         {invalidQuery || !result || !filters ? (
           <InvalidQueryState />
         ) : (

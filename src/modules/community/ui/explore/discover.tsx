@@ -1,18 +1,14 @@
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Compass, MapPin, Search, X } from "lucide-react";
+import { ArrowRight, Compass, MapPin, Search, X } from "lucide-react";
 
 import { formatInstant } from "@/shared/format/date";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
-import { Input } from "@/shared/ui/input";
 import { TripCover } from "@/shared/ui/trip-cover";
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 import { cn } from "@/shared/utils";
-
-const filterInputClasses =
-  "h-12 w-full rounded-control border border-border bg-surface px-3 text-sm font-medium text-foreground shadow-xs outline-none transition-[border-color,box-shadow] hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25";
 
 function formatPublishedContext(publishedAt: string, referenceDate: string) {
   const millisecondsPerDay = 86_400_000;
@@ -40,83 +36,59 @@ function formatPublishedContext(publishedAt: string, referenceDate: string) {
 
 export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
   query: string;
-  destination: string;
-  durationDays: string;
+  /** Up to four destinations to search with one click (M9-F7 S1). */
+  suggestions?: readonly string[];
 }
 
-export function DiscoverHero({
-  query,
-  destination,
-  durationDays,
-  className,
-  ...props
-}: DiscoverHeroProps) {
+export function DiscoverHero({ query, suggestions = [], className, ...props }: DiscoverHeroProps) {
   return (
-    <section className={cn("pb-10 pt-10 sm:pb-12 sm:pt-14", className)} {...props}>
+    <section className={cn("pb-10 pt-10 sm:pb-12 sm:pt-16", className)} {...props}>
       <h1 className="mx-auto max-w-4xl text-center font-display text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
         Where to next?
       </h1>
 
-      <Card variant="default" className="mt-7 rounded-card p-3 sm:p-4">
-        <form
-          action="/discover"
-          className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_auto]"
-          role="search"
+      <form
+        action="/discover"
+        role="search"
+        className="mx-auto mt-8 flex max-w-2xl items-center gap-2 rounded-full border border-border bg-surface p-1.5 shadow-card focus-within:ring-2 focus-within:ring-ring"
+      >
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Search itineraries</span>
+          <Search
+            className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            name="q"
+            defaultValue={query}
+            placeholder="Search a destination"
+            className="h-12 w-full rounded-full bg-transparent pl-12 pr-3 text-base outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+        <Button type="submit" size="lg" className="shrink-0 rounded-full px-6">
+          Search
+        </Button>
+      </form>
+
+      {suggestions.length ? (
+        <ul
+          className="mx-auto mt-4 flex max-w-2xl flex-wrap justify-center gap-2"
+          aria-label="Suggested destinations"
         >
-          <label className="relative block">
-            <span className="sr-only">Search itineraries</span>
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
-              name="q"
-              defaultValue={query}
-              placeholder="Trip name or place…"
-              className="h-12 pl-11"
-            />
-          </label>
-
-          <label className="relative block text-left">
-            <span className="sr-only">Destination</span>
-            <MapPin
-              className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="text"
-              name="destination"
-              defaultValue={destination}
-              placeholder="Any destination"
-              className={cn(filterInputClasses, "pl-9")}
-            />
-          </label>
-
-          <label className="relative block text-left">
-            <span className="sr-only">Days</span>
-            <CalendarDays
-              className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="number"
-              name="durationDays"
-              defaultValue={durationDays}
-              min={1}
-              step={1}
-              inputMode="numeric"
-              placeholder="Days"
-              className={cn(filterInputClasses, "pl-9")}
-            />
-          </label>
-
-          <Button type="submit" size="lg" className="w-full px-6 md:w-auto">
-            <Search aria-hidden="true" />
-            Search itineraries
-          </Button>
-        </form>
-      </Card>
+          {suggestions.map((destination) => (
+            <li key={destination}>
+              <Link
+                href={buildDiscoverHref({ query: destination })}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-sm font-medium outline-none transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <MapPin aria-hidden="true" className="size-3.5 text-primary" />
+                {destination}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

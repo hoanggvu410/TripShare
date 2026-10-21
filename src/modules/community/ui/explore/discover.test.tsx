@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -126,17 +126,34 @@ describe("Discover", () => {
     }
   });
 
-  it("submits real search, destination and positive-duration fields", () => {
-    render(<DiscoverHero query="temple" destination="Kyoto, Japan" durationDays="4" />);
+  it("has one search box with a Search button and destination suggestions (M9-F7)", () => {
+    render(<DiscoverHero query="temple" suggestions={["Đà Nẵng", "Kyoto, Japan"]} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Where to next?" })).toBeVisible();
-    expect(screen.getByRole("searchbox", { name: "Search itineraries" })).toHaveValue("temple");
-    expect(screen.getByRole("textbox", { name: "Destination" })).toHaveValue("Kyoto, Japan");
-    expect(screen.getByRole("spinbutton", { name: "Days" })).toHaveAttribute("min", "1");
-    expect(screen.getByRole("button", { name: "Search itineraries" })).toHaveAttribute(
+    const search = screen.getByRole("search");
+    expect(within(search).getByRole("searchbox", { name: "Search itineraries" })).toHaveValue(
+      "temple",
+    );
+    expect(within(search).queryAllByRole("textbox")).toHaveLength(0);
+    expect(within(search).queryByRole("spinbutton")).not.toBeInTheDocument();
+    expect(within(search).getByRole("button", { name: "Search" })).toHaveAttribute(
       "type",
       "submit",
     );
+    const suggestions = screen.getByRole("list", { name: "Suggested destinations" });
+    expect(
+      within(suggestions)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["Đà Nẵng", `/discover?q=${encodeURIComponent("Đà Nẵng").replace(/%20/g, "+")}`],
+      ["Kyoto, Japan", "/discover?q=Kyoto%2C+Japan"],
+    ]);
+  });
+
+  it("hides the suggestion list when there are no suggestions", () => {
+    render(<DiscoverHero query="" />);
+    expect(screen.queryByRole("list", { name: "Suggested destinations" })).not.toBeInTheDocument();
   });
 
   it("removes one active filter while preserving the other query values", () => {

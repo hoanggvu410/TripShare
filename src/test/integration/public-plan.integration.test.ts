@@ -25,6 +25,7 @@ import { banUser, softDeleteUser } from "@/modules/identity/server";
 import {
   getPublicPlan,
   getTripPublication,
+  listDestinationSuggestions,
   listPublicPlans,
   publishPlan,
   unpublishPlan,
@@ -791,6 +792,43 @@ describe("M6 PostgreSQL PublicPlan publication management", () => {
 });
 
 describe("M7 PostgreSQL public PublicPlan reads", () => {
+  it("suggests the most-published PUBLISHED destinations, then the fallback list (M9-F7)", async () => {
+    expect(await listDestinationSuggestions()).toEqual(["Đà Nẵng", "Hội An", "Tokyo", "Paris"]);
+    const at = (day: number) => new Date(`2026-10-${String(day).padStart(2, "0")}T08:00:00.000Z`);
+    await seedPublicPlans([
+      {
+        id: "s-kyoto-1",
+        title: "Kyoto 1",
+        destination: "kyoto, japan",
+        durationDays: 2,
+        publishedAt: at(1),
+      },
+      {
+        id: "s-kyoto-2",
+        title: "Kyoto 2",
+        destination: "Kyoto, Japan",
+        durationDays: 2,
+        publishedAt: at(5),
+      },
+      { id: "s-hue", title: "Hue", destination: "Hue", durationDays: 1, publishedAt: at(3) },
+      {
+        id: "s-hidden",
+        title: "Hidden",
+        destination: "Secret Island",
+        durationDays: 1,
+        status: PublicPlanStatus.UNPUBLISHED,
+        publishedAt: at(9),
+      },
+    ]);
+    // Grouped case-insensitively with the latest spelling, ordered by count; hidden plans excluded.
+    expect(await listDestinationSuggestions()).toEqual([
+      "Kyoto, Japan",
+      "Hue",
+      "Đà Nẵng",
+      "Hội An",
+    ]);
+  });
+
   it("serves anonymous allowlisted list results with full-text and combined exact filters", async () => {
     const publishedAt = new Date("2026-10-06T08:00:00.000Z");
     await seedPublicPlans([
