@@ -22,6 +22,8 @@ export interface PublicPlanSnapshotDayV1 {
 
 export interface PublicPlanSnapshotV1 {
   schemaVersion: 1;
+  /** Trip-wide notes, present only when the owner wrote some before publishing. */
+  notes?: string;
   places: PublicPlanSnapshotPlaceV1[];
   days: PublicPlanSnapshotDayV1[];
 }

@@ -34,6 +34,23 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
   );
 }
 
+const BULLET = /^\s*[-•*]\s+/;
+
+/** Trip notes as a bullet list when every line starts with "-", "•" or "*", otherwise as text. */
+export function TripNotes({ notes }: { notes: string }) {
+  const lines = notes.split(/\r?\n/).filter((line) => line.trim() !== "");
+  if (lines.length > 1 && lines.every((line) => BULLET.test(line))) {
+    return (
+      <ul className="mt-4 list-disc space-y-2 pl-6 text-[0.9375rem] leading-7">
+        {lines.map((line, index) => (
+          <li key={index}>{line.replace(BULLET, "")}</li>
+        ))}
+      </ul>
+    );
+  }
+  return <p className="mt-4 whitespace-pre-line text-[0.9375rem] leading-7">{notes}</p>;
+}
+
 export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProps) {
   const placeByKey = new Map(plan.snapshot.places.map((place) => [place.key, place]));
 
@@ -98,6 +115,18 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
           </div>
         </div>
       </header>
+
+      {plan.snapshot.notes ? (
+        <section aria-labelledby="trip-notes-heading" className="mt-10 max-w-4xl">
+          <h2
+            id="trip-notes-heading"
+            className="font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
+          >
+            Trip notes
+          </h2>
+          <TripNotes notes={plan.snapshot.notes} />
+        </section>
+      ) : null}
 
       <div className="mt-10 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <section aria-labelledby="itinerary-heading">
@@ -180,7 +209,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
                                   </Badge>
                                 ) : null}
                                 {item.notes ? (
-                                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                  <p className="mt-2 whitespace-pre-line text-[0.9375rem] leading-7 text-foreground">
                                     {item.notes}
                                   </p>
                                 ) : null}

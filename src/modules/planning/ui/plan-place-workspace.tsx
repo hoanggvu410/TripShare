@@ -333,7 +333,9 @@ export function PlanPlaceWorkspace({
         </p>
       ) : null}
 
-      <div className="relative mt-5 h-[min(75vh,42rem)] min-h-[34rem] md:grid md:h-auto md:min-h-[40rem] md:grid-cols-[minmax(0,1.05fr)_minmax(20rem,.95fr)] md:items-start md:gap-5">
+      {/* `isolate` keeps the list's z-[500] and Leaflet's pane z-indexes inside this box, so
+          portalled dialogs and sheets (z-50) always stay on top. */}
+      <div className="relative isolate mt-5 h-[min(75vh,42rem)] min-h-[34rem] md:grid md:h-auto md:min-h-[40rem] md:grid-cols-[minmax(0,1.05fr)_minmax(20rem,.95fr)] md:items-start md:gap-5">
         <section
           aria-label="Plan list"
           className={cn(

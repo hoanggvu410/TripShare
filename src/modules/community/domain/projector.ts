@@ -101,7 +101,13 @@ export function projectPublicPlanSnapshot(
     };
   });
 
-  const result = publicPlanSnapshotV1Schema.safeParse({ schemaVersion: 1, places, days });
+  const notes = plan.notes?.trim();
+  const result = publicPlanSnapshotV1Schema.safeParse({
+    schemaVersion: 1,
+    ...(notes ? { notes } : {}),
+    places,
+    days,
+  });
   if (!result.success) throw invalidSnapshot();
   return result.data;
 }

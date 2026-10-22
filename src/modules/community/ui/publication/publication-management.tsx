@@ -274,7 +274,8 @@ export function PublicationManagement({
                   Share this plan
                 </CardTitle>
                 <CardDescription className="mt-1 max-w-2xl">
-                  Members, expenses, comments and exact dates stay private.
+                  Places and notes are shared. Members, expenses, comments and exact dates stay
+                  private.
                 </CardDescription>
               </div>
             </div>

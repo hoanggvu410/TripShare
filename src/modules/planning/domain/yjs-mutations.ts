@@ -130,6 +130,19 @@ export function setPlanDayNotes(document: Y.Doc, dayId: string, notes: string | 
   });
 }
 
+export const PLAN_NOTES_MAX_LENGTH = 4000;
+
+/** Trip-wide notes ("General tips") at `root.notes`; empty or whitespace clears them. */
+export function setPlanNotes(document: Y.Doc, notes: string | null) {
+  document.transact(() => {
+    daysOf(document);
+    const root = document.getMap("root");
+    const value = notes?.trim().slice(0, PLAN_NOTES_MAX_LENGTH);
+    if (value) root.set("notes", value);
+    else root.delete("notes");
+  });
+}
+
 export function setPlanItemNotes(document: Y.Doc, itemId: string, notes: string | null) {
   document.transact(() => {
     const { items, index } = locateItem(document, itemId);

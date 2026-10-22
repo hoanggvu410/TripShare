@@ -5,6 +5,7 @@ import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/modules/commun
 import { projectPublicPlanSnapshot } from "@/modules/community/domain/projector";
 import {
   clonePublicPlanSchema,
+  publicPlanSnapshotV1Schema,
   publicPlanListQuerySchema,
   publishPlanSchema,
 } from "@/modules/community/domain/validation";
@@ -292,5 +293,24 @@ describe("M8 PublicPlan clone domain", () => {
     ]) {
       expect(() => clonePublicPlanSchema.parse(input)).toThrow();
     }
+  });
+
+  it("publishes trip notes only when present and still accepts snapshots without notes", () => {
+    const without = projectPublicPlanSnapshot("trip-1", plan, places);
+    expect(without).not.toHaveProperty("notes");
+    const withNotes = projectPublicPlanSnapshot(
+      "trip-1",
+      { ...plan, notes: "  Bring cash  " },
+      places,
+    );
+    expect(withNotes.notes).toBe("Bring cash");
+    expect(
+      projectPublicPlanSnapshot("trip-1", { ...plan, notes: "   " }, places),
+    ).not.toHaveProperty("notes");
+    expect(publicPlanSnapshotV1Schema.safeParse(without).success).toBe(true);
+    expect(publicPlanSnapshotV1Schema.safeParse({ ...without, notes: "" }).success).toBe(false);
+    expect(
+      publicPlanSnapshotV1Schema.safeParse({ ...without, notes: "x".repeat(4001) }).success,
+    ).toBe(false);
   });
 });

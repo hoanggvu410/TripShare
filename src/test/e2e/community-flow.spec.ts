@@ -219,8 +219,14 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await ownerItinerary.locator("details > summary").first().click();
   await ownerItinerary.getByLabel("Start time").first().fill("09:30");
   await ownerItinerary.getByLabel("Start time").first().blur();
-  await ownerItinerary.getByLabel("Place notes").first().fill("Walk through the quiet garden.");
-  await ownerItinerary.getByLabel("Place notes").first().blur();
+  await ownerItinerary
+    .getByLabel(/^Note for /)
+    .first()
+    .fill("Walk through the quiet garden.");
+  await ownerItinerary
+    .getByLabel(/^Note for /)
+    .first()
+    .blur();
   await expect(ownerPage.getByRole("status").getByText("Saved", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -297,13 +303,18 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await expect(anonymousPage.locator("#latest-plans article")).toHaveCount(1);
 
   await anonymousPage.goto("/discover");
-  await anonymousPage.getByRole("searchbox", { name: "Search itineraries" }).fill("temple");
-  await anonymousPage.getByRole("textbox", { name: "Destination" }).fill("kyoto, japan");
-  await anonymousPage.getByRole("spinbutton", { name: "Days" }).fill("3");
-  await anonymousPage.getByRole("button", { name: "Search itineraries" }).click();
-  await expect(anonymousPage).toHaveURL(
-    /\/discover\?q=temple&destination=kyoto(%2C|,)\+japan&durationDays=3/i,
+  // M9-F7: one search box + Search button, with destination suggestions below.
+  const suggestions = anonymousPage.getByRole("list", { name: "Suggested destinations" });
+  await expect(suggestions.getByRole("link")).toHaveCount(4);
+  await expect(suggestions.getByRole("link", { name: "Kyoto, Japan" })).toHaveAttribute(
+    "href",
+    /\/discover\?q=Kyoto%2C\+Japan/,
   );
+  const search = anonymousPage.getByRole("search");
+  await expect(search.getByRole("textbox")).toHaveCount(0);
+  await search.getByRole("searchbox", { name: "Search itineraries" }).fill("temple");
+  await search.getByRole("button", { name: "Search" }).click();
+  await expect(anonymousPage).toHaveURL(/\/discover\?q=temple$/);
   await expect(
     anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
   ).toBeVisible();
@@ -315,6 +326,23 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
     800,
     16 / 9,
   );
+  // M9-F7: the card's "⋯" menu offers Share and Clone; signed-out Clone goes to login first.
+  const cardMenuButton = anonymousPage.getByRole("button", {
+    name: "More actions for Three peaceful temple days in Kyoto",
+  });
+  await cardMenuButton.click();
+  const cardMenu = anonymousPage.getByRole("menu");
+  await expect(cardMenu.getByRole("menuitem")).toHaveText(["Share", "Clone"]);
+  await expect(cardMenu.getByRole("menuitem", { name: "Share" })).toBeFocused();
+  await anonymousPage.keyboard.press("Escape");
+  await expect(cardMenu).toHaveCount(0);
+  await expect(cardMenuButton).toBeFocused();
+  await cardMenuButton.click();
+  await cardMenu.getByRole("menuitem", { name: "Clone" }).click();
+  await expect(anonymousPage).toHaveURL(
+    `/login?callbackUrl=${encodeURIComponent(`/plans/${publication.id}`)}`,
+  );
+  await anonymousPage.goBack();
   await anonymousPage.getByRole("link", { name: "Three peaceful temple days in Kyoto" }).click();
 
   await expect(anonymousPage).toHaveURL(`/plans/${publication.id}`);
@@ -424,7 +452,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   ).toBeVisible();
   await clonedItinerary.locator("details > summary").first().click();
   await expect(clonedItinerary.getByLabel("Start time").first()).toHaveValue("09:30");
-  await expect(clonedItinerary.getByLabel("Place notes").first()).toHaveValue(
+  await expect(clonedItinerary.getByLabel(/^Note for /).first()).toHaveValue(
     "Walk through the quiet garden.",
   );
 

@@ -1,0 +1,213 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Copy, MoreHorizontal, Share2 } from "lucide-react";
+
+import { ControlledClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
+import { cn } from "@/shared/utils";
+
+export interface PlanCardMenuProps {
+  publicPlanId: string;
+  title: string;
+  destination: string;
+  durationDays: number;
+  isAuthenticated: boolean;
+  className?: string;
+}
+
+type ShareStatus = "copied" | "failed" | null;
+
+/**
+ * "⋯" menu on an Explore card (M9-F7 C1): Share (Web Share API, else copy the link) and Clone
+ * (the clone dialog when signed in, else login with a callback to the plan). WAI-ARIA menu button.
+ */
+export function PlanCardMenu({
+  publicPlanId,
+  title,
+  destination,
+  durationDays,
+  isAuthenticated,
+  className,
+}: PlanCardMenuProps) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [cloneOpen, setCloneOpen] = React.useState(false);
+  const [shareStatus, setShareStatus] = React.useState<ShareStatus>(null);
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
+  const menuId = React.useId();
+  const planPath = `/plans/${encodeURIComponent(publicPlanId)}`;
+
+  const items = () =>
+    Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+
+  function close(focusButton = true) {
+    setOpen(false);
+    if (focusButton) buttonRef.current?.focus();
+  }
+
+  const focusOnOpen = React.useRef<"first" | "last">("first");
+
+  function openMenu(focus: "first" | "last" = "first") {
+    focusOnOpen.current = focus;
+    setOpen(true);
+  }
+
+  React.useEffect(() => {
+    if (!open) return;
+    const list = items();
+    (focusOnOpen.current === "first" ? list[0] : list[list.length - 1])?.focus();
+  }, [open]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  React.useEffect(() => {
+    if (!shareStatus) return;
+    const timer = window.setTimeout(() => setShareStatus(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [shareStatus]);
+
+  function onMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const list = items();
+    const index = list.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      list[(index + 1) % list.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      list[(index - 1 + list.length) % list.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      list[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      list[list.length - 1]?.focus();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  async function share() {
+    close();
+    const url = new URL(planPath, window.location.origin).toString();
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareStatus("copied");
+    } catch {
+      setShareStatus("failed");
+    }
+  }
+
+  function clone() {
+    close(false);
+    if (!isAuthenticated) {
+      router.push(`/login?callbackUrl=${encodeURIComponent(planPath)}`);
+      return;
+    }
+    setCloneOpen(true);
+  }
+
+  return (
+    <div className={cn("relative", className)}>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`More actions for ${title}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => (open ? close() : openMenu())}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            openMenu("first");
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            openMenu("last");
+          }
+        }}
+        className="flex size-9 items-center justify-center rounded-full bg-foreground/55 text-white backdrop-blur-sm outline-none transition-colors hover:bg-foreground/75 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <MoreHorizontal aria-hidden="true" className="size-5" />
+      </button>
+      {open ? (
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-label={`Actions for ${title}`}
+          onKeyDown={onMenuKeyDown}
+          className="absolute right-0 top-11 z-20 min-w-40 overflow-hidden rounded-control border border-border bg-surface p-1 text-sm shadow-elevated"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={share}
+            className="flex min-h-10 w-full items-center gap-2 rounded-control px-3 text-left font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
+          >
+            <Share2 aria-hidden="true" className="size-4" />
+            Share
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={clone}
+            className="flex min-h-10 w-full items-center gap-2 rounded-control px-3 text-left font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
+          >
+            <Copy aria-hidden="true" className="size-4" />
+            Clone
+          </button>
+        </div>
+      ) : null}
+      <span role="status" className="sr-only">
+        {shareStatus === "copied"
+          ? "Link copied"
+          : shareStatus === "failed"
+            ? "Could not copy the link"
+            : ""}
+      </span>
+      {shareStatus ? (
+        <span
+          aria-hidden="true"
+          className="absolute right-0 top-11 z-20 whitespace-nowrap rounded-control bg-foreground px-2.5 py-1 text-xs font-semibold text-background shadow-elevated"
+        >
+          {shareStatus === "copied" ? "Link copied" : "Could not copy the link"}
+        </span>
+      ) : null}
+      {isAuthenticated ? (
+        <ControlledClonePlanDialog
+          publicPlanId={publicPlanId}
+          title={title}
+          destination={destination}
+          durationDays={durationDays}
+          open={cloneOpen}
+          onOpenChange={setCloneOpen}
+        />
+      ) : null}
+    </div>
+  );
+}

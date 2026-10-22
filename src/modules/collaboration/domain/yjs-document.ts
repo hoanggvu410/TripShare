@@ -22,6 +22,8 @@ export interface PlanDay {
 
 export interface PlanDocumentSnapshot {
   schemaVersion: typeof PLAN_SCHEMA_VERSION;
+  /** Trip-wide notes ("General tips"), stored at `root.notes`; absent when empty. */
+  notes?: string | null;
   days: PlanDay[];
 }
 
@@ -54,6 +56,7 @@ function snapshotToDocument(snapshot: PlanDocumentSnapshot): Y.Doc {
   const root = document.getMap("root");
   const days = new Y.Array<Y.Map<unknown>>();
   root.set("schemaVersion", PLAN_SCHEMA_VERSION);
+  if (snapshot.notes != null && snapshot.notes !== "") root.set("notes", snapshot.notes);
   root.set("days", days);
   days.push(
     snapshot.days.map((day) => {
@@ -102,8 +105,10 @@ export function decodePlanDocument(state: Uint8Array): Y.Doc {
 export function decodePlanSnapshot(state: Uint8Array): PlanDocumentSnapshot {
   const root = decodePlanDocument(state).getMap("root");
   const days = root.get("days") as Y.Array<Y.Map<unknown>>;
+  const notes = root.get("notes");
   const snapshot: PlanDocumentSnapshot = {
     schemaVersion: PLAN_SCHEMA_VERSION,
+    ...(typeof notes === "string" && notes !== "" ? { notes } : {}),
     days: days.toArray().map((day) => {
       const items = day.get("items");
       if (!(items instanceof Y.Array)) throw new Error("Invalid TripShare Plan day.");

@@ -155,6 +155,7 @@ export async function clonePublicPlan(
       const placeIdByKey = new Map(snapshot.places.map((place) => [place.key, randomUUID()]));
       const plan: PlanDocumentSnapshot = {
         schemaVersion: 1,
+        ...(snapshot.notes ? { notes: snapshot.notes } : {}),
         days: snapshot.days.map((day) => ({
           id: randomUUID(),
           dayIndex: day.dayIndex,

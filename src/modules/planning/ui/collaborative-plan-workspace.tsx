@@ -24,9 +24,11 @@ import {
   addPlanItem,
   movePlanItem,
   removePlanItem,
+  PLAN_NOTES_MAX_LENGTH,
   setPlanDayNotes,
   setPlanItemNotes,
   setPlanItemStartTime,
+  setPlanNotes,
 } from "@/modules/planning/domain/yjs-mutations";
 
 export function CollaborativePlanWorkspace({
@@ -55,6 +57,30 @@ export function CollaborativePlanWorkspace({
 
   return (
     <section aria-label="Collaborative plan" className="mt-5 space-y-4">
+      {canWrite ? (
+        <div>
+          <label className="block text-lg font-bold tracking-tight" htmlFor="trip-notes">
+            Trip notes
+          </label>
+          <textarea
+            key={snapshot.notes ?? ""}
+            id="trip-notes"
+            defaultValue={snapshot.notes ?? ""}
+            rows={3}
+            maxLength={PLAN_NOTES_MAX_LENGTH}
+            placeholder="Tips for the whole trip"
+            onBlur={(event) => setPlanNotes(document, event.target.value)}
+            className="mt-1 w-full rounded-control border border-border bg-surface px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </div>
+      ) : snapshot.notes ? (
+        <section aria-labelledby="trip-notes-heading">
+          <h2 id="trip-notes-heading" className="text-lg font-bold tracking-tight">
+            Trip notes
+          </h2>
+          <p className="mt-1 whitespace-pre-line text-sm leading-6">{snapshot.notes}</p>
+        </section>
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold tracking-tight">Trip days</h2>
@@ -185,8 +211,24 @@ export function CollaborativePlanWorkspace({
                                   ? (place.category ?? place.address ?? "Saved place")
                                   : "Removed from the trip"}
                               </p>
-                              {item.notes ? (
-                                <p className="mt-1 line-clamp-2 text-sm text-secondary-foreground">
+                              {canWrite ? (
+                                <textarea
+                                  key={`${item.id}-${item.notes ?? ""}`}
+                                  id={`notes-${item.id}`}
+                                  aria-label={`Note for ${place?.name ?? "this place"}`}
+                                  defaultValue={item.notes ?? ""}
+                                  placeholder="Add a note"
+                                  rows={
+                                    item.notes ? Math.min(4, item.notes.split("\n").length + 1) : 1
+                                  }
+                                  maxLength={2000}
+                                  onBlur={(event) =>
+                                    setPlanItemNotes(document, item.id, event.target.value)
+                                  }
+                                  className="mt-2 w-full resize-y rounded-control border border-transparent bg-transparent px-2 py-1 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground hover:border-border focus-visible:border-border focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-ring"
+                                />
+                              ) : item.notes ? (
+                                <p className="mt-2 whitespace-pre-line text-sm leading-6 text-foreground">
                                   {item.notes}
                                 </p>
                               ) : null}
@@ -205,7 +247,7 @@ export function CollaborativePlanWorkspace({
                           </div>
                           <details className="group mt-2 border-t border-border pt-1">
                             <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                              {canWrite ? "Reorder and edit" : "View time and notes"}
+                              {canWrite ? "Reorder and edit" : "View time"}
                             </summary>
                             {canWrite ? (
                               <div
@@ -272,7 +314,7 @@ export function CollaborativePlanWorkspace({
                                 </Button>
                               </div>
                             ) : null}
-                            <div className="mt-3 grid gap-2 sm:grid-cols-[8rem_1fr]">
+                            <div className="mt-3 grid gap-2 sm:grid-cols-[8rem]">
                               <label className="text-xs font-semibold" htmlFor={`time-${item.id}`}>
                                 Start time
                                 <Input
@@ -286,20 +328,6 @@ export function CollaborativePlanWorkspace({
                                       item.id,
                                       event.target.value || null,
                                     )
-                                  }
-                                  className="mt-1"
-                                />
-                              </label>
-                              <label className="text-xs font-semibold" htmlFor={`notes-${item.id}`}>
-                                Place notes
-                                <Input
-                                  key={`${item.id}-${item.notes ?? ""}`}
-                                  id={`notes-${item.id}`}
-                                  defaultValue={item.notes ?? ""}
-                                  disabled={!canWrite}
-                                  maxLength={2000}
-                                  onBlur={(event) =>
-                                    setPlanItemNotes(document, item.id, event.target.value)
                                   }
                                   className="mt-1"
                                 />

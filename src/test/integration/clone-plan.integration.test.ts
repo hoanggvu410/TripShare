@@ -366,6 +366,25 @@ describe("M8 PostgreSQL PublicPlan clone", () => {
     );
   });
 
+  it("copies published trip notes into the clone's Yjs document (M9-F7)", async () => {
+    const { publication } = await sourceFixture();
+    const stored = await prisma.publicPlan.findUniqueOrThrow({ where: { id: publication.id } });
+    await prisma.publicPlan.update({
+      where: { id: publication.id },
+      data: {
+        snapshot: { ...(stored.snapshot as Record<string, unknown>), notes: "Bring cash" },
+      },
+    });
+    const cloner = await user("Cloner");
+    authMock.mockResolvedValue({ user: { id: cloner.id } });
+
+    const response = await cloneRequest(publication.id, { startDate: "2027-05-01" });
+    expect(response.status).toBe(201);
+    const { id } = await response.json();
+    const document = await prisma.yjsDocument.findUniqueOrThrow({ where: { tripId: id } });
+    expect(decodePlanSnapshot(new Uint8Array(document.docState)).notes).toBe("Bring cash");
+  });
+
   it("supports a leap-day start, custom name/currency, and current-status attribution", async () => {
     const { publication } = await sourceFixture();
     const cloner = await user("Cloner");

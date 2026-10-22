@@ -1306,6 +1306,8 @@ Community route chỉ thao tác trên persisted `PublicPlan`, không public tr�
   "coverKey": "coral-sea",
   "snapshot": {
     "schemaVersion": 1,
+    "notes": "- Bring cash
+- Book the boat early",
     "places": [
       {
         "key": "place_1",

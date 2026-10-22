@@ -161,7 +161,12 @@ export async function ensureRoomUnderLock(
     });
   }
   const stored = decodePlanSnapshot(new Uint8Array(trip.yjsDocument.docState));
-  const initial = stored.days.length ? stored : calendarDays(trip.startDate, trip.endDate);
+  const initial = stored.days.length
+    ? stored
+    : {
+        ...calendarDays(trip.startDate, trip.endDate),
+        ...(stored.notes ? { notes: stored.notes } : {}),
+      };
   const permitted = await roomAccesses(transaction, tripId);
   if (!existing) {
     await client.createRoom(
