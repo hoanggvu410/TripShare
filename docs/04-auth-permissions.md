@@ -953,6 +953,21 @@ OWNER?
 
 Public Community list/detail là ngoại lệ không cần bước authentication; query phải bắt đầu bằng điều kiện `PublicPlan.status = PUBLISHED`. Clone và mọi publication-management route vẫn đi qua đầy đủ authentication, ACTIVE check rồi authorization.
 
+## 22.1 Rate limit (M9-B2)
+
+Giới hạn cửa sổ cố định, đếm trong bảng PostgreSQL `RateLimitBucket` (không Redis). Key là `<rule>:<sha256 của subject>`, không lưu IP/email/user id thô. Vượt giới hạn → `429 RATE_LIMITED` kèm header `Retry-After`; đăng nhập mật khẩu trả mã Auth.js `rate_limited`. Bảng đếm lỗi → cho request đi qua và ghi log (fail-open). Giá trị trong `src/shared/http/rate-limit.ts`:
+
+| Route | Subject | Giới hạn |
+|---|---|---|
+| Đăng nhập mật khẩu (`authorize`) | IP | 30 / 15 phút |
+| Đăng nhập mật khẩu (`authorize`) | email | 10 / 15 phút |
+| `POST /auth/register` | IP | 5 / giờ |
+| `POST /auth/forgot-password`, `POST /auth/resend-verification` | IP | 5 / giờ |
+| `POST /auth/reset-password`, `POST /auth/verify-email` | IP | 20 / giờ |
+| `GET /trips/:tripId/place-search` | user id | 60 / phút |
+
+IP lấy từ `x-forwarded-for` (phần tử đầu, do host đặt), rồi `x-real-ip`. `RATE_LIMIT_DISABLED=1` chỉ có tác dụng ngoài production (dùng cho E2E và integration).
+
 ---
 
 # 23. Security rules cần giữ

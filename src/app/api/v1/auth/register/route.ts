@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 
 import { AUTH_MESSAGES } from "@/modules/identity/domain/constants";
 import { registerSchema } from "@/modules/identity/domain/validation";
+import { clientIp, enforceRateLimits, RATE_LIMITS } from "@/shared/http/rate-limit";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { registerWithEmail } from "@/modules/identity/server";
 
 export async function POST(request: Request) {
   try {
+    await enforceRateLimits([{ rule: RATE_LIMITS.register, subject: clientIp(request.headers) }]);
     const input = await parseJsonBody(request, registerSchema);
     await registerWithEmail(input);
     return NextResponse.json({ message: AUTH_MESSAGES.register }, { status: 201 });

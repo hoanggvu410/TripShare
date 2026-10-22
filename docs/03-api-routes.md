@@ -139,15 +139,16 @@ Mọi error dùng cùng một shape:
 
 Các nhóm HTTP status chính:
 
-| Status | Ý nghĩa                                         |
-| ------ | ----------------------------------------------- |
-| `400`  | request không hợp lệ về format/semantics cơ bản |
-| `401`  | chưa authenticated                              |
-| `403`  | authenticated nhưng action không được phép      |
-| `404`  | resource không tồn tại                          |
-| `409`  | xung đột trạng thái hiện tại                    |
-| `422`  | validation nghiệp vụ thất bại                   |
-| `503`  | dịch vụ bên ngoài tạm thời không khả dụng       |
+| Status | Ý nghĩa                                            |
+| ------ | -------------------------------------------------- |
+| `400`  | request không hợp lệ về format/semantics cơ bản    |
+| `401`  | chưa authenticated                                 |
+| `403`  | authenticated nhưng action không được phép         |
+| `404`  | resource không tồn tại                             |
+| `409`  | xung đột trạng thái hiện tại                       |
+| `422`  | validation nghiệp vụ thất bại                      |
+| `429`  | vượt rate limit (`RATE_LIMITED`, có `Retry-After`) |
+| `503`  | dịch vụ bên ngoài tạm thời không khả dụng          |
 
 Chi tiết permission/error matrix sẽ được khóa đầy đủ trong `docs/04-auth-permissions.md`.
 
