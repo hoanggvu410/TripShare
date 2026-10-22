@@ -187,4 +187,27 @@ describe("M4 Plan date and mutation domain", () => {
     setPlanNotes(doc, "   ");
     expect(decodePlanSnapshot(Y.encodeStateAsUpdate(doc))).not.toHaveProperty("notes");
   });
+
+  it("keeps trip notes through shift, extend and shrink date changes", () => {
+    const withNotes: PlanDocumentSnapshot = { ...source, notes: "Bring cash" };
+    for (const [toStart, toEnd] of [
+      ["2026-06-11", "2026-06-13"],
+      ["2026-06-10", "2026-06-14"],
+      ["2026-06-10", "2026-06-11"],
+    ] as const) {
+      const { snapshot } = transformDateRange(
+        withNotes,
+        "2026-06-10",
+        "2026-06-12",
+        toStart,
+        toEnd,
+      );
+      expect(snapshot.notes).toBe("Bring cash");
+      // A shrink recreates the room from this snapshot, so the encoded document must keep them.
+      expect(decodePlanSnapshot(encodePlanDocument(snapshot)).notes).toBe("Bring cash");
+    }
+    expect(
+      transformDateRange(source, "2026-06-10", "2026-06-12", "2026-06-11", "2026-06-13").snapshot,
+    ).not.toHaveProperty("notes");
+  });
 });

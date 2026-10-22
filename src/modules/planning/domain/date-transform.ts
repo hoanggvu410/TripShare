@@ -111,5 +111,10 @@ export function transformDateRange(
         : { id: crypto.randomUUID(), date, dayIndex: index + 1, notes: null, items: [] };
     });
   }
-  return { snapshot: { schemaVersion: 1, days }, kind };
+  // Trip-wide notes (M9-F7) are not calendar data: carry them through every date change, since a
+  // shrink recreates the room from this snapshot.
+  return {
+    snapshot: { schemaVersion: 1, ...(snapshot.notes ? { notes: snapshot.notes } : {}), days },
+    kind,
+  };
 }
