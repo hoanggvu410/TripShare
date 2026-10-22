@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z, type ZodType } from "zod";
 
 import { AppError, serializeHttpError } from "@/shared/http/errors";
+import { logUnexpectedError } from "@/shared/http/log";
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 
@@ -68,5 +69,7 @@ export async function parseJsonBody<TSchema extends ZodType>(
 
 export function errorResponse(error: unknown): NextResponse {
   const serialized = serializeHttpError(error);
+  // Expected errors (AppError, validation) are part of the API contract; only log the rest.
+  if (serialized.status === 500) logUnexpectedError(error);
   return NextResponse.json(serialized.body, { status: serialized.status });
 }
