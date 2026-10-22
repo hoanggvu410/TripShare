@@ -9,8 +9,103 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Test-only values. Production secrets never live in CI.
+env:
+  DATABASE_URL: postgresql://tripshare:tripshare_test_only@localhost:5432/tripshare_test
+  DATABASE_URL_TEST: postgresql://tripshare:tripshare_test_only@localhost:5432/tripshare_test
+  AUTH_SECRET: tripshare-ci-auth-secret-not-for-production
+  TRIP_INVITE_SECRET: tripshare-ci-invite-secret-not-for-production
+  APP_URL: http://localhost:3000
+
 jobs:
-  quality:
+  static:
+    name: Format, lint, typecheck, boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Client/server boundary
+        run: node scripts/check-client-boundary.mjs
+
+      - name: Upward dynamic import count (AGENTS.md known exceptions)
+        run: |
+          for file in src/modules/collaboration/server/realtime-service.ts src/modules/trips/server/trip-service.ts; do
+            count=$(grep -c 'import("@/modules/planning' "$file" || true)
+            echo "$file: $count"
+            test "$count" -eq 1
+          done
+          extra=$(grep -rl 'import("@/modules/planning' src/modules/collaboration src/modules/trips | wc -l)
+          test "$extra" -eq 2
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+  integration:
+    name: PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: tripshare_test
+          POSTGRES_USER: tripshare
+          POSTGRES_PASSWORD: tripshare_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tripshare -d tripshare_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Apply migrations to the test database
+        env:
+          NODE_ENV: test
+        run: pnpm exec prisma migrate deploy
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Build
+        run: pnpm build
+
+  e2e:
+    name: Playwright E2E
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -28,54 +123,36 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      DATABASE_URL: postgresql://tripshare:tripshare_test_only@localhost:5432/tripshare_test
-      DATABASE_URL_TEST: postgresql://tripshare:tripshare_test_only@localhost:5432/tripshare_test
-      AUTH_SECRET: tripshare-ci-auth-secret-not-for-production
-      TRIP_INVITE_SECRET: tripshare-ci-invite-secret-not-for-production
-      APP_URL: http://localhost:3000
+      # Realtime steps need Liveblocks; one shared project for dev, CI and production (plan 25 Q4).
+      LIVEBLOCKS_SECRET_KEY: ${{ secrets.LIVEBLOCKS_SECRET_KEY }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
+      - name: Require the Liveblocks secret
+        run: |
+          if [ -z "$LIVEBLOCKS_SECRET_KEY" ]; then
+            echo "::error::Add the LIVEBLOCKS_SECRET_KEY repository secret (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
 
-      - name: Enable pinned pnpm
-        run: corepack enable && corepack prepare pnpm@12.6.0 --activate
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma Client
-        run: pnpm db:generate
-
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Unit tests
-        run: pnpm test:unit
-
-      - name: Apply test migrations
+      - name: Apply migrations to the test database
         env:
           NODE_ENV: test
         run: pnpm exec prisma migrate deploy
 
-      - name: PostgreSQL integration tests
-        run: pnpm test:integration
-
-      - name: Production build
-        run: pnpm build
-
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Browser smoke
+      - name: Playwright E2E
         run: pnpm test:e2e
+
+      - name: Upload Playwright report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

@@ -24,7 +24,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: "http://localhost:3000",
-    trace: "on-first-retry",
+    // Keep evidence for every failure, locally (retries: 0) and in CI (uploaded as an artifact).
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
   webServer: {
     command: "corepack pnpm dev",
