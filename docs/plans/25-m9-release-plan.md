@@ -2,6 +2,13 @@
 
 - Task family: M9 (sau FEAT-01; đóng băng tính năng)
 - Status: **FROZEN 2026-10-22** — user chốt D1–D7 và Q1–Q4 (§3.0). Phần F2–F7 đã làm và merge trước đó (xem dưới; F5 ở plan 26, F6–F7 ở plan 27).
+- **Tiến độ (cập nhật 2026-10-22, `main` = `origin/main` = `40c31bf`):**
+  - Xong, đã merge: F2–F7 (xem plan 26, 27), O3 `.gitattributes`, C1 CI 5 job, B1 log 500 + `/api/health` + cảnh báo thiếu config, F1 trang lỗi + nhãn select, B6 phần build (`build` = `prisma generate && next build`, sửa lỗi Vercel không tìm thấy `@/generated/prisma/client`).
+  - **Chưa merge:** B2 rate limit trên nhánh `agent/m9/b2-rate-limit` (`f290e80`, migration `20261022000000_rate_limit`). Unit 343/343; lần chạy integration/E2E cuối bị gián đoạn (một lần có tiến trình integration cũ chạy chồng lên DB test) → phải chạy lại sạch rồi mới merge. `tripshare_dev` chưa có bảng `RateLimitBucket` (cần user đồng ý migrate).
+  - Việc mới phát sinh: webhook Liveblocks phải bỏ qua trip không tồn tại (trả 204) vì dev và production dùng chung project (Q4); hiện trả 404 nên Liveblocks thử lại. User **chưa** bật webhook.
+  - Còn lại: B6 phần còn lại (biến URL direct cho Prisma CLI, `maxDuration` cho các route cutover Liveblocks), B4 security headers, B3 Sentry, B7 seed ~10 plan, (B5), V1, D1, R1.
+  - Phía user: Vercel project `trip-share` (Hobby) đã tạo; build đầu lỗi Prisma client (đã sửa ở `40c31bf`). Còn: migrate Neon bằng URL direct, domain `tripshare.tech`, Resend, Google OAuth, Sentry, giới hạn CARTO key, GitHub secret `LIVEBLOCKS_SECRET_KEY`.
+  - Rủi ro cần đo khi deploy: đổi plan-mode/thu ngắn ngày gọi ~8 API Liveblocks liên tiếp trong transaction 30 s; E2E `plan-flow.spec.ts:296` chập chờn đúng bước này (3 lần, pass khi chạy lại).
 - Baseline: `main` @ `1a0d839` (đã push theo user).
 - **Ngoại lệ bắt đầu sớm (user duyệt 2026-10-20):** M9-F2 (tile CARTO) và M9-F3 (avatar mức A) không phụ thuộc D1–D7 nên được làm trước khi plan freeze. Task Contracts: `docs/agents/tasks/m9-f2-f3-contracts.md`.
 - **F2/F3/F4 DONE 2026-10-20** trên `agent/m9/f2-f3-tiles-avatars`, merge vào `main`. Contracts: `docs/agents/tasks/m9-f2-f3-contracts.md`, `docs/agents/tasks/m9-f2-f4-contracts.md`.
