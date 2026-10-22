@@ -542,9 +542,10 @@ export function ExpenseDashboard({
               />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1 text-sm font-semibold">
-                Paid by
+              <div className="grid gap-1 text-sm font-semibold">
+                <label htmlFor="expense-paid-by">Paid by</label>
                 <select
+                  id="expense-paid-by"
                   className="min-h-10 rounded-control border border-border bg-surface px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={draft.paidBy}
                   onChange={(event) => setDraft({ ...draft, paidBy: event.target.value })}
@@ -555,10 +556,11 @@ export function ExpenseDashboard({
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="grid gap-1 text-sm font-semibold">
-                Split method
+              </div>
+              <div className="grid gap-1 text-sm font-semibold">
+                <label htmlFor="expense-split-method">Split method</label>
                 <select
+                  id="expense-split-method"
                   className="min-h-10 rounded-control border border-border bg-surface px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={draft.splitType}
                   onChange={(event) =>
@@ -569,7 +571,7 @@ export function ExpenseDashboard({
                   <option value="PERCENTAGE">By percentage</option>
                   <option value="CUSTOM">By amount</option>
                 </select>
-              </label>
+              </div>
             </div>
             <fieldset className="grid gap-2 rounded-card border border-border p-3">
               <legend className="px-1 text-sm font-semibold">People sharing this expense</legend>

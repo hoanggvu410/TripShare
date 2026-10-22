@@ -36,6 +36,11 @@ describe("Expense dashboard", () => {
     expect(screen.getByRole("button", { name: "Save expense" })).toBeEnabled();
     expect(screen.getByRole("checkbox", { name: "Linh" })).toBeChecked();
     expect(screen.getByRole("option", { name: "By percentage" })).toBeInTheDocument();
+    // M9-F1: the selects are named by their label only, not by every option's text.
+    expect(screen.getByRole("combobox", { name: "Paid by" })).toHaveAccessibleName("Paid by");
+    expect(screen.getByRole("combobox", { name: "Split method" })).toHaveAccessibleName(
+      "Split method",
+    );
   });
 
   it("shows a real empty state and category control", () => {
