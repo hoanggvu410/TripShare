@@ -2,6 +2,9 @@
 
 - Task family: M9-F7. Mục 1 là sửa lỗi; mục 2–5 là **ngoại lệ đóng băng tính năng** do user duyệt 2026-10-22.
 - Status: **FROZEN 2026-10-22** (user chốt Q1 = a, Q2 = a, Q3 = bỏ lọc số ngày).
+- **DONE 2026-10-22** trên `agent/m9/f7-explore-notes`, merge vào `main`. User dừng việc giao verifier agent nên Orchestrator tự rà theo checklist verifier; khi rà phát hiện và sửa 2 lỗi làm mất trip notes: `transformDateRange` bỏ `notes` (thu ngắn ngày tạo lại room từ snapshot đó) và seed room realtime khi DB chưa có ngày.
+  - Kiểm chứng (`07419d7`): typecheck/lint/format exit 0; unit 58 file 336/336; client boundary 0 leak; exception 1 mỗi file; build OK; `git diff --check main..HEAD` sạch; integration 107/107; `test:e2e` lần 1: 9/10 (`plan-flow.spec.ts:296` chờ plan-mode về EDIT, server log "destination stream closed early"), chạy lại: 10/10 → chập chờn, cùng bước đã từng chập chờn trước đây.
+  - Snapshot: thêm `notes` tùy chọn, giữ `schemaVersion: 1`; test parse snapshot cũ, publish/republish, clone, đổi ngày, round trip encode/decode.
 - Baseline: `main` sau khi merge M9-F6 (dọn copy).
 - Tham khảo giao diện: ảnh Wanderlog user gửi 2026-10-22 (bố cục và hành vi, **không** sao chép logo, icon, ảnh hay thương hiệu).
 
