@@ -15,7 +15,7 @@ This file governs AI-assisted development in this repository. It is a developmen
 ## Current milestone boundary
 
 - M0–M8 are complete.
-- M9 has not started.
+- M9 is in progress: `docs/plans/25-m9-release-plan.md` (frozen 2026-10-22). F2–F7 merged; next O3 → C1 → B1 …
 - FEAT-01 (place search, settle-up checklist, reduction count) is complete (2026-10-18): `docs/plans/23-feat-01-pre-release-plan.md`, `docs/plans/24-feat-01-detailed-implementation-plan.md`. Feature freeze until after M9.
 - The M6 DAG in `docs/agents/orchestrator.md` remains a worked orchestration example; it does not authorize M9 implementation.
 

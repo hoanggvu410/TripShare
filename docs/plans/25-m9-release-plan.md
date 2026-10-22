@@ -1,7 +1,7 @@
 # M9 — Hardening + Release plan
 
 - Task family: M9 (sau FEAT-01; đóng băng tính năng)
-- Status: **DRAFT 2026-10-19** — chưa freeze. Các quyết định ở §3 cần user chốt trước khi viết Task Contract.
+- Status: **FROZEN 2026-10-22** — user chốt D1–D7 và Q1–Q4 (§3.0). Phần F2–F7 đã làm và merge trước đó (xem dưới; F5 ở plan 26, F6–F7 ở plan 27).
 - Baseline: `main` @ `1a0d839` (đã push theo user).
 - **Ngoại lệ bắt đầu sớm (user duyệt 2026-10-20):** M9-F2 (tile CARTO) và M9-F3 (avatar mức A) không phụ thuộc D1–D7 nên được làm trước khi plan freeze. Task Contracts: `docs/agents/tasks/m9-f2-f3-contracts.md`.
 - **F2/F3/F4 DONE 2026-10-20** trên `agent/m9/f2-f3-tiles-avatars`, merge vào `main`. Contracts: `docs/agents/tasks/m9-f2-f3-contracts.md`, `docs/agents/tasks/m9-f2-f4-contracts.md`.
@@ -119,7 +119,23 @@ Thiếu: secret Liveblocks cho E2E (nên `plan-flow` và `community-flow` gần 
 9. Runbook BANNED/DELETED yêu cầu chạy `banUser`/`softDeleteUser` "from a trusted one-off server-side operational context" (`docs/auth-account-lifecycle-runbook.md:10,15`) nhưng `scripts/` chưa có script nào cho việc này.
 10. Dữ liệu smoke trên `tripshare_dev` (3 tài khoản `feat01-*@example.test`, plan 24) — việc của user.
 
-## 3. Quyết định cần user chốt
+## 3.0 Quyết định đã chốt (user 2026-10-22)
+
+| # | Chốt | Ghi chú |
+|---|---|---|
+| D1 | **A. Vercel** | Deploy thử sớm để xác minh Node 24, pnpm 12, `argon2`, Prisma adapter |
+| D2 | **A. Neon** + PITR + `pg_dump` thủ công trước mỗi migration; diễn tập khôi phục 1 lần | URL pooled cho app, URL direct cho migrate (B6) |
+| D3 | **A. Domain riêng `tripshare.tech`** (user đã có, gói GitHub Student) | App ở `tripshare.tech` (hoặc `app.` — chốt khi cấu hình DNS); Resend gửi từ subdomain (ví dụ `mail.tripshare.tech`) đã verify SPF/DKIM; Google OAuth redirect `https://<domain>/api/auth/callback/google`; CARTO key giới hạn theo domain |
+| D4 | **A. Chỉ production + local** | Preview không có biến production |
+| D5 | **C. Migrate thủ công theo checklist §6** | expand → deploy → contract; rollback app bằng Vercel, DB sửa tiến |
+| D6 | **A. Sentry** (`@sentry/nextjs`, dependency mới — user duyệt) | Cộng log 500 có cấu trúc + `/api/health` |
+| D7 | **A. Bảng PostgreSQL** cho rate limit (migration mới); thêm firewall Vercel nếu gói có | |
+| Q1 | **Seed khoảng 10 PublicPlan mẫu** lúc ra mắt | Qua projector an toàn; tác giả là tài khoản "TripShare"; có ảnh bìa từ catalog; chạy trên production chỉ khi user đồng ý |
+| Q2 | **Làm `.gitattributes`** | Một commit riêng chỉ chuẩn hóa line ending, làm sớm khi không có nhánh dở |
+| Q3 | **Không bật branch protection** | CI vẫn chạy trên push/PR; user tự chịu trách nhiệm không deploy khi CI đỏ (Vercel tự deploy mọi commit `main`) |
+| Q4 | **Dùng chung một project Liveblocks** cho dev, CI và production | Rủi ro: dữ liệu room test và thật nằm chung project; room id theo trip id nên không đụng nhau. CI cần key này làm GitHub secret |
+
+## 3. Phương án đã cân nhắc (giữ để tham khảo)
 
 ### D1 — Hosting app
 
@@ -225,9 +241,11 @@ Owner theo `AGENTS.md`. Mỗi task một Task Contract khi plan được freeze.
 | M9-B5 | Script vận hành cho runbook ban/delete (gọi `banUser`/`softDeleteUser`, yêu cầu xác nhận DB đích) — tùy chọn | BACKEND | `scripts/ops/*`, `docs/auth-account-lifecycle-runbook.md` | |
 | M9-B6 | Kết nối DB production: URL pooled/direct theo D2 | BACKEND | `prisma.config.ts`, `src/shared/env/**`, `.env.example` | |
 | M9-F1 | `app/global-error.tsx` / `error.tsx` cấp app; sửa label "Paid by" (`expense-dashboard.tsx:558`); xác nhận a11y "đọc tên hai lần" | FRONTEND | `src/app/error.tsx`, `src/app/global-error.tsx`, `src/modules/expenses/ui/expense-dashboard.tsx` + test | backend |
+| M9-O3 | `.gitattributes` (Q2): `* text=auto eol=lf` + ngoại lệ binary, `git add --renormalize .` trong một commit riêng; cập nhật ghi chú autocrlf ở `CLAUDE.md` | ORCH (config owner) | `.gitattributes`, `CLAUDE.md`, file chỉ đổi line ending | nội dung code |
+| M9-B7 | Seed ~10 PublicPlan mẫu (Q1): script idempotent `scripts/seed-sample-plans.mjs` tạo tài khoản tác giả "TripShare" (không đăng nhập được), Trip + Place + Yjs + publish qua đúng projector; điểm đến đa dạng, tọa độ thật, `coverKey` từ catalog; từ chối chạy nếu không có cờ xác nhận DB đích | BACKEND | `scripts/seed-sample-plans.mjs`, test của script, `docs/10-deployment.md` | schema, service public |
 | M9-F2 | Đổi tile bản đồ OSM → CARTO raster (`light_all` / `dark_all` theo theme), attribution "© OpenStreetMap contributors © CARTO"; bỏ filter đảo màu dark | FRONTEND | `src/modules/planning/ui/place-map.tsx`, map ở public detail nếu có + test | backend |
 | M9-F3 | **Ngoại lệ tính năng (user duyệt 2026-10-20), mức A:** 15 SVG Boring Avatars (style `beam`, palette TripShare) sinh sẵn trong `public/avatars/`; `Avatar` chọn ảnh cố định theo hash của `seed` (userId nếu nơi gọi có, nếu không thì tên); giữ chữ cái tắt khi ảnh lỗi. **Không** có bộ chọn, **không** đổi schema/API | FRONTEND | `public/avatars/**`, `src/shared/ui/avatar.tsx` + test, các nơi gọi `Avatar` để truyền `seed` | schema, API, DTO |
-| M9-C1 | CI (§5): secret Liveblocks CI, artifact khi fail, `trace: retain-on-failure`, `screenshot: only-on-failure`, concurrency, cache | ORCH (CI owner) | `.github/workflows/ci.yml`, `playwright.config.ts` | app code |
+| M9-C1 | CI (§5): secret Liveblocks (dùng chung project, Q4), artifact khi fail, `trace: retain-on-failure`, `screenshot: only-on-failure`, concurrency, cache | ORCH (CI owner) | `.github/workflows/ci.yml`, `playwright.config.ts` | app code |
 | M9-D1 | Docs vận hành: README (trạng thái), docs/10 (stack thực tế, biến env, Photon/OSM), runbook release | ORCH | `README.md`, `docs/10-deployment.md`, `docs/release-runbook.md` (mới) | |
 | M9-V1 | Verifier độc lập trên diff tích hợp | VERIFIER | — | mọi file |
 | M9-R1 | Release: secrets, migrate, deploy, smoke §6, theo dõi 48 h | USER + ORCH | `docs/plans/25-*` (kết quả) | |
@@ -248,7 +266,7 @@ M9-O1 (freeze) ──► M9-O2 (user tạo dịch vụ)
                └─► M9-V1 ─► M9-D1 ─► M9-R1
 ```
 
-Thứ tự làm (tuần tự vì một người, 1–2 h/ngày): **C1 → B1 → F1 → F2 → B2 → F3 → B6 → B4 → B3 → (B5) → V1 → D1 → R1**. C1 trước để mọi task sau đều có CI làm lưới an toàn. `src/shared/env/**` thuộc B1 rồi B6 (tuần tự); `next.config.js` thuộc B4 rồi B3 (tuần tự).
+Thứ tự làm (cập nhật 2026-10-22; F2/F3 xong): **O3 → C1 → B1 → F1 → B2 → B6 → B4 → B3 → B7 → (B5) → V1 → D1 → R1**. O3 trước vì đụng nhiều file, làm khi không có nhánh dở. C1 trước để mọi task sau đều có CI làm lưới an toàn. `src/shared/env/**` thuộc B1 rồi B6 (tuần tự); `next.config.js` thuộc B4 rồi B3 (tuần tự).
 
 ## 5. CI
 
