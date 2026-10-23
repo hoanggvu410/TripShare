@@ -6,6 +6,7 @@ const { sync } = vi.hoisted(() => ({ sync: vi.fn().mockResolvedValue({ tripId: "
 vi.mock("@/modules/planning/server", () => ({ syncItinerary: sync }));
 
 import { POST } from "@/app/api/v1/liveblocks/webhook/route";
+import { AppError } from "@/shared/http/errors";
 
 const previousSecret = process.env.LIVEBLOCKS_WEBHOOK_SECRET;
 
@@ -45,9 +46,27 @@ describe("M4 Liveblocks webhook route", () => {
     expect(sync).toHaveBeenCalledExactlyOnceWith("trip-1");
   });
 
-  it("rejects invalid signatures and quarantine rooms without syncing", async () => {
+  it("rejects invalid signatures without syncing", async () => {
     expect((await POST(signedRequest("trip:trip-1", false))).status).toBeGreaterThanOrEqual(400);
-    expect((await POST(signedRequest("trip:trip-1:quarantine"))).status).toBe(400);
     expect(sync).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges rooms this database does not own so Liveblocks stops retrying", async () => {
+    expect((await POST(signedRequest("trip:trip-1:quarantine"))).status).toBe(204);
+    expect((await POST(signedRequest("other-room"))).status).toBe(204);
+    expect(sync).not.toHaveBeenCalled();
+
+    sync.mockRejectedValueOnce(
+      new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 }),
+    );
+    expect((await POST(signedRequest("trip:dev-only-trip"))).status).toBe(204);
+    expect(sync).toHaveBeenCalledExactlyOnceWith("dev-only-trip");
+  });
+
+  it("still fails on other sync errors so Liveblocks retries", async () => {
+    sync.mockRejectedValueOnce(
+      new AppError({ code: "SYNC_UNAVAILABLE", message: "Try later.", status: 503 }),
+    );
+    expect((await POST(signedRequest("trip:trip-1"))).status).toBe(503);
   });
 });
