@@ -81,9 +81,19 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+    env:
+      # Plan, trip and date-change tests call Liveblocks (shared project, plan 25 Q4).
+      LIVEBLOCKS_SECRET_KEY: ${{ secrets.LIVEBLOCKS_SECRET_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+
+      - name: Require the Liveblocks secret
+        run: |
+          if [ -z "$LIVEBLOCKS_SECRET_KEY" ]; then
+            echo "::error::Add the LIVEBLOCKS_SECRET_KEY repository secret (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
 
       - name: Apply migrations to the test database
         env:
