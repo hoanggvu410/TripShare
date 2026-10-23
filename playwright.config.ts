@@ -20,6 +20,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
+  // Stop before the CI job limit (40 min) so the run still writes its report and traces.
+  globalTimeout: process.env.CI ? 25 * 60_000 : undefined,
   workers: 1,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
