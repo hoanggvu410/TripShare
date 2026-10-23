@@ -5,6 +5,10 @@ import { AppError } from "@/shared/http/errors";
 import { errorResponse } from "@/shared/http/route";
 import { syncItinerary } from "@/modules/planning/server";
 
+function ignored() {
+  return new NextResponse(null, { status: 204 });
+}
+
 export async function POST(request: Request) {
   try {
     const secret = process.env.LIVEBLOCKS_WEBHOOK_SECRET;
@@ -20,16 +24,17 @@ export async function POST(request: Request) {
       headers: Object.fromEntries(request.headers),
       rawBody,
     });
-    if (event.type !== "ydocUpdated") return new NextResponse(null, { status: 204 });
+    // Liveblocks retries any non-2xx reply. The project is shared by dev, CI and production
+    // (plan 25 Q4), so events for rooms this database does not own are acknowledged and ignored.
+    if (event.type !== "ydocUpdated") return ignored();
     const roomId = event.data.roomId;
-    if (!/^trip:[^:]+$/.test(roomId)) {
-      throw new AppError({
-        code: "INVALID_ROOM_ID",
-        message: "Webhook room is not canonical.",
-        status: 400,
-      });
+    if (!/^trip:[^:]+$/.test(roomId)) return ignored();
+    try {
+      await syncItinerary(roomId.slice(5));
+    } catch (error) {
+      if (error instanceof AppError && error.code === "TRIP_NOT_FOUND") return ignored();
+      throw error;
     }
-    await syncItinerary(roomId.slice(5));
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     return errorResponse(error);
