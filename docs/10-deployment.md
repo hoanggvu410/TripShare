@@ -147,6 +147,23 @@ prisma db push
 
 Migration phải được commit vào repository.
 
+## Plan mẫu cho Explore (M9-B7)
+
+`scripts/seed-sample-plans.mjs` đăng 10 PublicPlan mẫu (tiếng Việt, dữ liệu ở `scripts/sample-plans-data.mjs`). Tác giả là tài khoản "TripShare" (`samples@tripshare.invalid`, không mật khẩu, không OAuth nên không đăng nhập được). Mỗi plan có Trip riêng tư, Place, lịch trình, Yjs document và snapshot dựng giống hệt projector; test `src/test/integration/sample-plans.integration.test.ts` kiểm chứng điều này.
+
+Chạy sau khi migrate, với URL direct (không qua pooler):
+
+```powershell
+$env:DATABASE_URL = "<URL direct của Neon>"
+node scripts/seed-sample-plans.mjs --dry-run              # chỉ kiểm dữ liệu, in host/tên DB
+node scripts/seed-sample-plans.mjs --confirm=<tên DB>     # ghi; tên phải khớp DB trong URL
+Remove-Item Env:DATABASE_URL
+```
+
+- Chạy lại an toàn: cập nhật đúng các hàng đó, giữ nguyên id và `publishedAt`, nên Trip người dùng đã clone từ plan mẫu vẫn giữ liên kết nguồn.
+- Script dừng và không ghi gì nếu id của nó đã thuộc người khác.
+- Gỡ một plan mẫu: đặt `status = 'UNPUBLISHED'` cho PublicPlan đó (id `sample-<slug>-public`); không xóa hàng vì Trip đã clone có thể trỏ tới. Lần chạy seed sau sẽ đăng lại nó.
+
 ---
 
 # 6. CI pipeline
