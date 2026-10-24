@@ -333,6 +333,15 @@ không cần report như unexpected production errors trừ khi có lý do cụ 
 
 Không gửi secrets/password/token vào Sentry metadata.
 
+## Cấu hình (M9-B3)
+
+- Gói `@sentry/nextjs` 11.6.0. Chỉ bắt lỗi: không tracing, không session replay.
+- Biến Vercel (Production): `NEXT_PUBLIC_SENTRY_DSN` (không bí mật) và `SENTRY_AUTH_TOKEN` (bí mật, chỉ dùng khi build để upload source map). Org `neu-vg`, project `tripshare` ghi trong `next.config.js`.
+- Chỉ gửi khi `NODE_ENV=production` và có DSN; local, test và CI không gửi gì. Thiếu token thì build vẫn chạy, chỉ bỏ qua upload source map.
+- Điểm bắt lỗi: `src/instrumentation.ts` (`Sentry.init` cho Node/Edge, `onRequestError`), `src/instrumentation-client.ts` (trình duyệt), `src/app/error.tsx` và `global-error.tsx`, và `logUnexpectedError` (lỗi 500 của route handler, vốn đã được bắt và trả JSON nên Sentry không tự thấy).
+- Lỗi expected (`AppError`, validation, 4xx) không gửi lên Sentry.
+- `beforeSend` (`src/shared/observability/sentry-options.ts`) xóa body, header, cookie và query string của request, và query trong URL của breadcrumb, vì link xác minh email và đặt lại mật khẩu mang token trong query. `sendDefaultPii: false`.
+
 ---
 
 # 12. Vercel logs

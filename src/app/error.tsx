@@ -1,17 +1,24 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
+import { useEffect } from "react";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { Button } from "@/shared/ui/button";
 
 /** App-level error boundary (M9-F1) for pages without a closer `error.tsx`. */
 export default function AppError({
+  error,
   retry,
 }: {
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
+
   return (
     <>
       <GlobalNavbar />
