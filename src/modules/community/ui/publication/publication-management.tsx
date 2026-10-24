@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   CalendarClock,
-  Globe2,
   ImageIcon,
   RefreshCw,
   ShieldCheck,
@@ -17,7 +16,7 @@ import { LocalTime } from "@/shared/format/local-time";
 import { plural } from "@/shared/format/plural";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Card } from "@/shared/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -254,30 +253,25 @@ export function PublicationManagement({
 
   return (
     <section
-      className={cn("min-w-0", className)}
+      className={cn("min-w-0 scroll-mt-4", className)}
       aria-labelledby={`${titleId}-heading`}
       aria-busy={busy || undefined}
       {...props}
     >
-      <Card className="shadow-none">
-        <CardHeader>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex min-w-0 items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary">
-                <Globe2 aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <CardTitle
-                  id={`${titleId}-heading`}
-                  className="text-xl font-semibold leading-[1.2] tracking-[-0.02em]"
-                >
-                  Share this plan
-                </CardTitle>
-                <CardDescription className="mt-1 max-w-2xl">
-                  Places and notes are shared. Members, expenses, comments and exact dates stay
-                  private.
-                </CardDescription>
-              </div>
+      <div>
+        <div className="mb-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h2
+                id={`${titleId}-heading`}
+                className="font-display text-[1.375rem] font-extrabold tracking-[-0.02em]"
+              >
+                Share this plan
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                Publishes a copy of the plan to Explore. Members, expenses, comments and exact dates
+                stay private.
+              </p>
             </div>
             <Badge
               variant={isPublished ? "primary" : hasPublication ? "outline" : "neutral"}
@@ -286,11 +280,11 @@ export function PublicationManagement({
               {isPublished ? "Shared" : hasPublication ? "Sharing stopped" : "Not shared"}
             </Badge>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent>
+        <div>
           {publication ? (
-            <div className="mb-5 flex flex-col gap-2 rounded-card border border-border bg-surface-muted p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-5 flex flex-col gap-2 rounded-control bg-primary-soft p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
               <span className="inline-flex items-center gap-2 font-semibold">
                 <CalendarClock className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>
@@ -316,14 +310,14 @@ export function PublicationManagement({
               </span>
             </div>
           ) : (
-            <div className="mb-5 flex items-start gap-3 rounded-card border border-primary/15 bg-primary-soft p-4 text-sm leading-6 text-primary-hover">
+            <div className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
               <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
               <p>Check the public name and destination.</p>
             </div>
           )}
 
           {coverOutdated ? (
-            <p className="mb-5 flex items-start gap-3 rounded-card border border-border bg-surface-muted p-4 text-sm leading-6">
+            <p className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
               <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
               <span>
                 <span className="font-semibold">Republish to update the public cover.</span>
@@ -374,7 +368,7 @@ export function PublicationManagement({
                 }
                 disabled={busy}
                 rows={3}
-                className="min-h-24 w-full resize-y rounded-control border border-border bg-surface px-3 py-2 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground/80 hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60"
+                className="min-h-24 w-full resize-y rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] font-normal text-foreground outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60"
               />
             </label>
 
@@ -391,7 +385,8 @@ export function PublicationManagement({
               {isPublished ? (
                 <Button
                   type="button"
-                  variant="destructive"
+                  variant="ghost"
+                  className="text-stamp"
                   disabled={busy}
                   onClick={() => {
                     setMutationError(null);
@@ -411,8 +406,8 @@ export function PublicationManagement({
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <Dialog
         open={confirmOpen}

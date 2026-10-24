@@ -16,6 +16,8 @@ const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin", "vietnamese"],
   variable: "--font-bricolage-grotesque",
   display: "swap",
+  // The width axis gives the condensed ticket face (font-condensed in globals.css).
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {

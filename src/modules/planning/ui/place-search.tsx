@@ -173,16 +173,16 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
     : "";
 
   return (
-    <div className="rounded-card border border-border bg-surface-muted p-3">
-      <label htmlFor={inputId} className="block text-sm font-medium">
+    <div>
+      <label htmlFor={inputId} className="block text-sm font-semibold">
         Search for a place
       </label>
-      <p id={hintId} className="mt-0.5 text-xs text-muted-foreground">
+      <p id={hintId} className="mt-0.5 text-[0.8125rem] text-muted-foreground">
         Pick a result or click the map.
       </p>
       <div className="relative mt-2">
         <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute left-4 top-1/2 size-[1.125rem] -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <Input
@@ -198,7 +198,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
           autoFocus={autoFocus}
           maxLength={PLACE_SEARCH_MAX_LENGTH}
           placeholder="e.g. Dragon Bridge, Da Nang…"
-          className="pl-9 pr-9"
+          className="h-13 rounded-full pl-11 pr-10 text-base"
           value={value}
           onChange={(event) => {
             const next = event.target.value;
@@ -223,15 +223,15 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
         />
         {status === "loading" ? (
           <Loader2
-            className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground motion-reduce:animate-none"
+            className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground motion-reduce:animate-none"
             aria-hidden
           />
         ) : null}
       </div>
 
       {expanded ? (
-        <div className="mt-2 overflow-hidden rounded-control border border-border bg-surface shadow-card">
-          <ul id={listId} role="listbox" aria-label="Place suggestions" className="py-1">
+        <div className="mt-2.5 overflow-hidden rounded-card bg-surface shadow-[inset_0_0_0_1px_var(--border),var(--shadow-card)]">
+          <ul id={listId} role="listbox" aria-label="Place suggestions" className="p-1.5">
             {results.map((result, index) => (
               <li
                 key={`${result.name}-${result.latitude}-${result.longitude}`}
@@ -242,17 +242,20 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => select(result)}
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-start gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-primary-soft",
+                  "flex min-h-14 cursor-pointer items-center gap-3 rounded-[0.75rem] px-2.5 py-2 text-sm transition-colors hover:bg-surface-muted",
                   index === activeIndex && "bg-primary-soft ring-2 ring-inset ring-ring",
                 )}
               >
-                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <span
+                  aria-hidden
+                  className="grid size-10 shrink-0 place-items-center rounded-[0.75rem] bg-surface-muted"
+                >
+                  <MapPin className="size-[1.125rem] text-stamp" />
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-foreground">
-                    {result.name}
-                  </span>
+                  <span className="block truncate font-bold text-foreground">{result.name}</span>
                   {result.address ? (
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block truncate text-[0.8125rem] text-muted-foreground">
                       {result.address}
                     </span>
                   ) : null}
@@ -260,7 +263,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
               </li>
             ))}
           </ul>
-          <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+          <p className="px-4 pb-2.5 pt-1 text-xs text-muted-foreground">
             Search by Photon · © OpenStreetMap contributors
           </p>
         </div>

@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { BrandMark } from "@/shared/layout/brand-mark";
 import { BrandWordmark } from "@/shared/layout/brand-wordmark";
 import { cn } from "@/shared/utils";
 
@@ -20,7 +20,7 @@ export function Brand({ href = "/trips", compact = false, className }: BrandProp
         className,
       )}
     >
-      <Image src="/brand/tripshare-logo.svg" alt="" width={39} height={35} aria-hidden />
+      <BrandMark />
       {!compact && <BrandWordmark />}
     </Link>
   );

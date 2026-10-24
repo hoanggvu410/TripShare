@@ -28,6 +28,8 @@ export default async function LoginPage({
 
   return (
     <AuthShell
+      mode="login"
+      callbackUrl={safeCallback}
       title="Welcome back"
       description="Sign in to continue."
       footer={

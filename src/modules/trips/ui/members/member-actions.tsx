@@ -57,7 +57,7 @@ export function InviteLinkButton({ tripId }: { tripId: string }) {
   }
   return (
     <div className="grid gap-3">
-      <Button onClick={create} disabled={pending} className="w-full sm:w-auto">
+      <Button size="lg" onClick={create} disabled={pending} className="w-full">
         <Link2 aria-hidden />
         {pending ? "Creating link…" : "Create invitation link"}
       </Button>
@@ -67,9 +67,9 @@ export function InviteLinkButton({ tripId }: { tripId: string }) {
             readOnly
             value={url}
             aria-label="Trip invitation link"
-            className="min-h-11 min-w-0 flex-1 rounded-control border border-border bg-surface-muted px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-12 min-w-0 flex-1 rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-sm text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-          <Button variant="secondary" onClick={copy}>
+          <Button size="lg" onClick={copy}>
             {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
             {copied ? "Copied" : "Copy"}
           </Button>
@@ -111,8 +111,16 @@ export function RemoveMemberButton({
     <>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={`Remove ${name} from the trip`}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Remove ${name} from the trip`}
+            className="text-stamp"
+          >
             <Trash2 aria-hidden />
+            <span aria-hidden="true" className="max-sm:hidden">
+              Remove
+            </span>
           </Button>
         </DialogTrigger>
         <DialogContent>

@@ -16,15 +16,7 @@ export default async function NewTripPage() {
         profileHref="/profile"
         user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
-      <PageContainer as="main" className="pb-16">
-        <header className="py-8 text-center sm:py-12">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-            PLAN TOGETHER, GO TOGETHER
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.2]">
-            Create a new trip
-          </h1>
-        </header>
+      <PageContainer as="main" className="pb-24 pt-6 sm:pt-8">
         <CreateTripForm />
       </PageContainer>
     </>

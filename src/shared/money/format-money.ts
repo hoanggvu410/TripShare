@@ -13,3 +13,15 @@ export function currencyLabel(currency: string): string {
 export function formatMoney(amount: string, currency: string): string {
   return `${formatAmount(amount)}\u00a0${currencyLabel(currency)}`;
 }
+
+/** Minor-unit digits for display math in the browser (VND/JPY 0, USD/EUR 2). Never throws. */
+export function currencyFractionDigits(currency: string): number {
+  try {
+    return (
+      new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+        .maximumFractionDigits ?? 2
+    );
+  } catch {
+    return 2;
+  }
+}

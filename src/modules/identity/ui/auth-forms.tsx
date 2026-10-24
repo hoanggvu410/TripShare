@@ -571,16 +571,16 @@ export function ForgotPasswordForm() {
   }
   if (submittedEmail)
     return (
-      <div className="grid gap-5 text-center">
-        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
-          <MailCheck className="size-6" aria-hidden />
-        </span>
-        <div>
-          <h2 className="font-display text-xl font-bold">Check your email</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+      <div className="grid gap-5">
+        <div className="rounded-control bg-surface-muted p-5">
+          <h2 className="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-[-0.02em]">
+            <MailCheck className="size-6 text-stamp" aria-hidden />
+            Check your email
+          </h2>
+          <p className="mt-2 text-[0.9375rem] leading-6 text-secondary-foreground">
             If an eligible account exists for{" "}
             <strong className="text-foreground">{maskEmail(submittedEmail)}</strong>, reset
-            instructions will arrive shortly.
+            instructions will arrive shortly. The link works for 30 minutes.
           </p>
         </div>
         <FormStatus error={error} />

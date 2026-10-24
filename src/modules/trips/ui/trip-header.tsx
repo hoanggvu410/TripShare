@@ -37,32 +37,32 @@ export function TripHeader({
   ...props
 }: TripHeaderProps) {
   return (
-    <section className={cn("py-5", className)} aria-labelledby="trip-title" {...props}>
+    <section className={cn("pb-5 pt-3", className)} aria-labelledby="trip-title" {...props}>
       {showBackLink ? (
         <Link
           href={backHref}
-          className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+          className="mb-2 inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
           Back
         </Link>
       ) : null}
 
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1
               id="trip-title"
-              className="font-display text-3xl font-bold tracking-tight sm:text-4xl"
+              className="font-display text-4xl font-extrabold leading-none tracking-[-0.03em] sm:text-[3.5rem]"
             >
               {title}
             </h1>
             {status ? <Badge variant="primary">{status}</Badge> : null}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.9375rem] text-secondary-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-4" aria-hidden="true" />
-              {destination}
+              <MapPin className="size-4 text-stamp" aria-hidden="true" />
+              To <span className="font-semibold text-foreground">{destination}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="size-4" aria-hidden="true" />

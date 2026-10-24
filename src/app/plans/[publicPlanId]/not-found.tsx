@@ -1,33 +1,23 @@
 import Link from "next/link";
-import { Compass } from "lucide-react";
 
+import { OffTheMap } from "@/app/_components/off-the-map";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
-import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
+import { buttonVariants } from "@/shared/ui/button";
 
 export default function PublicPlanNotFound() {
   return (
     <>
       <GlobalNavbar activeHref="/discover" />
-      <PageContainer as="main" className="py-10 sm:py-16">
-        <Card
-          variant="dashed"
-          className="mx-auto flex min-h-96 max-w-2xl flex-col items-center justify-center px-6 text-center"
+      <PageContainer as="main">
+        <OffTheMap
+          title="Itinerary not found"
+          description="It may no longer be shared, or the link is wrong."
         >
-          <span className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary">
-            <Compass aria-hidden="true" className="size-7" />
-          </span>
-          <h1 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-            Itinerary not found
-          </h1>
-          <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">
-            It may no longer be shared, or the link is wrong.
-          </p>
-          <Button asChild className="mt-6">
-            <Link href="/discover">Explore itineraries</Link>
-          </Button>
-        </Card>
+          <Link href="/discover" className={buttonVariants({ size: "lg" })}>
+            Explore itineraries
+          </Link>
+        </OffTheMap>
       </PageContainer>
     </>
   );

@@ -29,7 +29,7 @@ describe("GlobalNavbar", () => {
     );
     const expenseTab = within(desktop).getByRole("button", { name: "Expenses" });
     expect(expenseTab).not.toHaveAttribute("aria-current");
-    expect(expenseTab).toHaveClass("min-h-10", "rounded-full");
+    expect(expenseTab).toHaveClass("min-h-11", "rounded-control");
     expect(expenseTab).not.toHaveClass("bg-transparent");
     expect(desktop).not.toHaveTextContent("Dashboard");
     expect(desktop).not.toHaveTextContent("Overview");
@@ -38,8 +38,11 @@ describe("GlobalNavbar", () => {
     expect(createLink).toHaveAttribute("href", "/trips/new");
     expect(desktop).not.toContainElement(createLink);
     expect(desktop.nextElementSibling).toBe(createLink);
-    expect(createLink).toHaveClass("border-yellow", "bg-surface");
-    expect(createLink.querySelector("span")).toHaveClass("bg-yellow");
+    expect(createLink).toHaveClass("bg-primary-fill", "text-primary-foreground");
+    expect(within(desktop).getByRole("link", { name: "My Trips" })).toHaveClass("decoration-stamp");
+    expect(within(desktop).getByRole("link", { name: "Explore" })).not.toHaveClass(
+      "decoration-stamp",
+    );
     expect(screen.getAllByRole("link", { name: /open hoang nguyen's profile/i })).toHaveLength(2);
   });
 
@@ -124,7 +127,7 @@ describe("GlobalNavbar", () => {
     );
     const mobileCreateLink = within(mobileNav).getByRole("link", { name: "New Trip" });
     expect(mobileCreateLink).toHaveAttribute("href", "/trips/new");
-    expect(mobileCreateLink).toHaveClass("border-yellow", "bg-surface");
+    expect(mobileCreateLink).toHaveClass("bg-primary-fill");
     const mobileExpenses = within(mobileNav).getByRole("button", { name: "Expenses" });
     expect(mobileExpenses).not.toHaveAttribute("aria-current");
     await user.click(mobileExpenses);

@@ -13,6 +13,9 @@ export const badgeVariants = cva(
         coral: "border-coral/20 bg-coral-soft text-foreground",
         yellow: "border-yellow/35 bg-yellow-soft text-foreground",
         outline: "border-border bg-transparent text-muted-foreground",
+        // Departure-board states (UI-02): settled stops and stops still being voted on.
+        confirmed: "border-transparent bg-primary-soft text-primary-hover",
+        voting: "border-transparent bg-yellow text-board",
       },
     },
     defaultVariants: {

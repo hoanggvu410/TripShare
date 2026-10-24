@@ -23,11 +23,21 @@ describe("Brand", () => {
     expect(wordmark).toHaveAttribute("aria-hidden", "true");
     expect(wordmark.querySelectorAll("path")).toHaveLength(9);
     const [trip, share] = Array.from(wordmark.querySelectorAll("g"));
-    expect(trip).toHaveClass("fill-primary");
+    expect(trip).toHaveClass("fill-foreground");
     expect(trip.children).toHaveLength(4);
-    expect(share).toHaveClass("fill-[var(--accent-coral)]");
+    expect(share).toHaveClass("fill-stamp");
     expect(share.children).toHaveLength(5);
     expect(wordmark.innerHTML).not.toMatch(/#2563eb|#ff5c35/i);
+  });
+
+  it("draws a decorative flat mark colored by theme tokens, without a gradient", () => {
+    render(<Brand />);
+    const mark = screen.getByTestId("brand-mark");
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(mark.querySelector("linearGradient")).toBeNull();
+    expect(mark.querySelector(".fill-foreground")).not.toBeNull();
+    expect(mark.querySelector(".fill-crab")).not.toBeNull();
+    expect(mark.innerHTML).not.toMatch(/#[0-9a-f]{6}/i);
   });
 
   it("omits the wordmark in compact mode", () => {

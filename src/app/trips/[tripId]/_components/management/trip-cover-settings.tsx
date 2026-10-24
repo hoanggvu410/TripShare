@@ -5,7 +5,6 @@ import { Check, ImageIcon, RefreshCw, XCircle } from "lucide-react";
 
 import { COVER_GROUPS, COVERS, getCover, isCoverKey } from "@/shared/covers/catalog";
 import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -111,8 +110,8 @@ function CoverOption({
   return (
     <label
       className={cn(
-        "group relative grid cursor-pointer gap-2 rounded-card border border-border bg-surface p-1.5 transition-colors hover:border-primary/40",
-        "has-[:checked]:border-primary has-[:checked]:bg-primary-soft",
+        "group relative grid cursor-pointer gap-2 rounded-control bg-surface p-1.5 shadow-[inset_0_0_0_1px_var(--border)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--border-strong)]",
+        "has-[:checked]:bg-primary-soft has-[:checked]:shadow-[inset_0_0_0_2px_var(--primary)]",
         "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
         "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
       )}
@@ -147,6 +146,7 @@ function CoverOption({
 const NO_COVER_VALUE = "none";
 
 export interface TripCoverSettingsProps {
+  id?: string;
   tripId: string;
   destination: string;
   state: TripCoverState;
@@ -155,6 +155,7 @@ export interface TripCoverSettingsProps {
 }
 
 export function TripCoverSettings({
+  id,
   tripId,
   destination,
   state,
@@ -220,152 +221,152 @@ export function TripCoverSettings({
   };
 
   return (
-    <section aria-labelledby={headingId} aria-busy={saving || undefined} className="min-w-0">
-      <Card>
-        <h2 id={headingId} className="font-bold">
-          Cover photo
-        </h2>
+    <section
+      id={id}
+      aria-labelledby={headingId}
+      aria-busy={saving || undefined}
+      className="min-w-0 scroll-mt-4"
+    >
+      <h2 id={headingId} className="font-display text-[1.375rem] font-extrabold tracking-[-0.02em]">
+        Cover photo
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Shown on your ticket in My Trips and on the public plan.
+      </p>
 
-        {state.status === "loading" ? (
-          <div className="mt-4" role="status" aria-label="Loading cover photo">
-            <span className="sr-only">Loading cover photo…</span>
-            <div className="aspect-video w-full animate-pulse rounded-card bg-surface-muted" />
-            <div className="mt-3 h-5 w-40 animate-pulse rounded bg-surface-muted" />
-          </div>
-        ) : state.status === "error" ? (
-          <div className="mt-4 flex flex-col gap-3 rounded-card border border-coral/30 bg-coral-soft p-4 sm:flex-row sm:items-start">
-            <XCircle className="size-5 shrink-0" aria-hidden="true" />
-            <p className="min-w-0 flex-1 text-sm leading-6" role="alert">
-              {state.message}
+      {state.status === "loading" ? (
+        <div className="mt-4" role="status" aria-label="Loading cover photo">
+          <span className="sr-only">Loading cover photo…</span>
+          <div className="aspect-video w-full animate-pulse rounded-card bg-surface-muted" />
+          <div className="mt-3 h-5 w-40 animate-pulse rounded bg-surface-muted" />
+        </div>
+      ) : state.status === "error" ? (
+        <div className="mt-4 flex flex-col gap-3 rounded-card border border-coral/30 bg-coral-soft p-4 sm:flex-row sm:items-start">
+          <XCircle className="size-5 shrink-0" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm leading-6" role="alert">
+            {state.message}
+          </p>
+          <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
+            <RefreshCw aria-hidden="true" />
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <>
+          <TripCover
+            coverKey={state.coverKey}
+            destination={destination}
+            size={800}
+            loading="eager"
+            sizes="(min-width: 1024px) 30rem, 100vw"
+            className="mt-4 aspect-[21/9] w-full rounded-control shadow-[inset_0_0_0_1px_var(--border)]"
+          />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">
+              <span className="text-muted-foreground">Current cover: </span>
+              <span className="font-semibold">{currentLabel}</span>
             </p>
-            <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
-              <RefreshCw aria-hidden="true" />
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <>
-            <TripCover
-              coverKey={state.coverKey}
-              destination={destination}
-              size={800}
-              loading="eager"
-              sizes="(min-width: 1024px) 30rem, 100vw"
-              className="mt-4 aspect-video w-full rounded-card border border-border"
-            />
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm">
-                <span className="text-muted-foreground">Current cover: </span>
-                <span className="font-semibold">{currentLabel}</span>
-              </p>
-              {state.canEdit ? (
-                <Dialog open={pickerOpen} onOpenChange={openChange}>
-                  <DialogTrigger asChild>
-                    <Button type="button" variant="secondary">
-                      <ImageIcon aria-hidden="true" />
-                      Change cover
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent
-                    className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto overscroll-contain"
-                    onOpenAutoFocus={(event) => {
-                      // Land on the selected option so arrow keys move from the current cover.
-                      const checked = formRef.current?.querySelector<HTMLInputElement>(
-                        "input[type=radio]:checked",
-                      );
-                      if (checked) {
-                        event.preventDefault();
-                        checked.focus();
-                      }
-                    }}
+            {state.canEdit ? (
+              <Dialog open={pickerOpen} onOpenChange={openChange}>
+                <DialogTrigger asChild>
+                  <Button type="button" variant="secondary">
+                    <ImageIcon aria-hidden="true" />
+                    Change cover
+                  </Button>
+                </DialogTrigger>
+                <DialogContent
+                  className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto overscroll-contain"
+                  onOpenAutoFocus={(event) => {
+                    // Land on the selected option so arrow keys move from the current cover.
+                    const checked = formRef.current?.querySelector<HTMLInputElement>(
+                      "input[type=radio]:checked",
+                    );
+                    if (checked) {
+                      event.preventDefault();
+                      checked.focus();
+                    }
+                  }}
+                >
+                  <DialogHeader>
+                    <DialogTitle>Choose a cover photo</DialogTitle>
+                    <DialogDescription>“No cover” uses the destination pattern.</DialogDescription>
+                  </DialogHeader>
+                  <form
+                    ref={formRef}
+                    onSubmit={save}
+                    aria-busy={saving || undefined}
+                    className="grid gap-5"
                   >
-                    <DialogHeader>
-                      <DialogTitle>Choose a cover photo</DialogTitle>
-                      <DialogDescription>
-                        “No cover” uses the destination pattern.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <form
-                      ref={formRef}
-                      onSubmit={save}
-                      aria-busy={saving || undefined}
-                      className="grid gap-5"
-                    >
-                      <fieldset className="min-w-0 space-y-5">
-                        <legend className="sr-only">Cover photo</legend>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                          <CoverOption
-                            name={radioName}
-                            value={NO_COVER_VALUE}
-                            label="No cover"
-                            coverKey={null}
-                            destination={destination}
-                            checked={draft === null}
-                            disabled={saving}
-                            onSelect={() => setDraft(null)}
-                          />
-                        </div>
-                        {COVER_GROUPS.map((group) => (
-                          <fieldset key={group.key} className="min-w-0">
-                            <legend className="mb-3 text-sm font-semibold text-secondary-foreground">
-                              {group.label}
-                            </legend>
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                              {COVERS.filter((cover) => cover.group === group.key).map((cover) => (
-                                <CoverOption
-                                  key={cover.key}
-                                  name={radioName}
-                                  value={cover.key}
-                                  label={cover.label}
-                                  coverKey={cover.key}
-                                  destination={destination}
-                                  checked={draft === cover.key}
-                                  disabled={saving}
-                                  onSelect={() => setDraft(cover.key)}
-                                />
-                              ))}
-                            </div>
-                          </fieldset>
-                        ))}
-                      </fieldset>
+                    <fieldset className="min-w-0 space-y-5">
+                      <legend className="sr-only">Cover photo</legend>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <CoverOption
+                          name={radioName}
+                          value={NO_COVER_VALUE}
+                          label="No cover"
+                          coverKey={null}
+                          destination={destination}
+                          checked={draft === null}
+                          disabled={saving}
+                          onSelect={() => setDraft(null)}
+                        />
+                      </div>
+                      {COVER_GROUPS.map((group) => (
+                        <fieldset key={group.key} className="min-w-0">
+                          <legend className="mb-3 text-sm font-semibold text-secondary-foreground">
+                            {group.label}
+                          </legend>
+                          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            {COVERS.filter((cover) => cover.group === group.key).map((cover) => (
+                              <CoverOption
+                                key={cover.key}
+                                name={radioName}
+                                value={cover.key}
+                                label={cover.label}
+                                coverKey={cover.key}
+                                destination={destination}
+                                checked={draft === cover.key}
+                                disabled={saving}
+                                onSelect={() => setDraft(cover.key)}
+                              />
+                            ))}
+                          </div>
+                        </fieldset>
+                      ))}
+                    </fieldset>
 
-                      {saveError ? (
-                        <p
-                          className="rounded-control border border-coral/25 bg-coral-soft px-3 py-2 text-sm text-foreground"
-                          role="alert"
-                        >
-                          {saveError}
-                        </p>
-                      ) : null}
+                    {saveError ? (
+                      <p
+                        className="rounded-control border border-coral/25 bg-coral-soft px-3 py-2 text-sm text-foreground"
+                        role="alert"
+                      >
+                        {saveError}
+                      </p>
+                    ) : null}
 
-                      <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-surface px-6 py-4">
-                        <DialogClose asChild>
-                          <Button type="button" variant="secondary" disabled={saving}>
-                            Cancel
-                          </Button>
-                        </DialogClose>
-                        <Button type="submit" disabled={saving || unchanged}>
-                          {saving ? (
-                            <RefreshCw className="animate-spin" aria-hidden="true" />
-                          ) : null}
-                          {saving ? "Saving…" : "Save cover"}
+                    <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-surface px-6 py-4">
+                      <DialogClose asChild>
+                        <Button type="button" variant="secondary" disabled={saving}>
+                          Cancel
                         </Button>
-                      </DialogFooter>
-                    </form>
-                  </DialogContent>
-                </Dialog>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Only the owner can change the cover.
-                </p>
-              )}
-            </div>
-          </>
-        )}
-        <p role="status" className={cn("text-sm font-medium text-primary", notice && "mt-3")}>
-          {notice}
-        </p>
-      </Card>
+                      </DialogClose>
+                      <Button type="submit" disabled={saving || unchanged}>
+                        {saving ? <RefreshCw className="animate-spin" aria-hidden="true" /> : null}
+                        {saving ? "Saving…" : "Save cover"}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            ) : (
+              <p className="text-sm text-muted-foreground">Only the owner can change the cover.</p>
+            )}
+          </div>
+        </>
+      )}
+      <p role="status" className={cn("text-sm font-semibold text-primary", notice && "mt-3")}>
+        {notice}
+      </p>
     </section>
   );
 }

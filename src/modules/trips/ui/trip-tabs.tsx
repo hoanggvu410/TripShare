@@ -56,14 +56,17 @@ export function TripTabs({ items, activeValue, className, ...props }: TripTabsPr
                 aria-disabled={item.disabled || undefined}
                 tabIndex={item.disabled ? -1 : undefined}
                 className={cn(
-                  "relative flex h-11 items-center gap-2 border-b-2 border-transparent px-0.5 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring",
-                  active && "border-primary text-primary",
+                  "relative flex h-12 items-center gap-2 border-b-[3px] border-transparent px-0.5 text-[0.9375rem] font-semibold text-secondary-foreground outline-none transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring",
+                  active && "border-crab text-foreground",
                   item.disabled && "pointer-events-none opacity-45",
                 )}
               >
                 {item.label}
                 {typeof item.count === "number" ? (
-                  <Badge variant={active ? "primary" : "neutral"} className="px-2 py-0.5">
+                  <Badge
+                    variant="neutral"
+                    className="border-transparent px-2 py-0.5 text-secondary-foreground"
+                  >
                     {item.count}
                   </Badge>
                 ) : null}

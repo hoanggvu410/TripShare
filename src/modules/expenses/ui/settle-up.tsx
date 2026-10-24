@@ -60,6 +60,7 @@ export function SettleUp({
     item.fromUserId === currentUserId || item.toUserId === currentUserId;
   const { transfers, payments, reduction } = settlement;
   const idPrefix = React.useId();
+  const simplified = reduction.directCount > reduction.simplifiedCount;
 
   const withKey = (set: ReadonlySet<string>, key: string, present: boolean) => {
     const next = new Set(set);
@@ -148,20 +149,37 @@ export function SettleUp({
 
   return (
     <>
-      <Card padding="none" className="overflow-hidden">
+      {/* The settle-up receipt (UI-02 motif): paper with a torn edge and a stamp. */}
+      <Card padding="none" className="relative mb-3 rounded-b-none border-0 shadow-card">
         <section aria-labelledby="suggested-transfers-heading">
-          <div className="p-5 pb-3">
-            <div className="flex items-center justify-between">
-              <h3 id="suggested-transfers-heading" className="text-2xl font-semibold">
-                Suggested transfers
-              </h3>
-              <Badge variant="yellow">{transfers.length}</Badge>
+          {/* The stamp sits beside the heading, never over the transfer rows. */}
+          <div className="flex items-start justify-between gap-4 p-5 pb-3 sm:p-6 sm:pb-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-3">
+                <h3
+                  id="suggested-transfers-heading"
+                  className="font-display text-[1.75rem] font-extrabold tracking-[-0.02em]"
+                >
+                  Suggested transfers
+                </h3>
+                <Badge variant="yellow">{transfers.length}</Badge>
+              </div>
+              {simplified ? (
+                <p className="mt-1.5 text-sm font-semibold text-foreground">
+                  Simplified from {plural(reduction.directCount, "direct debt")} to{" "}
+                  {plural(reduction.simplifiedCount, "transfer")}
+                </p>
+              ) : (
+                <p className="mt-1.5 text-sm text-muted-foreground">Tick a transfer once paid.</p>
+              )}
             </div>
-            {reduction.directCount > reduction.simplifiedCount ? (
-              <p className="mt-1 text-sm font-semibold text-foreground">
-                Simplified from {plural(reduction.directCount, "direct debt")} to{" "}
-                {plural(reduction.simplifiedCount, "transfer")}
-              </p>
+            {simplified ? (
+              <span
+                aria-hidden="true"
+                className="grid size-[5.5rem] shrink-0 -rotate-12 place-items-center rounded-full border-4 border-stamp p-2.5 text-center font-condensed text-sm font-extrabold leading-tight text-stamp motion-safe:animate-[stamp_.5s_.15s_both] sm:size-24 sm:text-base"
+              >
+                {reduction.simplifiedCount} transfers, not {reduction.directCount}
+              </span>
             ) : null}
           </div>
           <p
@@ -175,7 +193,7 @@ export function SettleUp({
             {status}
           </p>
           {alertIn("transfers")}
-          <ul className="divide-y divide-border px-3 pb-3">
+          <ul className="mx-5 divide-y-2 divide-dashed divide-border border-y-2 border-dashed border-border">
             {transfers.map((transfer, index) => {
               const key = transferKey(transfer);
               const from = nameOf(transfer.fromUserId);
@@ -188,7 +206,7 @@ export function SettleUp({
                 <li
                   key={`${transfer.fromUserId}-${transfer.toUserId}-${index}`}
                   aria-busy={pending || undefined}
-                  className="my-2 flex items-center gap-3 rounded-card border border-border bg-surface-muted/55 p-3"
+                  className="flex items-center gap-3 py-3"
                 >
                   <label
                     className={cn(
@@ -223,7 +241,7 @@ export function SettleUp({
                       </p>
                     )}
                   </div>
-                  <p className="flex items-center gap-1.5 text-sm font-bold tabular-nums">
+                  <p className="flex items-center gap-1.5 font-condensed text-xl font-extrabold tabular-nums">
                     {pending ? (
                       <LoaderCircle
                         className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none"
@@ -242,17 +260,30 @@ export function SettleUp({
             ) : null}
           </ul>
           {transfers.length > 0 ? (
-            <p className="border-t border-border px-5 py-3 text-xs leading-5 text-muted-foreground">
+            <p className="px-5 pb-6 pt-3 text-xs leading-5 text-muted-foreground">
               Tick a transfer once paid.
             </p>
-          ) : null}
+          ) : (
+            <div className="pb-6" />
+          )}
         </section>
+        <svg
+          aria-hidden="true"
+          className="absolute inset-x-0 -bottom-3 h-3 w-full fill-surface"
+          viewBox="0 0 240 12"
+          preserveAspectRatio="none"
+        >
+          <path d="M0 0H240L234 12 228 0 222 12 216 0 210 12 204 0 198 12 192 0 186 12 180 0 174 12 168 0 162 12 156 0 150 12 144 0 138 12 132 0 126 12 120 0 114 12 108 0 102 12 96 0 90 12 84 0 78 12 72 0 66 12 60 0 54 12 48 0 42 12 36 0 30 12 24 0 18 12 12 0 6 12 0 0Z" />
+        </svg>
       </Card>
       {payments.length > 0 ? (
         <Card padding="none" className="overflow-hidden">
           <section aria-labelledby="paid-transfers-heading">
             <div className="flex items-center justify-between p-5 pb-3">
-              <h3 id="paid-transfers-heading" className="text-2xl font-semibold">
+              <h3
+                id="paid-transfers-heading"
+                className="font-display text-2xl font-extrabold tracking-tight"
+              >
                 Paid
               </h3>
               <span className="text-sm text-muted-foreground">

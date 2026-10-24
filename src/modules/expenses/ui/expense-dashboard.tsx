@@ -1,12 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRightLeft, Plus, ReceiptText, Scale } from "lucide-react";
+import { Plus, ReceiptText } from "lucide-react";
 
 import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { ExpenseItem } from "@/modules/expenses/ui/expense-item";
 import { SettleUp } from "@/modules/expenses/ui/settle-up";
-import { SummaryCard } from "@/modules/trips/ui/summary-card";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -23,8 +22,28 @@ import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 import { LocalTime } from "@/shared/format/local-time";
 import { plural } from "@/shared/format/plural";
-import { currencyLabel, formatAmount, formatMoney } from "@/shared/money/format-money";
+import {
+  currencyFractionDigits,
+  currencyLabel,
+  formatAmount,
+  formatMoney,
+} from "@/shared/money/format-money";
 import { cn } from "@/shared/utils";
+
+// Category bar colors are theme tokens (UI-02).
+const categoryTones = ["bg-primary-fill", "bg-crab", "bg-yellow", "bg-muted-foreground"];
+
+// Quick picks for the free-text category (UI-02); "Other" opens the text field.
+const CATEGORY_PRESETS = ["Food", "Stay", "Transport", "Activities", "Shopping"];
+const SPLIT_MODES: Array<[ExpenseDto["splitType"], string]> = [
+  ["EQUAL", "Split equally"],
+  ["PERCENTAGE", "By percentage"],
+  ["CUSTOM", "By amount"],
+];
+const chipClass =
+  "min-h-10 rounded-full px-4 text-[0.9375rem] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+const chipOn = "bg-foreground text-background";
+const chipOff = "bg-surface-muted text-foreground hover:bg-surface-raised";
 
 export interface ExpenseMemberOption {
   userId: string;
@@ -129,6 +148,36 @@ export function ExpenseDashboard({
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<ExpenseDto | null>(null);
   const [draft, setDraft] = React.useState(() => freshDraft(members, currentUserId));
+  const [otherCategory, setOtherCategory] = React.useState(false);
+  const isPresetCategory = CATEGORY_PRESETS.some(
+    (preset) => preset.toLowerCase() === draft.category.toLowerCase(),
+  );
+  const showOtherCategory = otherCategory || (draft.category !== "" && !isPresetCategory);
+  const draftAmount = Number(draft.amount);
+  const precision = currencyFractionDigits(currency);
+  const sharers = draft.participants.length;
+  const equalShare =
+    sharers && Number.isFinite(draftAmount) && draftAmount > 0
+      ? formatMoney((draftAmount / sharers).toFixed(precision), currency)
+      : "–";
+  const splitSum = draft.participants.reduce((sum, id) => sum + (Number(draft.values[id]) || 0), 0);
+  const splitSummary =
+    sharers === 0
+      ? { label: "Pick at least one person", value: "–" }
+      : draft.splitType === "EQUAL"
+        ? { label: `${plural(sharers, "person", "people")} · each pays`, value: equalShare }
+        : draft.splitType === "PERCENTAGE"
+          ? {
+              label: splitSum === 100 ? "Percentages add up" : "Percentages must add up to 100%",
+              value: `${splitSum}%`,
+            }
+          : {
+              label:
+                Number.isFinite(draftAmount) && Math.abs(splitSum - draftAmount) < 10 ** -precision
+                  ? "Amounts add up"
+                  : `Amounts must add up to ${draft.amount || "0"}`,
+              value: formatMoney(splitSum.toFixed(precision), currency),
+            };
   const [busy, setBusy] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -137,6 +186,7 @@ export function ExpenseDashboard({
   const base = `/api/v1/trips/${encodeURIComponent(tripId)}`;
 
   const openAdd = () => {
+    setOtherCategory(false);
     setEditing(null);
     setDraft(freshDraft(members, currentUserId));
     setError(null);
@@ -144,6 +194,7 @@ export function ExpenseDashboard({
   };
   const openEdit = (expense: ExpenseDto) => {
     if (expense.createdBy !== currentUserId) return;
+    setOtherCategory(false);
     setEditing(expense);
     setDraft(editDraft(expense, members));
     setError(null);
@@ -263,44 +314,50 @@ export function ExpenseDashboard({
   return (
     <section className={cn("mt-7", className)} aria-labelledby="expenses-heading" {...props}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-            TRIP EXPENSES
-          </p>
-          <h2
-            id="expenses-heading"
-            className="mt-2 font-display text-3xl font-semibold leading-[1.2] sm:text-4xl"
-          >
-            Shared expenses
-          </h2>
-        </div>
+        <h2
+          id="expenses-heading"
+          className="font-display text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl"
+        >
+          Shared expenses
+        </h2>
         <Button size="lg" className="w-full sm:w-auto" onClick={openAdd}>
           <Plus aria-hidden="true" /> Add expense
         </Button>
       </div>
 
-      <div className="mt-6 grid gap-3 lg:grid-cols-3">
-        <SummaryCard
-          label="Group total"
-          icon={ReceiptText}
-          tone="primary"
-          value={formatMoney(total, currency)}
-          helper={`${plural(expenses.length, "expense")} recorded`}
-        />
-        <SummaryCard
-          label="Your share"
-          icon={Scale}
-          tone="neutral"
-          value={formatMoney(myShare, currency)}
-        />
-        <SummaryCard
-          label={myBalance.startsWith("-") ? "You owe" : "You are owed"}
-          icon={ArrowRightLeft}
-          tone={myBalance.startsWith("-") ? "coral" : "primary"}
-          value={formatMoney(myBalance.startsWith("-") ? myBalance.slice(1) : myBalance, currency)}
-          helper={myBalance === "0" || myBalance === "0.00" ? "Everything is settled" : undefined}
-        />
-      </div>
+      <dl className="mt-6 grid grid-cols-2 rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] lg:grid-cols-3">
+        <div className="col-span-2 px-5 py-4 shadow-[inset_0_-1px_0_var(--border)] lg:col-span-1 lg:px-6 lg:py-5 lg:shadow-none">
+          <dt className="text-sm font-semibold text-muted-foreground">Group total</dt>
+          <dd className="mt-1.5 font-condensed text-[1.875rem] font-extrabold leading-none lg:text-[2.5rem]">
+            {formatMoney(total, currency)}
+          </dd>
+          <dd className="mt-1.5 text-[0.8125rem] text-muted-foreground">
+            {plural(expenses.length, "expense")} recorded
+          </dd>
+        </div>
+        <div className="px-5 py-4 lg:px-6 lg:py-5 lg:shadow-[inset_1px_0_0_var(--border)]">
+          <dt className="text-sm font-semibold text-muted-foreground">Your share</dt>
+          <dd className="mt-1.5 font-condensed text-[1.875rem] font-extrabold leading-none lg:text-[2.5rem]">
+            {formatMoney(myShare, currency)}
+          </dd>
+        </div>
+        <div className="px-5 py-4 shadow-[inset_1px_0_0_var(--border)] lg:px-6 lg:py-5">
+          <dt className="text-sm font-semibold text-muted-foreground">
+            {myBalance.startsWith("-") ? "You owe" : "You are owed"}
+          </dt>
+          <dd
+            className={cn(
+              "mt-1.5 font-condensed text-[1.875rem] font-extrabold leading-none lg:text-[2.5rem]",
+              myBalance.startsWith("-") ? "text-stamp" : "text-primary",
+            )}
+          >
+            {formatMoney(myBalance.startsWith("-") ? myBalance.slice(1) : myBalance, currency)}
+          </dd>
+          {myBalance === "0" || myBalance === "0.00" ? (
+            <dd className="mt-1.5 text-[0.8125rem] text-muted-foreground">Everything is settled</dd>
+          ) : null}
+        </div>
+      </dl>
 
       {pageError ? (
         <p
@@ -319,9 +376,9 @@ export function ExpenseDashboard({
         </p>
       ) : null}
 
-      <div className="mt-8 grid gap-7 xl:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)]">
         <aside
-          className="grid content-start gap-5 xl:col-start-2 xl:row-start-1"
+          className="grid content-start gap-6 lg:col-start-2 lg:row-start-1"
           aria-label="Balances and suggested transfers"
         >
           <SettleUp
@@ -335,7 +392,10 @@ export function ExpenseDashboard({
           <Card padding="none" className="overflow-hidden">
             <section aria-labelledby="group-balances-heading">
               <div className="flex items-center justify-between p-5 pb-3">
-                <h3 id="group-balances-heading" className="text-2xl font-semibold">
+                <h3
+                  id="group-balances-heading"
+                  className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]"
+                >
                   Group balances
                 </h3>
                 <span className="text-sm text-muted-foreground">
@@ -344,16 +404,13 @@ export function ExpenseDashboard({
               </div>
               <ul className="divide-y divide-border">
                 {settlement.balances.map(({ userId, balance }) => (
-                  <li
-                    key={userId}
-                    className="flex items-center gap-3 px-5 py-3 hover:bg-surface-muted/65"
-                  >
+                  <li key={userId} className="flex items-center gap-3 px-5 py-3.5">
                     <Avatar
                       name={names[userId] ?? "Former member"}
                       seed={userId}
                       aria-hidden="true"
                     />
-                    <div className="min-w-0 flex-1 text-sm font-semibold">
+                    <div className="min-w-0 flex-1 font-bold">
                       {names[userId] ?? "Former member"}
                       {userId === currentUserId ? (
                         <Badge variant="primary" className="ml-2">
@@ -364,7 +421,7 @@ export function ExpenseDashboard({
                     <div className="text-right">
                       <p
                         className={cn(
-                          "text-sm font-bold tabular-nums",
+                          "font-condensed text-[1.375rem] font-extrabold leading-tight",
                           balance.startsWith("-")
                             ? "text-foreground"
                             : balance === "0" || balance === "0.00"
@@ -389,29 +446,40 @@ export function ExpenseDashboard({
           </Card>
           <Card>
             <section aria-labelledby="spending-category-heading">
-              <h3 id="spending-category-heading" className="text-xl font-semibold">
+              <h3
+                id="spending-category-heading"
+                className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]"
+              >
                 Spending by category
               </h3>
               {categoryTotals.length ? (
                 <>
                   <div
-                    className="mt-5 flex h-3 overflow-hidden rounded-full bg-surface-muted"
+                    className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-surface-muted"
                     aria-hidden="true"
                   >
                     {categoryTotals.map(({ category, percent }, index) => (
                       <span
                         key={category}
-                        className={
-                          ["bg-primary", "bg-coral", "bg-yellow", "bg-muted-foreground"][index % 4]
-                        }
+                        className={categoryTones[index % categoryTones.length]}
                         style={{ width: `${percent}%` }}
                       />
                     ))}
                   </div>
-                  <ul className="mt-4 grid gap-2 text-sm text-muted-foreground tabular-nums sm:grid-cols-2">
-                    {categoryTotals.map(({ category, amount }) => (
-                      <li key={category}>
-                        {category}: {formatMoney(amount, currency)}
+                  <ul className="mt-4 grid gap-x-5 gap-y-2.5 text-sm text-secondary-foreground sm:grid-cols-2">
+                    {categoryTotals.map(({ category, amount }, index) => (
+                      <li key={category} className="flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "size-2.5 shrink-0 rounded-full",
+                            categoryTones[index % categoryTones.length],
+                          )}
+                        />
+                        <span className="truncate">{category}</span>
+                        <span className="ml-auto font-condensed text-lg font-extrabold text-foreground">
+                          {formatMoney(amount, currency)}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -422,30 +490,36 @@ export function ExpenseDashboard({
             </section>
           </Card>
         </aside>
-        <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h3 className="text-2xl font-semibold">Expenses</h3>
-            </div>
-            <label
-              htmlFor="expense-category-filter"
-              className="flex items-center gap-2 text-sm font-medium"
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <div className="mb-4">
+            <h3 className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]">
+              Expenses
+            </h3>
+            <div
+              role="group"
+              aria-label="Filter by category"
+              className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
             >
-              Category
-              <select
-                id="expense-category-filter"
-                value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
-                className="min-h-11 max-w-48 rounded-control border border-border bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="all">All ({expenses.length})</option>
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </label>
+              {[
+                { value: "all", label: `All (${expenses.length})` },
+                ...categories.map((category) => ({ value: category, label: category })),
+              ].map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={categoryFilter === value}
+                  onClick={() => setCategoryFilter(value)}
+                  className={cn(
+                    "min-h-10 shrink-0 rounded-full px-4 text-[0.9375rem] font-bold transition-[background-color,color,transform] hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none",
+                    categoryFilter === value
+                      ? "bg-foreground text-background"
+                      : "bg-surface-muted text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           {visible.length ? (
             <Card padding="none" className="overflow-hidden">
@@ -503,7 +577,7 @@ export function ExpenseDashboard({
             <DialogDescription>Who paid and how to split it.</DialogDescription>
           </DialogHeader>
           <form id="expense-form" onSubmit={save} className="grid gap-4">
-            <label className="grid gap-1 text-sm font-semibold">
+            <label className="grid gap-1.5 text-sm font-semibold">
               Expense
               <Input
                 required
@@ -514,72 +588,127 @@ export function ExpenseDashboard({
               />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1 text-sm font-semibold">
+              <label className="grid gap-1.5 text-sm font-semibold">
                 Amount ({currencyLabel(currency)})
                 <Input
                   required
                   inputMode="decimal"
+                  className="h-16 font-condensed text-[2.125rem] font-extrabold"
                   value={draft.amount}
                   onChange={(event) => setDraft({ ...draft, amount: event.target.value })}
                 />
               </label>
-              <label className="grid gap-1 text-sm font-semibold">
-                Date and time
-                <Input
-                  required
-                  type="datetime-local"
-                  value={draft.expenseDate}
-                  onChange={(event) => setDraft({ ...draft, expenseDate: event.target.value })}
-                />
-              </label>
-            </div>
-            <label className="grid gap-1 text-sm font-semibold">
-              Category (optional)
-              <Input
-                value={draft.category}
-                maxLength={100}
-                onChange={(event) => setDraft({ ...draft, category: event.target.value })}
-              />
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1 text-sm font-semibold">
+              <div className="grid gap-1.5 text-sm font-semibold">
                 <label htmlFor="expense-paid-by">Paid by</label>
                 <select
                   id="expense-paid-by"
-                  className="min-h-10 rounded-control border border-border bg-surface px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-16 rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-[0.9375rem] font-semibold focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-soft"
                   value={draft.paidBy}
                   onChange={(event) => setDraft({ ...draft, paidBy: event.target.value })}
                 >
                   {members.map((member) => (
                     <option key={member.userId} value={member.userId}>
-                      {member.name}
+                      {member.userId === currentUserId ? `${member.name} (you)` : member.name}
                     </option>
                   ))}
                 </select>
               </div>
-              <div className="grid gap-1 text-sm font-semibold">
-                <label htmlFor="expense-split-method">Split method</label>
-                <select
-                  id="expense-split-method"
-                  className="min-h-10 rounded-control border border-border bg-surface px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={draft.splitType}
-                  onChange={(event) =>
-                    setDraft({ ...draft, splitType: event.target.value as SplitMode })
-                  }
+            </div>
+            <label className="grid gap-1.5 text-sm font-semibold">
+              Date and time
+              <Input
+                required
+                type="datetime-local"
+                value={draft.expenseDate}
+                onChange={(event) => setDraft({ ...draft, expenseDate: event.target.value })}
+              />
+            </label>
+            <div className="grid gap-2">
+              <span id="expense-category-label" className="text-sm font-semibold">
+                Category <span className="font-medium text-muted-foreground">(optional)</span>
+              </span>
+              <div
+                role="group"
+                aria-labelledby="expense-category-label"
+                className="flex flex-wrap gap-2"
+              >
+                {CATEGORY_PRESETS.map((preset) => {
+                  const selected = draft.category.toLowerCase() === preset.toLowerCase();
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setOtherCategory(false);
+                        setDraft({ ...draft, category: selected ? "" : preset });
+                      }}
+                      className={cn(chipClass, selected ? chipOn : chipOff)}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  aria-pressed={showOtherCategory}
+                  onClick={() => {
+                    setOtherCategory(!showOtherCategory);
+                    setDraft({ ...draft, category: "" });
+                  }}
+                  className={cn(chipClass, showOtherCategory ? chipOn : chipOff)}
                 >
-                  <option value="EQUAL">Split equally</option>
-                  <option value="PERCENTAGE">By percentage</option>
-                  <option value="CUSTOM">By amount</option>
-                </select>
+                  Other
+                </button>
+              </div>
+              {showOtherCategory ? (
+                <Input
+                  aria-label="Other category"
+                  placeholder="Name the category"
+                  value={draft.category}
+                  maxLength={100}
+                  onChange={(event) => setDraft({ ...draft, category: event.target.value })}
+                />
+              ) : null}
+            </div>
+            <div className="grid gap-2">
+              <span id="expense-split-method-label" className="text-sm font-semibold">
+                Split method
+              </span>
+              <div
+                role="radiogroup"
+                aria-labelledby="expense-split-method-label"
+                className="inline-flex w-fit flex-wrap gap-1 rounded-control bg-surface-muted p-1"
+              >
+                {SPLIT_MODES.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={draft.splitType === value}
+                    onClick={() => setDraft({ ...draft, splitType: value })}
+                    className={cn(
+                      "min-h-10 rounded-[0.625rem] px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      draft.splitType === value
+                        ? "bg-surface text-foreground shadow-xs"
+                        : "text-secondary-foreground hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
-            <fieldset className="grid gap-2 rounded-card border border-border p-3">
-              <legend className="px-1 text-sm font-semibold">People sharing this expense</legend>
+            <fieldset className="grid">
+              <legend className="mb-1 text-sm font-semibold">People sharing this expense</legend>
               {members.map((member) => {
                 const selected = draft.participants.includes(member.userId);
                 return (
-                  <div key={member.userId} className="flex items-center gap-2">
-                    <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                  <div
+                    key={member.userId}
+                    className="flex min-h-14 items-center gap-3 shadow-[0_1px_0_var(--border)] last:shadow-none"
+                  >
+                    <label className="flex min-w-0 flex-1 items-center gap-3 text-[0.9375rem] font-bold">
                       <input
                         type="checkbox"
                         checked={selected}
@@ -593,12 +722,18 @@ export function ExpenseDashboard({
                         }
                         className="size-5 accent-primary"
                       />
-                      {member.name}
+                      <Avatar
+                        name={member.name}
+                        seed={member.userId}
+                        size="sm"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{member.name}</span>
                     </label>
                     {selected && draft.splitType !== "EQUAL" ? (
                       <Input
                         aria-label={`${draft.splitType === "PERCENTAGE" ? "Percentage" : "Amount"} for ${member.name}`}
-                        className="w-28"
+                        className="h-10 w-32 text-right"
                         required
                         inputMode="decimal"
                         placeholder={draft.splitType === "PERCENTAGE" ? "%" : currency}
@@ -610,11 +745,27 @@ export function ExpenseDashboard({
                           })
                         }
                       />
-                    ) : null}
+                    ) : (
+                      <span
+                        className={cn(
+                          "font-condensed text-xl font-extrabold",
+                          selected ? "text-foreground" : "text-muted-foreground",
+                        )}
+                      >
+                        {selected ? equalShare : "Not sharing"}
+                      </span>
+                    )}
                   </div>
                 );
               })}
             </fieldset>
+            <p
+              aria-live="polite"
+              className="flex items-center justify-between gap-3 rounded-[0.875rem] bg-surface-muted px-4 py-3 text-sm font-semibold"
+            >
+              <span>{splitSummary.label}</span>
+              <span className="font-condensed text-xl font-extrabold">{splitSummary.value}</span>
+            </p>
             {error ? (
               <p role="alert" className="text-sm text-foreground">
                 {error}
@@ -627,15 +778,10 @@ export function ExpenseDashboard({
                 Delete expense
               </Button>
             ) : null}
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={() => setOpen(false)}
-              disabled={busy}
-            >
+            <Button variant="ghost" type="button" onClick={() => setOpen(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button type="submit" form="expense-form" disabled={busy}>
+            <Button type="submit" form="expense-form" size="lg" disabled={busy}>
               {busy ? "Saving…" : editing ? "Save changes" : "Save expense"}
             </Button>
           </DialogFooter>

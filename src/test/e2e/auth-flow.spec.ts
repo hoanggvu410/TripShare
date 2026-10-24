@@ -119,7 +119,10 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await page.getByRole("link", { name: "Open Linh's profile" }).click();
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
-  await page.getByLabel("Appearance").selectOption("dark");
+  await page
+    .getByRole("radiogroup", { name: "Appearance" })
+    .getByRole("radio", { name: "Dark" })
+    .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/discover");

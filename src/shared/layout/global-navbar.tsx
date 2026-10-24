@@ -9,7 +9,7 @@ import { Brand } from "@/shared/layout/brand";
 import { ExpenseTripPicker } from "@/shared/layout/expense-trip-picker";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Avatar } from "@/shared/ui/avatar";
-import { Button } from "@/shared/ui/button";
+import { Button, buttonVariants } from "@/shared/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -43,8 +43,8 @@ const navigation: GlobalNavItem[] = [
   { label: "My Trips", href: "/trips", activeMatch: "prefix" },
 ];
 
-const newTripClasses =
-  "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-yellow bg-surface py-1.5 pl-1.5 pr-4 text-sm font-semibold text-foreground outline-none transition-[background-color,box-shadow,transform] hover:bg-yellow-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px";
+// Ticket theme (UI-02): a plain bar of text links and one primary action.
+const newTripClasses = buttonVariants({ variant: "primary" });
 
 export function GlobalNavbar({
   activeHref,
@@ -81,9 +81,11 @@ export function GlobalNavbar({
       className={cn(
         mobile
           ? "inline-flex min-h-11 items-center rounded-control px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          : "inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted",
+          : "inline-flex min-h-11 items-center rounded-control px-3.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         isActive(item)
-          ? "bg-primary-fill text-primary-foreground shadow-xs hover:text-primary-foreground"
+          ? mobile
+            ? "bg-surface-raised text-foreground"
+            : "text-foreground underline decoration-stamp decoration-[3px] underline-offset-[10px]"
           : "text-secondary-foreground hover:bg-surface-raised hover:text-foreground",
       )}
     >
@@ -116,27 +118,19 @@ export function GlobalNavbar({
     );
 
   return (
-    <header
-      className={cn("sticky top-0 z-40 bg-background/95 py-4 backdrop-blur", className)}
-      {...props}
-    >
+    <header className={cn("sticky top-0 z-40 bg-background py-4", className)} {...props}>
       <PageContainer>
         <div className="relative flex min-h-12 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <Brand />
 
           <div className="hidden items-center gap-2 lg:flex">
-            <nav
-              aria-label="Main navigation"
-              className="flex items-center gap-1 rounded-full border border-border bg-surface-muted p-1"
-            >
+            <nav aria-label="Main navigation" className="flex items-center gap-1">
               {navigation.map((item) => navLink(item))}
               <ExpenseTripPicker />
             </nav>
             {resolvedNewTripHref ? (
-              <Link href={resolvedNewTripHref} className={cn(newTripClasses, "min-h-10")}>
-                <span className="inline-flex size-7 items-center justify-center rounded-full bg-yellow text-[#202940]">
-                  <Plus className="size-4" aria-hidden="true" />
-                </span>
+              <Link href={resolvedNewTripHref} className={cn(newTripClasses, "ml-3")}>
+                <Plus aria-hidden="true" />
                 New Trip
               </Link>
             ) : null}
@@ -165,11 +159,9 @@ export function GlobalNavbar({
                   {resolvedNewTripHref ? (
                     <Link
                       href={resolvedNewTripHref}
-                      className={cn(newTripClasses, "mt-2 min-h-11 justify-start")}
+                      className={cn(newTripClasses, "mt-2 justify-start")}
                     >
-                      <span className="inline-flex size-7 items-center justify-center rounded-full bg-yellow text-[#202940]">
-                        <Plus className="size-4" aria-hidden="true" />
-                      </span>
+                      <Plus aria-hidden="true" />
                       New Trip
                     </Link>
                   ) : null}

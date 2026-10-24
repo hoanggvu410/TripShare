@@ -122,7 +122,7 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
 
   await memberPage.getByRole("button", { name: "Edit expense Dinner" }).click();
   const edit = memberPage.getByRole("dialog", { name: "Edit expense" });
-  await edit.getByLabel("Split method").selectOption("PERCENTAGE");
+  await edit.getByRole("radio", { name: "By percentage" }).click();
   await edit.getByLabel("Percentage for Expense Owner").fill("60");
   await edit.getByLabel("Percentage for Expense Member").fill("30");
   await edit.getByRole("button", { name: "Save changes" }).click();
@@ -133,7 +133,7 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
 
   await memberPage.getByRole("button", { name: "Edit expense Dinner" }).click();
   const custom = memberPage.getByRole("dialog", { name: "Edit expense" });
-  await custom.getByLabel("Split method").selectOption("CUSTOM");
+  await custom.getByRole("radio", { name: "By amount" }).click();
   await custom.getByRole("checkbox", { name: "Expense Owner" }).uncheck();
   await custom.getByLabel("Amount for Expense Member").fill("100");
   await custom.getByRole("button", { name: "Save changes" }).click();

@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Clock3, MapPin, NotebookText, Route } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, NotebookText, Route } from "lucide-react";
 
 import { PublicPlanMap } from "@/modules/community/ui/detail/public-plan-map";
 import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
 import { LocalTime } from "@/shared/format/local-time";
 import { Avatar } from "@/shared/ui/avatar";
-import { Badge } from "@/shared/ui/badge";
-import { Card } from "@/shared/ui/card";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { getCover } from "@/shared/covers/catalog";
 import type { PublicPlanDetailDto } from "@/modules/community/domain/dto";
@@ -22,14 +20,12 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
       <div className="flex items-center gap-2.5">
         <Avatar name={plan.author.name} size="default" aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold">{plan.author.name}</p>
-          <p className="text-xs text-muted-foreground">Contributor</p>
+          <p className="font-bold">{plan.author.name}</p>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            Published <LocalTime value={plan.publishedAt} />
+          </p>
         </div>
       </div>
-      <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
-      <p className="text-xs text-muted-foreground">
-        Shared <LocalTime value={plan.publishedAt} />
-      </p>
     </div>
   );
 }
@@ -53,74 +49,83 @@ export function TripNotes({ notes }: { notes: string }) {
 
 export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProps) {
   const placeByKey = new Map(plan.snapshot.places.map((place) => [place.key, place]));
+  const cover = getCover(plan.coverKey);
+  const stopCount = plan.snapshot.days.reduce((total, day) => total + day.items.length, 0);
 
   return (
     <article className="pb-16">
       <Link
         href="/discover"
-        className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+        className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
-        Explore itineraries
+        Explore
       </Link>
-      <header className="overflow-hidden rounded-card border border-border bg-surface shadow-xs">
-        {/* M9-F5: banner only when the plan has a catalog cover; without one the header stays as
-            before. A missing photo file falls back to the marble inside the same frame. */}
-        {getCover(plan.coverKey) ? (
-          <TripCover
-            coverKey={plan.coverKey}
-            destination={plan.destination}
-            size={1600}
-            describe
-            loading="eager"
-            sizes="(min-width: 1280px) 80rem, 100vw"
-            className="aspect-video w-full border-b border-border sm:aspect-[5/2]"
-          />
-        ) : null}
-        <div className="px-5 py-7 sm:px-8 sm:py-9 lg:px-10">
-          <div className="max-w-4xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-              Community itinerary · {plan.destination}
+      <header className="grid items-center gap-8 pb-10 pt-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14 lg:pb-14">
+        <div className="min-w-0">
+          <h1 className="break-words font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[4.5rem]">
+            {plan.title}
+          </h1>
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Itinerary facts">
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold">
+              <MapPin aria-hidden="true" className="size-3.5 text-stamp" />
+              {plan.destination}
+            </li>
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold">
+              <CalendarDays aria-hidden="true" className="size-3.5" />
+              {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
+            </li>
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold">
+              <Route aria-hidden="true" className="size-3.5" />
+              {stopCount} {stopCount === 1 ? "stop" : "stops"}
+            </li>
+          </ul>
+          {plan.description ? (
+            <p className="mt-5 max-w-[52ch] text-lg leading-relaxed text-secondary-foreground">
+              {plan.description}
             </p>
-            <h1 className="mt-3 break-words font-display text-4xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-5xl">
-              {plan.title}
-            </h1>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Badge variant="primary">
-                <MapPin aria-hidden="true" className="size-3.5" />
-                {plan.destination}
-              </Badge>
-              <Badge variant="outline">
-                <CalendarDays aria-hidden="true" className="size-3.5" />
-                {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
-              </Badge>
-            </div>
-            {plan.description ? (
-              <p className="mt-5 max-w-3xl text-base leading-7 text-muted-foreground">
-                {plan.description}
-              </p>
-            ) : null}
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <ClonePlanDialog
-                publicPlanId={plan.id}
-                title={plan.title}
-                destination={plan.destination}
-                durationDays={plan.durationDays}
-                isAuthenticated={isAuthenticated}
-              />
-            </div>
-            <div className="mt-8 border-t border-border pt-5">
-              <PublishedBy plan={plan} />
-            </div>
+          ) : null}
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <ClonePlanDialog
+              publicPlanId={plan.id}
+              title={plan.title}
+              destination={plan.destination}
+              durationDays={plan.durationDays}
+              isAuthenticated={isAuthenticated}
+            />
+          </div>
+          <div className="mt-7 border-t border-border pt-5">
+            <PublishedBy plan={plan} />
           </div>
         </div>
+        {/* M9-F5: a postcard only when the plan has a catalog cover; without one the header
+            stays text only. A missing photo file falls back to the marble inside the frame. */}
+        {cover ? (
+          <figure className="order-first bg-surface p-3.5 pb-4 shadow-card lg:order-none lg:rotate-2">
+            <TripCover
+              coverKey={plan.coverKey}
+              destination={plan.destination}
+              size={1600}
+              describe
+              loading="eager"
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="aspect-[4/3] w-full"
+            />
+            <figcaption className="mt-2.5 text-[0.8125rem] text-muted-foreground">
+              {cover.label}
+            </figcaption>
+          </figure>
+        ) : null}
       </header>
 
       {plan.snapshot.notes ? (
-        <section aria-labelledby="trip-notes-heading" className="mt-10 max-w-4xl">
+        <section
+          aria-labelledby="trip-notes-heading"
+          className="mb-7 rounded-card-lg bg-surface-muted p-6 sm:p-7"
+        >
           <h2
             id="trip-notes-heading"
-            className="font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
+            className="font-display text-2xl font-extrabold tracking-[-0.02em]"
           >
             Trip notes
           </h2>
@@ -128,49 +133,47 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
         </section>
       ) : null}
 
-      <div className="mt-10 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_25rem]">
         <section aria-labelledby="itinerary-heading">
-          <div className="flex items-end justify-between gap-4 border-b border-border pb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
-                Day by day
-              </p>
-              <h2
-                id="itinerary-heading"
-                className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
-              >
-                Itinerary
-              </h2>
-            </div>
-            <Badge variant="primary">
-              <Route aria-hidden="true" className="size-3.5" />
-              {plan.snapshot.days.length} {plan.snapshot.days.length === 1 ? "day" : "days"}
-            </Badge>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2
+              id="itinerary-heading"
+              className="font-display text-[1.75rem] font-extrabold tracking-[-0.02em] sm:text-[2rem]"
+            >
+              Day by day
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {plan.snapshot.days.length} {plan.snapshot.days.length === 1 ? "day" : "days"} ·{" "}
+              {stopCount} {stopCount === 1 ? "stop" : "stops"}
+            </span>
           </div>
 
-          <ol className="mt-6 space-y-5">
+          <ol className="mt-4 space-y-4">
             {plan.snapshot.days.map((day) => (
               <li key={day.dayIndex}>
-                <Card padding="lg" className="shadow-none">
+                {/* Each day is a departure board (UI-02 motif). */}
+                <div className="rounded-card-lg bg-board p-5 text-board-foreground sm:p-6">
                   <div className="flex items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-yellow text-sm font-extrabold text-[#202940]">
+                    <span className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-control bg-board-raised px-2 font-condensed text-xl font-extrabold text-board-accent">
                       {day.dayIndex}
                     </span>
-                    <h3 className="text-lg font-semibold">Day {day.dayIndex}</h3>
+                    <h3 className="font-display text-xl font-bold tracking-tight">
+                      Day {day.dayIndex}
+                    </h3>
                   </div>
 
                   {day.notes ? (
-                    <p className="mt-4 flex items-start gap-2 rounded-control bg-surface-muted p-3 text-sm leading-6 text-muted-foreground">
+                    <p className="mt-4 flex items-start gap-2 rounded-control bg-board-raised p-3 text-sm leading-6 text-board-muted">
                       <NotebookText
                         aria-hidden="true"
-                        className="mt-1 size-4 shrink-0 text-primary"
+                        className="mt-1 size-4 shrink-0 text-board-accent"
                       />
                       <span>{day.notes}</span>
                     </p>
                   ) : null}
 
                   {day.items.length > 0 ? (
-                    <ol className="mt-5 space-y-3">
+                    <ol className="mt-5 space-y-2">
                       {[...day.items]
                         .sort((first, second) => first.order - second.order)
                         .map((item, index) => {
@@ -178,38 +181,38 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
                           return (
                             <li
                               key={`${day.dayIndex}:${item.order}:${item.placeKey}`}
-                              className="flex gap-3 rounded-card border border-border bg-surface-muted p-4"
+                              className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 rounded-card bg-board-raised p-4 motion-safe:animate-[board-flip_.45s_both] sm:grid-cols-[5.5rem_minmax(0,1fr)]"
+                              style={{ animationDelay: `${index * 70}ms` }}
                             >
-                              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-bold text-primary shadow-xs">
-                                {index + 1}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                  <p className="font-semibold">
-                                    {place?.name ?? "Place details unavailable"}
-                                  </p>
-                                  {item.startTime ? (
-                                    <time
-                                      dateTime={item.startTime}
-                                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary"
-                                    >
-                                      <Clock3 aria-hidden="true" className="size-3.5" />
-                                      {item.startTime}
-                                    </time>
-                                  ) : null}
-                                </div>
+                              {item.startTime ? (
+                                <time
+                                  dateTime={item.startTime}
+                                  className="font-condensed text-2xl font-extrabold leading-none text-board-accent sm:text-3xl"
+                                >
+                                  {item.startTime}
+                                </time>
+                              ) : (
+                                <span className="font-condensed text-2xl font-extrabold leading-none text-board-muted sm:text-3xl">
+                                  <span className="sr-only">Stop </span>
+                                  {index + 1}
+                                </span>
+                              )}
+                              <div className="min-w-0">
+                                <p className="font-display text-lg font-bold leading-6 tracking-tight">
+                                  {place?.name ?? "Place details unavailable"}
+                                </p>
                                 {place?.address ? (
-                                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                  <p className="mt-1 text-xs leading-5 text-board-muted">
                                     {place.address}
                                   </p>
                                 ) : null}
                                 {place?.category ? (
-                                  <Badge variant="outline" className="mt-2">
+                                  <span className="mt-2 inline-flex rounded-full bg-board px-2.5 py-1 text-xs font-semibold text-board-muted">
                                     {place.category}
-                                  </Badge>
+                                  </span>
                                 ) : null}
                                 {item.notes ? (
-                                  <p className="mt-2 whitespace-pre-line text-[0.9375rem] leading-7 text-foreground">
+                                  <p className="mt-2 whitespace-pre-line text-[0.9375rem] leading-7 text-board-foreground">
                                     {item.notes}
                                   </p>
                                 ) : null}
@@ -219,21 +222,18 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
                         })}
                     </ol>
                   ) : (
-                    <p className="mt-5 rounded-control border border-dashed border-border p-4 text-sm text-muted-foreground">
+                    <p className="mt-5 rounded-control bg-board-raised p-4 text-sm text-board-muted">
                       No places shared
                     </p>
                   )}
-                </Card>
+                </div>
               </li>
             ))}
           </ol>
         </section>
 
-        <aside className="space-y-5 xl:sticky xl:top-24" aria-label="Itinerary map">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">Places</p>
-            <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">Map</h2>
-          </div>
+        <aside className="space-y-4 xl:sticky xl:top-24" aria-label="Itinerary map">
+          <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em]">Map</h2>
           <PublicPlanMap places={plan.snapshot.places} />
         </aside>
       </div>

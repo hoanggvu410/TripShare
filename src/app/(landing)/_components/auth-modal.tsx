@@ -1,0 +1,48 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+
+import {
+  AuthTicket,
+  authDescriptionClassName,
+  authHeadingClassName,
+} from "@/modules/identity/ui/auth-shell";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
+
+interface AuthModalProps {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}
+
+/**
+ * The landing page's sign-in popup. It is an intercepted route, so closing it (X, Esc, or a
+ * click outside) goes back to the landing page in history rather than to a new URL.
+ */
+export function AuthModal({ title, description, children, footer }: AuthModalProps) {
+  const router = useRouter();
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) router.back();
+      }}
+    >
+      <DialogContent className="block max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto border-0 bg-transparent p-0 shadow-none">
+        <AuthTicket
+          heading={<DialogTitle className={authHeadingClassName}>{title}</DialogTitle>}
+          description={
+            <DialogDescription className={authDescriptionClassName}>
+              {description}
+            </DialogDescription>
+          }
+          footer={footer}
+        >
+          {children}
+        </AuthTicket>
+      </DialogContent>
+    </Dialog>
+  );
+}

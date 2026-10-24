@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Crown, ShieldCheck, UserRoundCheck, UsersRound } from "lucide-react";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
@@ -18,8 +17,6 @@ import { Avatar } from "@/shared/ui/avatar";
 import { formatCalendarRange } from "@/shared/format/date";
 import { LocalTime } from "@/shared/format/local-time";
 import { plural } from "@/shared/format/plural";
-import { Badge } from "@/shared/ui/badge";
-import { Card } from "@/shared/ui/card";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
@@ -60,57 +57,52 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
         />
         <TripWorkspaceTabs tripId={tripId} counts={counts} active="members" />
         <section
-          className="mt-8 grid gap-7 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]"
+          className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
           aria-labelledby="members-heading"
         >
-          <div>
-            <div className="mb-5 flex items-end justify-between gap-4 border-b border-border pb-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
-                  Travel together
-                </p>
-                <h2
-                  id="members-heading"
-                  className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em]"
-                >
-                  {plural(members.length, "person", "people")} on this trip
-                </h2>
-              </div>
-            </div>
-            <ul className="grid gap-2">
+          <div className="rounded-card-lg bg-surface px-5 pb-2 pt-5 shadow-[inset_0_0_0_1px_var(--border)] sm:px-6 sm:pt-6">
+            <h2
+              id="members-heading"
+              className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]"
+            >
+              {plural(members.length, "person", "people")} on this trip
+            </h2>
+            <ul className="mt-2">
               {members.map((member) => {
                 const name = member.nickname ?? member.name ?? "Traveler";
                 const owner = member.role === "OWNER";
                 return (
                   <li
                     key={member.userId}
-                    className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-surface p-4 sm:gap-4"
+                    className="flex min-w-0 items-center gap-4 py-4 shadow-[0_1px_0_var(--border)] last:shadow-none"
                   >
                     <Avatar
                       name={name}
                       seed={member.userId}
                       src={member.image ?? undefined}
-                      size="default"
+                      size="lg"
                       aria-hidden="true"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="break-words font-semibold">{name}</h3>
+                        <h3 className="break-words text-[1.0625rem] font-bold">{name}</h3>
                         {member.userId === user.id ? (
-                          <span className="text-xs text-muted-foreground">(You)</span>
+                          <span className="text-[0.8125rem] text-muted-foreground">(you)</span>
                         ) : null}
-                        <Badge variant={owner ? "yellow" : "neutral"}>
-                          {owner ? <Crown className="size-3" aria-hidden /> : null}
-                          {owner ? "Owner" : "Member"}
-                        </Badge>
                       </div>
-                      <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                        {owner ? (
-                          <ShieldCheck className="size-4" aria-hidden />
-                        ) : (
-                          <UserRoundCheck className="size-4" aria-hidden />
-                        )}
-                        Joined <LocalTime value={member.joinedAt} />
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                        <span
+                          className={
+                            owner
+                              ? "rounded-full bg-foreground px-2.5 py-0.5 text-xs font-bold text-background"
+                              : "rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-bold text-secondary-foreground"
+                          }
+                        >
+                          {owner ? "Owner" : "Member"}
+                        </span>
+                        <span>
+                          Joined <LocalTime value={member.joinedAt} />
+                        </span>
                       </p>
                     </div>
                     {trip.currentUserRole === "OWNER" && !owner ? (
@@ -121,27 +113,70 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
               })}
             </ul>
           </div>
-          <aside className="grid content-start gap-4" aria-label="Roles and invitations">
-            <Card className="shadow-none">
-              <UsersRound className="size-5 text-primary" aria-hidden />
-              <h2 className="mt-3 text-lg font-semibold">Member permissions</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                The owner manages the trip and members.
-              </p>
-            </Card>
+          <aside className="grid content-start gap-6" aria-label="Roles and invitations">
             {trip.currentUserRole === "OWNER" ? (
-              <Card className="shadow-none">
-                <h2 className="text-lg font-semibold">Invite companions</h2>
-                <p className="mb-4 mt-2 text-sm leading-6 text-muted-foreground">
-                  Links are time-limited.
+              <div className="relative mb-3 rounded-t-card-lg bg-surface px-6 pb-8 pt-6 shadow-card">
+                <h2 className="font-display text-[1.75rem] font-extrabold tracking-[-0.02em]">
+                  Invite your group
+                </h2>
+                <p className="mb-5 mt-1.5 text-secondary-foreground">
+                  Anyone with the link can join after signing in. Links stop working after 7 days.
                 </p>
                 <InviteLinkButton tripId={tripId} />
-              </Card>
-            ) : (
-              <Card className="shadow-none">
-                <h2 className="mb-4 text-lg font-semibold">Your membership</h2>
+                <svg
+                  aria-hidden="true"
+                  className="absolute inset-x-0 -bottom-3 h-3 w-full fill-surface"
+                  viewBox="0 0 240 12"
+                  preserveAspectRatio="none"
+                >
+                  <path d="M0 0H240L234 12 228 0 222 12 216 0 210 12 204 0 198 12 192 0 186 12 180 0 174 12 168 0 162 12 156 0 150 12 144 0 138 12 132 0 126 12 120 0 114 12 108 0 102 12 96 0 90 12 84 0 78 12 72 0 66 12 60 0 54 12 48 0 42 12 36 0 30 12 24 0 18 12 12 0 6 12 0 0Z" />
+                </svg>
+              </div>
+            ) : null}
+            <section
+              className="rounded-card-lg bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)]"
+              aria-labelledby="permissions-heading"
+            >
+              <h2
+                id="permissions-heading"
+                className="font-display text-2xl font-extrabold tracking-[-0.02em]"
+              >
+                Who can do what
+              </h2>
+              <dl className="mt-2">
+                <div className="py-3.5 shadow-[0_1px_0_var(--border)]">
+                  <dt className="font-bold">Owner</dt>
+                  <dd className="text-sm text-muted-foreground">
+                    Manages the trip and its members, and shares the plan.
+                  </dd>
+                </div>
+                <div className="pt-3.5">
+                  <dt className="font-bold">Members</dt>
+                  <dd className="text-sm text-muted-foreground">
+                    Add expenses and comments.{" "}
+                    {trip.planMode === "EDIT"
+                      ? "Everyone can edit the plan right now."
+                      : "Only the owner edits the plan right now."}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            {trip.currentUserRole === "OWNER" ? null : (
+              <section
+                className="rounded-card-lg bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)]"
+                aria-labelledby="membership-heading"
+              >
+                <h2
+                  id="membership-heading"
+                  className="font-display text-2xl font-extrabold tracking-[-0.02em]"
+                >
+                  Your membership
+                </h2>
+                <p className="mb-4 mt-1.5 text-secondary-foreground">
+                  Leaving removes the trip from your list.
+                </p>
                 <LeaveTripButton tripId={tripId} />
-              </Card>
+              </section>
             )}
           </aside>
         </section>

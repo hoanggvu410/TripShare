@@ -57,12 +57,12 @@ export function BrandWordmark({ className }: { className?: string }) {
       data-testid="brand-wordmark"
       className={cn("shrink-0", className)}
     >
-      <g className="fill-primary">
+      <g className="fill-foreground">
         {TRIP_GLYPHS.map((glyph) => (
           <path key={glyph.transform} d={glyph.d} transform={glyph.transform} />
         ))}
       </g>
-      <g className="fill-[var(--accent-coral)]">
+      <g className="fill-stamp">
         {SHARE_GLYPHS.map((glyph) => (
           <path key={glyph.transform} d={glyph.d} transform={glyph.transform} />
         ))}

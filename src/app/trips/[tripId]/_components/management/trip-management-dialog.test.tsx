@@ -51,12 +51,16 @@ describe("TripManagementDialog", () => {
     const user = userEvent.setup();
     render(<TripManagementDialog {...props} />);
 
-    expect(screen.queryByRole("heading", { name: "Trip settings" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Who can edit the plan" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Share this plan" })).not.toBeInTheDocument();
     const trigger = screen.getByRole("button", { name: "Manage & share" });
     await user.click(trigger);
     const dialog = screen.getByRole("dialog", { name: "Manage trip" });
-    expect(within(dialog).getByRole("heading", { name: "Trip settings" })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("heading", { name: "Who can edit the plan" }),
+    ).toBeInTheDocument();
     expect(within(dialog).getByRole("heading", { name: "Cover photo" })).toBeInTheDocument();
     expect(
       await within(dialog).findByRole("heading", { name: "Share this plan" }),

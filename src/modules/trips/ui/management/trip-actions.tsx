@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
 import { cn } from "@/shared/utils";
 import {
   Dialog,
@@ -29,14 +28,33 @@ async function mutate(path: string, method: string, body?: unknown) {
   if (!response.ok) throw new Error(payload?.error?.message ?? "Action failed.");
 }
 
-export function TripOwnerActions({
+const PLAN_MODES = [
+  {
+    mode: "EDIT",
+    label: "Everyone can edit",
+    description: "Members add places, reorder days and write notes.",
+  },
+  {
+    mode: "VIEW",
+    label: "View-only",
+    description: "Members see the plan; only the owner changes it.",
+  },
+] as const;
+
+const headingClass = "font-display text-[1.375rem] font-extrabold tracking-[-0.02em]";
+
+/** Owner setting: who may edit the plan. Each option is a toggle button (`aria-pressed`). */
+export function PlanModeSettings({
   tripId,
   planMode,
+  id,
 }: {
   tripId: string;
   planMode: "VIEW" | "EDIT";
+  id?: string;
 }) {
   const router = useRouter();
+  const baseId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   async function changeMode(mode: "VIEW" | "EDIT") {
@@ -52,6 +70,72 @@ export function TripOwnerActions({
       setPending(false);
     }
   }
+  return (
+    <section id={id} aria-labelledby={`${baseId}-heading`} className="min-w-0 scroll-mt-4">
+      <h2 id={`${baseId}-heading`} className={headingClass}>
+        Who can edit the plan
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        The owner can always edit. Everyone can still add expenses and comments.
+      </p>
+      {error ? (
+        <p role="alert" className="mt-3 text-sm font-semibold text-stamp">
+          {error}
+        </p>
+      ) : null}
+      <div role="group" aria-label="Plan editing" className="mt-4 grid gap-2.5">
+        {PLAN_MODES.map((option) => {
+          const current = option.mode === planMode;
+          return (
+            <button
+              key={option.mode}
+              type="button"
+              aria-pressed={current}
+              aria-labelledby={`${baseId}-${option.mode}`}
+              aria-describedby={`${baseId}-${option.mode}-description`}
+              disabled={pending}
+              onClick={() => changeMode(option.mode)}
+              className={cn(
+                "flex w-full items-start gap-3 rounded-card px-4 py-3.5 text-left outline-none transition-[background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                current
+                  ? "bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]"
+                  : "bg-surface shadow-[inset_0_0_0_1px_var(--border)] hover:shadow-[inset_0_0_0_1px_var(--border-strong)]",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "mt-0.5 size-5 shrink-0 rounded-full",
+                  current
+                    ? "shadow-[inset_0_0_0_6px_var(--primary)]"
+                    : "shadow-[inset_0_0_0_2px_var(--border-strong)]",
+                )}
+              />
+              <span className="min-w-0">
+                <span id={`${baseId}-${option.mode}`} className="block font-bold">
+                  {option.label}
+                </span>
+                <span
+                  id={`${baseId}-${option.mode}-description`}
+                  className="block text-sm text-secondary-foreground"
+                >
+                  {option.description}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Owner action: delete the trip after a confirmation dialog. */
+export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string }) {
+  const router = useRouter();
+  const baseId = useId();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
   async function remove() {
     setPending(true);
     setError(undefined);
@@ -65,53 +149,23 @@ export function TripOwnerActions({
     }
   }
   return (
-    <Card>
-      <h2 className="font-bold">Trip settings</h2>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">The owner can always edit.</p>
-      {error ? (
-        <p role="alert" className="mt-3 text-sm text-foreground">
-          {error}
+    <section id={id} aria-labelledby={`${baseId}-heading`} className="min-w-0 scroll-mt-4">
+      <h2 id={`${baseId}-heading`} className={headingClass}>
+        Delete trip
+      </h2>
+      <div className="mt-3.5 rounded-card bg-coral-soft/45 p-[1.125rem] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent-coral-text)_25%,transparent)]">
+        <p className="text-sm leading-6">
+          <span className="font-bold">This removes the trip for everyone.</span> The plan, expenses,
+          balances and members go with it. This cannot be undone.
         </p>
-      ) : null}
-      <div
-        role="group"
-        aria-label="Plan editing"
-        className="mt-5 inline-flex flex-wrap gap-1 rounded-full border border-border bg-surface-muted p-1"
-      >
-        {(
-          [
-            { mode: "EDIT", label: "Everyone can edit" },
-            { mode: "VIEW", label: "View-only" },
-          ] as const
-        ).map((option) => {
-          const current = option.mode === planMode;
-          return (
-            <button
-              key={option.mode}
-              type="button"
-              aria-pressed={current}
-              disabled={pending}
-              onClick={() => changeMode(option.mode)}
-              className={cn(
-                "inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
-                current
-                  ? "bg-primary-fill text-primary-foreground shadow-xs"
-                  : "text-secondary-foreground hover:bg-surface-raised hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-6 border-t border-border pt-5">
-        <h3 className="text-sm font-semibold">Delete trip</h3>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Removes it for everyone. This cannot be undone.
-        </p>
+        {error ? (
+          <p role="alert" className="mt-3 text-sm font-semibold text-stamp">
+            {error}
+          </p>
+        ) : null}
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="destructive" disabled={pending} className="mt-3">
+            <Button variant="destructive" disabled={pending} className="mt-4">
               Delete trip
             </Button>
           </DialogTrigger>
@@ -133,6 +187,6 @@ export function TripOwnerActions({
           </DialogContent>
         </Dialog>
       </div>
-    </Card>
+    </section>
   );
 }

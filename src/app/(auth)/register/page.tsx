@@ -17,6 +17,8 @@ export default async function RegisterPage({
   const safeCallback = getSafeAuthRedirect(callback);
   return (
     <AuthShell
+      mode="register"
+      callbackUrl={safeCallback}
       title="Plan your next trip together"
       description="Plans and shared expenses, together."
       footer={
