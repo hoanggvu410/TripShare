@@ -28,6 +28,8 @@ interface ApiErrorBody {
   message?: string;
 }
 
+const TOO_MANY_ATTEMPTS = "Too many attempts. Try again later.";
+
 class AuthRequestError extends Error {
   constructor(readonly code: string) {
     super(code);
@@ -203,7 +205,9 @@ export function LoginForm({
         const isUnverified = result.code === "email_not_verified";
         const message = isUnverified
           ? "Verify your email before signing in."
-          : "Email or password is incorrect.";
+          : result.code === "rate_limited"
+            ? TOO_MANY_ATTEMPTS
+            : "Email or password is incorrect.";
         setUnverified(isUnverified);
         setError(message);
         if (isUnverified) toast.warning(message);
@@ -341,11 +345,13 @@ export function RegisterForm({ redirectTo }: { redirectTo: string }) {
         return;
       }
       const message =
-        code === "EMAIL_UNAVAILABLE"
-          ? "This email can't be used to create an account."
-          : code === "VALIDATION_ERROR"
-            ? "Check your details and try again."
-            : "Registration is temporarily unavailable. Please try again.";
+        code === "RATE_LIMITED"
+          ? TOO_MANY_ATTEMPTS
+          : code === "EMAIL_UNAVAILABLE"
+            ? "This email can't be used to create an account."
+            : code === "VALIDATION_ERROR"
+              ? "Check your details and try again."
+              : "Registration is temporarily unavailable. Please try again.";
       setDuplicate(code === "EMAIL_UNAVAILABLE");
       setError(message);
       errorToast(message);

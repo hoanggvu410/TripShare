@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 process.env.NODE_ENV = "test";
+// Suites register many users from one "IP"; rate-limit.integration.test.ts re-enables limits.
+process.env.RATE_LIMIT_DISABLED ??= "1";
 loadEnvironmentFile({ path: ".env.test.local", override: false, quiet: true });
 
 export default defineConfig({

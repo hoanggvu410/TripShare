@@ -487,6 +487,16 @@ CHECK (
 
 `onDelete: Restrict` buộc service thực hiện lifecycle operation đã định nghĩa thay vì vô tình cascade/xóa liên kết nguồn. JSON shape và các invariant tham chiếu bên trong snapshot vẫn do service validate.
 
+## RateLimitBucket (M9-B2)
+
+| Field | Type | Ràng buộc | Mô tả |
+|---|---|---|---|
+| key | VarChar(128) | PK (cùng windowStart) | `<rule>:<sha256 của IP/email/user id>`, không lưu giá trị thô |
+| windowStart | Timestamptz(3) | PK | Đầu cửa sổ cố định |
+| count | Int | default 0 | Số request trong cửa sổ, tăng nguyên tử bằng `INSERT … ON CONFLICT DO UPDATE` |
+
+Index `windowStart` để xóa cửa sổ cũ hơn 24 giờ (xóa ngẫu nhiên ~1% request). Không FK; không dữ liệu nghiệp vụ.
+
 ## Quyết định thiết kế đáng chú ý
 
 **1. Một `YjsDocument` cho toàn bộ trip, không tách theo từng ngày.**

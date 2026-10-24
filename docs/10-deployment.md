@@ -240,6 +240,8 @@ Sentry credentials
 
 GEOCODING_BASE_URL (tùy chọn)
 
+RATE_LIMIT_DISABLED (chỉ local/test; bị bỏ qua ở production)
+
 NEXT_PUBLIC_CARTO_BASEMAPS_KEY (tùy chọn, public)
 ```
 

@@ -52,6 +52,8 @@ export default defineConfig({
       TRIP_INVITE_SECRET: tripInviteSecret,
       APP_URL: appUrl,
       AUTH_EMAIL_CAPTURE_FILE: ".tripshare/e2e-auth-emails.jsonl",
+      // Many sign-ups come from one local IP; limits stay enforced in production.
+      RATE_LIMIT_DISABLED: "1",
     },
   },
   projects: [
