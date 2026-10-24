@@ -10,7 +10,9 @@ import { sentryOptions } from "@/shared/observability/sentry-options";
 export function register() {
   // M9-B3: server and edge error reporting; disabled unless the DSN is set in production.
   if (process.env.NEXT_RUNTIME === "nodejs" || process.env.NEXT_RUNTIME === "edge") {
-    Sentry.init(sentryOptions(process.env.NEXT_PUBLIC_SENTRY_DSN));
+    const options = sentryOptions(process.env.NEXT_PUBLIC_SENTRY_DSN);
+    // Skip init entirely when reporting is off, so dev, tests and CI run without the SDK's hooks.
+    if (options.enabled) Sentry.init(options);
   }
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NODE_ENV !== "production") return;
   const missing = ["LIVEBLOCKS_SECRET_KEY", "LIVEBLOCKS_WEBHOOK_SECRET"].filter(
