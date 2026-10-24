@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 // UI-02: visitors get the landing page; Sign in / Start a trip open as a popup over it (soft
-// navigation into the (landing) @modal slot), while typed or reloaded URLs are full pages.
+// navigation into the (landing) @modal slot). A typed or redirected /login renders the landing
+// page with the same popup open, and closing it lands on /.
 
-test("landing opens sign-in and sign-up as a popup, and /login stays a full page", async ({
-  page,
-}) => {
+test("landing opens sign-in and sign-up as a popup, also for a typed /login", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
@@ -38,8 +37,13 @@ test("landing opens sign-in and sign-up as a popup, and /login stays a full page
   await expect(page).toHaveURL(/\/$/);
 
   await page.goto("/login");
+  await expect(page.getByRole("dialog", { name: "Welcome back" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Where to next, together?" }),
+  ).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome back" })).toBeVisible();
 
   expect(errors).toEqual([]);
 });

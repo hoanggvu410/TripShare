@@ -18,8 +18,9 @@ const lede = "mt-5 max-w-[36ch] text-lg leading-relaxed text-secondary-foregroun
 const navButton = "min-h-[2.875rem] px-5 text-[0.9375rem] font-extrabold";
 
 // "Sign in" and "Start a trip" are soft links: from this page the (landing) @modal slot opens
-// them as a popup; typed or reloaded, /login and /register are full pages (UI-02 §4.8).
-function LandingNav() {
+// them as a popup. Typed, reloaded or redirected, /login and /register render this landing page
+// with the same popup open. Signed-in visitors get "My Trips" instead.
+function LandingNav({ signedIn }: { signedIn: boolean }) {
   return (
     <header className={cn(wrap, "flex items-center justify-between gap-4 py-[1.125rem]")}>
       <Brand href="/" />
@@ -39,18 +40,50 @@ function LandingNav() {
         ))}
       </nav>
       <div className="flex items-center gap-3">
-        <Link href="/login" className={cn(buttonVariants({ variant: "secondary" }), navButton)}>
-          Sign in
-        </Link>
-        <Link href="/register" className={cn(buttonVariants(), navButton, "max-sm:hidden")}>
-          Start a trip
-        </Link>
+        {signedIn ? (
+          <Link href="/trips" className={cn(buttonVariants(), navButton)}>
+            My Trips
+          </Link>
+        ) : (
+          <>
+            <Link href="/login" className={cn(buttonVariants({ variant: "secondary" }), navButton)}>
+              Sign in
+            </Link>
+            <Link href="/register" className={cn(buttonVariants(), navButton, "max-sm:hidden")}>
+              Start a trip
+            </Link>
+          </>
+        )}
       </div>
     </header>
   );
 }
 
-function HeroIntro() {
+function CallsToAction({ signedIn, signInLabel }: { signedIn: boolean; signInLabel: string }) {
+  const primary = cn(buttonVariants({ size: "lg" }), "max-sm:flex-1");
+  const secondary = cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:flex-1");
+  return signedIn ? (
+    <>
+      <Link href="/trips" className={primary}>
+        Go to My Trips
+      </Link>
+      <Link href="/discover" className={secondary}>
+        Explore plans
+      </Link>
+    </>
+  ) : (
+    <>
+      <Link href="/register" className={primary}>
+        Start a trip
+      </Link>
+      <Link href="/login" className={secondary}>
+        {signInLabel}
+      </Link>
+    </>
+  );
+}
+
+function HeroIntro({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="min-w-0">
       <h1 className="font-display text-[3.375rem] font-extrabold leading-[0.95] tracking-[-0.03em] motion-safe:animate-[rise_.7s_both] sm:text-[6rem]">
@@ -61,15 +94,7 @@ function HeroIntro() {
         one trip you all share.
       </p>
       <div className="mt-8 flex flex-wrap gap-3 motion-safe:animate-[rise_.7s_.18s_both]">
-        <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "max-sm:flex-1")}>
-          Start a trip
-        </Link>
-        <Link
-          href="/login"
-          className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:flex-1")}
-        >
-          I have an account
-        </Link>
+        <CallsToAction signedIn={signedIn} signInLabel="I have an account" />
       </div>
     </div>
   );
@@ -201,7 +226,7 @@ function PostcardsSection() {
   );
 }
 
-function EndSection() {
+function EndSection({ signedIn }: { signedIn: boolean }) {
   return (
     <section aria-labelledby="end-heading" className={cn(wrap, "py-20 lg:pb-24 lg:pt-36")}>
       <h2
@@ -211,15 +236,7 @@ function EndSection() {
         Boarding now.
       </h2>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "max-sm:flex-1")}>
-          Start a trip
-        </Link>
-        <Link
-          href="/login"
-          className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:flex-1")}
-        >
-          Sign in
-        </Link>
+        <CallsToAction signedIn={signedIn} signInLabel="Sign in" />
       </div>
     </section>
   );
@@ -228,14 +245,21 @@ function EndSection() {
 const footerLink =
   "inline-flex min-h-9 items-center text-[0.9375rem] font-medium text-secondary-foreground hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-const footerColumns: Array<{ title: string; links: Array<[string, string]> }> = [
+const footerColumns = (
+  signedIn: boolean,
+): Array<{ title: string; links: Array<[string, string]> }> => [
   {
     title: "Product",
-    links: [
-      ["/discover", "Explore plans"],
-      ["/register", "Create an account"],
-      ["/login", "Sign in"],
-    ],
+    links: signedIn
+      ? [
+          ["/discover", "Explore plans"],
+          ["/trips", "My Trips"],
+        ]
+      : [
+          ["/discover", "Explore plans"],
+          ["/register", "Create an account"],
+          ["/login", "Sign in"],
+        ],
   },
   {
     title: "Features",
@@ -249,7 +273,7 @@ const footerColumns: Array<{ title: string; links: Array<[string, string]> }> = 
   { title: "Help", links: [["#board", "How it works"]] },
 ];
 
-function LandingFooter() {
+function LandingFooter({ signedIn }: { signedIn: boolean }) {
   return (
     <footer className="bg-surface-muted pb-7 pt-12 lg:pt-[4.5rem]">
       <div className={cn(wrap, "grid gap-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12")}>
@@ -260,7 +284,7 @@ function LandingFooter() {
           </p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3">
-          {footerColumns.map((column) => (
+          {footerColumns(signedIn).map((column) => (
             <div key={column.title} className="flex flex-col items-start gap-0.5">
               <h3 className="mb-2.5 font-display text-[1.0625rem] font-extrabold tracking-tight">
                 {column.title}
@@ -313,17 +337,17 @@ function LandingFooter() {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <div id="top">
-      <LandingNav />
+      <LandingNav signedIn={signedIn} />
       <main id="main-content">
-        <TicketExperience intro={<HeroIntro />} />
+        <TicketExperience intro={<HeroIntro signedIn={signedIn} />} />
         <ReceiptSection />
         <PostcardsSection />
-        <EndSection />
+        <EndSection signedIn={signedIn} />
       </main>
-      <LandingFooter />
+      <LandingFooter signedIn={signedIn} />
     </div>
   );
 }

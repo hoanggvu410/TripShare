@@ -88,15 +88,16 @@ export function AuthTicket({
         />
         <span
           aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_14_26/0.62)_0%,rgb(10_14_26/0.12)_36%,rgb(10_14_26/0.18)_58%,rgb(10_14_26/0.88)_100%)]"
+          className="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_14_26/0.6)_0%,rgb(10_14_26/0.08)_22%,rgb(10_14_26/0.1)_40%,rgb(10_14_26/0.78)_62%,rgb(10_14_26/0.94)_100%)]"
         />
         <p className="relative text-sm font-semibold opacity-90 [text-shadow:0_2px_14px_rgb(0_0_0/0.45)]">
           {art.eyebrow}
         </p>
-        <p className="relative font-display text-[2.75rem] font-extrabold leading-[1.02] tracking-tight [text-shadow:0_2px_14px_rgb(0_0_0/0.45)]">
-          {art.line}
-        </p>
+        {/* The headline sits on the dark lower part of the photo, never over the busy middle. */}
         <div className="relative [text-shadow:0_2px_14px_rgb(0_0_0/0.45)]">
+          <p className="mb-6 font-display text-[2.5rem] font-extrabold leading-[1.02] tracking-tight">
+            {art.line}
+          </p>
           {art.pass ? (
             <>
               <p className="text-sm opacity-90">{art.passLabel}</p>

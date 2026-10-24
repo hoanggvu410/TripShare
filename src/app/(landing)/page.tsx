@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { LandingPage } from "@/app/(landing)/_components/landing-page";
 import { resolveCurrentUser } from "@/modules/identity/session";
@@ -17,7 +16,6 @@ export default async function HomePage() {
   } catch {
     user = null;
   }
-  // Signed-in people go straight to Explore; visitors get the landing page (UI-02).
-  if (user) redirect("/discover");
-  return <LandingPage />;
+  // Everyone lands here first (UI-02); signed-in visitors get "My Trips" instead of sign-in.
+  return <LandingPage signedIn={Boolean(user)} />;
 }

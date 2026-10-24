@@ -125,7 +125,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
     .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL("/discover");
+  await expect(page).toHaveURL("/");
   await expect(page.getByRole("link", { name: "Open Linh's profile" })).toHaveCount(0);
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();

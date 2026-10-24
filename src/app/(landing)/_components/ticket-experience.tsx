@@ -90,7 +90,7 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
       <section className="mx-auto grid w-full max-w-screen-xl items-center gap-10 px-4 pb-20 pt-4 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:pb-32 lg:pt-10 xl:px-10">
         {intro}
         <div className="min-w-0">
-          <div className="grid rounded-card-lg bg-surface shadow-elevated motion-safe:animate-[ticket-in_.8s_.1s_both] sm:grid-cols-[minmax(0,1fr)_12.25rem] lg:-rotate-[1.2deg]">
+          <div className="grid rounded-card-lg bg-surface shadow-elevated motion-safe:animate-[ticket-in_.8s_.1s_both] sm:grid-cols-[minmax(0,1fr)_12.25rem] lg:-rotate-3">
             <div className="min-w-0">
               <div className="relative h-44 overflow-hidden rounded-t-card-lg sm:h-60 sm:rounded-tr-none">
                 <Image

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AuthModal } from "@/app/(landing)/_components/auth-modal";
+import { LandingPage } from "@/app/(landing)/_components/landing-page";
 import { LoginForm } from "@/modules/identity/ui/auth-forms";
-import { AuthShell } from "@/modules/identity/ui/auth-shell";
 import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 import { getAuthEnvironment } from "@/shared/env/server";
 
@@ -26,30 +27,34 @@ export default async function LoginPage({
   const providerError = typeof params.error === "string" || Array.isArray(params.error);
   const environment = getAuthEnvironment();
 
+  // UI-02: a typed or redirected /login shows the landing page with the sign-in popup open.
   return (
-    <AuthShell
-      mode="login"
-      callbackUrl={safeCallback}
-      title="Welcome back"
-      description="Sign in to continue."
-      footer={
-        <p className="text-center text-sm text-muted-foreground">
-          New to TripShare?{" "}
-          <Link
-            className="font-semibold text-primary hover:underline"
-            href={`/register?callbackUrl=${encodeURIComponent(safeCallback)}`}
-          >
-            Create an account
-          </Link>
-        </p>
-      }
-    >
-      <LoginForm
-        redirectTo={safeCallback}
-        googleEnabled={Boolean(environment.AUTH_GOOGLE_ID && environment.AUTH_GOOGLE_SECRET)}
-        notice={notice}
-        providerError={providerError}
-      />
-    </AuthShell>
+    <>
+      <LandingPage />
+      <AuthModal
+        closeHref="/"
+        title="Welcome back"
+        description="Sign in to continue."
+        footer={
+          <p className="text-center text-sm text-muted-foreground">
+            New to TripShare?{" "}
+            <Link
+              replace
+              className="font-semibold text-primary hover:underline"
+              href={`/register?callbackUrl=${encodeURIComponent(safeCallback)}`}
+            >
+              Create an account
+            </Link>
+          </p>
+        }
+      >
+        <LoginForm
+          redirectTo={safeCallback}
+          googleEnabled={Boolean(environment.AUTH_GOOGLE_ID && environment.AUTH_GOOGLE_SECRET)}
+          notice={notice}
+          providerError={providerError}
+        />
+      </AuthModal>
+    </>
   );
 }
