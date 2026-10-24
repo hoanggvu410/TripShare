@@ -27,8 +27,8 @@ test("landing opens sign-in and sign-up as a popup, also for a typed /login", as
     page.getByRole("heading", { level: 1, name: "Where to next, together?" }),
   ).toBeAttached();
 
-  await signIn.getByRole("link", { name: "Create an account" }).click();
-  const signUp = page.getByRole("dialog", { name: "Plan your next trip together" });
+  await signIn.getByRole("link", { name: "Create account" }).click();
+  const signUp = page.getByRole("dialog", { name: "Plan your next trip" });
   await expect(signUp).toBeVisible();
   await expect(page).toHaveURL(/\/register\?callbackUrl=/);
 

@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
+/* Light by default, whatever the device prefers; dark only when the person picks it
+   (data-theme="dark", saved by the Appearance control). */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --background: light-dark(#fff9f6, #131b2d);
   --surface: light-dark(#ffffff, #1d2940);
   --surface-muted: light-dark(#f7eee8, #18223a);
@@ -38,10 +40,6 @@
   --shadow-xs: 0 1px 2px light-dark(rgb(19 27 45 / 0.08), rgb(3 9 24 / 0.28));
   --shadow-card: 0 12px 32px -24px light-dark(rgb(19 27 45 / 0.3), rgb(3 9 24 / 0.62));
   --shadow-elevated: 0 20px 50px -32px light-dark(rgb(19 27 45 / 0.4), rgb(3 9 24 / 0.72));
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
 }
 
 :root[data-theme="dark"] {

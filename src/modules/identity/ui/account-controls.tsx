@@ -5,7 +5,8 @@ import { signOut } from "next-auth/react";
 
 import { Button } from "@/shared/ui/button";
 
-type ThemePreference = "system" | "light" | "dark";
+// Light is the default and is never stored; only an explicit "dark" choice is saved.
+type ThemePreference = "light" | "dark";
 const THEME_EVENT = "tripshare-theme-change";
 
 function subscribeToTheme(callback: () => void) {
@@ -18,29 +19,27 @@ function subscribeToTheme(callback: () => void) {
 }
 
 function getThemeSnapshot(): ThemePreference {
-  const stored = window.localStorage.getItem("tripshare-theme");
-  return stored === "light" || stored === "dark" ? stored : "system";
+  return window.localStorage.getItem("tripshare-theme") === "dark" ? "dark" : "light";
 }
 
 function updateTheme(value: ThemePreference) {
-  if (value === "system") {
+  if (value === "dark") {
+    window.localStorage.setItem("tripshare-theme", "dark");
+    document.documentElement.dataset.theme = "dark";
+  } else {
     window.localStorage.removeItem("tripshare-theme");
     document.documentElement.removeAttribute("data-theme");
-  } else {
-    window.localStorage.setItem("tripshare-theme", value);
-    document.documentElement.dataset.theme = value;
   }
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
 const THEME_OPTIONS: Array<[ThemePreference, string]> = [
-  ["system", "Match device"],
   ["light", "Light"],
   ["dark", "Dark"],
 ];
 
 export function ThemeControl() {
-  const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, () => "system");
+  const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, () => "light");
 
   return (
     <div

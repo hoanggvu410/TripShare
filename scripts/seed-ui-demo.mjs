@@ -529,9 +529,10 @@ async function writeTrip(client, trip, built, people) {
   const owner = people[0];
 
   // Detach a publication so the trip can be replaced, then remove the old trip.
-  await client.query(`UPDATE "PublicPlan" SET "sourceTripId" = NULL WHERE "sourceTripId" = $1`, [
-    tripId,
-  ]);
+  await client.query(
+    `UPDATE "PublicPlan" SET "sourceTripId" = NULL, status = 'UNPUBLISHED' WHERE "sourceTripId" = $1`,
+    [tripId],
+  );
   await client.query(
     `DELETE FROM "ItineraryItem" WHERE "itineraryId" IN (SELECT id FROM "Itinerary" WHERE "tripId" = $1)`,
     [tripId],
@@ -704,7 +705,8 @@ async function writeTrip(client, trip, built, people) {
       `INSERT INTO "PublicPlan" (id, "sourceTripId", "authorId", "authorNameSnapshot", title, description, destination, "durationDays", status, snapshot, "coverKey", "publishedAt", "createdAt", "updatedAt")
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PUBLISHED', $9::jsonb, $10, now() - interval '30 days', now(), now())
        ON CONFLICT (id) DO UPDATE SET
-         "sourceTripId" = EXCLUDED."sourceTripId", title = EXCLUDED.title, description = EXCLUDED.description,
+         "sourceTripId" = EXCLUDED."sourceTripId", "authorId" = EXCLUDED."authorId",
+         "authorNameSnapshot" = EXCLUDED."authorNameSnapshot", title = EXCLUDED.title, description = EXCLUDED.description,
          destination = EXCLUDED.destination, "durationDays" = EXCLUDED."durationDays", status = 'PUBLISHED',
          snapshot = EXCLUDED.snapshot, "coverKey" = EXCLUDED."coverKey", "updatedAt" = now()`,
       [

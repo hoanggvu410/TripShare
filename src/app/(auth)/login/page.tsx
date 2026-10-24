@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { AuthModal } from "@/app/(landing)/_components/auth-modal";
 import { LandingPage } from "@/app/(landing)/_components/landing-page";
@@ -32,21 +31,11 @@ export default async function LoginPage({
     <>
       <LandingPage />
       <AuthModal
+        mode="login"
+        callbackUrl={safeCallback}
         closeHref="/"
         title="Welcome back"
-        description="Sign in to continue."
-        footer={
-          <p className="text-center text-sm text-muted-foreground">
-            New to TripShare?{" "}
-            <Link
-              replace
-              className="font-semibold text-primary hover:underline"
-              href={`/register?callbackUrl=${encodeURIComponent(safeCallback)}`}
-            >
-              Create an account
-            </Link>
-          </p>
-        }
+        description="Sign in to pick up where your group left off."
       >
         <LoginForm
           redirectTo={safeCallback}

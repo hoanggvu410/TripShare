@@ -36,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{const t=localStorage.getItem("tripshare-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}',
+              'try{if(localStorage.getItem("tripshare-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}',
           }}
         />
       </head>

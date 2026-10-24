@@ -59,11 +59,10 @@ describe("mapTileLayerOptions", () => {
 });
 
 describe("resolveMapTheme", () => {
-  it("follows an explicit theme first and the device preference otherwise", () => {
-    expect(resolveMapTheme("dark", false)).toBe("dark");
-    expect(resolveMapTheme("light", true)).toBe("light");
-    expect(resolveMapTheme(null, true)).toBe("dark");
-    expect(resolveMapTheme(null, false)).toBe("light");
-    expect(resolveMapTheme("unexpected", true)).toBe("dark");
+  it("is light unless the person picked dark", () => {
+    expect(resolveMapTheme("dark")).toBe("dark");
+    expect(resolveMapTheme("light")).toBe("light");
+    expect(resolveMapTheme(null)).toBe("light");
+    expect(resolveMapTheme("unexpected")).toBe("light");
   });
 });

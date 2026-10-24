@@ -83,7 +83,9 @@ export function AuthTicket({
           src={art.image}
           alt={art.alt}
           fill
-          sizes="420px"
+          // The stub is 420px wide but the photo covers its full height (640px or more), so a
+          // landscape photo renders about 1,000–1,300px wide. A smaller hint made it blurry.
+          sizes="1300px"
           className={cn("object-cover", art.position)}
         />
         <span
@@ -135,7 +137,7 @@ export function AuthTicket({
 }
 
 export const authHeadingClassName =
-  "font-display text-3xl font-extrabold leading-[1.15] tracking-tight sm:text-4xl";
+  "font-display text-3xl font-extrabold leading-[1.05] tracking-tight sm:text-[2.75rem]";
 export const authDescriptionClassName = "mt-3 text-sm leading-6 text-muted-foreground";
 
 interface AuthShellProps {
@@ -150,11 +152,21 @@ interface AuthShellProps {
   stub?: AuthStub;
 }
 
-function AuthSwitcher({ mode, callbackUrl }: { mode: "login" | "register"; callbackUrl?: string }) {
+/** "Sign in / Create account" tabs. In the popup they `replace`, so Back still closes it. */
+export function AuthSwitcher({
+  mode,
+  callbackUrl,
+  replace = false,
+}: {
+  mode: "login" | "register";
+  callbackUrl?: string;
+  replace?: boolean;
+}) {
   const query = callbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : "";
   const item = (value: "login" | "register", label: string) => (
     <Link
       href={`/${value}${query}`}
+      replace={replace}
       aria-current={mode === value ? "page" : undefined}
       className={cn(
         "inline-flex min-h-10 items-center rounded-[0.625rem] px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",

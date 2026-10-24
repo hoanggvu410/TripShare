@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { AuthModal } from "@/app/(landing)/_components/auth-modal";
 import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 import { RegisterForm } from "@/modules/identity/ui/auth-forms";
@@ -16,20 +14,10 @@ export default async function RegisterModal({
 
   return (
     <AuthModal
-      title="Plan your next trip together"
-      description="Make an account, then invite your group."
-      footer={
-        <p className="text-center text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link
-            replace
-            className="font-semibold text-primary hover:underline"
-            href={`/login?callbackUrl=${encodeURIComponent(safeCallback)}`}
-          >
-            Sign in
-          </Link>
-        </p>
-      }
+      mode="register"
+      callbackUrl={safeCallback}
+      title="Plan your next trip"
+      description="Make an account, then send the link to your group."
     >
       <RegisterForm redirectTo={safeCallback} />
     </AuthModal>

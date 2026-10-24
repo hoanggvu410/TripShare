@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { AuthModal } from "@/app/(landing)/_components/auth-modal";
 import { LandingPage } from "@/app/(landing)/_components/landing-page";
@@ -21,21 +20,11 @@ export default async function RegisterPage({
     <>
       <LandingPage />
       <AuthModal
+        mode="register"
+        callbackUrl={safeCallback}
         closeHref="/"
-        title="Plan your next trip together"
-        description="Make an account, then invite your group."
-        footer={
-          <p className="text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link
-              replace
-              className="font-semibold text-primary hover:underline"
-              href={`/login?callbackUrl=${encodeURIComponent(safeCallback)}`}
-            >
-              Sign in
-            </Link>
-          </p>
-        }
+        title="Plan your next trip"
+        description="Make an account, then send the link to your group."
       >
         <RegisterForm redirectTo={safeCallback} />
       </AuthModal>

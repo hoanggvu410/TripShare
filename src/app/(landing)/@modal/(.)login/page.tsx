@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { AuthModal } from "@/app/(landing)/_components/auth-modal";
 import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 import { LoginForm } from "@/modules/identity/ui/auth-forms";
@@ -18,21 +16,10 @@ export default async function LoginModal({
 
   return (
     <AuthModal
+      mode="login"
+      callbackUrl={safeCallback}
       title="Welcome back"
-      description="Sign in to continue."
-      footer={
-        <p className="text-center text-sm text-muted-foreground">
-          New to TripShare?{" "}
-          {/* replace: switching forms keeps one history entry, so Back closes the popup. */}
-          <Link
-            replace
-            className="font-semibold text-primary hover:underline"
-            href={`/register?callbackUrl=${encodeURIComponent(safeCallback)}`}
-          >
-            Create an account
-          </Link>
-        </p>
-      }
+      description="Sign in to pick up where your group left off."
     >
       <LoginForm
         redirectTo={safeCallback}
