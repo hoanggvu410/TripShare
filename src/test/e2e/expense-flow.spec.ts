@@ -53,11 +53,15 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   browser,
 }) => {
   test.setTimeout(180_000);
+  // CI retries re-register, so each attempt needs its own accounts.
+  const attempt = test.info().retry;
+  const ownerEmail = `m5-owner-${attempt}@example.com`;
+  const memberEmail = `m5-member-${attempt}@example.com`;
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
   const errors: string[] = [];
   ownerPage.on("pageerror", (error) => errors.push(error.message));
-  await registerVerifyAndLogin(ownerPage, "Expense Owner", "m5-owner@example.com");
+  await registerVerifyAndLogin(ownerPage, "Expense Owner", ownerEmail);
   await ownerPage.getByRole("link", { name: "New Trip" }).first().click();
   await ownerPage.getByLabel("Trip name").fill("M5 Expense Trip");
   await ownerPage.getByLabel("Destination").fill("Kyoto");
@@ -78,14 +82,10 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();
   memberPage.on("pageerror", (error) => errors.push(error.message));
-  const memberPassword = await registerVerifyAndLogin(
-    memberPage,
-    "Expense Member",
-    "m5-member@example.com",
-  );
+  const memberPassword = await registerVerifyAndLogin(memberPage, "Expense Member", memberEmail);
   await memberContext.clearCookies();
   await memberPage.goto(inviteUrl);
-  await memberPage.getByLabel("Email").fill("m5-member@example.com");
+  await memberPage.getByLabel("Email").fill(memberEmail);
   await memberPage.getByLabel("Password", { exact: true }).fill(memberPassword);
   await memberPage.getByRole("button", { name: "Sign in" }).click();
   await memberPage.getByRole("button", { name: "Join trip" }).click();
