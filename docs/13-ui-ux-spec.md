@@ -224,6 +224,26 @@ Do not create separate layouts for dark mode.
 
 # 6. Color system
 
+> **Updated 2026-10-23 (UI-02, `docs/plans/28-ui-02-travel-ticket-theme-plan.md`).** The source of
+> truth is `src/app/globals.css`; the tables in §6.1–6.2 below are the original suggestion and are
+> superseded. Current roles ("Travel ticket" theme):
+>
+> | Role | Light | Dark |
+> | --- | --- | --- |
+> | `background` (paper) | `#FFF9F6` | `#131B2D` |
+> | `surface` | `#FFFFFF` | `#1D2940` |
+> | `surface-muted` | `#FCF3EE` | `#202F4C` |
+> | `surface-raised` (ticket stub, sand) | `#FCDED6` | `#2A3B5B` |
+> | `text` (ink) | `#131B2D` | `#FFF9F6` |
+> | `primary-fill` (buttons) | `#204ECF` | `#204ECF` |
+> | `stamp` (coral text, active nav, stamp) | `#C14530` | `#F26749` |
+> | `board` / `board-raised` (departure board) | `#131B2D` / `#1D2940` | `#0D1424` / `#18233A` |
+> | `board-accent` (times) | `#EA9836` | `#EA9836` |
+>
+> `src/app/globals-css.test.ts` checks WCAG AA (4.5:1 text, 3:1 control borders) for every pair in
+> both themes. Display type: Bricolage Grotesque, with the condensed `font-condensed` utility
+> (width axis 75) for times, cities and figures.
+
 ## 6.1 Light theme
 
 Suggested tokens:
@@ -354,15 +374,16 @@ Spacing system:
 48
 ```
 
-Recommended radii:
+Radii (UI-02, `--radius-*` in `src/app/globals.css`):
 
 ```text
-button          8–10px
-input           8–10px
-standard card   12–16px
-hero card       16–20px
-navbar          20–28px
+button / input  14px  (rounded-control)
+standard card   16px  (rounded-card)
+ticket / hero   24px  (rounded-card-lg)
 ```
+
+The global navbar is a plain bar (no pill container, no blur): text links, the current area
+underlined in `stamp`, one primary "New Trip" button.
 
 Use restrained shadows.
 

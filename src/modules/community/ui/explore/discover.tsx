@@ -43,15 +43,18 @@ export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
 
 export function DiscoverHero({ query, suggestions = [], className, ...props }: DiscoverHeroProps) {
   return (
-    <section className={cn("pb-10 pt-10 sm:pb-12 sm:pt-16", className)} {...props}>
-      <h1 className="mx-auto max-w-4xl text-center font-display text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
+    <section className={cn("pb-10 pt-6 text-center sm:pb-12 sm:pt-14", className)} {...props}>
+      <h1 className="mx-auto max-w-4xl font-display text-[3.375rem] font-extrabold leading-[0.92] tracking-[-0.045em] sm:text-[6.5rem]">
         Where to next?
       </h1>
+      <p className="mt-3 text-[1.0625rem] text-secondary-foreground">
+        Real trips other groups planned, ready to copy into yours.
+      </p>
 
       <form
         action="/discover"
         role="search"
-        className="mx-auto mt-8 flex max-w-2xl items-center gap-2 rounded-full border border-border bg-surface p-1.5 shadow-card focus-within:ring-2 focus-within:ring-ring"
+        className="mx-auto mt-8 flex max-w-[42.5rem] items-center gap-2 rounded-full bg-surface p-1.5 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] focus-within:ring-2 focus-within:ring-ring"
       >
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Search itineraries</span>
@@ -64,7 +67,7 @@ export function DiscoverHero({ query, suggestions = [], className, ...props }: D
             name="q"
             defaultValue={query}
             placeholder="Search a destination"
-            className="h-12 w-full rounded-full bg-transparent pl-12 pr-3 text-base outline-none placeholder:text-muted-foreground"
+            className="h-12 w-full rounded-full bg-transparent pl-12 pr-3 text-[1.0625rem] outline-none placeholder:text-muted-foreground"
           />
         </label>
         <Button type="submit" size="lg" className="shrink-0 rounded-full px-6">
@@ -74,16 +77,16 @@ export function DiscoverHero({ query, suggestions = [], className, ...props }: D
 
       {suggestions.length ? (
         <ul
-          className="mx-auto mt-4 flex max-w-2xl flex-wrap justify-center gap-2"
+          className="mx-auto mt-[1.125rem] flex max-w-2xl flex-wrap justify-center gap-2"
           aria-label="Suggested destinations"
         >
           {suggestions.map((destination) => (
             <li key={destination}>
               <Link
                 href={buildDiscoverHref({ query: destination })}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-sm font-medium outline-none transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-[0.9375rem] font-bold outline-none transition-[background-color,transform] hover:-translate-y-px hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
               >
-                <MapPin aria-hidden="true" className="size-3.5 text-primary" />
+                <MapPin aria-hidden="true" className="size-3.5 text-stamp" />
                 {destination}
               </Link>
             </li>
@@ -188,9 +191,15 @@ export function PublicPlanCard({
 }: PublicPlanCardProps) {
   const sharedLabel = formatPublishedContext(plan.publishedAt, referenceDate);
   return (
-    <article className={cn("group relative flex h-full flex-col", className)} {...props}>
+    <article
+      className={cn(
+        "group relative flex h-full flex-col rounded-[1.375rem] bg-surface p-3 pb-[1.125rem] shadow-[inset_0_0_0_1px_var(--border)] transition-[box-shadow,transform] duration-200 hover:-translate-y-[3px] hover:shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] motion-reduce:transform-none",
+        className,
+      )}
+      {...props}
+    >
       {/* M9-F7 C2: travel-guide card. The title link covers the card; the menu sits above it. */}
-      <div className="relative overflow-hidden rounded-card">
+      <div className="relative overflow-hidden rounded-[0.875rem]">
         <div className="transition-[transform,filter] duration-300 ease-out group-hover:scale-[1.04] group-hover:brightness-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
           <TripCover
             coverKey={plan.coverKey}
@@ -201,6 +210,9 @@ export function PublicPlanCard({
             className="aspect-video w-full"
           />
         </div>
+        <span className="absolute bottom-2.5 left-2.5 z-10 rounded-[0.625rem] bg-surface px-2.5 py-1 font-condensed text-lg font-extrabold leading-tight">
+          {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
+        </span>
         <PlanCardMenu
           publicPlanId={plan.id}
           title={plan.title}
@@ -211,24 +223,27 @@ export function PublicPlanCard({
         />
       </div>
 
-      <h3 className="mt-3 truncate text-lg font-semibold leading-snug tracking-[-0.01em]">
+      <h3 className="mt-3.5 truncate px-1.5 font-display text-[1.375rem] font-extrabold leading-tight tracking-[-0.02em]">
         <Link
           href={`/plans/${encodeURIComponent(plan.id)}`}
           title={plan.title}
-          className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-card focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-[1.375rem] focus-visible:ring-2 focus-visible:ring-ring"
         >
           {plan.title}
         </Link>
       </h3>
       {plan.description ? (
-        <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+        <p className="mt-1.5 line-clamp-2 px-1.5 text-[0.9375rem] leading-6 text-secondary-foreground">
           {plan.description}
         </p>
       ) : null}
-      <div className="mt-auto flex items-center gap-2 pt-3">
+      <div className="mt-auto flex items-center gap-2.5 px-1.5 pt-3.5">
         <Avatar name={plan.author.name} size="sm" aria-hidden="true" />
-        <p className="min-w-0 flex-1 truncate text-sm font-medium">{plan.author.name}</p>
-        <time dateTime={plan.publishedAt} className="shrink-0 text-xs text-muted-foreground">
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold">{plan.author.name}</p>
+        <time
+          dateTime={plan.publishedAt}
+          className="shrink-0 text-[0.8125rem] text-muted-foreground"
+        >
           {sharedLabel}
         </time>
       </div>
@@ -263,13 +278,13 @@ export function LatestPlansSection({
     >
       <h2
         id="latest-plans-heading"
-        className="border-b border-border pb-4 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl"
+        className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]"
       >
         Community itineraries
       </h2>
 
       {plans.length > 0 ? (
-        <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {plans.map((plan, index) => (
             <PublicPlanCard
               key={plan.id}
@@ -286,7 +301,9 @@ export function LatestPlansSection({
           className="mt-6 flex min-h-72 flex-col items-center justify-center text-center"
         >
           <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
-          <h3 className="mt-4 text-xl font-semibold">No matching itineraries</h3>
+          <h3 className="mt-4 font-display text-[1.75rem] font-extrabold tracking-tight">
+            No matching itineraries
+          </h3>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
             Try a broader search.
           </p>
@@ -300,7 +317,9 @@ export function LatestPlansSection({
           className="mt-6 flex min-h-72 flex-col items-center justify-center text-center"
         >
           <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
-          <h3 className="mt-4 text-xl font-semibold">No shared itineraries yet</h3>
+          <h3 className="mt-4 font-display text-[1.75rem] font-extrabold tracking-tight">
+            No shared itineraries yet
+          </h3>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
             Shared plans will show up here.
           </p>
@@ -331,24 +350,26 @@ export function DiscoverCreatorCallout({
 }: DiscoverCreatorCalloutProps) {
   return (
     <section
-      className={cn("rounded-card border border-border bg-surface-muted p-6 sm:p-8", className)}
+      className={cn(
+        "grid items-center gap-6 rounded-card-lg bg-surface-raised p-6 sm:p-9 lg:grid-cols-[minmax(0,1fr)_auto]",
+        className,
+      )}
       {...props}
     >
       <div className="max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Share</p>
-        <h2 className="mt-2 font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em] sm:text-3xl">
+        <h2 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2.125rem]">
           Have an itinerary worth sharing?
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Expenses, members and comments stay private.
+        <p className="mt-2 max-w-2xl text-secondary-foreground">
+          Publish the plan from any trip. Expenses, members and comments stay private.
         </p>
-        <Button asChild variant="secondary" className="mt-5">
-          <Link href={tripsHref}>
-            Go to your trips
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
       </div>
+      <Button asChild size="lg">
+        <Link href={tripsHref}>
+          Go to your trips
+          <ArrowRight aria-hidden="true" />
+        </Link>
+      </Button>
     </section>
   );
 }

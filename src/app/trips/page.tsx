@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { calendarDateInZone } from "@/shared/format/date";
 import { PageContainer } from "@/shared/layout/page-container";
-import { EmptyTrips, getTripTiming, TripRow } from "@/modules/trips/ui/directory/trip-directory";
+import {
+  EmptyTrips,
+  getTripTiming,
+  HappeningNowCard,
+  TripRow,
+} from "@/modules/trips/ui/directory/trip-directory";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripsForUser } from "@/modules/trips/server";
 
@@ -11,15 +16,19 @@ export const metadata: Metadata = {
   description: "Trips you created or were invited to join.",
 };
 
+const sectionTitle =
+  "mb-4 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-[-0.02em]";
+
 export default async function TripsPage() {
   const user = await requireCurrentUser();
   const trips = await listTripsForUser(user.id);
   const referenceDate = calendarDateInZone(new Date(), "Asia/Ho_Chi_Minh");
+  const timingOf = (trip: (typeof trips)[number]) => getTripTiming(trip, referenceDate);
+  const ongoing = trips.filter((trip) => timingOf(trip) === "ongoing");
   const sections = [
-    { key: "ongoing", label: "Ongoing" },
-    { key: "upcoming", label: "Upcoming" },
-    { key: "completed", label: "Completed" },
-  ] as const;
+    { key: "upcoming", label: "Upcoming", group: trips.filter((t) => timingOf(t) === "upcoming") },
+    { key: "completed", label: "Past", group: trips.filter((t) => timingOf(t) === "completed") },
+  ];
   return (
     <>
       <GlobalNavbar
@@ -28,34 +37,49 @@ export default async function TripsPage() {
         profileHref="/profile"
         user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
-      <PageContainer as="main" className="pb-16">
-        <header className="border-b border-border py-8 sm:py-12">
-          <h1 className="font-display text-[clamp(2.75rem,5vw,4.5rem)] font-semibold leading-[1.12] tracking-[-0.035em]">
+      <PageContainer as="main" className="pb-24">
+        <header className="pb-2 pt-6 sm:pt-8">
+          <h1 className="font-display text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] sm:text-[4.5rem]">
             My Trips
           </h1>
+          <p className="mt-2.5 text-[1.0625rem] text-secondary-foreground">
+            {trips.length
+              ? `${trips.length} ${trips.length === 1 ? "trip" : "trips"}${ongoing.length ? ` · ${ongoing.length === 1 ? "one" : ongoing.length} happening now` : ""}`
+              : "Nothing planned yet."}
+          </p>
         </header>
         {trips.length ? (
-          <div className="pb-8">
-            {sections.map(({ key, label }) => {
-              const group = trips.filter((trip) => getTripTiming(trip, referenceDate) === key);
-              if (!group.length) return null;
-              return (
-                <section key={key} className="pt-8" aria-labelledby={`${key}-trips-title`}>
-                  <h2 id={`${key}-trips-title`} className="mb-3 text-lg font-bold">
-                    {label}{" "}
-                    <span className="ml-1 text-sm font-normal text-muted-foreground">
+          <>
+            {ongoing.length ? (
+              <section className="mt-12" aria-labelledby="ongoing-trips-title">
+                <h2 id="ongoing-trips-title" className={sectionTitle}>
+                  Happening now
+                </h2>
+                <div className="flex flex-col gap-4">
+                  {ongoing.map((trip) => (
+                    <HappeningNowCard key={trip.id} trip={trip} referenceDate={referenceDate} />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            {sections.map(({ key, label, group }) =>
+              group.length ? (
+                <section key={key} className="mt-12" aria-labelledby={`${key}-trips-title`}>
+                  <h2 id={`${key}-trips-title`} className={sectionTitle}>
+                    {label}
+                    <span className="rounded-full bg-surface-muted px-2 py-px font-sans text-xs font-bold text-secondary-foreground">
                       {group.length}
                     </span>
                   </h2>
-                  <ul className="rounded-card border border-border bg-surface px-2 sm:px-3">
+                  <ul className="flex flex-col gap-4">
                     {group.map((trip) => (
                       <TripRow key={trip.id} trip={trip} referenceDate={referenceDate} />
                     ))}
                   </ul>
                 </section>
-              );
-            })}
-          </div>
+              ) : null,
+            )}
+          </>
         ) : (
           <EmptyTrips createHref="/trips/new" />
         )}

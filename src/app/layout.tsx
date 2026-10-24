@@ -16,6 +16,8 @@ const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin", "vietnamese"],
   variable: "--font-bricolage-grotesque",
   display: "swap",
+  // The width axis gives the condensed ticket face (font-condensed in globals.css).
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
@@ -34,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{const t=localStorage.getItem("tripshare-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}',
+              'try{if(localStorage.getItem("tripshare-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}',
           }}
         />
       </head>

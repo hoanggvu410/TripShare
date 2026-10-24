@@ -4,6 +4,7 @@ import { ArrowUpRight, MapPin, Plus } from "lucide-react";
 import { formatCalendarRange } from "@/shared/format/date";
 import { Button } from "@/shared/ui/button";
 import { TripCover } from "@/shared/ui/trip-cover";
+import { cn } from "@/shared/utils";
 
 export interface TripListItem {
   id: string;
@@ -32,90 +33,185 @@ export function getTripTiming(trip: TripListItem, referenceDate: string): TripTi
   return "ongoing";
 }
 
-function getCountdown(startDate: string, referenceDate: string) {
-  const days = Math.ceil(
-    (Date.parse(`${startDate.slice(0, 10)}T00:00:00Z`) -
-      Date.parse(`${referenceDate.slice(0, 10)}T00:00:00Z`)) /
+function dayNumber(fromDate: string, toDate: string) {
+  return Math.round(
+    (Date.parse(`${toDate.slice(0, 10)}T00:00:00Z`) -
+      Date.parse(`${fromDate.slice(0, 10)}T00:00:00Z`)) /
       86_400_000,
   );
-  return days === 1 ? "Departs tomorrow" : `${days} days to go`;
 }
 
-export function TripRow({ trip, referenceDate }: { trip: TripListItem; referenceDate: string }) {
+/** The stub's big figure and its unit, e.g. 50 + "days to go", or "Day 2" + "of 4". */
+export function getTripStub(trip: TripListItem, referenceDate: string) {
   const timing = getTripTiming(trip, referenceDate);
+  if (timing === "upcoming") {
+    const days = dayNumber(referenceDate, trip.startDate);
+    return { timing, figure: String(days), unit: days === 1 ? "day to go" : "days to go" };
+  }
+  if (timing === "ongoing") {
+    const day = dayNumber(trip.startDate, referenceDate) + 1;
+    const total = dayNumber(trip.startDate, trip.endDate) + 1;
+    return { timing, figure: `Day ${day}`, unit: `of ${total}` };
+  }
+  return { timing, figure: "", unit: "Completed" };
+}
+
+function TripMeta({ trip }: { trip: TripListItem }) {
   return (
-    <li className="border-b border-border last:border-b-0">
+    <span className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm text-secondary-foreground">
+      <MapPin className="size-3.5 shrink-0 text-stamp" aria-hidden="true" />
+      <span>To</span>
+      <span className="font-semibold text-foreground">{trip.destination}</span>
+      <span aria-hidden="true">·</span>
+      <span>{formatTripDates(trip.startDate, trip.endDate)}</span>
+    </span>
+  );
+}
+
+/** A trip drawn as a travel ticket (UI-02): the trip on the main part, its timing on the stub. */
+export function TripRow({ trip, referenceDate }: { trip: TripListItem; referenceDate: string }) {
+  const stub = getTripStub(trip, referenceDate);
+  return (
+    <li>
       <Link
         href={`/trips/${trip.id}`}
         aria-label={`Open trip ${trip.name}`}
-        className="group grid min-h-32 grid-cols-[74px_minmax(0,1fr)_auto] items-center gap-4 rounded-control px-2 py-4 outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[88px_minmax(0,1fr)_142px_120px_28px] sm:gap-5 sm:px-3"
+        className="group grid grid-cols-[74px_minmax(0,1fr)] items-center gap-x-4 rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none sm:grid-cols-[88px_minmax(0,1fr)_15.625rem] sm:gap-x-5"
       >
         <TripCover
           coverKey={trip.coverKey}
           destination={trip.destination}
           size={800}
           sizes="88px"
-          className="size-[74px] rounded-control sm:size-[88px]"
+          className={cn(
+            "my-3 ml-3 size-[74px] rounded-control sm:my-3.5 sm:ml-3.5 sm:size-[88px]",
+            stub.timing === "completed" && "grayscale-[35%]",
+          )}
         />
-        <span className="min-w-0">
-          <span className="block text-base font-bold leading-6 text-foreground group-hover:text-primary sm:text-lg">
+        <span className="min-w-0 py-3 pr-4 sm:py-5">
+          <span className="block font-display text-xl font-extrabold leading-tight tracking-tight text-foreground group-hover:text-primary sm:text-2xl">
             {trip.name}
           </span>
-          <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground sm:text-sm">
-            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{trip.destination}</span>
-          </span>
-          {trip.description && (
-            <span className="mt-1 block truncate text-xs text-muted-foreground sm:hidden">
+          <TripMeta trip={trip} />
+          {trip.description ? (
+            <span className="mt-1 block truncate text-[0.8125rem] text-muted-foreground">
               {trip.description}
             </span>
+          ) : null}
+        </span>
+        <span className="ticket-stub relative col-span-2 grid min-h-16 place-content-center rounded-b-card-lg px-14 py-3 sm:col-span-1 sm:h-full sm:rounded-bl-none sm:rounded-r-card-lg sm:pl-[1.625rem] sm:pr-[2.875rem]">
+          <span
+            aria-hidden="true"
+            className="absolute -left-[13px] -top-3.5 size-[26px] rounded-full bg-background sm:-left-3.5 sm:-top-[13px]"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute -right-[13px] -top-3.5 size-[26px] rounded-full bg-background sm:-bottom-[13px] sm:-left-3.5 sm:right-auto sm:top-auto"
+          />
+          {stub.timing === "completed" ? (
+            <span className="-rotate-[8deg] rounded-xl px-3.5 py-1.5 font-condensed text-xl font-extrabold text-stamp shadow-[inset_0_0_0_3px_var(--stamp)] sm:text-[1.625rem]">
+              {stub.unit}
+            </span>
+          ) : (
+            <span className="grid grid-flow-col items-baseline gap-2.5">
+              <span className="inline-block -rotate-[7deg] font-condensed text-5xl font-extrabold leading-none tracking-[-0.03em] transition-transform duration-200 group-hover:-rotate-2 motion-reduce:transform-none sm:text-[4.5rem]">
+                {stub.figure}
+              </span>
+              <span className="whitespace-nowrap font-condensed text-[1.375rem] font-extrabold leading-none">
+                {stub.unit}
+              </span>
+            </span>
           )}
-          <span className="mt-2 block text-xs text-muted-foreground sm:hidden">
-            {formatTripDates(trip.startDate, trip.endDate)} ·{" "}
-            {timing === "upcoming"
-              ? getCountdown(trip.startDate, referenceDate)
-              : timing === "ongoing"
-                ? "Ongoing"
-                : "Completed"}
-          </span>
         </span>
-        <span className="hidden text-sm font-medium text-secondary-foreground sm:block">
-          {formatTripDates(trip.startDate, trip.endDate)}
-        </span>
-        <span className="hidden text-xs font-semibold text-primary sm:block">
-          {timing === "upcoming"
-            ? getCountdown(trip.startDate, referenceDate)
-            : timing === "ongoing"
-              ? "Ongoing"
-              : "Completed"}
-        </span>
-        <ArrowUpRight
-          className="size-5 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-          aria-hidden="true"
-        />
       </Link>
     </li>
+  );
+}
+
+/** The one loud block on My Trips: the trip happening right now, drawn as a departure board. */
+export function HappeningNowCard({
+  trip,
+  referenceDate,
+}: {
+  trip: TripListItem;
+  referenceDate: string;
+}) {
+  const stub = getTripStub(trip, referenceDate);
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(
+    new Date(`${referenceDate.slice(0, 10)}T00:00:00Z`),
+  );
+  return (
+    <Link
+      href={`/trips/${trip.id}`}
+      aria-label={`Open trip ${trip.name}`}
+      className="group grid gap-5 rounded-card-lg bg-board p-5 text-board-foreground outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none sm:p-8 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-8"
+    >
+      <span className="min-w-0">
+        <span className="block font-semibold text-board-muted">
+          {stub.figure} {stub.unit} · {weekday}
+        </span>
+        <span className="mt-2 block font-display text-4xl font-extrabold leading-none tracking-[-0.03em] sm:text-[3.25rem]">
+          {trip.name}
+        </span>
+        <span className="mt-3 block text-board-muted">
+          To {trip.destination} · {formatTripDates(trip.startDate, trip.endDate)}
+        </span>
+        <span className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-[0.875rem] bg-board-raised px-[1.125rem] py-3.5">
+          <span className="font-condensed text-[1.625rem] font-extrabold leading-none">
+            Today’s plan
+          </span>
+          <ArrowUpRight
+            className="size-6 text-board-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </span>
+      </span>
+      <TripCover
+        coverKey={trip.coverKey}
+        destination={trip.destination}
+        size={800}
+        sizes="(min-width: 1024px) 380px, 100vw"
+        className="order-first h-40 rounded-[1.125rem] lg:order-none lg:h-auto lg:min-h-64"
+      />
+    </Link>
   );
 }
 
 export function EmptyTrips({ createHref }: { createHref: string }) {
   return (
     <section
-      className="mt-8 rounded-card border border-border bg-surface px-6 py-12 sm:px-10"
+      className="mt-10 grid items-center gap-8 rounded-[1.75rem] bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)] sm:p-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-12"
       aria-labelledby="empty-trips-title"
     >
-      <span className="text-4xl" aria-hidden="true">
-        🧳
-      </span>
-      <h2 id="empty-trips-title" className="mt-5 font-display text-2xl font-semibold">
-        Your first trip starts here.
-      </h2>
-      <Button asChild className="mt-6">
-        <Link href={createHref}>
-          <Plus aria-hidden="true" />
-          Create trip
-        </Link>
-      </Button>
+      <div>
+        <h2
+          id="empty-trips-title"
+          className="font-display text-4xl font-extrabold tracking-tight sm:text-[2.75rem]"
+        >
+          No trips yet.
+        </h2>
+        <p className="mb-6 mt-3.5 max-w-[34ch] text-lg text-secondary-foreground">
+          Start one and send the link to your group, or copy a plan someone already loved.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild size="lg">
+            <Link href={createHref}>
+              <Plus aria-hidden="true" />
+              Start a trip
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" size="lg">
+            <Link href="/discover">Browse Explore</Link>
+          </Button>
+        </div>
+      </div>
+      <div
+        aria-hidden="true"
+        className="flex h-44 -rotate-2 flex-col justify-center gap-2 rounded-[1.375rem] border-2 border-dashed border-border-strong p-7 text-secondary-foreground"
+      >
+        <span className="font-condensed text-3xl font-extrabold">Your first ticket</span>
+        <span className="text-sm text-muted-foreground">Name · dates · friends</span>
+      </div>
     </section>
   );
 }

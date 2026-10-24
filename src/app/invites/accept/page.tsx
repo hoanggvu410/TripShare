@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { InviteAccept } from "@/modules/trips/ui/members/invite-accept";
-import { Card } from "@/shared/ui/card";
+import { buttonVariants } from "@/shared/ui/button";
+import { cn } from "@/shared/utils";
 import { resolveCurrentUser } from "@/modules/identity/session";
 
 export const metadata: Metadata = { title: "Join a trip · TripShare" };
@@ -27,27 +28,27 @@ export default async function AcceptInvitePage({
         profileHref="/profile"
         user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
-      <PageContainer as="main" className="py-12 sm:py-20">
-        <Card className="mx-auto max-w-lg border-border shadow-card" padding="lg">
+      <PageContainer as="main" className="py-10 sm:py-16">
+        <div className="mx-auto w-full max-w-[51rem]">
           {token ? (
-            <InviteAccept token={token} />
+            <InviteAccept token={token} email={user.email} />
           ) : (
-            <div className="text-center">
-              <h1 className="font-display text-2xl font-semibold leading-[1.2] tracking-[-0.02em]">
+            <div>
+              <h1 className="font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[3.5rem]">
                 This invitation link is incomplete
               </h1>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              <p className="mt-3 text-lg text-secondary-foreground">
                 Ask the owner for the full link.
               </p>
               <Link
-                className="mt-5 inline-flex min-h-11 items-center rounded-control font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "mt-7")}
                 href="/trips"
               >
                 Back to your trips
               </Link>
             </div>
           )}
-        </Card>
+        </div>
       </PageContainer>
     </>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Settings2 } from "lucide-react";
 
 import {
@@ -7,7 +8,7 @@ import {
   useTripCover,
 } from "@/app/trips/[tripId]/_components/management/trip-cover-settings";
 import { PublicationManagement } from "@/modules/community/ui/publication/publication-management";
-import { TripOwnerActions } from "@/modules/trips/ui/management/trip-actions";
+import { DeleteTripSection, PlanModeSettings } from "@/modules/trips/ui/management/trip-actions";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -17,6 +18,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/ui/dialog";
+import { cn } from "@/shared/utils";
 
 interface TripManagementProps {
   tripId: string;
@@ -26,9 +28,42 @@ interface TripManagementProps {
   description: string | null;
 }
 
+const SECTIONS = [
+  { id: "manage-cover", label: "Cover photo" },
+  { id: "manage-plan", label: "Plan editing" },
+  { id: "manage-share", label: "Share to Explore" },
+  { id: "manage-delete", label: "Delete trip" },
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+/** Marks the section nearest the top of the dialog while the owner scrolls. */
+function useActiveSection(): [SectionId, (id: SectionId) => void] {
+  const [active, setActive] = React.useState<SectionId>(SECTIONS[0].id);
+  React.useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visible) setActive(visible.target.id as SectionId);
+      },
+      { rootMargin: "0px 0px -55% 0px" },
+    );
+    for (const section of SECTIONS) {
+      const element = document.getElementById(section.id);
+      if (element) observer.observe(element);
+    }
+    return () => observer.disconnect();
+  }, []);
+  return [active, setActive];
+}
+
 /**
  * Mounted only while the dialog is open, so the cover and publication requests run on open.
  * The Trip cover state lives here because both the picker and the republish hint read it.
+ * All sections stay visible; the side list only scrolls to them.
  */
 function TripManagementPanels({
   tripId,
@@ -38,25 +73,56 @@ function TripManagementPanels({
   description,
 }: TripManagementProps) {
   const cover = useTripCover(tripId);
+  const [active, setActive] = useActiveSection();
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <div className="grid min-w-0 content-start gap-5">
+    <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-7">
+      <nav aria-label="Trip settings" className="md:sticky md:top-0 md:self-start">
+        <ul className="flex gap-1 overflow-x-auto rounded-card bg-surface-muted p-1.5 md:flex-col">
+          {SECTIONS.map((section) => (
+            <li key={section.id} className="shrink-0">
+              <a
+                href={`#${section.id}`}
+                aria-current={active === section.id ? "location" : undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  setActive(section.id);
+                  document
+                    .getElementById(section.id)
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className={cn(
+                  "block whitespace-nowrap rounded-[0.75rem] px-3.5 py-2.5 text-[0.9375rem] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active === section.id
+                    ? "bg-surface text-foreground shadow-xs"
+                    : "text-secondary-foreground hover:text-foreground",
+                )}
+              >
+                {section.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="grid min-w-0 content-start gap-9">
         <TripCoverSettings
+          id="manage-cover"
           tripId={tripId}
           destination={destination}
           state={cover.state}
           onRetry={cover.retry}
           onCoverChange={cover.setCoverKey}
         />
-        <TripOwnerActions tripId={tripId} planMode={planMode} />
+        <PlanModeSettings id="manage-plan" tripId={tripId} planMode={planMode} />
+        <PublicationManagement
+          id="manage-share"
+          tripId={tripId}
+          tripName={tripName}
+          destination={destination}
+          description={description}
+          tripCoverKey={cover.state.status === "ready" ? cover.state.coverKey : undefined}
+        />
+        <DeleteTripSection id="manage-delete" tripId={tripId} />
       </div>
-      <PublicationManagement
-        tripId={tripId}
-        tripName={tripName}
-        destination={destination}
-        description={description}
-        tripCoverKey={cover.state.status === "ready" ? cover.state.coverKey : undefined}
-      />
     </div>
   );
 }
@@ -65,15 +131,13 @@ export function TripManagementDialog(props: TripManagementProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        {/* Global tokens, not the Overview's --ov-* variables: this trigger sits in the shared
-            workspace top bar, and the Overview maps --border/--surface/--ring to its palette. */}
-        <Button variant="secondary" className="rounded-full px-4 hover:border-primary">
+        <Button variant="secondary" className="rounded-full px-4">
           <Settings2 size={16} aria-hidden="true" />
           Manage & share
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="max-h-[calc(100dvh-2rem)] max-w-5xl overflow-y-auto p-5 sm:p-7"
+        className="max-h-[calc(100dvh-2rem)] max-w-5xl overflow-y-auto p-5 sm:p-8"
         // Focus the dialog itself, not the first control, so a stray Enter on open cannot
         // change the plan mode.
         onOpenAutoFocus={(event) => {
@@ -83,7 +147,9 @@ export function TripManagementDialog(props: TripManagementProps) {
       >
         <DialogHeader>
           <DialogTitle>Manage trip</DialogTitle>
-          <DialogDescription>Cover, plan editing and public version.</DialogDescription>
+          <DialogDescription>
+            {props.tripName} · only the owner sees these settings.
+          </DialogDescription>
         </DialogHeader>
         <TripManagementPanels {...props} />
       </DialogContent>

@@ -7,7 +7,6 @@ vi.mock("@/app/trips/[tripId]/_components/overview/trip-overview-map", () => ({
 }));
 
 import { TripOverviewBento } from "@/app/trips/[tripId]/_components/overview/trip-overview-bento";
-import { TripOverviewStyles } from "@/app/trips/[tripId]/_components/overview/trip-overview-styles";
 
 type Props = ComponentProps<typeof TripOverviewBento>;
 
@@ -49,23 +48,8 @@ const props: Props = {
 };
 
 describe("Trip Overview bento states", () => {
-  it("uses the approved brand palette in light and dark local tokens", () => {
-    const { container } = render(<TripOverviewStyles />);
-    const css = container.querySelector("style")?.textContent ?? "";
-    expect(css).toContain("#204ecf");
-    expect(css).toContain("#f26749");
-    expect(css).toContain("#ea9836");
-    expect(css).toContain("#131b2d");
-    expect(css).not.toContain("#2563eb");
-    expect(css).not.toContain("#ff5c35");
-  });
-
   it("renders honest empty cards and retains Plan, Expenses, Members links", () => {
     render(<TripOverviewBento {...props} />);
-    expect(screen.getByRole("heading", { level: 1, name: trip.name })).toHaveAttribute(
-      "title",
-      trip.name,
-    );
     expect(screen.getAllByText("No expenses yet")).toHaveLength(2);
     expect(screen.getByText("No destinations yet")).toBeInTheDocument();
     expect(screen.getByText("No activities yet")).toBeInTheDocument();
@@ -85,9 +69,11 @@ describe("Trip Overview bento states", () => {
 
   it("shows the current trip day while the trip is ongoing", () => {
     render(<TripOverviewBento {...props} today="2026-11-13" />);
-    const timeline = screen.getByRole("heading", { name: "Trip timeline" }).closest("article");
+    const timeline = screen
+      .getByRole("heading", { name: "You are on the road" })
+      .closest("article");
     expect(timeline).not.toBeNull();
-    expect(timeline!.querySelector(".ov-count-inner")).toHaveTextContent("Day 2 of 4");
+    expect(screen.getByTestId("trip-countdown")).toHaveTextContent(/Day 2\s*of 4/);
     expect(timeline!).toHaveTextContent("Started 12 Nov 2026");
   });
 
@@ -121,18 +107,15 @@ describe("Trip Overview bento states", () => {
       createdAt: "2026-11-12T05:00:00.000Z",
       splits: [{ userId: "user-1", amount: "120000", percentage: null }],
     };
-    const { container } = render(<TripOverviewBento {...props} expenses={[expense]} />);
-    expect(container.querySelector(".ov-donut-center")?.textContent).toBe("1category");
+    render(<TripOverviewBento {...props} expenses={[expense]} />);
+    expect(screen.getByTestId("spending-legend").children).toHaveLength(1);
+    expect(screen.getByRole("img", { name: /Spending breakdown: .* 100%/ })).toBeInTheDocument();
   });
 
-  it("keeps the full long title in the accessible heading and tooltip", () => {
-    const name =
-      "A very long trip name describing many destinations and every traveler in the group";
-    render(<TripOverviewBento {...props} trip={{ ...trip, name }} />);
-    const heading = screen.getByRole("heading", { level: 1, name });
-    expect(heading).toHaveClass("ov-hero-title");
-    expect(heading).toHaveAttribute("title", name);
-    expect(heading).toHaveTextContent(name);
+  it("counts down to departure on the ticket stub", () => {
+    render(<TripOverviewBento {...props} />);
+    expect(screen.getByRole("heading", { name: "Your trip starts soon" })).toBeInTheDocument();
+    expect(screen.getByTestId("trip-countdown")).toHaveTextContent(/31\s*days to go/);
   });
 
   it("shows unsupported currency as unavailable, not zero spending", () => {

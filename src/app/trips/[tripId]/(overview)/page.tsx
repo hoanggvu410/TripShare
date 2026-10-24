@@ -3,7 +3,9 @@ import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { TripAttribution } from "@/modules/trips/ui/trip-attribution";
 import { TripOverviewBento } from "@/app/trips/[tripId]/_components/overview/trip-overview-bento";
 import { todayInHoChiMinh } from "@/app/trips/[tripId]/_components/overview/trip-overview-data";
-import { TripOverviewStyles } from "@/app/trips/[tripId]/_components/overview/trip-overview-styles";
+import { formatCalendarRange } from "@/shared/format/date";
+import { PageContainer } from "@/shared/layout/page-container";
+import { TripHeader } from "@/modules/trips/ui/trip-header";
 import {
   TripWorkspaceTabs,
   TripWorkspaceTopBar,
@@ -41,23 +43,27 @@ export default async function TripOverviewPage({
 
   return (
     <>
-      <TripOverviewStyles />
       <GlobalNavbar
+        activeHref={routeBase}
         newTripHref="/trips/new"
         profileHref="/profile"
         user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
-      <main
-        id="main-content"
-        className="trip-overview mx-auto mt-3 mb-12 w-full max-w-[1360px] rounded-[32px] px-5 py-6 sm:w-[calc(100%-48px)] sm:px-7 sm:py-7 xl:px-8"
-      >
-        <TripWorkspaceTopBar tripId={tripId} trip={trip} className="mb-5" />
-        <TripWorkspaceTabs
-          tripId={tripId}
-          counts={counts}
-          active="overview"
-          className="mb-6 border-[var(--ov-line)]"
+      <PageContainer as="main" className="pb-24">
+        <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
+        <TripHeader
+          className="pt-2"
+          showBackLink={false}
+          title={trip.name}
+          destination={trip.destination}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
+          members={members.map((member) => ({
+            name: member.nickname ?? member.name ?? "Member",
+            seed: member.userId,
+            src: member.image ?? undefined,
+          }))}
         />
+        <TripWorkspaceTabs tripId={tripId} counts={counts} active="overview" />
         <TripOverviewBento
           trip={trip}
           members={members}
@@ -65,11 +71,10 @@ export default async function TripOverviewPage({
           places={places}
           expenses={expenses}
           today={todayInHoChiMinh()}
-          userName={user.name?.trim().split(/\s+/)[0] || "traveler"}
           routeBase={routeBase}
         />
         <TripAttribution attribution={trip.attribution} />
-      </main>
+      </PageContainer>
     </>
   );
 }

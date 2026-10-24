@@ -104,7 +104,9 @@ export default function UIKitPage() {
       <PageContainer as="main" className="pb-24">
         <div className="border-b border-border py-12">
           <Badge variant="primary">Development only</Badge>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">TripShare UI kit</h1>
+          <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight sm:text-6xl">
+            TripShare UI kit
+          </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
             Approved color tokens and the reusable foundation shared by private Trip and community
             experiences.
@@ -120,10 +122,14 @@ export default function UIKitPage() {
               ["Deep Ocean hover", "bg-primary-fill-hover text-primary-foreground"],
               ["Vista Blue", "bg-vista text-foreground"],
               ["Sand Dollar", "bg-sand-dollar text-foreground"],
-              ["Crab", "bg-crab text-[#202940]"],
-              ["Butterscotch", "bg-yellow text-[#202940]"],
+              ["Crab", "bg-crab text-board"],
+              ["Butterscotch", "bg-yellow text-board"],
               ["Text", "bg-foreground text-background"],
               ["Border", "bg-border text-foreground"],
+              ["Paper raised (ticket stub)", "bg-surface-raised text-foreground"],
+              ["Stamp", "bg-stamp text-primary-foreground"],
+              ["Board", "bg-board text-board-foreground"],
+              ["Board raised", "bg-board-raised text-board-accent"],
             ].map(([label, classes]) => (
               <div
                 key={label}
@@ -228,6 +234,8 @@ export default function UIKitPage() {
                 <Badge variant="coral">Needs attention</Badge>
                 <Badge variant="yellow">Owner</Badge>
                 <Badge variant="outline">Read only</Badge>
+                <Badge variant="confirmed">Confirmed</Badge>
+                <Badge variant="voting">Voting 2 of 4</Badge>
               </div>
             </Card>
           </div>

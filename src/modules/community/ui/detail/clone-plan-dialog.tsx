@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Copy, LoaderCircle, MapPin } from "lucide-react";
+import { Copy, LoaderCircle } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
 import {
@@ -158,29 +158,26 @@ function AuthenticatedClonePlanDialog({
       <DialogContent aria-busy={pending || undefined}>
         <DialogHeader>
           <DialogTitle>Create a trip from this itinerary</DialogTitle>
-          <DialogDescription>You get a private copy to edit.</DialogDescription>
+          <DialogDescription>
+            You get a private copy to edit. Change anything after.
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-3 rounded-card border border-border bg-surface-muted p-4 sm:grid-cols-2">
-          <div className="flex min-w-0 items-start gap-2">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                Destination
-              </p>
-              <p className="mt-1 break-words text-sm font-semibold">{destination}</p>
-            </div>
+        {/* A small ticket: what gets copied. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)]">
+          <div className="min-w-0 px-5 py-4">
+            <p className="text-sm text-muted-foreground">To</p>
+            <p className="break-words font-condensed text-3xl font-extrabold leading-none">
+              {destination}
+            </p>
+            <p className="mt-2 text-[0.8125rem] text-muted-foreground">
+              Places, days and notes are copied. Expenses and members are not.
+            </p>
           </div>
-          <div className="flex items-start gap-2">
-            <CalendarPlus className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                Duration
-              </p>
-              <p className="mt-1 text-sm font-semibold">
-                {durationDays} {durationDays === 1 ? "day" : "days"}
-              </p>
-            </div>
+          <div className="ticket-stub grid place-content-center px-6 pr-12 text-center">
+            <p className="whitespace-nowrap font-condensed text-3xl font-extrabold leading-none">
+              {durationDays} {durationDays === 1 ? "day" : "days"}
+            </p>
           </div>
         </div>
 
@@ -240,15 +237,10 @@ function AuthenticatedClonePlanDialog({
           ) : null}
 
           <DialogFooter className="border-t border-border pt-5">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={pending}
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="lg" disabled={pending}>
               {pending ? (
                 <LoaderCircle
                   className="animate-spin motion-reduce:animate-none"

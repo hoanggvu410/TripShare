@@ -176,7 +176,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     ),
   ).toBe(false);
-  await ownerPage.emulateMedia({ colorScheme: "dark" });
+  await ownerPage.evaluate(() => localStorage.setItem("tripshare-theme", "dark"));
   await ownerPage.reload();
   await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   await expect(ownerPage.getByRole("heading", { name: "Share this plan" })).toBeVisible();

@@ -5,7 +5,8 @@ import { signOut } from "next-auth/react";
 
 import { Button } from "@/shared/ui/button";
 
-type ThemePreference = "system" | "light" | "dark";
+// Light is the default and is never stored; only an explicit "dark" choice is saved.
+type ThemePreference = "light" | "dark";
 const THEME_EVENT = "tripshare-theme-change";
 
 function subscribeToTheme(callback: () => void) {
@@ -18,37 +19,51 @@ function subscribeToTheme(callback: () => void) {
 }
 
 function getThemeSnapshot(): ThemePreference {
-  const stored = window.localStorage.getItem("tripshare-theme");
-  return stored === "light" || stored === "dark" ? stored : "system";
+  return window.localStorage.getItem("tripshare-theme") === "dark" ? "dark" : "light";
 }
 
-export function ThemeControl() {
-  const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, () => "system");
-
-  function updateTheme(value: ThemePreference) {
-    if (value === "system") {
-      window.localStorage.removeItem("tripshare-theme");
-      document.documentElement.removeAttribute("data-theme");
-    } else {
-      window.localStorage.setItem("tripshare-theme", value);
-      document.documentElement.dataset.theme = value;
-    }
-    window.dispatchEvent(new Event(THEME_EVENT));
+function updateTheme(value: ThemePreference) {
+  if (value === "dark") {
+    window.localStorage.setItem("tripshare-theme", "dark");
+    document.documentElement.dataset.theme = "dark";
+  } else {
+    window.localStorage.removeItem("tripshare-theme");
+    document.documentElement.removeAttribute("data-theme");
   }
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+
+const THEME_OPTIONS: Array<[ThemePreference, string]> = [
+  ["light", "Light"],
+  ["dark", "Dark"],
+];
+
+export function ThemeControl() {
+  const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, () => "light");
 
   return (
-    <label className="grid gap-2 text-sm font-semibold">
-      <span>Appearance</span>
-      <select
-        value={theme}
-        onChange={(event) => updateTheme(event.target.value as ThemePreference)}
-        className="min-h-11 rounded-control border border-border bg-surface px-3 text-sm outline-none hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25"
-      >
-        <option value="system">Match device</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
+    <div
+      role="radiogroup"
+      aria-label="Appearance"
+      className="inline-flex flex-wrap gap-1 rounded-control bg-surface-muted p-1"
+    >
+      {THEME_OPTIONS.map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          role="radio"
+          aria-checked={theme === value}
+          onClick={() => updateTheme(value)}
+          className={
+            theme === value
+              ? "min-h-10 rounded-[0.625rem] bg-surface px-4 text-sm font-semibold text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              : "min-h-10 rounded-[0.625rem] px-4 text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          }
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -61,7 +76,7 @@ export function SignOutButton() {
       disabled={pending}
       onClick={async () => {
         setPending(true);
-        await signOut({ redirectTo: "/discover" });
+        await signOut({ redirectTo: "/" });
       }}
     >
       {pending ? "Signing out…" : "Sign out"}

@@ -22,6 +22,13 @@ describe("auth return URL allowlist", () => {
     expect(getSafeAuthRedirect("/plans")).toBe("/plans");
   });
 
+  it("allows exactly the landing page, which sign-out returns to", () => {
+    expect(getSafeAuthRedirect("/")).toBe("/");
+    expect(getSafeAuthRedirect("/?from=signout")).toBe("/?from=signout");
+    expect(getSafeAuthRedirect("/api/auth/session")).toBe("/discover");
+    expect(getSafeAuthRedirect("/settings")).toBe("/discover");
+  });
+
   it("rejects absolute, protocol-relative, and non-allowlisted destinations", () => {
     expect(getSafeAuthRedirect("https://evil.example/trips")).toBe("/discover");
     expect(getSafeAuthRedirect("//evil.example/trips")).toBe("/discover");

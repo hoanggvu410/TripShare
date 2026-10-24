@@ -35,18 +35,37 @@ describe("Expense dashboard", () => {
     expect(screen.getByRole("dialog", { name: "Add expense" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Save expense" })).toBeEnabled();
     expect(screen.getByRole("checkbox", { name: "Linh" })).toBeChecked();
-    expect(screen.getByRole("option", { name: "By percentage" })).toBeInTheDocument();
-    // M9-F1: the selects are named by their label only, not by every option's text.
+    // M9-F1: the select is named by its label only, not by every option's text.
     expect(screen.getByRole("combobox", { name: "Paid by" })).toHaveAccessibleName("Paid by");
-    expect(screen.getByRole("combobox", { name: "Split method" })).toHaveAccessibleName(
-      "Split method",
+    // UI-02: the split method is a radio group; the category is quick-pick chips.
+    const split = screen.getByRole("radiogroup", { name: "Split method" });
+    expect(within(split).getByRole("radio", { name: "Split equally" })).toHaveAttribute(
+      "aria-checked",
+      "true",
     );
+    await user.click(within(split).getByRole("radio", { name: "By percentage" }));
+    expect(within(split).getByRole("radio", { name: "By percentage" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    const category = screen.getByRole("group", { name: /Category/ });
+    await user.click(within(category).getByRole("button", { name: "Food" }));
+    expect(within(category).getByRole("button", { name: "Food" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(within(category).getByRole("button", { name: "Other" }));
+    expect(screen.getByRole("textbox", { name: "Other category" })).toHaveValue("");
   });
 
   it("shows a real empty state and category control", () => {
     render(<ExpenseDashboard {...props} />);
     expect(screen.getByText("No expenses yet")).toBeVisible();
-    expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("all");
+    const filters = screen.getByRole("group", { name: "Filter by category" });
+    expect(within(filters).getByRole("button", { name: /^All/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByText("All settled")).toBeVisible();
     expect(screen.getByText("0 expenses recorded")).toBeVisible();
     expect(screen.getByText("1 person")).toBeVisible();

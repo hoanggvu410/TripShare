@@ -6,12 +6,12 @@ import { cn } from "@/shared/utils";
 const cardVariants = cva("rounded-card border p-5", {
   variants: {
     variant: {
-      default: "border-border bg-surface shadow-xs",
+      default: "border-border bg-surface",
       elevated: "border-border bg-surface shadow-card",
       muted: "border-border bg-surface-muted",
       hero: "border-transparent bg-primary-fill text-primary-foreground shadow-elevated",
       interactive:
-        "border-border bg-surface shadow-xs transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-card focus-within:border-primary/50 focus-within:shadow-card",
+        "border-border bg-surface transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card focus-within:border-primary/50 focus-within:shadow-card motion-reduce:transform-none",
       dashed: "border-dashed border-border bg-surface/70",
     },
     padding: {
@@ -39,7 +39,9 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn("text-base font-bold tracking-tight", className)} {...props} />;
+  return (
+    <h3 className={cn("font-display text-lg font-bold tracking-tight", className)} {...props} />
+  );
 }
 
 export function CardDescription({

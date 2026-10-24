@@ -53,16 +53,16 @@ export function ExpenseItem({
       )}
       {...props}
     >
-      <span className="flex size-11 items-center justify-center rounded-control bg-primary-soft text-primary">
+      <span className="flex size-11 items-center justify-center rounded-xl bg-surface-muted text-secondary-foreground">
         <Icon className="size-5" aria-hidden="true" />
       </span>
 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="min-w-0 text-sm font-bold leading-5">{title}</h4>
+          <h4 className="min-w-0 text-[0.9375rem] font-bold leading-5">{title}</h4>
           {category ? <Badge variant="neutral">{category}</Badge> : null}
         </div>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+        <p className="mt-1 text-[0.8125rem] leading-5 text-muted-foreground">
           {paidBy} paid <span aria-hidden="true">·</span>{" "}
           {typeof date === "string" ? <time>{date}</time> : date}
           {splitSummary ? (
@@ -88,7 +88,7 @@ export function ExpenseItem({
 
       <div className="col-span-2 flex items-center justify-between gap-2 pl-14 text-left sm:col-span-1 sm:justify-end sm:pl-0 sm:text-right">
         <div>
-          <p className="text-sm font-bold tabular-nums">
+          <p className="whitespace-nowrap font-condensed text-[1.5rem] font-extrabold leading-none">
             {amount} <span className="text-xs font-medium text-muted-foreground">{currency}</span>
           </p>
           {balanceLabel ? (

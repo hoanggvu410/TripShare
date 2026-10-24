@@ -20,7 +20,7 @@ export function Input({
       type={type}
       aria-invalid={isInvalid || undefined}
       className={cn(
-        "h-10 w-full rounded-control border border-border bg-surface px-3 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground/80 hover:border-primary/35 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60 aria-invalid:border-coral aria-invalid:ring-2 aria-invalid:ring-coral/20",
+        "h-12 w-full rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-[0.9375rem] text-foreground outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:shadow-[inset_0_0_0_1px_var(--primary-fill)] focus-visible:ring-4 focus-visible:ring-primary-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60 aria-invalid:border-coral aria-invalid:ring-2 aria-invalid:ring-coral/20",
         className,
       )}
       {...props}

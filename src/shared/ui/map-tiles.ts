@@ -46,38 +46,20 @@ export function mapTileLayerOptions(
   };
 }
 
-const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
-
-/** Same rule as the app theme: an explicit `data-theme` wins, otherwise the device preference. */
-export function resolveMapTheme(
-  dataTheme: string | null | undefined,
-  prefersDark: boolean,
-): MapTheme {
-  if (dataTheme === "dark" || dataTheme === "light") return dataTheme;
-  return prefersDark ? "dark" : "light";
-}
-
-function darkSchemeQuery() {
-  return typeof window.matchMedia === "function" ? window.matchMedia(DARK_SCHEME_QUERY) : null;
+/** Same rule as the app theme: light unless the person picked dark (`data-theme="dark"`). */
+export function resolveMapTheme(dataTheme: string | null | undefined): MapTheme {
+  return dataTheme === "dark" ? "dark" : "light";
 }
 
 function getMapTheme(): MapTheme {
-  return resolveMapTheme(
-    document.documentElement.getAttribute("data-theme"),
-    darkSchemeQuery()?.matches ?? false,
-  );
+  return resolveMapTheme(document.documentElement.getAttribute("data-theme"));
 }
 
 function subscribeToMapTheme(callback: () => void) {
-  // The theme control sets or removes `data-theme` on <html>; "Match device" follows the media query.
+  // The theme control sets or removes `data-theme` on <html>.
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  const media = darkSchemeQuery();
-  media?.addEventListener("change", callback);
-  return () => {
-    observer.disconnect();
-    media?.removeEventListener("change", callback);
-  };
+  return () => observer.disconnect();
 }
 
 /** Current app theme for map tiles; client components only. */

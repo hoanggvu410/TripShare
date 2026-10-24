@@ -148,7 +148,7 @@ export function PlanCardMenu({
             openMenu("last");
           }
         }}
-        className="flex size-9 items-center justify-center rounded-full bg-foreground/55 text-white backdrop-blur-sm outline-none transition-colors hover:bg-foreground/75 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="flex size-10 items-center justify-center rounded-xl bg-board/60 text-white outline-none transition-colors hover:bg-board/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <MoreHorizontal aria-hidden="true" className="size-5" />
       </button>
@@ -159,14 +159,14 @@ export function PlanCardMenu({
           role="menu"
           aria-label={`Actions for ${title}`}
           onKeyDown={onMenuKeyDown}
-          className="absolute right-0 top-11 z-20 min-w-40 overflow-hidden rounded-control border border-border bg-surface p-1 text-sm shadow-elevated"
+          className="absolute right-0 top-12 z-20 min-w-48 overflow-hidden rounded-[0.875rem] bg-surface p-1.5 text-[0.9375rem] shadow-elevated"
         >
           <button
             type="button"
             role="menuitem"
             tabIndex={-1}
             onClick={share}
-            className="flex min-h-10 w-full items-center gap-2 rounded-control px-3 text-left font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-[0.625rem] px-3 text-left font-semibold outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
           >
             <Share2 aria-hidden="true" className="size-4" />
             Share
@@ -176,7 +176,7 @@ export function PlanCardMenu({
             role="menuitem"
             tabIndex={-1}
             onClick={clone}
-            className="flex min-h-10 w-full items-center gap-2 rounded-control px-3 text-left font-medium outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-[0.625rem] px-3 text-left font-semibold outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
           >
             <Copy aria-hidden="true" className="size-4" />
             Clone

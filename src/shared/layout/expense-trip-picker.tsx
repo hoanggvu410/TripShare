@@ -165,11 +165,11 @@ export function ExpenseTripPicker({ variant = "dialog" }: { variant?: "dialog" |
   const triggerClass = cn(
     variant === "inline"
       ? "inline-flex min-h-11 w-full items-center justify-between rounded-control px-4 text-sm font-semibold"
-      : "inline-flex min-h-10 items-center justify-center rounded-full px-4 text-sm font-medium",
+      : "inline-flex min-h-11 items-center justify-center rounded-control px-3.5 text-sm font-semibold",
     open
-      ? "bg-primary-fill text-primary-foreground shadow-xs hover:text-primary-foreground"
+      ? "bg-surface-raised text-foreground"
       : "text-secondary-foreground hover:bg-surface-raised hover:text-foreground",
-    "shrink-0 cursor-pointer whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted",
+    "shrink-0 cursor-pointer whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   );
 
   if (variant === "inline") {

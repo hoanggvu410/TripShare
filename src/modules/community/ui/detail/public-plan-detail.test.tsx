@@ -65,7 +65,7 @@ describe("PublicPlanDetail", () => {
     );
 
     const header = screen.getByRole("banner");
-    const banner = header.firstElementChild as HTMLElement;
+    const banner = header.querySelector("[data-cover-key]") as HTMLElement;
     expect(banner).toHaveAttribute("data-cover-key", "mountain-temple");
     const image = within(header).getByRole("img", { name: getCover("mountain-temple")!.alt });
     expect(pathOf(image)).toBe(coverImagePath("mountain-temple", 1600));
@@ -77,7 +77,7 @@ describe("PublicPlanDetail", () => {
     render(
       <PublicPlanDetail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />,
     );
-    const banner = screen.getByRole("banner").firstElementChild as HTMLElement;
+    const banner = screen.getByRole("banner").querySelector("[data-cover-key]") as HTMLElement;
     const frameClasses = banner.className;
 
     fireEvent.error(banner.querySelector("img")!);

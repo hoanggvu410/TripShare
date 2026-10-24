@@ -307,20 +307,15 @@ export function PlanPlaceWorkspace({
   return (
     <>
       <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.15em] text-primary">
-            PLAN TOGETHER
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-semibold leading-[1.2] tracking-tight sm:text-3xl">
-            Where to, and when?
-          </h2>
-        </div>
+        <h2 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]">
+          Where to, and when?
+        </h2>
         <div className="flex items-center gap-3">
           {access.planMode === "VIEW" && access.currentUserRole === "MEMBER" ? (
             <Badge variant="neutral">View places only</Badge>
           ) : null}
           {canWrite ? (
-            <Button onClick={() => openCreate()}>
+            <Button size="lg" onClick={() => openCreate()}>
               <Plus aria-hidden /> Add place
             </Button>
           ) : null}
@@ -328,18 +323,18 @@ export function PlanPlaceWorkspace({
       </div>
 
       {!canWrite ? (
-        <p className="mt-4 rounded-control border border-border bg-surface-muted px-4 py-3 text-sm">
+        <p className="mt-4 rounded-control bg-surface-muted px-4 py-3 text-sm font-semibold">
           Place editing is turned off.
         </p>
       ) : null}
 
       {/* `isolate` keeps the list's z-[500] and Leaflet's pane z-indexes inside this box, so
           portalled dialogs and sheets (z-50) always stay on top. */}
-      <div className="relative isolate mt-5 h-[min(75vh,42rem)] min-h-[34rem] md:grid md:h-auto md:min-h-[40rem] md:grid-cols-[minmax(0,1.05fr)_minmax(20rem,.95fr)] md:items-start md:gap-5">
+      <div className="relative isolate mt-5 h-[min(75vh,42rem)] min-h-[34rem] md:grid md:h-auto md:min-h-[40rem] md:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)] md:items-start md:gap-6">
         <section
           aria-label="Plan list"
           className={cn(
-            "absolute inset-x-0 bottom-0 z-[500] flex flex-col overflow-hidden rounded-t-card-lg border border-border bg-surface shadow-elevated transition-[height] duration-200 md:static md:h-auto md:overflow-visible md:rounded-card-lg md:shadow-card",
+            "absolute inset-x-0 bottom-0 z-[500] flex flex-col overflow-hidden rounded-t-card-lg bg-surface shadow-elevated transition-[height] duration-200 md:static md:h-auto md:overflow-visible md:rounded-card-lg md:shadow-[inset_0_0_0_1px_var(--border)]",
             mobileListOpen ? "h-[min(72vh,39rem)]" : "h-36",
           )}
         >
@@ -357,21 +352,20 @@ export function PlanPlaceWorkspace({
             )}
             {mobileListOpen ? "Collapse list" : "Open plan list"}
           </button>
-          <div className="px-4 py-3 md:px-5 md:py-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h3 className="font-bold">Group plan</h3>
-                <p className="text-sm text-muted-foreground">
-                  {plural(places.length, "saved place")}
-                </p>
-              </div>
-              <MapPin className="size-5 text-primary" aria-hidden />
+          <div className="px-4 py-3 md:px-6 md:pb-1 md:pt-6">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]">
+                Group plan
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {plural(places.length, "saved place")}
+              </p>
             </div>
           </div>
           <div
             id="plan-list-content"
             className={cn(
-              "min-h-0 flex-1 overflow-y-auto px-4 pb-5 md:overflow-visible md:px-5",
+              "min-h-0 flex-1 overflow-y-auto px-4 pb-5 md:overflow-visible md:px-6 md:pb-6",
               !mobileListOpen && "hidden md:block",
             )}
           >
@@ -382,37 +376,40 @@ export function PlanPlaceWorkspace({
               onRouteChange={onRouteChange}
             />
             <section
-              className="mt-6 border-t border-border pt-5"
+              className="mt-8 border-t border-border pt-6"
               aria-labelledby="saved-places-heading"
             >
-              <div className="flex items-center justify-between gap-3">
-                <h3 id="saved-places-heading" className="font-bold">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3
+                  id="saved-places-heading"
+                  className="font-display text-[1.375rem] font-extrabold tracking-[-0.02em]"
+                >
                   Saved places
                 </h3>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {plural(places.length, "place")}
                 </span>
               </div>
               {places.length ? (
-                <ul className="mt-3 space-y-2">
+                <ul className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
                   {places.map((place, index) => (
                     <li key={place.id}>
                       <button
                         type="button"
                         onClick={() => openPlace(place.id)}
                         className={cn(
-                          "flex min-h-11 w-full items-center gap-3 rounded-control border p-3 text-left outline-none transition-colors hover:border-primary/40 hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring",
+                          "flex h-full min-h-14 w-full items-center gap-3 rounded-control p-3 text-left outline-none transition-[background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-ring",
                           selectedId === place.id
-                            ? "border-primary bg-primary-soft"
-                            : "border-border",
+                            ? "bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]"
+                            : "bg-surface-muted hover:shadow-[inset_0_0_0_1px_var(--border-strong)]",
                         )}
                       >
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-fill text-xs font-bold text-primary-foreground">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground font-condensed text-sm font-extrabold text-background">
                           {index + 1}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold">{place.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <span className="block truncate font-bold">{place.name}</span>
+                          <span className="block truncate text-[0.8125rem] text-muted-foreground">
                             {place.address ?? place.category ?? "Saved places"}
                           </span>
                         </span>
@@ -421,9 +418,9 @@ export function PlanPlaceWorkspace({
                   ))}
                 </ul>
               ) : (
-                <div className="mt-3 rounded-card border border-dashed border-border bg-surface-muted p-6 text-center">
-                  <MapPin className="mx-auto size-7 text-muted-foreground" aria-hidden />
-                  <p className="mt-2 font-semibold">No places yet</p>
+                <div className="mt-3.5 rounded-card border-2 border-dashed border-border p-6 text-center">
+                  <MapPin className="mx-auto size-7 text-stamp" aria-hidden />
+                  <p className="mt-2 font-condensed text-2xl font-extrabold">No places yet</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {canWrite ? "Add one or click the map." : "Only editors can add places."}
                   </p>
@@ -435,10 +432,10 @@ export function PlanPlaceWorkspace({
 
         <Card
           padding="none"
-          className="absolute inset-0 overflow-hidden md:sticky md:top-20 md:inset-auto"
+          className="absolute inset-0 overflow-hidden md:sticky md:top-20 md:inset-auto md:rounded-card-lg"
         >
-          <div className="hidden border-b border-border px-4 py-3 md:block">
-            <p className="font-semibold">Trip map</p>
+          <div className="hidden border-b border-border px-5 py-3.5 md:block">
+            <p className="font-display text-lg font-extrabold tracking-[-0.01em]">Trip map</p>
           </div>
           <div className="h-[min(75vh,42rem)] min-h-[34rem] md:h-[40rem] md:min-h-0">
             <PlaceMapLoader
@@ -488,7 +485,7 @@ export function PlanPlaceWorkspace({
                   autoFocus
                 />
               ) : null}
-              <label className="block text-sm font-medium">
+              <label className="block text-sm font-semibold">
                 Place name
                 <Input
                   className="mt-1.5"
@@ -499,7 +496,7 @@ export function PlanPlaceWorkspace({
                   autoFocus={!creating}
                 />
               </label>
-              <label className="block text-sm font-medium">
+              <label className="block text-sm font-semibold">
                 Address
                 <Input
                   className="mt-1.5"
@@ -508,7 +505,7 @@ export function PlanPlaceWorkspace({
                   onChange={(event) => setDraft({ ...draft, address: event.target.value })}
                 />
               </label>
-              <label className="block text-sm font-medium">
+              <label className="block text-sm font-semibold">
                 Place type
                 <Input
                   className="mt-1.5"
@@ -518,7 +515,7 @@ export function PlanPlaceWorkspace({
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm font-medium">
+                <label className="block text-sm font-semibold">
                   Latitude
                   <Input
                     className="mt-1.5"
@@ -531,7 +528,7 @@ export function PlanPlaceWorkspace({
                     onChange={(event) => setDraft({ ...draft, latitude: event.target.value })}
                   />
                 </label>
-                <label className="block text-sm font-medium">
+                <label className="block text-sm font-semibold">
                   Longitude
                   <Input
                     className="mt-1.5"
@@ -560,14 +557,14 @@ export function PlanPlaceWorkspace({
             </form>
           ) : selected ? (
             <>
-              <dl className="grid grid-cols-2 gap-3 rounded-card bg-surface-muted p-4 text-sm">
+              <dl className="grid grid-cols-2 gap-3 rounded-control bg-surface-muted p-4 text-sm">
                 <div>
                   <dt className="text-muted-foreground">Place type</dt>
-                  <dd className="mt-1 font-medium">{selected.category ?? "—"}</dd>
+                  <dd className="mt-1 font-bold">{selected.category ?? "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">Coordinates</dt>
-                  <dd className="mt-1 font-medium">
+                  <dd className="mt-1 font-bold">
                     {selected.latitude.toFixed(4)}, {selected.longitude.toFixed(4)}
                   </dd>
                 </div>
@@ -585,8 +582,11 @@ export function PlanPlaceWorkspace({
 
               <section aria-labelledby="comments-heading" className="border-t border-border pt-5">
                 <div className="flex items-center gap-2">
-                  <MessageCircle className="size-5 text-primary" aria-hidden />
-                  <h3 id="comments-heading" className="font-bold">
+                  <MessageCircle className="size-5 text-stamp" aria-hidden />
+                  <h3
+                    id="comments-heading"
+                    className="font-display text-xl font-extrabold tracking-[-0.01em]"
+                  >
                     Comments
                   </h3>
                 </div>
@@ -598,7 +598,7 @@ export function PlanPlaceWorkspace({
                 ) : null}
                 <ul className="mt-4 space-y-3">
                   {comments.map((item) => (
-                    <li key={item.id} className="rounded-card border border-border p-3">
+                    <li key={item.id} className="rounded-control bg-surface-muted p-3.5">
                       <div className="flex items-start gap-3">
                         <Avatar
                           name={item.author.name ?? "Traveler"}
@@ -636,22 +636,22 @@ export function PlanPlaceWorkspace({
                   ))}
                 </ul>
                 <form onSubmit={addComment} className="mt-5 space-y-3">
-                  <label className="block text-sm font-medium">
+                  <label className="block text-sm font-semibold">
                     Write a comment
                     <textarea
                       required
                       maxLength={2000}
                       value={comment}
                       onChange={(event) => setComment(event.target.value)}
-                      className="mt-1.5 min-h-24 w-full rounded-control border border-border bg-surface px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="mt-1.5 min-h-24 w-full rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] font-normal outline-none hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft"
                     />
                   </label>
-                  <label className="block text-sm font-medium">
+                  <label className="block text-sm font-semibold">
                     Rating (optional)
                     <select
                       value={rating}
                       onChange={(event) => setRating(event.target.value)}
-                      className="mt-1.5 h-10 w-full rounded-control border border-border bg-surface px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="mt-1.5 h-12 w-full rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-[0.9375rem] font-medium outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft"
                     >
                       <option value="">No rating</option>
                       {[1, 2, 3, 4, 5].map((value) => (

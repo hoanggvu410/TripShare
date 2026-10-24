@@ -15,6 +15,7 @@ export default async function ResetPasswordPage({
   const token = Array.isArray(params.token) ? params.token[0] : params.token;
   return (
     <AuthShell
+      stub="recovery"
       title="Choose a new password"
       description="Other devices stay signed in."
       footer={

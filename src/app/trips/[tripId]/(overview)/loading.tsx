@@ -1,27 +1,33 @@
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
-import { TripOverviewStyles } from "@/app/trips/[tripId]/_components/overview/trip-overview-styles";
+import { PageContainer } from "@/shared/layout/page-container";
+
+const block = "animate-pulse rounded-card-lg bg-surface-muted motion-reduce:animate-none";
 
 export default function TripOverviewLoading() {
   return (
     <>
-      <TripOverviewStyles />
       <GlobalNavbar />
-      <main
-        id="main-content"
-        className="trip-overview mx-auto mt-3 mb-12 w-full max-w-[1360px] rounded-[32px] px-5 py-6 sm:w-[calc(100%-48px)] sm:px-7 sm:py-7 xl:px-8"
-      >
-        <p role="status" aria-live="polite" className="mb-6 text-sm text-[var(--ov-muted)]">
+      <PageContainer as="main" className="pb-24 pt-8">
+        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
           Loading trip overview…
         </p>
-        <div className="trip-overview-grid" aria-hidden="true">
-          {Array.from({ length: 7 }, (_, index) => (
-            <div
-              key={index}
-              className={`ov-card animate-pulse bg-[var(--ov-soft)] motion-reduce:animate-none ${["ov-hero", "ov-spend", "ov-recent", "ov-departure", "ov-map", "ov-itinerary", "ov-people"][index]}`}
-            />
-          ))}
+        <div aria-hidden="true">
+          <div className={`${block} mt-4 h-14 max-w-xl`} />
+          <div className={`${block} mt-6 h-12`} />
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4.5fr)]">
+            <div className="flex flex-col gap-6">
+              <div className={`${block} h-32`} />
+              <div className={`${block} h-80 bg-board/80`} />
+              <div className={`${block} h-72`} />
+            </div>
+            <div className="flex flex-col gap-6">
+              <div className={`${block} h-72`} />
+              <div className={`${block} h-60`} />
+              <div className={`${block} h-60`} />
+            </div>
+          </div>
         </div>
-      </main>
+      </PageContainer>
     </>
   );
 }
