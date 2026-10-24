@@ -19,7 +19,11 @@ export default defineConfig({
   // checks serially avoids test workers racing that channel during hydration.
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 2 : 0,
+  // No retries: the specs register fixed accounts, so a retry collides with the first
+  // attempt's users and only hides the real failure.
+  retries: 0,
+  // On CI the dev server compiles each route on first use; 30 s is too tight there.
+  timeout: process.env.CI ? 120_000 : 30_000,
   // Stop before the CI job limit (40 min) so the run still writes its report and traces.
   globalTimeout: process.env.CI ? 25 * 60_000 : undefined,
   workers: 1,
