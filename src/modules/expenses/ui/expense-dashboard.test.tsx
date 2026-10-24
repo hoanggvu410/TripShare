@@ -200,4 +200,37 @@ describe("Expense dashboard", () => {
     expect(screen.getByText("You are owed")).toBeVisible();
     expect(screen.getByText("Everything is settled")).toBeVisible();
   });
+
+  it("shows a saved expense at once, before the refresh returns", async () => {
+    const user = userEvent.setup();
+    const saved: ExpenseDto = {
+      id: "expense-1",
+      tripId: "trip-1",
+      paidBy: "user-1",
+      createdBy: "user-1",
+      amount: "101",
+      description: "Dinner",
+      category: null,
+      splitType: "EQUAL",
+      expenseDate: "2026-11-12T12:00:00.000Z",
+      createdAt: "2026-11-12T12:00:00.000Z",
+      splits: [{ userId: "user-1", amount: "101", percentage: null }],
+    };
+    // The refresh never answers, as when a cold dev server is still compiling the route.
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method === "POST") return Response.json(saved, { status: 201 });
+      return new Promise<Response>(() => {});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ExpenseDashboard {...props} />);
+
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+    const dialog = screen.getByRole("dialog", { name: "Add expense" });
+    await user.type(within(dialog).getByRole("textbox", { name: /^Expense$/ }), "Dinner");
+    await user.type(within(dialog).getByLabelText("Amount (₫)"), "101");
+    await user.click(within(dialog).getByRole("button", { name: "Save expense" }));
+
+    expect(await screen.findByText("Dinner", { exact: true })).toBeVisible();
+    expect(screen.getByText("Updating expenses…")).toBeVisible();
+  });
 });

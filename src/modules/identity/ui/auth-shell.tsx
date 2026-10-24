@@ -86,6 +86,8 @@ export function AuthTicket({
           // The stub is 420px wide but the photo covers its full height (640px or more), so a
           // landscape photo renders about 1,000–1,300px wide. A smaller hint made it blurry.
           sizes="1300px"
+          // The photo is the largest thing on screen when sign-in opens; do not lazy-load it.
+          loading="eager"
           className={cn("object-cover", art.position)}
         />
         <span

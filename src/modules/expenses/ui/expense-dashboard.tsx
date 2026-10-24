@@ -76,6 +76,19 @@ function localDateTime(value: Date): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
+/** Same order as the expenses API: expenseDate, then createdAt, then id, newest first. */
+function sortExpenses(list: ExpenseDto[]): ExpenseDto[] {
+  const key = (expense: ExpenseDto) =>
+    [Date.parse(expense.expenseDate), Date.parse(expense.createdAt)] as const;
+  return [...list].sort((a, b) => {
+    const [aDate, aCreated] = key(a);
+    const [bDate, bCreated] = key(b);
+    if (aDate !== bDate) return bDate - aDate;
+    if (aCreated !== bCreated) return bCreated - aCreated;
+    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+  });
+}
+
 function freshDraft(members: ExpenseMemberOption[], currentUserId: string): Draft {
   return {
     paidBy: members.some((member) => member.userId === currentUserId)
@@ -251,6 +264,11 @@ export function ExpenseDashboard({
         },
       );
       if (!response.ok) throw new Error(await readApiError(response));
+      // Show the saved expense at once; balances follow when the refresh returns.
+      const saved = (await response.json()) as ExpenseDto;
+      setExpenses((current) =>
+        sortExpenses([saved, ...current.filter((expense) => expense.id !== saved.id)]),
+      );
       setOpen(false);
       await refresh();
     } catch (cause) {
