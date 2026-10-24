@@ -54,7 +54,9 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
 }
 
 test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser }) => {
-  test.setTimeout(180_000);
+  // Each plan-mode change calls the Liveblocks API several times on the server; one change has
+  // taken 30-40 s against the real service, so leave room for two of them.
+  test.setTimeout(300_000);
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
   await ownerContext.route(MAP_TILE_REQUESTS, (route) => route.abort());
@@ -236,7 +238,7 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
     (response) =>
       response.url().endsWith(`/api/v1/trips/${tripId}/plan-mode`) &&
       response.request().method() === "PATCH",
-    { timeout: 60_000 },
+    { timeout: 90_000 },
   );
   await ownerPage
     .getByRole("group", { name: "Plan editing" })
@@ -285,10 +287,21 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   if (!(await ownerPage.getByRole("dialog", { name: "Manage trip" }).isVisible())) {
     await ownerPage.getByRole("button", { name: "Manage & share" }).click();
   }
+  // Same as the first change: wait for the slow PATCH itself, then for the refreshed button.
+  const editResponsePromise = ownerPage.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/v1/trips/${tripId}/plan-mode`) &&
+      response.request().method() === "PATCH",
+    { timeout: 90_000 },
+  );
   await ownerPage
     .getByRole("group", { name: "Plan editing" })
     .getByRole("button", { name: "Everyone can edit" })
     .click();
+  expect((await editResponsePromise).status()).toBe(200);
+  if (!(await ownerPage.getByRole("dialog", { name: "Manage trip" }).isVisible())) {
+    await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+  }
   await expect(
     ownerPage
       .getByRole("group", { name: "Plan editing" })

@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { Client } from "pg";
 
+import { warmUpServer } from "./warm-up";
+
 export default async function globalSetup() {
   const connectionString = process.env.DATABASE_URL_TEST;
   if (!connectionString) throw new Error("DATABASE_URL_TEST is required for E2E tests.");
@@ -21,4 +23,7 @@ export default async function globalSetup() {
   }
 
   await rm(path.resolve(process.cwd(), ".tripshare/e2e-auth-emails.jsonl"), { force: true });
+
+  // Playwright starts the webServer before global setup, so the dev server is already up.
+  await warmUpServer("http://localhost:3000");
 }
