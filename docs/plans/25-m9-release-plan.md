@@ -10,7 +10,9 @@
   - B4 (2026-10-23, nhánh `agent/m9/b4-security-headers`): `next.config.js` thêm `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, CSP chỉ `frame-ancestors 'none'`, `Permissions-Policy`, tắt `X-Powered-By`. Không làm CSP script/style (chưa thử được với Leaflet/Liveblocks/Auth.js); HSTS để Vercel lo. `build` chưa chạy được trên máy (Windows chặn SWC) → kiểm qua CI.
   - 2026-10-24: B2 (PR #1) và B4 merge vào `main` sau khi CI xanh đủ 5 job; Neon đã có migration `20261022000000_rate_limit`. CI E2E được sửa: tắt dev server bằng SIGTERM (trước đó treo đến hết giờ), test timeout 120 s và expect 15 s trên CI, bỏ retry (các spec dùng tài khoản cố định nên retry không thể qua), integration job nhận `LIVEBLOCKS_SECRET_KEY`.
   - B3 (nhánh `agent/m9/b3-sentry`): `@sentry/nextjs` 11.6.0, chỉ bắt lỗi, lọc dữ liệu nhạy cảm trong `beforeSend`; xem docs/10 §11.
-  - Còn lại: B6 phần còn lại (biến URL direct cho Prisma CLI, `maxDuration` cho các route cutover Liveblocks), (B5), V1, D1, R1.
+  - 2026-10-24: B3 merge vào `main` (CI xanh 5 job). Sentry chỉ `init` khi production có DSN; test `PLACE_IN_USE` dùng timeout transaction 30 s như service.
+  - B6 xong (nhánh `agent/m9/b6-max-duration`): `maxDuration = 60` cho 10 route chạy Liveblocks trong lock; URL direct cho Prisma CLI giải quyết bằng biến môi trường lúc migrate (ghi trong docs/10 §3), không thêm biến mới. Giới hạn Vercel cần xác minh.
+  - Còn lại: (B5), V1, D1, R1.
   - Phía user: Vercel project `trip-share` (Hobby) đã tạo; build đầu lỗi Prisma client (đã sửa ở `40c31bf`). Còn: migrate Neon bằng URL direct, domain `tripshare.tech`, Resend, Google OAuth, Sentry, giới hạn CARTO key, GitHub secret `LIVEBLOCKS_SECRET_KEY`.
   - Rủi ro cần đo khi deploy: đổi plan-mode/thu ngắn ngày gọi ~8 API Liveblocks liên tiếp trong transaction 30 s; E2E `plan-flow.spec.ts:296` chập chờn đúng bước này (3 lần, pass khi chạy lại).
 - Baseline: `main` @ `1a0d839` (đã push theo user).

@@ -87,7 +87,11 @@ Vercel production deploy
 
 Feature branch/PR không bắt buộc cho công việc thường ngày. PR là tùy chọn cho thay đổi lớn hoặc rủi ro và có thể dùng Vercel Preview Deployment.
 
-Preview environment không được dùng production database credentials.
+Preview environment không được dùng production database credentials. Theo D4 (chỉ production + local), Preview build được tắt bằng Vercel → Settings → Git → Ignored Build Step; nếu để bật, build Preview sẽ fail vì không có biến môi trường (đúng ý, không copy biến production sang Preview).
+
+Thời gian chạy (M9-B6): 10 route gọi Liveblocks trong transaction khóa (đổi plan mode, xóa/rời thành viên, sửa ngày hoặc xóa trip, xóa Place, đồng bộ itinerary, realtime-auth, publication, clone, webhook) khai báo `export const maxDuration = 60`. Transaction trong code tối đa 30 s. Giới hạn thời gian function theo gói Vercel **cần xác minh** trên trang Vercel; nếu gói hiện tại cho tối đa thấp hơn 60 s, build sẽ báo lỗi và phải hạ con số này.
+
+Migration dùng URL **direct** của Neon (không có `-pooler`), đặt tạm vào biến `DATABASE_URL` trong terminal lúc chạy `prisma migrate deploy`; `prisma.config.ts` ưu tiên biến môi trường hơn file env local. Không để URL Neon trong file env local của máy dev.
 
 ---
 

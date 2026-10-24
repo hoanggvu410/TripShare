@@ -5,6 +5,10 @@ import { AppError } from "@/shared/http/errors";
 import { errorResponse } from "@/shared/http/route";
 import { syncItinerary } from "@/modules/planning/server";
 
+// M9-B6: this route can hold a Liveblocks lock transaction for up to 30 s (several provider
+// calls in a row). Give the function room so the platform does not cut it off mid-cutover.
+export const maxDuration = 60;
+
 function ignored() {
   return new NextResponse(null, { status: 204 });
 }

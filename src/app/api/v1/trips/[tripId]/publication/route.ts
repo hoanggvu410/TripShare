@@ -5,6 +5,10 @@ import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { getTripPublication, publishPlan, unpublishPlan } from "@/modules/community/server";
 
+// M9-B6: this route can hold a Liveblocks lock transaction for up to 30 s (several provider
+// calls in a row). Give the function room so the platform does not cut it off mid-cutover.
+export const maxDuration = 60;
+
 type Context = { params: Promise<{ tripId: string }> };
 
 export async function GET(_request: Request, context: Context) {
