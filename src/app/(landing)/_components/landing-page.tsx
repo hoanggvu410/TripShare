@@ -339,7 +339,9 @@ function LandingFooter({ signedIn }: { signedIn: boolean }) {
 
 export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
   return (
-    <div id="top">
+    // overflow-x-clip: the ticket slides in from the right on load; without it the page briefly
+    // scrolls sideways on phones.
+    <div id="top" className="overflow-x-clip">
       <LandingNav signedIn={signedIn} />
       <main id="main-content">
         <TicketExperience intro={<HeroIntro signedIn={signedIn} />} />

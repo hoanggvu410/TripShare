@@ -333,7 +333,7 @@ export function TripOverviewBento({
               Spending
             </h2>
             <Link href={`${routeBase}/expenses`} className={textLink}>
-              Expenses <ArrowRight size={15} aria-hidden="true" />
+              All expenses <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
           {composition === null ? (

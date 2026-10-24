@@ -59,7 +59,7 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
         className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
-        Explore
+        Back to Explore
       </Link>
       <header className="grid items-center gap-8 pb-10 pt-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14 lg:pb-14">
         <div className="min-w-0">

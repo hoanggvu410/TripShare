@@ -8,6 +8,8 @@ const ALLOWED_AUTH_PATHS = [
 ] as const;
 
 function isAllowedPath(pathname: string): boolean {
+  // The landing page, for sign-out (UI-02). Exactly "/": a "/" prefix would allow every path.
+  if (pathname === "/") return true;
   return ALLOWED_AUTH_PATHS.some(
     (allowedPath) => pathname === allowedPath || pathname.startsWith(`${allowedPath}/`),
   );

@@ -86,6 +86,8 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   browser,
   page,
 }) => {
+  // The longest auth journey; every /login also renders the landing page behind the popup.
+  test.setTimeout(60_000);
   const email = "linh.e2e@example.com";
   const originalPassword = "original-password";
   const newPassword = "replacement-password";
@@ -106,7 +108,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("definitely-wrong");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("main").getByText("Email or password is incorrect.")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Email or password is incorrect.")).toBeVisible();
   await expect(page.getByLabel("Email")).toHaveValue(email);
   await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
   await page.getByLabel("Email").fill(email);
@@ -136,7 +138,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await page.getByLabel("Password", { exact: true }).fill(originalPassword);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(
-    page.getByRole("main").getByText("This email can't be used to create an account."),
+    page.getByRole("dialog").getByText("This email can't be used to create an account."),
   ).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
   await expect(page.getByRole("link", { name: "Resend verification email" })).toBeVisible();
@@ -204,14 +206,26 @@ test("keeps the auth shell responsive without unfinished navigation", async ({ p
   expect(hasPageOverflow).toBe(false);
 });
 
+// Light is the default whatever the device prefers; dark only after the person picks it.
 for (const theme of [
-  { name: "light", colorScheme: "light" as const, background: "rgb(255, 249, 246)" },
-  { name: "dark", colorScheme: "dark" as const, background: "rgb(19, 27, 45)" },
+  { name: "light", colorScheme: "light" as const, saved: null, background: "rgb(255, 249, 246)" },
+  {
+    name: "light on a dark device",
+    colorScheme: "dark" as const,
+    saved: null,
+    background: "rgb(255, 249, 246)",
+  },
+  { name: "dark", colorScheme: "light" as const, saved: "dark", background: "rgb(19, 27, 45)" },
 ]) {
   test(`renders semantic tokens in ${theme.name} mode without hydration errors`, async ({
     browser,
   }) => {
     const context = await browser.newContext({ colorScheme: theme.colorScheme });
+    if (theme.saved) {
+      await context.addInitScript((value) => {
+        localStorage.setItem("tripshare-theme", value);
+      }, theme.saved);
+    }
     const page = await context.newPage();
     const runtimeErrors: string[] = [];
 

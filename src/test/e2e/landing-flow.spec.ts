@@ -24,7 +24,12 @@ test("landing opens sign-in and sign-up as a popup, also for a typed /login", as
   await expect(page).toHaveURL(/\/login$/);
   // The landing stays underneath the popup.
   await expect(
-    page.getByRole("heading", { level: 1, name: "Where to next, together?" }),
+    // The popup hides the page behind it from assistive tech, so include hidden nodes.
+    page.getByRole("heading", {
+      level: 1,
+      name: "Where to next, together?",
+      includeHidden: true,
+    }),
   ).toBeAttached();
 
   await signIn.getByRole("link", { name: "Create account" }).click();
@@ -39,7 +44,12 @@ test("landing opens sign-in and sign-up as a popup, also for a typed /login", as
   await page.goto("/login");
   await expect(page.getByRole("dialog", { name: "Welcome back" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Where to next, together?" }),
+    // The popup hides the page behind it from assistive tech, so include hidden nodes.
+    page.getByRole("heading", {
+      level: 1,
+      name: "Where to next, together?",
+      includeHidden: true,
+    }),
   ).toBeAttached();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/$/);

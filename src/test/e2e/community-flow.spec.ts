@@ -349,12 +349,12 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await expect(
     anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
   ).toBeVisible();
-  // The desktop banner is 5:2 (`sm:aspect-[5/2]`) and loads the 1600 file.
+  // UI-02: the header cover is a 4:3 postcard (`aspect-[4/3]`) and loads the 1600 file.
   await expectCoverOrFallback(
     anonymousPage.locator('article header [data-cover-key="mountain-temple"]'),
     "mountain-temple",
     1600,
-    5 / 2,
+    4 / 3,
   );
   await expect(anonymousPage.getByRole("link", { name: "Explore", exact: true })).toHaveAttribute(
     "aria-current",
@@ -499,7 +499,8 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   ).toHaveAttribute("aria-current", "page");
   await anonymousPage.getByRole("button", { name: "Close panel" }).click();
 
-  await anonymousPage.emulateMedia({ colorScheme: "dark" });
+  // Light is the default whatever the device prefers; pick Dark the way a person does (saved).
+  await anonymousPage.evaluate(() => localStorage.setItem("tripshare-theme", "dark"));
   await anonymousPage.reload();
   await expect(
     anonymousPage.getByRole("heading", { name: "Three peaceful temple days in Kyoto" }),
