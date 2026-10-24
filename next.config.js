@@ -1,3 +1,7 @@
+// next.config.js is CommonJS.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { withSentryConfig } = require("@sentry/nextjs/config");
+
 // Minimal security headers (M9-B4). A full script/style CSP is out of scope until it can be
 // tested against Leaflet, Liveblocks and Auth.js; `frame-ancestors` alone blocks clickjacking.
 // HSTS is left to Vercel, which sets it on HTTPS domains.
@@ -24,4 +28,13 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+// M9-B3: org and project slugs are not secrets. SENTRY_AUTH_TOKEN (Vercel, Production) lets the
+// build upload source maps; without it the build still succeeds and simply skips the upload.
+module.exports = withSentryConfig(nextConfig, {
+  org: "neu-vg",
+  project: "tripshare",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+});
