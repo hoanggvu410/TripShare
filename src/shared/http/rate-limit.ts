@@ -1,0 +1,113 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
+import { logUnexpectedError } from "@/shared/http/log";
+
+export interface RateLimitRule {
+  /** Stable rule name; part of the stored key. */
+  name: string;
+  limit: number;
+  windowSeconds: number;
+}
+
+/** M9-B2 limits (plan 25 D7). Fixed windows; tune here, no migration needed. */
+export const RATE_LIMITS = {
+  loginByIp: { name: "login-ip", limit: 30, windowSeconds: 15 * 60 },
+  loginByEmail: { name: "login-email", limit: 10, windowSeconds: 15 * 60 },
+  register: { name: "register-ip", limit: 5, windowSeconds: 60 * 60 },
+  emailRequest: { name: "email-request-ip", limit: 5, windowSeconds: 60 * 60 },
+  tokenUse: { name: "token-use-ip", limit: 20, windowSeconds: 60 * 60 },
+  placeSearch: { name: "place-search-user", limit: 60, windowSeconds: 60 },
+} as const satisfies Record<string, RateLimitRule>;
+
+const CLEANUP_PROBABILITY = 0.01;
+const RETENTION_SECONDS = 24 * 60 * 60;
+
+/**
+ * `RATE_LIMIT_DISABLED=1` turns limits off for local E2E (many sign-ups from one IP). It is
+ * ignored in production so a stray variable cannot remove the protection there.
+ */
+export function rateLimitingEnabled(): boolean {
+  return process.env.NODE_ENV === "production" || process.env.RATE_LIMIT_DISABLED !== "1";
+}
+
+/** First address in `x-forwarded-for` (set by the host), then `x-real-ip`, else "unknown". */
+export function clientIp(headers: Headers): string {
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+/** Subjects are stored hashed so the table never holds raw IPs, emails or user ids. */
+export function rateLimitKey(rule: RateLimitRule, subject: string): string {
+  const digest = createHash("sha256").update(subject.trim().toLowerCase()).digest("hex");
+  return `${rule.name}:${digest.slice(0, 48)}`;
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+  count: number;
+  retryAfterSeconds: number;
+}
+
+/** Counts one request against `rule` for `subject` atomically and reports whether it fits. */
+export async function consumeRateLimit(
+  rule: RateLimitRule,
+  subject: string,
+  now: Date = new Date(),
+): Promise<RateLimitResult> {
+  const windowMs = rule.windowSeconds * 1000;
+  const windowStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
+  const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+    INSERT INTO "RateLimitBucket" ("key", "windowStart", "count")
+    VALUES (${rateLimitKey(rule, subject)}, ${windowStart}, 1)
+    ON CONFLICT ("key", "windowStart")
+    DO UPDATE SET "count" = "RateLimitBucket"."count" + 1
+    RETURNING "count"
+  `;
+  const count = Number(rows[0]?.count ?? 1);
+  if (Math.random() < CLEANUP_PROBABILITY) {
+    const cutoff = new Date(now.getTime() - RETENTION_SECONDS * 1000);
+    await prisma.rateLimitBucket.deleteMany({ where: { windowStart: { lt: cutoff } } });
+  }
+  const retryAfterSeconds = Math.max(
+    1,
+    Math.ceil((windowStart.getTime() + windowMs - now.getTime()) / 1000),
+  );
+  return { allowed: count <= rule.limit, count, retryAfterSeconds };
+}
+
+export function rateLimitedError(retryAfterSeconds: number): AppError {
+  return new AppError({
+    code: "RATE_LIMITED",
+    message: "Too many requests. Try again later.",
+    status: 429,
+    retryAfterSeconds,
+  });
+}
+
+/**
+ * Throws `429 RATE_LIMITED` when any rule is exceeded. Fails open (logs, allows the request)
+ * if the counter table cannot be reached, so a limiter fault never takes the app down.
+ */
+export async function enforceRateLimits(
+  checks: ReadonlyArray<{ rule: RateLimitRule; subject: string }>,
+): Promise<void> {
+  if (!rateLimitingEnabled()) return;
+  let blocked: RateLimitResult | undefined;
+  for (const { rule, subject } of checks) {
+    let result: RateLimitResult;
+    try {
+      result = await consumeRateLimit(rule, subject);
+    } catch (error) {
+      logUnexpectedError(error, { route: `rate-limit:${rule.name}` });
+      continue;
+    }
+    if (!result.allowed && (!blocked || result.retryAfterSeconds > blocked.retryAfterSeconds)) {
+      blocked = result;
+    }
+  }
+  if (blocked) throw rateLimitedError(blocked.retryAfterSeconds);
+}

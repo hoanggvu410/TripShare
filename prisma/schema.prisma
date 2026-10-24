@@ -288,3 +288,14 @@ model AuthToken {
   @@index([userId, type, createdAt])
   @@index([userId, type, usedAt])
 }
+
+/// Fixed-window request counters for rate limiting (M9-B2, plan 25 D7). `key` is
+/// `<rule>:<sha256 of the subject>` (IP, email or user id), never the raw value.
+model RateLimitBucket {
+  key         String   @db.VarChar(128)
+  windowStart DateTime @db.Timestamptz(3)
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}

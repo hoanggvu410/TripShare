@@ -19,9 +19,17 @@ export default defineConfig({
   // checks serially avoids test workers racing that channel during hydration.
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 2 : 0,
+  // No retries: the specs register fixed accounts, so a retry collides with the first
+  // attempt's users and only hides the real failure.
+  retries: 0,
+  // On CI the dev server compiles each route on first use; 30 s is too tight there.
+  timeout: process.env.CI ? 120_000 : 30_000,
+  // Stop before the CI job limit (40 min) so the run still writes its report and traces.
+  globalTimeout: process.env.CI ? 25 * 60_000 : undefined,
   workers: 1,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  // On CI the dev server compiles each route on first use, which can exceed 5 s.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: {
     baseURL: "http://localhost:3000",
     // Keep evidence for every failure, locally (retries: 0) and in CI (uploaded as an artifact).
@@ -33,6 +41,10 @@ export default defineConfig({
     url: "http://localhost:3000",
     reuseExistingServer: false,
     timeout: 120_000,
+    // next dev starts next-server in its own process group, so the default SIGKILL of the
+    // group leaves it running and Playwright waits on its output until the global timeout.
+    // SIGTERM lets next dev stop its child. Ignored on Windows.
+    gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
     env: {
       DATABASE_URL: databaseUrl,
       DATABASE_URL_TEST: databaseUrl,
@@ -40,6 +52,8 @@ export default defineConfig({
       TRIP_INVITE_SECRET: tripInviteSecret,
       APP_URL: appUrl,
       AUTH_EMAIL_CAPTURE_FILE: ".tripshare/e2e-auth-emails.jsonl",
+      // Many sign-ups come from one local IP; limits stay enforced in production.
+      RATE_LIMIT_DISABLED: "1",
     },
   },
   projects: [

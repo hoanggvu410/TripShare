@@ -71,5 +71,9 @@ export function errorResponse(error: unknown): NextResponse {
   const serialized = serializeHttpError(error);
   // Expected errors (AppError, validation) are part of the API contract; only log the rest.
   if (serialized.status === 500) logUnexpectedError(error);
-  return NextResponse.json(serialized.body, { status: serialized.status });
+  const retryAfter = error instanceof AppError ? error.retryAfterSeconds : undefined;
+  return NextResponse.json(serialized.body, {
+    status: serialized.status,
+    ...(retryAfter ? { headers: { "retry-after": String(retryAfter) } } : {}),
+  });
 }

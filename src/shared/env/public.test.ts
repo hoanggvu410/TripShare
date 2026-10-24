@@ -4,9 +4,10 @@ import { parsePublicEnvironment } from "@/shared/env/public";
 
 describe("public environment", () => {
   it("treats a missing or blank CARTO key as no key", () => {
-    expect(parsePublicEnvironment({})).toEqual({ cartoBasemapsKey: "" });
+    expect(parsePublicEnvironment({})).toEqual({ cartoBasemapsKey: "", sentryDsn: "" });
     expect(parsePublicEnvironment({ NEXT_PUBLIC_CARTO_BASEMAPS_KEY: "  " })).toEqual({
       cartoBasemapsKey: "",
+      sentryDsn: "",
     });
   });
 
@@ -21,6 +22,6 @@ describe("public environment", () => {
       Object.keys(
         parsePublicEnvironment({ NEXT_PUBLIC_CARTO_BASEMAPS_KEY: "k", DATABASE_URL: "x" } as never),
       ),
-    ).toEqual(["cartoBasemapsKey"]);
+    ).toEqual(["cartoBasemapsKey", "sentryDsn"]);
   });
 });

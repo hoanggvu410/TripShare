@@ -1,6 +1,6 @@
 import { ZodError } from "zod";
 
-export type HttpErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 422 | 500 | 503;
+export type HttpErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 500 | 503;
 
 export interface ErrorEnvelope {
   error: {
@@ -18,17 +18,21 @@ interface AppErrorOptions {
   code: string;
   message: string;
   status: Exclude<HttpErrorStatus, 500>;
+  /** Sent as the `Retry-After` header (seconds), e.g. for 429 RATE_LIMITED. */
+  retryAfterSeconds?: number;
 }
 
 export class AppError extends Error {
   readonly code: string;
   readonly status: Exclude<HttpErrorStatus, 500>;
+  readonly retryAfterSeconds?: number;
 
-  constructor({ code, message, status }: AppErrorOptions) {
+  constructor({ code, message, status, retryAfterSeconds }: AppErrorOptions) {
     super(message);
     this.name = "AppError";
     this.code = code;
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 

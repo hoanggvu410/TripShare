@@ -215,10 +215,14 @@ describe("M3 PostgreSQL Place, Comment, and itinerary read model", () => {
     await prisma.itineraryItem.create({
       data: { itineraryId: day.id, placeId: place.id, order: 0 },
     });
-    await prisma.$transaction(async (transaction) => {
-      await lockTripRealtime(transaction, trip.id);
-      await ensureRoomUnderLock(transaction, trip.id);
-    });
+    // Same budget as the services that call Liveblocks under the lock (CI can take >5 s).
+    await prisma.$transaction(
+      async (transaction) => {
+        await lockTripRealtime(transaction, trip.id);
+        await ensureRoomUnderLock(transaction, trip.id);
+      },
+      { timeout: 30_000, maxWait: 10_000 },
+    );
     const roomId = canonicalRoomId(trip.id);
     const source = new Uint8Array(await liveblocksServer().getYjsDocumentAsBinaryUpdate(roomId));
     const document = decodePlanDocument(source);

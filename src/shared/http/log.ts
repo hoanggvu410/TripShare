@@ -1,3 +1,5 @@
+import { captureException } from "@sentry/nextjs";
+
 const MAX_STACK_LINES = 12;
 
 /**
@@ -21,4 +23,6 @@ export function logUnexpectedError(error: unknown, context?: { route?: string })
       ...details,
     }),
   );
+  // Route handlers turn these into 500 responses, so Sentry would not see them otherwise.
+  captureException(error, context?.route ? { tags: { route: context.route } } : undefined);
 }

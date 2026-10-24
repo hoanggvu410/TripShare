@@ -7,6 +7,8 @@ import { JWT_MAX_AGE_SECONDS } from "@/modules/identity/domain/constants";
 import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
 import { credentialsSchema } from "@/modules/identity/domain/validation";
 import { getAuthEnvironment } from "@/shared/env/server";
+import { AppError } from "@/shared/http/errors";
+import { clientIp, enforceRateLimits, RATE_LIMITS } from "@/shared/http/rate-limit";
 import {
   authenticateCredentials,
   authorizeGoogleSignIn,
@@ -14,6 +16,10 @@ import {
 
 class EmailNotVerifiedError extends CredentialsSignin {
   code = "email_not_verified";
+}
+
+class RateLimitedError extends CredentialsSignin {
+  code = "rate_limited";
 }
 
 const environment = getAuthEnvironment();
@@ -24,12 +30,24 @@ const providers: NextAuthConfig["providers"] = [
       email: { label: "Email", type: "email" },
       password: { label: "Password", type: "password" },
     },
-    async authorize(rawCredentials) {
+    async authorize(rawCredentials, request) {
       const parsed = credentialsSchema.safeParse({
         email: rawCredentials.email,
         password: rawCredentials.password,
       });
       if (!parsed.success) return null;
+
+      // M9-B2: cap password attempts per IP and per email before running Argon2id.
+      try {
+        await enforceRateLimits([
+          { rule: RATE_LIMITS.loginByIp, subject: clientIp(request.headers) },
+          { rule: RATE_LIMITS.loginByEmail, subject: parsed.data.email },
+        ]);
+      } catch (error) {
+        if (error instanceof AppError && error.code === "RATE_LIMITED")
+          throw new RateLimitedError();
+        throw error;
+      }
 
       const result = await authenticateCredentials(parsed.data.email, parsed.data.password);
       if (result.emailNotVerified) throw new EmailNotVerifiedError();
