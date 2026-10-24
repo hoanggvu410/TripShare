@@ -5,6 +5,11 @@ import { AppError } from "@/shared/http/errors";
 import { errorResponse } from "@/shared/http/route";
 import { syncItinerary } from "@/modules/planning/server";
 
+// M9-B6: this route waits on the Liveblocks API inside a database transaction (permission
+// cutover, room lock or itinerary sync); one plan-mode change has taken 30-40 s. 300 s is the
+// Vercel Hobby maximum with Fluid compute (also its default); a lower value would cut it short.
+export const maxDuration = 300;
+
 function ignored() {
   return new NextResponse(null, { status: 204 });
 }

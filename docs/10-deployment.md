@@ -115,6 +115,17 @@ DATABASE_URL_TEST
 
 Production và test database phải tách biệt hoàn toàn.
 
+### Neon: URL pooled và direct (M9-B6)
+
+- `DATABASE_URL`: URL **pooled** của Neon (host có `-pooler`). App dùng qua `@prisma/adapter-pg`; đặt trên Vercel.
+- `DATABASE_URL_UNPOOLED`: URL **direct** (host không có `-pooler`). Chỉ Prisma CLI dùng (`prisma migrate deploy`), vì Schema Engine không chạy qua pooler. `prisma.config.ts` đọc biến này trước, không có thì dùng `DATABASE_URL`, nên máy local và CI không cần đặt.
+- Migrate production từ máy user: đặt `DATABASE_URL_UNPOOLED` (và `DATABASE_URL`) trong phiên terminal, chạy `corepack pnpm exec prisma migrate deploy`, rồi xóa biến. Không đặt URL production vào file env của repo.
+- Tên biến theo hướng dẫn của Neon cho Prisma 7: https://neon.com/docs/guides/prisma
+
+### Thời gian chạy hàm trên Vercel (M9-B6)
+
+Các route chờ Liveblocks trong một transaction (đổi plan mode, đổi ngày, xóa trip, xóa/rời thành viên, sync lịch trình, realtime auth, publication, place, webhook Liveblocks) khai `export const maxDuration = 300`. Một lần đổi plan mode đã đo được 30–40 giây. 300 giây là mức tối đa của gói Hobby khi bật **Fluid compute** (cũng là mặc định); project phải bật Fluid compute, nếu không gói Hobby chỉ cho tối đa 60 giây. Nguồn: https://vercel.com/docs/functions/limitations
+
 ---
 
 # 5. Database migrations
