@@ -262,6 +262,11 @@ describe("M4 server-owned Trip date intent recovery", () => {
   it("revokes a disabled member through the strict permission cutover", async () => {
     const { member, roomId } = await fixture();
     await banUser(member.id);
+    // The cutover renames the room to quarantine and recreates the canonical id. Liveblocks
+    // can answer 404 for that id for a moment afterwards (seen on CI), so wait for it.
+    await expect
+      .poll(() => getRoomOrNull(roomId), { timeout: 15_000, interval: 500 })
+      .not.toBeNull();
     const room = await liveblocksServer().getRoom(roomId);
     expect(room.usersAccesses[member.id]).toBeUndefined();
     expect(await getRoomOrNull(`${roomId}:quarantine`)).toBeNull();
