@@ -434,4 +434,21 @@ Gates đầy đủ (skill `gates`), integration, E2E; review theo contracts; ki�
   - Kết quả: HTTP 200, `finish_reason: "stop"`, không refusal, **5.481 ms**, `usage` 155 token vào / 889 token ra (1.044 tổng); JSON parse được và `parseAiPlanDraft` → `ok` (đúng 2 ngày, 4 + 3 điểm, `startTime` hợp lệ, `searchQuery` dạng Latin). Không có header rate limit trong response.
   - **Chốt `jsonMode` dòng `gemini` = `json_schema`.**
   - Quan sát cho E1 (chưa sửa gì): ngày 1 gộp Đồi chè Cầu Đất với Hồ Tuyền Lâm và Mê Linh Coffee Garden, các điểm này cách nhau khá xa, nên luật "các điểm trong một ngày gần nhau" cần prompt mạnh hơn. Vườn Quốc gia Bidoup Núi Bà cách trung tâm Đà Lạt vài chục km, có thể vượt sàn 30 km nếu Photon không trả `extent` đủ rộng cho Đà Lạt; E1 kiểm xem có bị `TOO_FAR` oan không.
+### B1, B2, F1 — tích hợp vào `ai/ai-01` (2026-10-25, Orchestrator)
+
+- B1 `5290a03` (merge `7e6569c`): `createTripFromSnapshot` dùng chung với clone, `POST /api/v1/plan-drafts/trips`. B1 chạy `test:integration` 11 file **126/126**; test clone/public-plan cũ không sửa.
+- Orchestrator `afba65d`: `parseJsonBody` nhận `maxBytes` tùy chọn (mặc định 16 KiB không đổi); route tạo Trip từ bản nháp dùng 256 KiB (B1 đo bản nháp 7 ngày ~20–50 KB). +1 unit, +1 integration (bản nháp 7 ngày > 16 KiB → 201).
+- B2 `317a955` (merge `3d94066`): `AiProvider`, prompt, `generatePlanDraft`, route, env `AI_*`, `geocodeQuery` + `extent`. Thứ tự `extent` của Photon **đã xác minh** bằng response thật (Lâm Đồng, relation): `[minLon, maxLat, maxLon, minLat]`; Đà Lạt (node) không có `extent` → sàn 30 km. Merge `3d94066` ghi nhầm barrel `community/server.ts` còn dấu conflict; sửa ở `ff17a93`.
+- Orchestrator `ff17a93`: `AI_SDK_MAX_RETRIES` 1 → 0 (1 retry SDK × 2 lần gọi × 90 s có thể vượt `maxDuration` 300 s; retry 429 tốn RPM free).
+- F1 phase 1 `0aaed1b` (merge `80c3bcf`), phase 2 `9507feb` (merge `e4c0254`), sửa giao diện `0dc5620` (fast-forward).
+- Orchestrator `027d887`: `playwright.config.ts` bật tính năng cho E2E bằng provider giả (`AI_PROVIDER=custom`, cổng đóng). `39ff657`: cấu hình `AI_*` sai làm ẩn tính năng (log `env:ai`) thay vì làm hỏng `/trips/new` và My Trips trống. `a5ba56b`: spec E2E bấm "Day 2" (Plan UI-02 hiện từng ngày).
+- Gates trên `ai/ai-01` (worktree có env): `typecheck`/`lint`/`format:check` exit 0; `test:unit` 78 file **571/571**; client boundary 47 entry, 0 leak; exception 1 và 1; `test:integration` 11 file **127/127**; `build` exit 0 (`ƒ /api/v1/plan-drafts`, `ƒ /api/v1/plan-drafts/trips`, `ƒ /trips/new/draft`).
+- E2E: lần chạy đầy đủ 12 passed + `plan-draft.spec.ts` failed (lỗi test, dữ liệu đúng); sau `a5ba56b`: `plan-draft.spec.ts` **1 passed** (chạy lại 2 lần).
+- Kiểm tra giao diện (Playwright, route bản nháp stub, không gọi AI): 24 ảnh form / chờ / xem trước / lỗi 502 / lỗi 422 / dialog tạo Trip ở 1440 và 390, sáng và tối (`.tripshare/playwright-mcp/ai01-*.png`, gitignored). Hai lỗi tìm thấy và đã sửa (`0dc5620`): "Mid-range" ngắt dòng ở 1440; khối "Your request" đứng trước `h1` ở 390. Đo lại: nhãn "Mid-range" cao 20 px = 1 dòng ở cả hai cỡ; ở 390 `h1` y=128, khối tóm tắt y=1593.
+- Ghi chú, chưa sửa: (1) ở 390 chữ "Somewhere new" trong vé tóm tắt bị ngắt giữa từ; vé ở Create Trip (`trip-form.tsx`, có từ trước) dùng cùng cỡ chữ — để backlog sau AI-01. (2) Một lần chạy in stack component quanh `PlanDraftForm` trong log dev server; chạy lại 3 lần cùng luồng không tái hiện, console trình duyệt chỉ có lỗi 422 dự kiến.
+
+### Còn lại
+
+- E1 (gọi Gemini thật, free tier) — chờ user đồng ý; V1; O2.
+
 - **D2 đã đối chiếu:** RPD 500 của project user (§7) ≥ 200 request/ngày tối đa của D2, giữ nguyên D2. Model mặc định giữ `gemini-3.5-flash-lite` (user, 2026-10-25); đổi model sau theo hiệu năng và giá là đổi `AI_MODEL`.
