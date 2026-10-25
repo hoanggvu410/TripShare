@@ -57,7 +57,7 @@ Shared header for every contract below:
   - `src/modules/planning/server/place-search-service.ts`: add `geocodeQuery(query, bias?)` without Trip access and return the feature `extent` mapped to `GeoExtent` when present (verify Photon's extent element order against a real response fixture); `searchPlaces` and its DTO unchanged
   - `src/shared/env/schema.ts`, `src/shared/env/server.ts`, `src/shared/env/environment.test.ts`: `aiEnvironmentSchema` with `AI_API_KEY`, `AI_PROVIDER` (default `gemini`), `AI_BASE_URL`, `AI_MODEL` (`custom` requires both URL and model), `getAiEnvironment()`, `isPlanDraftEnabled()`
   - new `src/app/api/v1/plan-drafts/route.ts` (`POST`, `maxDuration = 300`, same-origin, `requireApiUser`, `enforceRateLimits` with `planDraftHour` + `planDraftDay` (subject: user id) and `planDraftGlobalDay` (subject `"global"`) before any upstream call)
-  - colocated unit tests: `ai-client.test.ts`, `plan-draft-prompt.test.ts`, `plan-draft-service.test.ts`, additions to `place-search-service.test.ts`
+  - colocated unit tests: `ai-client.test.ts`, `plan-draft-prompt.test.ts`, `plan-draft-service.test.ts`, additions to `place-search-service.test.ts` (trimmed Photon fixtures inline), new `src/app/api/v1/plan-drafts/route.test.ts` (unit with mocks, pattern of `src/app/api/health/route.test.ts`; amendment 1)
   - new `docs/plans/ai-01-drafts/b2-docs.md` (text for `docs/03`, `docs/04` provider data flow, `docs/05`, `docs/09`, `docs/10` four `AI_*` variables + free-tier limits, `.env.example`)
 - Frozen: request/response shapes; error codes `VALIDATION_ERROR` 400, `DESTINATION_NOT_FOUND` 422, `RATE_LIMITED` 429 (existing), `AI_DRAFT_FAILED` 502, `AI_UNAVAILABLE` 503, `GEOCODING_UNAVAILABLE` 503; retry at most once on JSON/zod failure (the `issue` from `parseAiPlanDraft` goes into the retry message), one rate-limit count per request; `finish_reason === "length"` is not retried.
 - Required tests (no network):
@@ -65,7 +65,11 @@ Shared header for every contract below:
   - `ai-client` (fake `openai` client): `length` → 502; refusal / `content_filter` → 502; `RateLimitError`, `APIConnectionError` (incl. timeout), status ≥ 500 → 503; missing key → 503 and `isPlanDraftEnabled()` false; per `AI_PROVIDER`: `response_format` (`json_schema` vs `json_object`), parameters (`max_tokens` vs `max_completion_tokens`, `temperature` sent or not, reasoning value), default base URL, `AI_BASE_URL` override; empty `content` treated as a JSON error.
   - prompt: system text is identical across calls (snapshot), contains the "JSON only" rule and the word "json", and the few-shot example passes `aiPlanDraftSchema`.
   - route (integration or unit with mocks): 401, 403 `ACCOUNT_DISABLED`, 403 `INVALID_ORIGIN`, 400, 429 with `Retry-After`.
-- Stop conditions (extra): Photon does not return `extent` for city/province results (radius design needs a decision); a provider row of §6.2 turns out wrong in a way that changes the interface.
+- Stop conditions (extra): a provider row of §6.2 turns out wrong in a way that changes the interface.
+- Amendments (Orchestrator, 2026-10-25, after the first B2 handoff):
+  1. `src/app/api/v1/plan-drafts/route.test.ts` added to Allowed files.
+  2. Resolved stop condition "Photon has no `extent`": Photon returned Đà Lạt as an OSM node (`osm_type: "N"`, `place=city`) without `extent`. Plan §5.4 already covers this (no `extent` → `regionRadiusKm(null)` → 30 km floor; values tuned in E1), so B2 implements §5.4 as written; the domain file stays frozen. B2 may make up to 3 more manual Photon requests (e.g. `Lam Dong`, `Ha Giang`, `Hakone`) to find a feature with `extent` and confirm its element order for the fixture; if none has one, map the README order `[minLon, maxLat, maxLon, minLat]` and mark it unverified in the handoff.
+  3. `test:integration` is not run by B2 (B1 owns the test database during AI-01-P1); the Orchestrator runs it after merge.
 - Acceptance:
   - `plan-draft-service.ts` does not import `openai`; switching provider is env-only.
   - Missing `AI_API_KEY` hides the feature completely (`isPlanDraftEnabled()` false, route 503).
