@@ -54,6 +54,13 @@ export default defineConfig({
       AUTH_EMAIL_CAPTURE_FILE: ".tripshare/e2e-auth-emails.jsonl",
       // Many sign-ups come from one local IP; limits stay enforced in production.
       RATE_LIMIT_DISABLED: "1",
+      // AI-01: the plan-draft feature must be on for plan-draft.spec.ts, which stubs
+      // POST /api/v1/plan-drafts in the browser. These override any real key in the local env
+      // file; the closed port makes an unstubbed call fail fast (503), never reach a provider.
+      AI_API_KEY: "e2e-stub",
+      AI_PROVIDER: "custom",
+      AI_BASE_URL: "http://127.0.0.1:9/",
+      AI_MODEL: "e2e-stub",
     },
   },
   projects: [
