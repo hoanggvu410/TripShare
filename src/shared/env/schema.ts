@@ -58,9 +58,47 @@ export const geocodingEnvironmentSchema = z.object({
     .transform((value) => value ?? DEFAULT_GEOCODING_BASE_URL),
 });
 
+export const AI_PROVIDERS = ["gemini", "openai", "deepseek", "groq", "custom"] as const;
+export type AiProviderName = (typeof AI_PROVIDERS)[number];
+export const DEFAULT_AI_PROVIDER: AiProviderName = "gemini";
+
+const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
+
+// AI-01 plan draft (plan 29 §6.2). Without AI_API_KEY the feature is hidden. AI_PROVIDER picks
+// the JSON mode, request parameters and the default base URL and model; `custom` has no defaults.
+export const aiEnvironmentSchema = z
+  .object({
+    AI_API_KEY: optionalNonEmptyString,
+    AI_PROVIDER: z
+      .preprocess(emptyToUndefined, z.enum(AI_PROVIDERS).optional())
+      .transform((value) => value ?? DEFAULT_AI_PROVIDER),
+    AI_BASE_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .url()
+        .refine((value) => /^https?:\/\//i.test(value))
+        .optional(),
+    ),
+    AI_MODEL: optionalNonEmptyString,
+  })
+  .superRefine((value, context) => {
+    if (value.AI_PROVIDER !== "custom") return;
+    for (const variable of ["AI_BASE_URL", "AI_MODEL"] as const) {
+      if (!value[variable]) {
+        context.addIssue({
+          code: "custom",
+          path: [variable],
+          message: "AI_PROVIDER=custom requires AI_BASE_URL and AI_MODEL.",
+        });
+      }
+    }
+  });
+
 export type ServerEnvironment = z.infer<typeof serverEnvironmentSchema>;
 export type AuthEnvironment = z.infer<typeof authEnvironmentSchema>;
 export type GeocodingEnvironment = z.infer<typeof geocodingEnvironmentSchema>;
+export type AiEnvironment = z.infer<typeof aiEnvironmentSchema>;
 
 export function parseServerEnvironment(input: unknown): ServerEnvironment {
   return parseEnvironment(serverEnvironmentSchema, input);
@@ -72,4 +110,8 @@ export function parseAuthEnvironment(input: unknown): AuthEnvironment {
 
 export function parseGeocodingEnvironment(input: unknown): GeocodingEnvironment {
   return parseEnvironment(geocodingEnvironmentSchema, input);
+}
+
+export function parseAiEnvironment(input: unknown): AiEnvironment {
+  return parseEnvironment(aiEnvironmentSchema, input);
 }

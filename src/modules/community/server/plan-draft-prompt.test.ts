@@ -1,0 +1,135 @@
+// @vitest-environment node
+import { createHash } from "node:crypto";
+
+import { describe, expect, it } from "vitest";
+
+import {
+  aiPlanDraftJsonSchema,
+  aiPlanDraftSchema,
+  parseAiPlanDraft,
+  planDraftRequestSchema,
+} from "@/modules/community/domain/plan-draft";
+import {
+  buildPlanDraftRetryMessage,
+  buildPlanDraftUserMessage,
+  PLAN_DRAFT_EXAMPLE_REQUEST,
+  PLAN_DRAFT_EXAMPLE_RESPONSE,
+  planDraftJsonSchema,
+  planDraftSystemPrompt,
+} from "@/modules/community/server/plan-draft-prompt";
+
+// Update on purpose after a prompt change (and re-run E1).
+const SYSTEM_PROMPT_SHA256 = "21ee074600ce2f53449ef17ee75facb3ae72b8908e8bff3b7818a5fe1eee95f9";
+
+describe("plan draft system prompt (plan 29 §5.3)", () => {
+  it("is a fixed text: identical on every call and pinned by hash", () => {
+    const first = planDraftSystemPrompt();
+    expect(planDraftSystemPrompt()).toBe(first);
+    // Snapshot: a prompt change must update this hash on purpose (and be re-measured in E1).
+    expect(createHash("sha256").update(first).digest("hex")).toBe(SYSTEM_PROMPT_SHA256);
+  });
+
+  it("holds no date, time or id", () => {
+    const prompt = planDraftSystemPrompt();
+    expect(prompt).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(prompt).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+  });
+
+  it("states the JSON-only rule and contains the word json", () => {
+    const prompt = planDraftSystemPrompt();
+    expect(prompt).toContain(
+      "Return only one json object: no Markdown, no code fence, no text before or after it.",
+    );
+    expect(prompt).toMatch(/\bjson\b/);
+  });
+
+  it("describes every schema field in words", () => {
+    const prompt = planDraftSystemPrompt();
+    for (const field of [
+      "title",
+      "summary",
+      "days",
+      "dayIndex",
+      "theme",
+      "items",
+      "name",
+      "searchQuery",
+      "category",
+      "startTime",
+      "durationMinutes",
+      "reason",
+      "interests",
+      "tips",
+    ]) {
+      expect(prompt).toContain(`"${field}"`);
+    }
+    expect(prompt).toContain('"relaxed" = 2–3 stops per day');
+    expect(prompt).toContain('"packed" = 5–6 stops per day');
+  });
+
+  it("includes the few-shot example, which is a valid request and passes aiPlanDraftSchema", () => {
+    const prompt = planDraftSystemPrompt();
+    expect(prompt).toContain(JSON.stringify(PLAN_DRAFT_EXAMPLE_REQUEST));
+    expect(prompt).toContain(JSON.stringify(PLAN_DRAFT_EXAMPLE_RESPONSE));
+
+    const request = planDraftRequestSchema.parse(PLAN_DRAFT_EXAMPLE_REQUEST);
+    // Round-trip through JSON, as the model sees it.
+    const example = JSON.parse(JSON.stringify(PLAN_DRAFT_EXAMPLE_RESPONSE)) as unknown;
+    expect(aiPlanDraftSchema.safeParse(example).success).toBe(true);
+    const parsed = parseAiPlanDraft(example, request);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    // Nothing had to be repaired: the example follows every rule it teaches.
+    expect(parsed.draft.days).toHaveLength(request.days);
+    for (const day of parsed.draft.days) {
+      expect(day.items.length).toBeGreaterThanOrEqual(3);
+      expect(day.items.length).toBeLessThanOrEqual(4);
+    }
+    const covered = new Set(
+      parsed.draft.days.flatMap((day) => day.items.flatMap((i) => i.interests)),
+    );
+    expect([...covered].sort()).toEqual([...request.interests].sort());
+    expect(parsed.draft.days.flatMap((day) => day.items.map((item) => item.startTime))).toEqual(
+      PLAN_DRAFT_EXAMPLE_RESPONSE.days.flatMap((day) => day.items.map((item) => item.startTime)),
+    );
+  });
+
+  it("sends the domain JSON Schema under the frozen name", () => {
+    expect(planDraftJsonSchema()).toEqual({ name: "plan_draft", schema: aiPlanDraftJsonSchema() });
+  });
+});
+
+describe("user messages", () => {
+  const request = planDraftRequestSchema.parse({
+    destination: "  Hội An ",
+    days: 3,
+    interests: ["food", "history"],
+    pace: "relaxed",
+    budget: "budget",
+    group: "family",
+    note: "Không ăn hải sản",
+  });
+
+  it("is the validated request as JSON, note only when present", () => {
+    expect(JSON.parse(buildPlanDraftUserMessage(request))).toEqual({
+      destination: "Hội An",
+      days: 3,
+      interests: ["food", "history"],
+      pace: "relaxed",
+      budget: "budget",
+      group: "family",
+      note: "Không ăn hải sản",
+    });
+    const withoutNote = planDraftRequestSchema.parse({ ...request, note: "  " });
+    expect(JSON.parse(buildPlanDraftUserMessage(withoutNote))).not.toHaveProperty("note");
+  });
+
+  it("the retry repeats the request and adds the first issue", () => {
+    const retry = buildPlanDraftRetryMessage(request, "days: expected exactly 3 days, got 2.");
+    expect(retry.startsWith(`${buildPlanDraftUserMessage(request)}\n`)).toBe(true);
+    expect(retry).toContain(
+      "Your previous answer was rejected: days: expected exactly 3 days, got 2.",
+    );
+    expect(retry).toContain("json object");
+  });
+});

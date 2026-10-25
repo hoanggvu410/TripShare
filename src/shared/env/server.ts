@@ -1,9 +1,11 @@
 import "server-only";
 
 import {
+  parseAiEnvironment,
   parseAuthEnvironment,
   parseGeocodingEnvironment,
   parseServerEnvironment,
+  type AiEnvironment,
   type AuthEnvironment,
   type GeocodingEnvironment,
   type ServerEnvironment,
@@ -45,4 +47,22 @@ export function getGeocodingEnvironment(): GeocodingEnvironment {
   });
 
   return cachedGeocodingEnvironment;
+}
+
+/**
+ * AI-01 provider settings. Not cached: parsing four variables is cheap, and reading them on each
+ * call lets tests change them without reloading the module.
+ */
+export function getAiEnvironment(): AiEnvironment {
+  return parseAiEnvironment({
+    AI_API_KEY: process.env.AI_API_KEY,
+    AI_PROVIDER: process.env.AI_PROVIDER,
+    AI_BASE_URL: process.env.AI_BASE_URL,
+    AI_MODEL: process.env.AI_MODEL,
+  });
+}
+
+/** The plan draft feature exists only when an AI provider key is configured. */
+export function isPlanDraftEnabled(): boolean {
+  return Boolean(getAiEnvironment().AI_API_KEY);
 }
