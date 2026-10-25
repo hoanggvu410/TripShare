@@ -356,10 +356,15 @@ describe("M5 PostgreSQL expense accounting", () => {
       { timeout: 10_000 },
     );
     await ready;
-    const creation = createExpense(creator.id, trip.id, input(payer.id, [owner.id]));
+    // Settled into a value at once, like the tick race below: an early rejection must not be
+    // reported as unhandled while `removal` is still pending.
+    const creationOutcome = createExpense(creator.id, trip.id, input(payer.id, [owner.id])).then(
+      () => null,
+      (error: unknown) => error,
+    );
     release();
     await removal;
-    await expect(creation).rejects.toMatchObject({ code: "INVALID_SPLIT" });
+    expect(await creationOutcome).toMatchObject({ code: "INVALID_SPLIT" });
     expect(await prisma.expense.count({ where: { tripId: trip.id } })).toBe(0);
   });
 
@@ -804,11 +809,16 @@ describe("FEAT-01-B2 PostgreSQL settlement payments", () => {
       { timeout: 10_000 },
     );
     await ready;
-    const tickAttempt = createSettlementPayment(line.fromUserId, trip.id, tick(line));
+    // Settle the tick into a value at once: it may reject before `removal` resolves, and a
+    // rejection with no handler yet is reported by Vitest as an unhandled error.
+    const tickOutcome = createSettlementPayment(line.fromUserId, trip.id, tick(line)).then(
+      () => null,
+      (error: unknown) => error,
+    );
     await waitForLockWaiters(1);
     release();
     await removal;
-    await expect(tickAttempt).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
+    expect(await tickOutcome).toMatchObject({ code: "FORBIDDEN", status: 403 });
     expect(await prisma.settlementPayment.count({ where: { tripId: trip.id } })).toBe(0);
   });
 
