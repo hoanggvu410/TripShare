@@ -262,17 +262,31 @@ describe("M4 server-owned Trip date intent recovery", () => {
   it("revokes a disabled member through the strict permission cutover", async () => {
     const { member, roomId } = await fixture();
     await banUser(member.id);
-    // The cutover renames the room to quarantine and recreates the canonical id. Liveblocks
-    // can answer 404 for that id for a moment afterwards (seen on CI), so wait for it.
-    await expect
-      .poll(() => getRoomOrNull(roomId), { timeout: 15_000, interval: 500 })
-      .not.toBeNull();
     const room = await liveblocksServer().getRoom(roomId);
     expect(room.usersAccesses[member.id]).toBeUndefined();
     expect(await getRoomOrNull(`${roomId}:quarantine`)).toBeNull();
     await expect(authorizeRealtime(member.id, roomId.slice(5))).rejects.toMatchObject({
       code: "ACCOUNT_DISABLED",
     });
+  });
+
+  it("leaves another environment's rooms alone when a webhook names a Trip it does not own", async () => {
+    // Shared Liveblocks project (plan 25 Q4): production received CI's cutover events and its
+    // quarantine recovery deleted CI's canonical room before noticing the Trip was not its own.
+    const foreignTripId = `foreign-${crypto.randomUUID()}`;
+    rooms.push(foreignTripId);
+    const canonicalId = canonicalRoomId(foreignTripId);
+    const quarantineId = `${canonicalId}:quarantine`;
+    await liveblocksServer().createRoom(canonicalId, { defaultAccesses: [] });
+    await liveblocksServer().createRoom(quarantineId, {
+      defaultAccesses: [],
+      usersAccesses: { "someone-else": ["*:write"] },
+    });
+
+    await expect(syncItinerary(foreignTripId)).rejects.toMatchObject({ code: "TRIP_NOT_FOUND" });
+    expect(await getRoomOrNull(canonicalId)).not.toBeNull();
+    const quarantine = await getRoomOrNull(quarantineId);
+    expect(quarantine?.usersAccesses).toEqual({ "someone-else": ["*:write"] });
   });
 
   it("deletes the canonical Liveblocks room when its Trip is deleted", async () => {
