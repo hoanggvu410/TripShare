@@ -21,6 +21,12 @@ export const RATE_LIMITS = {
   emailRequest: { name: "email-request-ip", limit: 5, windowSeconds: 60 * 60 },
   tokenUse: { name: "token-use-ip", limit: 20, windowSeconds: 60 * 60 },
   placeSearch: { name: "place-search-user", limit: 60, windowSeconds: 60 },
+  // AI-01 (plan 29 D2). Day windows start at 00:00 UTC. A retry inside one request is not counted.
+  planDraftHour: { name: "plan-draft-user-hour", limit: 5, windowSeconds: 60 * 60 },
+  planDraftDay: { name: "plan-draft-user-day", limit: 15, windowSeconds: 24 * 60 * 60 },
+  /** Subject "global": keeps all users together under the provider's free-tier quota. */
+  planDraftGlobalDay: { name: "plan-draft-global-day", limit: 100, windowSeconds: 24 * 60 * 60 },
+  planDraftCreate: { name: "plan-draft-create-user", limit: 20, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 const CLEANUP_PROBABILITY = 0.01;

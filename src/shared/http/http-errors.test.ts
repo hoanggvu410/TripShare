@@ -24,6 +24,14 @@ describe("HTTP error serialization", () => {
     });
   });
 
+  it("keeps a 502 upstream failure as 502", () => {
+    expect(
+      serializeHttpError(
+        new AppError({ code: "AI_DRAFT_FAILED", message: "Draft failed.", status: 502 }),
+      ).status,
+    ).toBe(502);
+  });
+
   it("maps request-shape validation failures without returning rejected input", () => {
     const rejectedInput = "private-value";
     const result = z

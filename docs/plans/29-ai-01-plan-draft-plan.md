@@ -226,7 +226,8 @@ interface PlanDraftDto {
 | `community/server/plan-draft-service.ts` | `generatePlanDraft(userId, input, provider = getAiProvider())`: luồng §4 bước 2–6, gồm `safeParse` và lần gọi lại; chỉ biết `AiProvider` | B2 |
 | `planning/server/place-search-service.ts` | Thêm `geocodeQuery(query, bias?)` không cần Trip (dùng lại `fetchPhoton`, `mapPhotonResponse`) và trả thêm `extent` khi có; `searchPlaces` giữ nguyên | B2 |
 | `shared/env/schema.ts`, `server.ts` | `aiEnvironmentSchema`: `AI_API_KEY` tùy chọn; `AI_PROVIDER` tùy chọn (enum `gemini` \| `openai` \| `deepseek` \| `groq` \| `custom`, mặc định `gemini`); `AI_BASE_URL` tùy chọn (URL, mặc định theo `AI_PROVIDER`; URL từng nhà cung cấp cần xác minh ở O1; bắt buộc khi `custom`); `AI_MODEL` tùy chọn (mặc định theo `AI_PROVIDER`, chốt ở O1; bắt buộc khi `custom`); `getAiEnvironment()`; `isPlanDraftEnabled()` = có `AI_API_KEY` | B2 |
-| `shared/http/rate-limit.ts` | Thêm `planDraftHour` (5/giờ/user), `planDraftDay` (15/ngày/user), `planDraftGlobalDay` (100/ngày toàn hệ thống) (D2) và `planDraftCreate` (20/giờ) | B2 |
+| `shared/http/rate-limit.ts` | Thêm `planDraftHour` (5/giờ/user), `planDraftDay` (15/ngày/user), `planDraftGlobalDay` (100/ngày toàn hệ thống) (D2) và `planDraftCreate` (20/giờ) | O1 (đã làm, contract dùng chung) |
+| `shared/http/errors.ts` | Thêm `502` vào `HttpErrorStatus` cho `AI_DRAFT_FAILED` (trước đây kiểu này không có 502) | O1 (đã làm, contract dùng chung) |
 
 Interface:
 
@@ -375,7 +376,7 @@ O1 (Orchestrator: chốt §2, tra giá + tên model, cài openai, kiểm nhà cu
 B1, B2, F1 ─► E1 (đánh giá prompt trên ≥ 2 model, chạy tay) ─► V1 verifier ─► O2 docs + merge
 ```
 
-Sở hữu file tách biệt: B1 = `snapshot-trip.ts`, `clone-plan-service.ts`, `plan-draft-trip-service.ts`, `src/app/api/v1/plan-drafts/trips/`; B2 = `ai-client.ts`, `plan-draft-prompt.ts`, `plan-draft-service.ts`, `planning/server/place-search-service.ts`, `src/shared/env/*`, `src/shared/http/rate-limit.ts`, `src/app/api/v1/plan-drafts/route.ts`; F1 = `community/ui/draft/*`, `community/ui/detail/plan-snapshot-view.tsx` + `public-plan-detail.tsx`, `src/app/trips/new/**`, trạng thái My Trips trống. `community/server.ts` (barrel) và `package.json`/lockfile chỉ Orchestrator sửa. Docs chung ghi nháp vào `docs/plans/ai-01-drafts/` rồi gộp ở O2 (như FEAT-01).
+Sở hữu file tách biệt: B1 = `snapshot-trip.ts`, `clone-plan-service.ts`, `plan-draft-trip-service.ts`, `src/app/api/v1/plan-drafts/trips/`; B2 = `ai-client.ts`, `plan-draft-prompt.ts`, `plan-draft-service.ts`, `planning/server/place-search-service.ts`, `src/shared/env/*`, `src/app/api/v1/plan-drafts/route.ts`; F1 = `community/ui/draft/*`, `community/ui/detail/plan-snapshot-view.tsx` + `public-plan-detail.tsx`, `src/app/trips/new/**`, trạng thái My Trips trống. `community/server.ts` (barrel) và `package.json`/lockfile chỉ Orchestrator sửa. Docs chung ghi nháp vào `docs/plans/ai-01-drafts/` rồi gộp ở O2 (như FEAT-01).
 
 ### O1 — Chuẩn bị (Orchestrator)
 
@@ -424,7 +425,8 @@ Gates đầy đủ (skill `gates`), integration, E2E; review theo contracts; ki�
 - Nhánh `ai/ai-01` trong worktree `D:/tripshare-worktrees/ai-01`, từ `main` @ `883b593`. Thư mục làm việc chính (`D:/tripshare`, nhánh `main`) không bị đổi nhánh vì đang có thay đổi chưa commit của phiên khác (`src/test/integration/date-change.integration.test.ts`).
 - Dependency: `openai` **7.32.0** (`--save-exact`). Bản này phát hành 2026-10-09, cũ hơn 2 tuần (bản mới nhất là 7.43.0, ngày 2026-10-22; gói phát hành gần như mỗi ngày). Không có dependency runtime; peer tùy chọn `zod ^3.25 || ^4.0` và `undici` được lockfile nối vào bản đã có (`zod@4.6.5`, `undici@8.11.0`). Lockfile chỉ thêm `openai`.
 - Tra giá và hạn mức: §7 (nguồn và ngày tra). D1 mặc định `gemini-3.5-flash-lite`; `PROVIDER_OPTIONS` ở §6.2.
-- Domain: `src/modules/community/domain/plan-draft.ts` + `plan-draft.test.ts` (44 test). Khác biệt so với phác thảo: bảng ở §6.1.
+- Domain: `src/modules/community/domain/plan-draft.ts` + `plan-draft.test.ts` (44 test). Khác biệt so với phác thảo: bảng ở §6.1. Commit `91444c5`.
+- Contract dùng chung đóng băng trước khi chạy song song (commit thứ hai của O1, cùng commit với Task Contracts): 4 rule `RATE_LIMITS.planDraft*` (D2) và `502` trong `HttpErrorStatus` (+1 test). Nhờ vậy B1 và B2 không cùng sửa `rate-limit.ts`, và không task nào cần bản tạm.
 - Gates trên worktree (Orchestrator chạy): `corepack pnpm typecheck` exit 0; `corepack pnpm lint` exit 0; `corepack pnpm format:check` exit 0; `corepack pnpm test:unit` 66 file, **458/458**; `node scripts/check-client-boundary.mjs` 42 entry, 0 server leak; `rg -c "import\(\"@/modules/planning" src/modules/collaboration src/modules/trips` = 1 và 1. Không chạy `build`/integration (O1 chỉ thêm file domain thuần và dependency chưa được import).
 - **Chưa làm: lần gọi thật tới Gemini.** Trong shell của Orchestrator không có `AI_API_KEY`, và user đã từ chối cách nạp key từ file env cục bộ bằng một config vitest tạm. `jsonMode = json_schema` của dòng `gemini` hiện dựa trên tài liệu (mục Structured output của trang OpenAI compatibility), chưa có bằng chứng gọi thật. Cần user chọn cách cung cấp key trước khi chạy; nếu `json_schema` không chạy được thì đổi dòng `gemini` sang `json_object` (chỉ sửa `PROVIDER_OPTIONS`, không đổi contract).
 - **Chưa chốt: D2 so với hạn mức.** Chờ user đọc RPD của `gemini-3.5-flash-lite` trong AI Studio (§7).

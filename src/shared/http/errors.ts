@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 
-export type HttpErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 500 | 503;
+// 502: an upstream answered but its result was unusable (AI-01 `AI_DRAFT_FAILED`).
+export type HttpErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 500 | 502 | 503;
 
 export interface ErrorEnvelope {
   error: {
