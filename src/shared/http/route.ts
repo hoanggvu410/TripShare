@@ -4,9 +4,14 @@ import { z, type ZodType } from "zod";
 import { AppError, serializeHttpError } from "@/shared/http/errors";
 import { logUnexpectedError } from "@/shared/http/log";
 
-const MAX_JSON_BODY_BYTES = 16 * 1024;
+export const DEFAULT_MAX_JSON_BODY_BYTES = 16 * 1024;
 
-async function readLimitedBody(request: Request): Promise<Uint8Array> {
+export interface ParseJsonBodyOptions {
+  /** Raise only for a route whose validated body can legitimately be larger (AI-01 drafts). */
+  maxBytes?: number;
+}
+
+async function readLimitedBody(request: Request, maxBytes: number): Promise<Uint8Array> {
   const reader = request.body?.getReader();
   if (!reader) return new Uint8Array();
 
@@ -18,7 +23,7 @@ async function readLimitedBody(request: Request): Promise<Uint8Array> {
     if (done) break;
 
     totalLength += value.byteLength;
-    if (totalLength > MAX_JSON_BODY_BYTES) {
+    if (totalLength > maxBytes) {
       await reader.cancel();
       throw new AppError({
         code: "REQUEST_TOO_LARGE",
@@ -41,6 +46,7 @@ async function readLimitedBody(request: Request): Promise<Uint8Array> {
 export async function parseJsonBody<TSchema extends ZodType>(
   request: Request,
   schema: TSchema,
+  { maxBytes = DEFAULT_MAX_JSON_BODY_BYTES }: ParseJsonBodyOptions = {},
 ): Promise<z.output<TSchema>> {
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     throw new AppError({
@@ -50,7 +56,7 @@ export async function parseJsonBody<TSchema extends ZodType>(
     });
   }
 
-  const encodedBody = await readLimitedBody(request);
+  const encodedBody = await readLimitedBody(request, maxBytes);
   let body: unknown;
 
   try {

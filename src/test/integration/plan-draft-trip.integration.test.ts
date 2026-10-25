@@ -294,6 +294,42 @@ describe("AI-01 create a Trip from a plan draft", () => {
     expect(draftResult.currentUserRole).toBe(manualBody.currentUserRole);
   });
 
+  it("accepts a 7-day packed draft larger than the default 16 KiB body limit", async () => {
+    const owner = await user("Large Draft Owner");
+    authMock.mockResolvedValue({ user: { id: owner.id } });
+    const places = Array.from({ length: 42 }, (_, index) => ({
+      key: `place_${index + 1}`,
+      name: `Điểm tham quan số ${index + 1} ở Đà Lạt`,
+      address: `Đường Trần Hưng Đạo số ${index + 1}, Phường Xuân Hương, Thành phố Đà Lạt, Lâm Đồng, Việt Nam`,
+      latitude: 11.94 + index / 1000,
+      longitude: 108.43 + index / 1000,
+      category: "viewpoint",
+    }));
+    const snapshot: PublicPlanSnapshotV1 = {
+      schemaVersion: 1,
+      notes: "Mang áo khoác, đặt phòng trước. ".repeat(20).trim(),
+      places,
+      days: Array.from({ length: 7 }, (_, day) => ({
+        dayIndex: day + 1,
+        notes: `Ngày ${day + 1}: khám phá trung tâm và vùng ven`,
+        items: Array.from({ length: 6 }, (_, order) => ({
+          placeKey: `place_${day * 6 + order + 1}`,
+          order,
+          startTime: `${String(7 + order * 2).padStart(2, "0")}:00`,
+          notes: "Hợp với sở thích thiên nhiên và cà phê, nên đến sớm để tránh đông. "
+            .repeat(3)
+            .trim(),
+        })),
+      })),
+    };
+    const body = draftBody({ title: "7 ngày ở Đà Lạt", snapshot });
+    expect(new TextEncoder().encode(JSON.stringify(body)).byteLength).toBeGreaterThan(16 * 1024);
+
+    const response = await draftRequest(body);
+    expect(response.status).toBe(201);
+    expect(await graphCounts()).toMatchObject({ places: 42, itineraries: 7, items: 42 });
+  });
+
   it("uses the custom name and currency when given and keeps the title otherwise", async () => {
     const owner = await user("Named Owner");
     const result = await createTripFromDraft(
