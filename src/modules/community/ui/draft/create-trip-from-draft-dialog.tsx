@@ -1,0 +1,189 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { LoaderCircle, TicketCheck } from "lucide-react";
+
+import type {
+  CreateTripFromDraftRequest,
+  PlanDraftDto,
+} from "@/modules/community/domain/plan-draft";
+import {
+  createTripFromDraft,
+  describeCreateTripError,
+} from "@/modules/community/ui/draft/plan-draft-api";
+import { DRAFT_TRIP_CURRENCIES, pluralize } from "@/modules/community/ui/draft/plan-draft-options";
+import { Button } from "@/shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
+
+export interface CreateTripFromDraftDialogProps {
+  draft: PlanDraftDto;
+  /** Runs after the Trip exists and before the redirect (clears the saved draft). */
+  onCreated?: () => void;
+}
+
+/** Start date, name and currency for a Trip made from a draft (after `ClonePlanDialog`). */
+export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDraftDialogProps) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const nameId = React.useId();
+  const startDateId = React.useId();
+  const currencyId = React.useId();
+  const errorId = React.useId();
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") ?? "").trim();
+    const body: CreateTripFromDraftRequest = {
+      title: draft.title,
+      destination: draft.destination,
+      snapshot: draft.snapshot,
+      startDate: String(form.get("startDate") ?? ""),
+      ...(name ? { name } : {}),
+      currency: String(form.get("currency") ?? "VND"),
+    };
+
+    setPending(true);
+    setError(null);
+    try {
+      const tripId = await createTripFromDraft(body);
+      onCreated?.();
+      router.push(`/trips/${encodeURIComponent(tripId)}/plan`);
+      router.refresh();
+    } catch (cause) {
+      setError(describeCreateTripError(cause));
+      setPending(false);
+    }
+  }
+
+  const describedBy = error ? errorId : undefined;
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (pending) return;
+        setOpen(nextOpen);
+        if (!nextOpen) setError(null);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button size="lg" className="w-full sm:w-auto">
+          <TicketCheck aria-hidden="true" />
+          Create trip
+        </Button>
+      </DialogTrigger>
+      <DialogContent aria-busy={pending || undefined}>
+        <DialogHeader>
+          <DialogTitle>Create a trip from this draft</DialogTitle>
+          <DialogDescription>
+            The trip starts private. Edit places, times and notes after.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)]">
+          <div className="min-w-0 px-5 py-4">
+            <p className="text-sm text-muted-foreground">To</p>
+            <p className="break-words font-condensed text-3xl font-extrabold leading-none">
+              {draft.destination}
+            </p>
+            <p className="mt-2 text-[0.8125rem] text-muted-foreground">
+              Places, days and notes go into the plan.
+            </p>
+          </div>
+          <div className="ticket-stub grid place-content-center px-6 pr-12 text-center">
+            <p className="whitespace-nowrap font-condensed text-3xl font-extrabold leading-none">
+              {pluralize(draft.snapshot.days.length, "day")}
+            </p>
+          </div>
+        </div>
+
+        <form className="grid gap-4" onSubmit={submit}>
+          <label className="grid gap-1.5 text-sm font-semibold" htmlFor={nameId}>
+            Trip name
+            <Input
+              id={nameId}
+              name="name"
+              defaultValue={draft.title}
+              required
+              maxLength={160}
+              disabled={pending}
+              autoComplete="off"
+              aria-describedby={describedBy}
+            />
+          </label>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-sm font-semibold" htmlFor={startDateId}>
+              Departure date
+              <Input
+                id={startDateId}
+                name="startDate"
+                type="date"
+                required
+                disabled={pending}
+                aria-describedby={describedBy}
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm font-semibold" htmlFor={currencyId}>
+              Currency
+              <select
+                id={currencyId}
+                name="currency"
+                defaultValue="VND"
+                disabled={pending}
+                aria-describedby={describedBy}
+                className="h-12 rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-foreground text-[0.9375rem] font-medium outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {DRAFT_TRIP_CURRENCIES.map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {code} · {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {error ? (
+            <p
+              id={errorId}
+              role="alert"
+              className="rounded-control border border-coral/30 bg-coral-soft px-3 py-2 text-sm text-foreground"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          <DialogFooter className="border-t border-border pt-5">
+            <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" size="lg" disabled={pending}>
+              {pending ? (
+                <LoaderCircle
+                  className="animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : (
+                <TicketCheck aria-hidden="true" />
+              )}
+              {pending ? "Creating trip…" : "Create private trip"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
