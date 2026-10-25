@@ -250,7 +250,7 @@ const options = PROVIDER_OPTIONS[env.AI_PROVIDER];   // bảng theo AI_PROVIDER,
 const client = new OpenAI({
   apiKey: env.AI_API_KEY,
   baseURL: env.AI_BASE_URL ?? options.defaultBaseUrl,
-  maxRetries: 1,
+  maxRetries: 0,                       // sửa khi merge B2: 1 retry SDK × 2 lần gọi có thể vượt 300 s
 });
 
 const completion = await client.chat.completions.create(

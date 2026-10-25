@@ -76,8 +76,12 @@ export interface ProviderOptions {
 export const AI_MAX_OUTPUT_TOKENS = 8_000;
 /** Per call; two calls plus Photon stay inside the route's `maxDuration` (300 s). */
 export const AI_REQUEST_TIMEOUT_MS = 90_000;
-/** The SDK retries a 429, 5xx or connection failure once before it throws. */
-export const AI_SDK_MAX_RETRIES = 1;
+/**
+ * No SDK retries: with one, a call could take 2 × 90 s and the service's JSON retry doubles that
+ * (360 s > maxDuration 300 s); a retried 429 also spends free-tier RPM. 429/5xx/timeouts answer
+ * 503 AI_UNAVAILABLE at once and the user can try again.
+ */
+export const AI_SDK_MAX_RETRIES = 0;
 const AI_TEMPERATURE = 0.4;
 
 /**

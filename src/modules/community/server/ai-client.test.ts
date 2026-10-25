@@ -120,7 +120,7 @@ describe("getAiProvider and isPlanDraftEnabled", () => {
       {
         apiKey: "secret-key",
         baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-        maxRetries: 1,
+        maxRetries: 0,
       },
     ]);
     expect(lastBody().model).toBe("gemini-3.5-flash-lite");
@@ -201,7 +201,7 @@ describe("PROVIDER_OPTIONS (plan 29 §6.2)", () => {
         { ok: true },
       );
 
-      expect(constructed).toEqual([{ apiKey: "k", baseURL: row.baseURL, maxRetries: 1 }]);
+      expect(constructed).toEqual([{ apiKey: "k", baseURL: row.baseURL, maxRetries: 0 }]);
       expect(create).toHaveBeenCalledTimes(1);
       const [body, requestOptions] = create.mock.calls[0];
       expect(requestOptions).toEqual({ timeout: AI_REQUEST_TIMEOUT_MS });
