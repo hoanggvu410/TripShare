@@ -1,0 +1,430 @@
+# AI-01 — Bản nháp lịch trình bằng AI (plan draft)
+
+- Task family: AI-01. User cho bắt đầu O1 ngày 2026-10-25, trước M9 R1, trên nhánh riêng `ai/ai-01` (worktree `D:/tripshare-worktrees/ai-01`, từ `main` @ `883b593`); merge vào `main` chỉ sau R1, vì M9 vẫn đang đóng băng tính năng.
+- Status: **FROZEN 2026-10-25** (user chốt plan). Lịch sử: DRAFT; sửa lần 1 cùng ngày (bỏ nhà cung cấp đắt tiền, chuyển sang lớp trừu tượng OpenAI-compatible); sửa lần 2 cùng ngày (chỉ free tier (D12), câu D9, biến `AI_PROVIDER`, D2 100/ngày toàn hệ thống, chốt 1 lần gọi lại). O1 xong trừ lần gọi thật (§10). Task Contracts: `docs/agents/tasks/ai-01-contracts.md`.
+- Owner: Orchestrator. Thực hiện bởi `backend` / `frontend` agent theo Task Contract, `verifier` cuối đợt.
+- Nhãn: **[Đã xác minh trong repo]** = đọc từ file ở `main` @ `246619a`; **[Khuyến nghị]** = đề xuất của Orchestrator; **cần xác minh** = thông tin nhà cung cấp (giá, hạn mức, tính năng) phải kiểm lại tài liệu chính thức trước khi chốt.
+- Ước lượng: O1 0,5–1 ngày (gồm tra giá và kiểm nhà cung cấp mặc định), B1 1–1,5 ngày, B2 2,5–3,5 ngày (thêm lớp provider và lần gọi lại), F1 2–3 ngày, E1 (đánh giá prompt trên ≥ 2 model) 1,5–2 ngày, V1 + O2 1 ngày. Tuần tự ~9–12 ngày; chạy B1 ∥ B2 ∥ F1 thì ~6–8 ngày.
+
+## 1. Mục tiêu và phạm vi
+
+**Mục tiêu:** người dùng nhập điểm đến, số ngày và sở thích; AI lập một bản nháp lịch trình theo từng ngày. Người dùng xem bản nháp trên bản đồ, rồi bấm một nút để tạo Trip mới từ bản nháp và sửa tiếp như mọi Trip khác.
+
+**Trong phạm vi:**
+
+- form yêu cầu có cấu trúc (điểm đến, số ngày, sở thích, nhịp độ, ngân sách, nhóm đi, ghi chú tự do);
+- một lần gọi AI (tối đa thêm 1 lần gọi lại khi JSON lỗi) qua giao diện OpenAI-compatible, trả JSON được kiểm bằng zod;
+- lớp trừu tượng `AiProvider` để đổi nhà cung cấp chỉ bằng biến môi trường;
+- tra tọa độ mọi địa điểm qua Photon (đã có), bỏ địa điểm không tìm thấy hoặc nằm ngoài vùng điểm đến;
+- trang xem trước bản nháp (danh sách ngày + bản đồ) và nút "Tạo lại";
+- tạo Trip từ bản nháp, dùng chung code tạo Trip với luồng clone public plan;
+- giới hạn số lần gọi theo người dùng và tổng theo ngày; tắt hẳn khi không có API key;
+- test với `AiProvider` được mock; một bộ đánh giá prompt chạy tay.
+
+**Ngoài phạm vi:** chatbot hỏi đáp; AI đọc hoặc sửa Trip đã có (gợi ý trong Plan đang mở); lưu lịch sử bản nháp; streaming từng ngày; giờ mở cửa, giá vé, thời tiết; route optimization (bỏ, xem D10); embedding, vector store, RAG; tự động chuyển sang nhà cung cấp dự phòng khi nhà cung cấp chính lỗi.
+
+## 2. Quyết định
+
+Đã chốt (user, 2026-10-25):
+
+- không dùng nhà cung cấp đắt tiền; dùng package `openai` với `baseURL` cấu hình được; interface `AiProvider`; mặc định dòng Flash-Lite của Gemini, tên model và giá lấy ở O1 từ trang giá chính thức;
+- biến tùy chọn `AI_PROVIDER` (`gemini` | `openai` | `deepseek` | `groq` | `custom`, mặc định `gemini`) chọn chế độ JSON (`json_schema` hay `json_object`), bảng tham số theo nhà cung cấp (`max_tokens`/`max_completion_tokens`, `temperature`, mức reasoning) và giá trị mặc định của `AI_BASE_URL`; cùng với `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` là 4 biến `AI_*`;
+- D2: 5 bản nháp/giờ và 15/ngày mỗi user, 100/ngày toàn hệ thống;
+- D9: câu thông báo ở hàng D9;
+- D12: chỉ dùng free tier;
+- JSON/zod lỗi → gọi lại tối đa 1 lần, không tính thêm lượt rate limit (§5.2).
+
+| # | Câu hỏi | Khuyến nghị | Lý do |
+|---|---|---|---|
+| D1 | Nhà cung cấp và model | [Khuyến nghị] Gemini dòng Flash-Lite qua endpoint OpenAI-compatible của Google. **Kết quả O1 (2026-10-25):** mặc định `gemini-3.5-flash-lite`. Flash-Lite rẻ nhất trên trang giá là `gemini-2.5-flash-lite`, nhưng Google đang giới hạn dòng 2.5 cho người đã dùng trước đó và khuyên project mới dùng 3.5 Flash-Lite. `gemini-3.1-flash-lite` rẻ hơn 3.5, nhưng có thể bị tắt sớm nhất ngày 2027-05-07. Cả hai đều miễn phí trên free tier (§7). Ứng viên so ở E1 (GPT-5 nano đã deprecated nên thay bằng `gpt-5.4-nano`; "DeepSeek chat" nay là `deepseek-flash`): `gemini-3.1-flash-lite`, `gemini-3.8-flash` (cao hơn một bậc), `openai/gpt-oss-20b` qua Groq (free), `deepseek-flash`, `gpt-5.4-nano`. Chọn cuối sau E1 theo chỉ số §5.5 và chi phí thực | Mọi ứng viên đều gọi được qua cùng một client OpenAI-compatible; đổi bằng `AI_PROVIDER` + `AI_MODEL` (và `AI_BASE_URL` khi khác mặc định), không sửa code |
+| D2 | Giới hạn | **Đã chốt:** 5 bản nháp/giờ và 15/ngày mỗi user; tổng 100/ngày toàn hệ thống. O1 so với hạn mức free thực tế (tính cả lần gọi lại: 100 bản nháp có thể tốn tới 200 request) và hạ thêm nếu hạn mức thấp hơn (§7). **Kết quả O1:** Google không công bố con số free tier; RPM/TPM/RPD chỉ xem được trong AI Studio theo từng project (§7). Chờ user đọc RPD của `gemini-3.5-flash-lite` trong AI Studio: nếu RPD < 200 thì đặt tổng/ngày = ⌊RPD / 2⌋ | Chặn lạm dụng và giữ trong hạn mức free; dùng lại bảng `RateLimitBucket` của M9-B2, không cần migration |
+| D3 | Số ngày tối đa | 1–7 ngày | Trip không có giới hạn số ngày, nhưng output dài làm chậm, dễ chạm `max_tokens` và tăng lỗi JSON ở model nhỏ; E1 có ca 7 ngày để kiểm |
+| D4 | Ngôn ngữ nội dung bản nháp | Tiếng Việt; `name` giữ tên địa phương để hiển thị, `searchQuery` dùng dạng Latin/tiếng Anh + tên thành phố | 10 plan mẫu (B7) đều tiếng Việt; Photon tìm tốt hơn với tên Latin ở Tokyo, Seoul, Bangkok (cần xác minh ở E1); giao diện app vẫn tiếng Anh như hiện tại |
+| D5 | Lưu bản nháp vào DB? | Không lưu | Không cần migration. Bản nháp nằm ở client; khi tạo Trip, server kiểm lại toàn bộ. Client sửa bản nháp cũng chỉ tạo ra Trip mà họ vốn tự tạo tay được |
+| D6 | Đặt code ở module nào | `community` | `community` đã có snapshot DTO, schema và code tạo Trip từ snapshot, và được phép phụ thuộc `planning` (Photon). Tạo module mới (`assistant`) phải sửa `eslint.config.mjs` và thứ hạng module trong `AGENTS.md` |
+| D7 | Lối vào | Trang `/trips/new/draft`, nút "Plan with AI" ở `/trips/new` và ở trạng thái My Trips trống | Không đổi navbar toàn cục (shared layout) |
+| D8 | Dependency | Thêm `openai`, pin phiên bản chính xác | Repo chỉ thêm dependency khi có Task Contract; một SDK dùng được cho mọi nhà cung cấp OpenAI-compatible, có sẵn lớp lỗi typed (`RateLimitError`, `APIConnectionError`, `APIError`) và timeout/retry |
+| D9 | Thông báo riêng tư | **Đã chốt:** dòng chữ dưới form: "Your request is sent to a third-party AI provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter personal information in the note." | Nội dung ghi chú tự do đi ra bên thứ ba; bản nháp không dùng dữ liệu Trip riêng tư nào. Đã xác minh 2026-10-25 (Gemini API Additional Terms, hiệu lực 2026-03-23): với Unpaid Services, Google dùng nội dung gửi lên và câu trả lời để cải thiện sản phẩm, người duyệt có thể đọc input/output, và điều khoản ghi "Do not submit sensitive, confidential, or personal information to the Unpaid Services"; câu D9 khớp với điều này. Khi bật paid tier (D12) thì sửa lại câu, bỏ phần "which may use it to improve its models"; khi đổi `AI_PROVIDER` thì sửa tên nhà cung cấp trong câu |
+| D10 | Bỏ route optimization | Xóa mục "v1 Stretch" ở `docs/01` và M10 ở plan 12; thay bằng AI-01 | Quyết định của user 2026-10-25 |
+| D11 | (đã bỏ) | — | — |
+| D12 | Free tier hay paid tier | **Đã chốt:** hiện chỉ dùng free tier của nhà cung cấp AI (demo đồ án), không bật thanh toán. Bật paid tier sau là tùy chọn và chỉ là cấu hình phía nhà cung cấp, không sửa code | Paid khác free ở ba điểm: (1) hạn mức cao hơn; (2) điều khoản dữ liệu: free bị dùng để cải thiện sản phẩm, paid thì không (Google chỉ lưu log có thời hạn để phát hiện vi phạm) — đã xác minh 2026-10-25; (3) phải gắn thanh toán. **Cách bật cho Gemini (trang Billing, cập nhật 2026-09-28):** trong AI Studio, trang API keys/Projects, bấm "Set up billing" cho project; liên kết một Cloud Billing account và nạp trước tối thiểu 5 USD (Prepay). Key không có cài đặt billing riêng mà "inherit the tier limits and billing status of the project", nên key hiện có dùng tiếp được; trang không nói rõ "không cần tạo lại". Trang không mô tả budget alert; thay vào đó có spend cap theo project (Experimental) và trần theo tier của billing account. Khi số dư Prepay về 0, mọi key của các project gắn với billing account đó lỗi 402. Khi bật thì sửa câu D9 và có thể nâng D2 |
+
+User cũng cần: lấy API key ở Google AI Studio (hoặc nhà cung cấp đã chọn ở D1); thêm `AI_API_KEY` (và `AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL` nếu khác mặc định) vào Vercel (Production) và `.env.local`.
+
+## 3. Hiện trạng có thể dùng lại
+
+[Đã xác minh trong repo]
+
+- **Snapshot:** `PublicPlanSnapshotV1` (`src/modules/community/domain/dto.ts`) gồm `places[]` (key `place_N`, tên, địa chỉ, tọa độ, category) và `days[]` (dayIndex, notes, items có `placeKey`, `order`, `startTime` `HH:mm`, `notes`), cùng `notes` toàn trip (≤ 4000). Schema zod: `publicPlanSnapshotV1Schema` (`community/domain/validation.ts`); `items` của một ngày được phép rỗng.
+- **Tạo Trip từ snapshot:** `clonePublicPlan` (`community/server/clone-plan-service.ts`) trong một transaction tạo Trip, `TripMember` OWNER, `Place`, `Itinerary` + items, và `YjsDocument` (`encodePlanDocument`). AI-01 tách phần này thành hàm dùng chung (B1).
+- **Hiển thị snapshot:** `PublicPlanDetail` và `PublicPlanMap` (`community/ui/detail/`) render ngày + bản đồ từ `plan.snapshot`; hiện nhận cả `PublicPlanDetailDto` (tác giả, ngày publish), nên cần tách phần thân (F1).
+- **Photon:** `place-search-service.ts` (`planning/server`) có `mapPhotonResponse`, timeout 5 s, Data Cache 1 ngày, bias theo `lat/lon`. `searchPlaces` bắt buộc quyền vào một Trip, nên cần thêm hàm tra cứu không gắn Trip (B2). `mapPhotonFeature` hiện bỏ qua thuộc tính `extent` của feature; §5.4 cần nó cho điểm đến.
+- **Rate limit:** `consumeRateLimit` / `enforceRateLimits` + `RATE_LIMITS` (`src/shared/http/rate-limit.ts`), cửa sổ cố định, thêm rule không cần migration.
+- **Env:** pattern biến tùy chọn `optionalNonEmptyString` (`src/shared/env/schema.ts`); thiếu Google OAuth thì ẩn nút. AI-01 làm giống vậy.
+- **Route:** POST dùng `assertSameOrigin` + `requireApiUser` + `parseJsonBody` + `errorResponse` (ví dụ `public-plans/[publicPlanId]/clone/route.ts`).
+
+## 4. Luồng hoạt động
+
+```text
+Form (/trips/new/draft)
+  → POST /api/v1/plan-drafts
+      1. kiểm user ACTIVE, same-origin, rate limit (user/giờ, user/ngày, toàn hệ thống/ngày) — 1 lượt
+      2. Photon: tra điểm đến → tâm (lat, lon) + extent. Không thấy → 422 DESTINATION_NOT_FOUND (chưa tốn tiền AI)
+      3. AiProvider.generateJson(system, userJson, schema) → zod safeParse;
+         lỗi JSON/zod → gọi lại tối đa 1 lần (không tính thêm lượt rate limit)
+      4. Photon: tra từng địa điểm bằng searchQuery (bias theo tâm, tối đa 3 request song song)
+      5. Bỏ địa điểm không tìm thấy hoặc ngoài vùng điểm đến (§5.4); gộp địa điểm trùng; đánh lại order
+      6. Đổi sang PublicPlanSnapshotV1 + danh sách đã bỏ + ngày trống + độ phủ sở thích → PlanDraftDto
+  ← 200 PlanDraftDto (không lưu DB)
+Xem trước (ngày + bản đồ + "đã bỏ N địa điểm") → "Tạo lại" | "Sửa yêu cầu" | "Create trip"
+  → POST /api/v1/plan-drafts/trips { draft.snapshot, title, destination, startDate, name?, currency }
+      kiểm lại snapshot bằng schema + giới hạn → tạo Trip bằng hàm dùng chung với clone
+  ← 201 TripDto → chuyển tới /trips/[id]/plan
+```
+
+Gọi AI chiếm khoảng 10% công việc. Phần còn lại là bước 2, 4, 5 (chống AI bịa địa điểm), trang xem trước, tạo Trip, giới hạn chi phí và test.
+
+## 5. Làm sao để AI đề xuất đúng yêu cầu
+
+Không có một mẹo duy nhất; độ chính xác đến từ năm lớp chồng lên nhau. Model giá rẻ biết ít hơn và ít ổn định hơn, nên lớp 3–5 càng quan trọng.
+
+### 5.1 Đầu vào có cấu trúc thay vì một ô chữ tự do
+
+`planDraftRequestSchema` (zod, `.strict()`):
+
+| Trường | Kiểu | Ràng buộc |
+|---|---|---|
+| `destination` | string | trim, 2–120 ký tự |
+| `days` | int | 1–7 (D3) |
+| `interests` | enum[] | 1–5 giá trị từ: `food`, `cafe`, `nature`, `beach`, `history`, `culture`, `shopping`, `nightlife`, `photography`, `adventure`, `family` |
+| `pace` | enum | `relaxed` (2–3 điểm/ngày), `balanced` (3–4), `packed` (5–6) |
+| `budget` | enum | `budget`, `moderate`, `premium` |
+| `group` | enum | `solo`, `couple`, `friends`, `family` |
+| `note` | string? | ≤ 500 ký tự, ví dụ "không ăn hải sản, có trẻ nhỏ" |
+
+Chọn từ danh sách giúp AI hiểu đúng ý, server kiểm được độ phủ, và việc so sánh kết quả khi đánh giá prompt dễ hơn.
+
+### 5.2 Schema output dành riêng cho AI
+
+AI không sinh tọa độ hay key; server tự gán. Schema zod `aiPlanDraftSchema` (JSON Schema gửi cho nhà cung cấp sinh bằng `z.toJSONSchema` của zod 4):
+
+```ts
+{
+  title: string;                 // "3 ngày Đà Lạt: cafe và thiên nhiên"
+  summary: string;               // 2–3 câu
+  days: Array<{
+    dayIndex: number;            // 1..N
+    theme: string;               // "Trung tâm và hồ Xuân Hương"
+    items: Array<{
+      name: string;              // tên địa phương, để hiển thị: "浅草寺", "Hồ Xuân Hương"
+      searchQuery: string;       // Latin/tiếng Anh + thành phố: "Senso-ji, Tokyo", "Ho Xuan Huong Lake, Da Lat"
+      category: string;          // "cafe", "viewpoint", "restaurant", ...
+      startTime: string | null;  // "HH:mm"
+      durationMinutes: number;
+      reason: string;            // vì sao hợp với yêu cầu, 1 câu
+      interests: string[];       // sở thích nào điểm này phục vụ
+    }>;
+  }>;
+  tips: string[];                // tối đa 5 lưu ý chung
+}
+```
+
+Cách ép định dạng JSON:
+
+- Dùng `response_format: { type: "json_schema", json_schema: { name, schema, strict: true } }` khi nhà cung cấp hỗ trợ (cần xác minh cho từng ứng viên D1 ở O1/E1).
+- Nếu không hỗ trợ: `response_format: { type: "json_object" }` và mô tả schema bằng chữ trong system prompt (§5.3 luật 9).
+- Trong mọi trường hợp, **luôn `safeParse` bằng zod**; ràng buộc mà JSON Schema của nhà cung cấp có thể không hỗ trợ (độ dài, regex, `minItems`) để ở bước zod.
+- **Đã chốt:** JSON không parse được hoặc zod lỗi → gọi lại **tối đa 1 lần** với cùng prompt, kèm một tin nhắn ngắn nêu lỗi zod đầu tiên. Lượt gọi lại không tính thêm vào rate limit của user. Vẫn lỗi → 502 `AI_DRAFT_FAILED`.
+
+### 5.3 System prompt rõ luật, kèm một ví dụ mẫu
+
+File `src/modules/community/server/plan-draft-prompt.ts`, cố định (không chèn ngày giờ hay id). System prompt cố định vẫn có lợi vì nhiều nhà cung cấp tự cache phần đầu prompt lặp lại (cần xác minh cho từng nhà cung cấp); plan không làm gì thêm cho việc cache. Nội dung chính:
+
+1. Vai trò: người lập lịch trình du lịch am hiểu địa phương, viết tiếng Việt (D4).
+2. Đúng **N ngày**, `dayIndex` từ 1 tới N; số điểm mỗi ngày theo `pace`.
+3. Chỉ chọn địa điểm **có thật, nổi tiếng, còn hoạt động**; không chắc thì chọn điểm nổi tiếng hơn; không bịa tên quán.
+4. Các điểm trong cùng một ngày nằm gần nhau; sắp theo thứ tự đi hợp lý; bữa ăn đúng giờ (sáng 7–9h, trưa 11–13h, tối 18–20h).
+5. Mỗi sở thích người dùng chọn xuất hiện ít nhất một lần trong cả chuyến; ghi rõ vào `interests`.
+6. Tôn trọng `budget`, `group`, `note` (dị ứng, trẻ nhỏ, người lớn tuổi...). Nếu `note` mâu thuẫn với an toàn hoặc không liên quan tới du lịch thì bỏ qua phần đó.
+7. `name` = tên địa phương như trên biển hiệu/bản đồ địa phương; `searchQuery` = tên dạng Latin hoặc tiếng Anh + tên thành phố (bắt buộc với điểm đến không dùng chữ Latin như Tokyo, Seoul, Bangkok).
+8. **Chỉ trả về một object JSON**, không markdown, không code fence, không lời giải thích trước hay sau.
+9. Nhắc lại cấu trúc schema §5.2 bằng chữ (tên trường, kiểu, ý nghĩa), vì model nhỏ làm theo tốt hơn khi schema có cả trong prompt.
+10. Một ví dụ hoàn chỉnh (few-shot) lấy từ plan mẫu Đà Lạt của B7 (`scripts/sample-plans-data.mjs`), chuyển sang schema §5.2.
+
+Yêu cầu của người dùng đi vào tin nhắn `user` dưới dạng JSON đã kiểm tra, không nằm trong system prompt.
+
+### 5.4 Kiểm tra và neo vào dữ liệu thật phía server
+
+- zod: số ngày đúng N, `dayIndex` liên tục, `startTime` đúng `HH:mm`, độ dài chuỗi theo giới hạn của `createPlaceSchema` (tên ≤ 160, category ≤ 80).
+- Photon: mỗi item tra bằng `searchQuery` với bias tâm điểm đến; lấy kết quả đầu tiên. Không có kết quả thì thử lại một lần bằng `name`. Vẫn không thấy → `NOT_FOUND`.
+- Vùng điểm đến — [Khuyến nghị], chốt sau E1: không dùng một hằng số 60 km cứng. Bán kính = nửa đường chéo của `extent` (bounding box) mà Photon trả cho điểm đến + một khoảng đệm, với sàn và trần cấu hình được (giá trị đầu để đo: sàn 30 km, đệm 20 km, trần 150 km). Điểm đến không có `extent` (cần xác minh Photon trả `extent` cho loại kết quả nào) dùng sàn. Chuyến theo vùng (Hà Giang, Hakone) được nới nhờ `extent` của tỉnh/vùng; E1 đo tỷ lệ bị loại oan. Ngoài bán kính → `TOO_FAR`.
+- Ngưỡng thất bại — [Khuyến nghị], chốt sau E1: chỉ trả 502 `AI_DRAFT_FAILED` khi tổng số item còn lại < 50% số item AI đề xuất. Ngày bị lọc hết **không** tự động 502: ngày đó giữ trong snapshot với `items` rỗng, được liệt kê trong `emptyDays` của DTO và UI cảnh báo. Không tự gọi lại AI vì lý do này (lần gọi lại ở §5.2 chỉ dành cho lỗi JSON/zod).
+- Độ phủ: đếm số item cho từng sở thích đã chọn; sở thích nào bằng 0 thì UI hiện cảnh báo nhẹ.
+
+### 5.5 Đo bằng bộ đánh giá trước khi bật cho người dùng (E1)
+
+13 yêu cầu cố định: 12 điểm đến (Hà Nội, Hội An, Đà Lạt, Phú Quốc, Sa Pa, Huế, Cần Thơ, Hà Giang, Tokyo, Seoul, Bangkok, Paris; trộn số ngày, nhịp độ, sở thích, `note`) và 1 ca 7 ngày nhịp `packed` để kiểm giới hạn `max_tokens`. Script `scripts/eval-plan-draft.mjs` (chạy tay, dùng key free tier; hết hạn mức thì chạy tiếp hôm sau hoặc giảm số ca, không tự bật paid tier) gọi service thật, chạy trên **ít nhất 2 model** của D1, và in:
+
+| Chỉ số | Ngưỡng đạt |
+|---|---|
+| Đúng số ngày | 100% |
+| JSON hợp lệ ngay lần đầu / sau 1 lần gọi lại | ghi lại / 100% |
+| Ca 7 ngày không bị cắt (`finish_reason` ≠ `length`) | đạt |
+| Tỷ lệ địa điểm tra được trên Photon | ≥ 80% |
+| Tỷ lệ bị `TOO_FAR` | ≤ 5% |
+| Sở thích được phủ | ≥ 95% |
+| Thời gian trung bình / tối đa | ghi lại, so với `maxDuration` |
+| Token vào/ra trung bình (từ `usage`) và chi phí thực | ghi lại; dùng để chốt D1 và §7 |
+
+Sửa prompt rồi chạy lại cho tới khi đạt; ghi kết quả từng lần (theo từng model) vào §10 của plan này.
+
+## 6. Thiết kế chi tiết
+
+### 6.1 Domain (`src/modules/community/domain/plan-draft.ts`, đóng băng ở O1)
+
+- `planDraftRequestSchema` (§5.1), `aiPlanDraftSchema` (§5.2).
+- `PlanDraftDto`:
+
+```ts
+interface PlanDraftDto {
+  title: string;
+  destination: string;          // tên đã chuẩn hóa từ Photon
+  durationDays: number;
+  snapshot: PublicPlanSnapshotV1;
+  dropped: Array<{ dayIndex: number; name: string; reason: "NOT_FOUND" | "TOO_FAR" }>;
+  emptyDays: number[];          // dayIndex của các ngày bị lọc hết item
+  interestCoverage: Record<string, number>;
+  generatedAt: string;
+}
+```
+
+- `createTripFromDraftSchema`: `{ title (1–160), destination (1–120), snapshot: publicPlanSnapshotV1Schema, startDate, name?, currency }`. Thêm giới hạn: `days.length` 1–7, `places.length` ≤ 60, mỗi ngày ≤ 10 item, các ràng buộc key/order như `validateSnapshot` của clone.
+- Hàm thuần `toSnapshot(aiDraft, geocoded)`: gán `place_N`, gộp địa điểm trùng (cùng tên + tọa độ làm tròn 4 chữ số), `order` liên tục, `notes` của item = `reason` + thời lượng, `notes` của ngày = `theme`, `notes` toàn trip = `summary` + `tips` (cắt ≤ 4000).
+- Hàm thuần `distanceKm` (haversine), `regionRadiusKm(extent, config)`, `interestCoverage`.
+
+**Đóng băng ở O1** (`plan-draft.ts`, commit baseline ở §10). Tên và khác biệt so với phác thảo trên:
+
+| Phác thảo | Bản đóng băng | Ghi chú |
+|---|---|---|
+| mỗi ngày ≤ 10 item | `PLAN_DRAFT_MAX_ITEMS_PER_DAY = 8` | 7 ngày × 10 = 70 vượt trần 60 place; nhịp `packed` chỉ cần 5–6 điểm. 7 × 8 = 56 ≤ 60 |
+| `toSnapshot`, `interestCoverage` | `buildPlanDraft(input)` → `{ draft: PlanDraftDto, proposedItemCount, keptItemCount }`; `isPlanDraftUsable(result)` cho ngưỡng 50% | Lọc `TOO_FAR` (theo `regionRadiusKm`) và tính độ phủ nằm trong `buildPlanDraft`; B2 chỉ truyền một `ItemGeocode` (`FOUND` / `NOT_FOUND`) cho mỗi item |
+| zod `safeParse` ở service | `parseAiPlanDraft(value, request)` → `{ ok, draft }` / `{ ok: false, issue }` | Chỉ lỗi hình dạng, sai số ngày, ngày không có điểm là thất bại (→ gọi lại, `issue` là câu gửi kèm). Độ dài, `startTime` sai dạng, `durationMinutes` ngoài 15–720 được sửa tại chỗ; `dayIndex` đánh lại theo vị trí |
+| `extent` của Photon | `GeoExtent { west, south, east, north }` | B2 đổi định dạng `extent` của Photon sang kiểu này (thứ tự phần tử của Photon cần xác minh khi làm B2) |
+| JSON Schema | `aiPlanDraftJsonSchema()` (bỏ khóa `$schema`), `AI_PLAN_DRAFT_SCHEMA_NAME = "plan_draft"` | Mọi trường bắt buộc, `additionalProperties: false` (đủ điều kiện strict của Groq/OpenAI) |
+| — | `planDraftSnapshotSchema` | Kiểm lại snapshot client gửi lên; ghi chú item ≤ 1000, ghi chú ngày ≤ 500 |
+| "export trong barrel" (O1 bước 4) | Không có barrel | `domain/` được import theo đường dẫn (`AGENTS.md`: không có client barrel); `@/modules/community/domain/plan-draft` |
+
+### 6.2 Server
+
+| File | Nội dung | Task |
+|---|---|---|
+| `community/server/snapshot-trip.ts` | `createTripFromSnapshot(transaction, { userId, snapshot, startDate, name, description, destination, currency, coverKey, attribution \| null })`, tách nguyên văn từ `clonePublicPlan` | B1 |
+| `community/server/clone-plan-service.ts` | Gọi hàm trên, giữ nguyên hành vi | B1 |
+| `community/server/plan-draft-trip-service.ts` | `createTripFromDraft(userId, input)`: kiểm user ACTIVE, gọi `createTripFromSnapshot` không attribution, `coverKey` null (dùng marble theo điểm đến) | B1 |
+| `community/server/ai-client.ts` | Interface `AiProvider`, `createOpenAiCompatibleProvider(config)`, `getAiProvider()` (đọc env; thiếu key → `AppError` 503 `AI_UNAVAILABLE`) | B2 |
+| `community/server/plan-draft-prompt.ts` | System prompt + ví dụ (§5.3) | B2 |
+| `community/server/plan-draft-service.ts` | `generatePlanDraft(userId, input, provider = getAiProvider())`: luồng §4 bước 2–6, gồm `safeParse` và lần gọi lại; chỉ biết `AiProvider` | B2 |
+| `planning/server/place-search-service.ts` | Thêm `geocodeQuery(query, bias?)` không cần Trip (dùng lại `fetchPhoton`, `mapPhotonResponse`) và trả thêm `extent` khi có; `searchPlaces` giữ nguyên | B2 |
+| `shared/env/schema.ts`, `server.ts` | `aiEnvironmentSchema`: `AI_API_KEY` tùy chọn; `AI_PROVIDER` tùy chọn (enum `gemini` \| `openai` \| `deepseek` \| `groq` \| `custom`, mặc định `gemini`); `AI_BASE_URL` tùy chọn (URL, mặc định theo `AI_PROVIDER`; URL từng nhà cung cấp cần xác minh ở O1; bắt buộc khi `custom`); `AI_MODEL` tùy chọn (mặc định theo `AI_PROVIDER`, chốt ở O1; bắt buộc khi `custom`); `getAiEnvironment()`; `isPlanDraftEnabled()` = có `AI_API_KEY` | B2 |
+| `shared/http/rate-limit.ts` | Thêm `planDraftHour` (5/giờ/user), `planDraftDay` (15/ngày/user), `planDraftGlobalDay` (100/ngày toàn hệ thống) (D2) và `planDraftCreate` (20/giờ) | B2 |
+
+Interface:
+
+```ts
+export interface AiJsonSchema {
+  name: string;                        // "plan_draft"
+  schema: Record<string, unknown>;     // từ z.toJSONSchema(aiPlanDraftSchema)
+}
+
+export interface AiProvider {
+  /** Trả JSON đã parse (chưa kiểm zod). Ném AppError 502/503 theo bảng lỗi dưới. */
+  generateJson(system: string, userJson: string, schema: AiJsonSchema): Promise<unknown>;
+}
+```
+
+Bản cài đặt OpenAI-compatible (tên hàm theo tài liệu package `openai`, kiểm lại khi cài):
+
+```ts
+const options = PROVIDER_OPTIONS[env.AI_PROVIDER];   // bảng theo AI_PROVIDER, xem dưới
+const client = new OpenAI({
+  apiKey: env.AI_API_KEY,
+  baseURL: env.AI_BASE_URL ?? options.defaultBaseUrl,
+  maxRetries: 1,
+});
+
+const completion = await client.chat.completions.create(
+  {
+    model: env.AI_MODEL ?? options.defaultModel,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: userJson },
+    ],
+    response_format: options.jsonMode === "json_schema"
+      ? { type: "json_schema", json_schema: { name: schema.name, schema: schema.schema, strict: true } }
+      : { type: "json_object" },
+    ...options.requestParams(8000),     // max_tokens hoặc max_completion_tokens, temperature, mức reasoning
+  },
+  { timeout: 90_000 },                 // timeout là tùy chọn request, không nằm trong body
+);
+```
+
+- `PROVIDER_OPTIONS` (trong `ai-client.ts`) có một dòng cho mỗi giá trị của `AI_PROVIDER`: `defaultBaseUrl`, `defaultModel`, `jsonMode` (`json_schema` hay `json_object`) và `requestParams` (tên tham số giới hạn output, có gửi `temperature` không, tham số chọn mức reasoning thấp nhất). `custom` dùng `json_object`, `max_tokens`, `temperature`, không có mặc định cho URL và model. Giá trị từng dòng cần xác minh ở O1/E1; `jsonMode` do `AI_PROVIDER` quyết định, không có biến môi trường riêng.
+- Khác biệt đã biết (cần xác minh ở O1/E1): model reasoning (ví dụ dòng GPT-5, `AI_PROVIDER=openai`) có thể dùng `max_completion_tokens` thay `max_tokens`, không nhận `temperature`, và tính token reasoning vào output; một số nhà cung cấp chỉ hỗ trợ `json_object`. `plan-draft-service.ts` không biết các khác biệt này.
+
+`PROVIDER_OPTIONS` chốt ở O1 (tra trang chính thức ngày 2026-10-25; ô ghi "cần xác minh" là chưa có trên trang, B2 kiểm bằng test giả, E1 kiểm bằng gọi thật):
+
+| `AI_PROVIDER` | `defaultBaseUrl` | `defaultModel` | `jsonMode` | Tham số |
+|---|---|---|---|---|
+| `gemini` (mặc định) | `https://generativelanguage.googleapis.com/v1beta/openai/` (trang OpenAI compatibility) | `gemini-3.5-flash-lite` | `json_schema` (trang có mục Structured output dùng `zodResponseFormat`; chưa gọi thật, xem §10) | `max_tokens`, `temperature` (cần xác minh); `reasoning_effort: "low"` — Gemini 3 không tắt được thinking, giá trị cho phép `minimal`/`low`/`medium`/`high`; bảng ánh xạ chưa liệt kê 3.5 Flash-Lite (cần xác minh) |
+| `openai` | `https://api.openai.com/v1` (mặc định của SDK) | `gpt-5.4-nano` | `json_schema` (đã xác minh cho `gpt-5-nano`; cho `gpt-5.4-nano` cần xác minh) | `max_completion_tokens`, không gửi `temperature`, `reasoning_effort` mức thấp nhất (cần xác minh) |
+| `deepseek` | `https://api.deepseek.com` | `deepseek-flash` | `json_object` (trang JSON mode; `response_format` chỉ nhận `text`/`json_object`) | `max_tokens`, `temperature` (không có tác dụng khi thinking bật), `reasoning_effort: "none"` (giá trị: `none`/`low`/`high`/`max`, mặc định `high`). Prompt phải có chữ "json" (luật §5.3 số 8 đã có); API "may occasionally return empty content" → coi như lỗi JSON, gọi lại |
+| `groq` | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` | `json_schema` với `strict: true` (model này hỗ trợ constrained decoding; strict yêu cầu mọi trường `required` và `additionalProperties: false`, schema đã đáp ứng) | `max_tokens` (cần xác minh), `temperature` (0 bị đổi thành 1e-8), `reasoning_effort: "low"` (cần xác minh) |
+| `custom` | không có, bắt buộc `AI_BASE_URL` | không có, bắt buộc `AI_MODEL` | `json_object` | `max_tokens`, `temperature`, không gửi tham số reasoning |
+- Hai lần gọi (lần đầu + 1 lần gọi lại) cộng thêm Photon phải nằm trong `maxDuration` của route.
+
+Xử lý kết quả:
+
+| Tình huống | Kết quả |
+|---|---|
+| `finish_reason === "length"` (bị cắt do `max_tokens`) | 502 `AI_DRAFT_FAILED` (không gọi lại: output sẽ lại dài như vậy) |
+| Model từ chối (`message.refusal` có nội dung hoặc `finish_reason === "content_filter"`) | 502 `AI_DRAFT_FAILED` |
+| JSON không parse được hoặc zod lỗi | gọi lại 1 lần; vẫn lỗi → 502 `AI_DRAFT_FAILED` |
+| `OpenAI.RateLimitError`, `OpenAI.APIConnectionError` (gồm timeout), `APIError` có `status` ≥ 500 | 503 `AI_UNAVAILABLE` |
+| Thiếu `AI_API_KEY` | 503 `AI_UNAVAILABLE` (và `isPlanDraftEnabled()` false nên UI không hiện lối vào) |
+| Lỗi khác (ví dụ 400/401 do cấu hình sai) | để `errorResponse` log 500 như hiện có (B1 của M9) |
+
+Log: chỉ ghi model, `usage` (token vào/ra), thời gian, số lần gọi, số item bị bỏ. Không bao giờ log `note` hay `destination` (giống quy tắc của place search).
+
+### 6.3 Route (`src/app/api/v1/plan-drafts/`)
+
+| Route | Body | Thành công | Lỗi |
+|---|---|---|---|
+| `POST /api/v1/plan-drafts` | `planDraftRequestSchema` | 200 `PlanDraftDto` | 400 validation, 401, 403 `ACCOUNT_DISABLED`, 403 `INVALID_ORIGIN`, 422 `DESTINATION_NOT_FOUND`, 429, 502 `AI_DRAFT_FAILED`, 503 `AI_UNAVAILABLE`, 503 `GEOCODING_UNAVAILABLE` |
+| `POST /api/v1/plan-drafts/trips` | `createTripFromDraftSchema` | 201 trip (cùng hình dạng trả về khi tạo Trip) | 400, 401, 403, 429 |
+
+`export const maxDuration = 300` cho route thứ nhất (giống các route Liveblocks ở M9-B6). Rate limit (D2: 5/giờ và 15/ngày mỗi user, 100/ngày toàn hệ thống) đếm **trước** khi gọi Photon/AI, đúng 1 lượt mỗi request kể cả khi có lần gọi lại. Lượt bị lỗi do AI vẫn tính vào giới hạn (chống spam "tạo lại").
+
+### 6.4 UI
+
+| File | Nội dung | Task |
+|---|---|---|
+| `src/app/trips/new/draft/page.tsx` | Server page: `requireCurrentUser`, `isPlanDraftEnabled()` sai thì `notFound()` | F1 |
+| `community/ui/draft/plan-draft-form.tsx` | Form §5.1: ô điểm đến, stepper số ngày, chip sở thích (1–5), segmented nhịp độ/ngân sách/nhóm, ghi chú; dòng riêng tư ngay dưới ô ghi chú, đúng câu D9: "Your request is sent to a third-party AI provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter personal information in the note." | F1 |
+| `community/ui/draft/plan-draft-preview.tsx` | Danh sách ngày + bản đồ, "Removed N places we couldn't find on the map", cảnh báo ngày trống (`emptyDays`) và độ phủ, nhãn "AI draft — check opening hours before you go" | F1 |
+| `community/ui/draft/create-trip-from-draft-dialog.tsx` | startDate, tên, currency (theo mẫu `clone-plan-dialog.tsx`) → chuyển tới `/trips/[id]/plan` | F1 |
+| `community/ui/detail/plan-snapshot-view.tsx` | Tách phần thân (ngày + map) khỏi `PublicPlanDetail` để bản nháp dùng lại; `PublicPlanDetail` gọi lại component này, giao diện không đổi | F1 |
+| `/trips/new` + trạng thái My Trips trống | Nút "Plan with AI" khi tính năng bật | F1 |
+
+Trạng thái chờ: khung xương (skeleton) của danh sách ngày + chữ "Usually takes under a minute" (chỉnh theo số đo E1); nút hủy (AbortController). Lỗi 429 hiện thời gian chờ; 422 đánh dấu ô điểm đến; 502 có nút "Try again". Bản nháp giữ trong state của trang (thêm `sessionStorage` cho lần reload, bọc try/catch). Theo theme UI-02, kiểm cả 1440 và 390, sáng và tối.
+
+## 7. Chi phí và độ trễ (ước lượng)
+
+Giả định mỗi bản nháp 3 ngày: ~3.000 token vào (system + ví dụ + yêu cầu), ~4.000 token ra (JSON; với model reasoning, token reasoning cộng vào output). Lần gọi lại (nếu có) nhân đôi chi phí của bản nháp đó.
+
+Theo D12, hiện chỉ dùng free tier nên chi phí thực tế là 0; bảng dưới chỉ để tham khảo cho phương án bật paid tier sau.
+
+**Giá tra trên trang chính thức ngày 2026-10-25** (Standard/paid, USD / 1M token; chi phí mỗi bản nháp là phép tính của Orchestrator theo giả định trên, chưa đo `usage` thật):
+
+| Model | Nguồn | Free tier | Giá vào / ra | ~USD mỗi bản nháp | 150 bản nháp/tháng |
+|---|---|---|---|---|---|
+| `gemini-3.5-flash-lite` (mặc định D1) | ai.google.dev/gemini-api/docs/pricing (cập nhật 2026-10-22) | Có, "Free of charge" | 0,30 / 2,50 (ra gồm token thinking) | ~0,011 | ~1,7 |
+| `gemini-3.1-flash-lite` | như trên | Có | 0,25 / 1,50 | ~0,007 | ~1,0 |
+| `gemini-2.5-flash-lite` (giới hạn cho người dùng cũ) | như trên | Có | 0,10 / 0,40 | ~0,002 | ~0,3 |
+| `gemini-3.8-flash` (cao hơn một bậc) | như trên | Có | 0,75 / 3,75 tới 2026-12-31; 1,50 / 7,50 từ 2027-01-01 | ~0,017 (từ 2027: ~0,035) | ~2,6 (từ 2027: ~5,2) |
+| `gpt-5.4-nano` | developers.openai.com/api/docs/pricing | Không thấy free tier | 0,20 / 1,25 (cached input 0,02) | ~0,006 (cộng token reasoning) | ~0,8 |
+| `deepseek-flash` | api-docs.deepseek.com/quick_start/pricing | Không thấy free tier/credit | giờ cao điểm 0,30 / 1,20; ngoài giờ cao điểm bằng một nửa (cao điểm 01:00–04:00 và 06:00–10:00 UTC, thứ Hai–thứ Sáu) | ~0,003–0,006 | ~0,4–0,9 |
+| `openai/gpt-oss-20b` (Groq) | console.groq.com/docs/models | Có free plan | 0,075 / 0,30 | ~0,0014 | ~0,2 |
+
+Ghi chú: `gpt-5-nano` (0,05 / 0,40) đã "Deprecated" trên trang model; trang pricing của Gemini bị cắt khi đọc nên hàng 2.5 Flash-Lite được đọc lại riêng, kết quả khớp.
+
+**Hạn mức free (tra 2026-10-25):**
+
+- Gemini (trang Rate limits, cập nhật 2026-10-15): không có bảng số cho từng model. Trang ghi "Rate limits depend on a variety of factors (such as your usage tier) and can be viewed in Google AI Studio"; hạn mức tính **theo project, không theo API key**; RPD reset lúc nửa đêm giờ Thái Bình Dương. Số thật phải đọc ở AI Studio (`aistudio.google.com/rate-limit`) bằng tài khoản của user.
+- Groq (trang Rate limits): bảng trả về là "base limits for the Developer plan" (ví dụ `openai/gpt-oss-20b` 30 RPM / 1K RPD / 8K TPM / 200K TPD), không phải Free plan; trang Models ghi TPM khác. Hạn mức tính theo organization. Số Free plan thật xem ở `console.groq.com/settings/limits`.
+- OpenAI, DeepSeek: không có free tier cho model trên các trang đã đọc.
+
+- Free tier (dev, E1 và production — D12): không tốn tiền. Giới hạn tổng của D2 (100/ngày; mỗi bản nháp có thể tốn 2 request khi gọi lại, tức tới 200 request/ngày) phải ≤ RPD free của project; nếu RPD < 200 thì hạ tổng/ngày xuống ⌊RPD / 2⌋. Vượt hạn mức → nhà cung cấp trả 429 → 503 `AI_UNAVAILABLE`.
+- Điều khoản Gemini: "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom." TripShare nhắm người dùng Việt Nam; nếu có người dùng ở EEA/Thụy Sĩ/Anh thì phải bật paid (D12).
+- Tham khảo cho phương án paid tier sau: theo bảng trên, khoảng 0,0014–0,017 USD mỗi bản nháp, 150 bản nháp/tháng khoảng 0,2–2,6 USD (Gemini 3.8 Flash từ 2027 cao gấp đôi). Khi bật paid thì có thể nâng D2; Gemini Prepay cần nạp tối thiểu 5 USD (D12).
+- Độ trễ: phần lớn nằm ở bước sinh output; E1 đo thật cho từng model. Photon thêm khoảng 1–5 s cho 10–20 địa điểm (3 request song song, Data Cache 1 ngày). Vercel Hobby + Fluid compute cho tối đa 300 s (M9-B6).
+- Photon public có chính sách sử dụng hợp lý (cần xác minh): mỗi bản nháp ~10–25 request; giới hạn D2 giữ tổng lượng ở mức thấp. `GEOCODING_BASE_URL` cho phép đổi sang Photon tự host nếu cần.
+
+## 8. Rủi ro
+
+| Rủi ro | Mức | Cách xử lý |
+|---|---|---|
+| AI bịa hoặc đưa địa điểm đã đóng cửa | Cao | §5.3 luật 3, §5.4 tra Photon + lọc theo vùng, nhãn "AI draft" trên UI; người dùng sửa được mọi thứ sau khi tạo Trip |
+| Model rẻ biết ít địa điểm nhỏ nên Photon loại nhiều | Cao | Prompt ưu tiên điểm nổi tiếng; E1 đo tỷ lệ tra được; nâng lên model cao hơn một bậc (D1) nếu không đạt ngưỡng §5.5 |
+| OSM ở Việt Nam thiếu quán nhỏ → bị bỏ nhiều | Trung bình | Thử lại bằng `name`; ngưỡng 50%; ngày trống chỉ cảnh báo |
+| Model rẻ trả JSON sai hình dạng | Trung bình | `json_schema` khi có, mô tả schema trong prompt, zod `safeParse`, 1 lần gọi lại; E1 đo tỷ lệ |
+| Nhà cung cấp không hỗ trợ `json_schema` | Trung bình | `json_object` + mô tả schema trong prompt + zod (§5.2) |
+| Chi phí phát sinh | Thấp | Free tier (D12) không tốn tiền; nếu sau này bật paid thì D2 + cảnh báo ngân sách + log `usage` |
+| Nhà cung cấp đổi hoặc cắt hạn mức free | Trung bình | O1 tra hạn mức và đặt D2 ≤ hạn mức; 429 → 503 `AI_UNAVAILABLE` với thông báo thân thiện trên UI; đổi nhà cung cấp chỉ bằng biến môi trường (`AI_PROVIDER=groq` free, `AI_PROVIDER=deepseek` rẻ); hoặc bật paid tier (D12) |
+| Request chậm hoặc timeout | Trung bình | `maxDuration = 300`, timeout 90 s mỗi lần gọi, D3 tối đa 7 ngày, nút hủy |
+| Refactor tạo Trip làm hỏng clone | Trung bình | B1 tách nguyên văn; integration test clone hiện có phải pass không sửa |
+| Prompt injection qua `note` | Thấp | Chỉ ảnh hưởng bản nháp của chính người gửi; output đi qua zod; không có tool, không đọc dữ liệu người khác |
+| Dữ liệu gửi bên thứ ba | Trung bình | Chấp nhận vì là demo đồ án (D12) và đã có thông báo D9 dặn không nhập thông tin cá nhân; không gửi dữ liệu Trip hay thông tin tài khoản |
+
+## 9. Task DAG
+
+```text
+O1 (Orchestrator: chốt §2, tra giá + tên model, cài openai, kiểm nhà cung cấp mặc định, đóng băng plan-draft.ts, contracts)
+ ├─► B1 backend: snapshot-trip refactor + create-trip-from-draft
+ ├─► B2 backend: AiProvider, prompt, geocode, plan-draft service + route, env, rate limit
+ └─► F1 frontend: trang draft, form, preview, dialog (mock theo DTO đã đóng băng)
+B1, B2, F1 ─► E1 (đánh giá prompt trên ≥ 2 model, chạy tay) ─► V1 verifier ─► O2 docs + merge
+```
+
+Sở hữu file tách biệt: B1 = `snapshot-trip.ts`, `clone-plan-service.ts`, `plan-draft-trip-service.ts`, `src/app/api/v1/plan-drafts/trips/`; B2 = `ai-client.ts`, `plan-draft-prompt.ts`, `plan-draft-service.ts`, `planning/server/place-search-service.ts`, `src/shared/env/*`, `src/shared/http/rate-limit.ts`, `src/app/api/v1/plan-drafts/route.ts`; F1 = `community/ui/draft/*`, `community/ui/detail/plan-snapshot-view.tsx` + `public-plan-detail.tsx`, `src/app/trips/new/**`, trạng thái My Trips trống. `community/server.ts` (barrel) và `package.json`/lockfile chỉ Orchestrator sửa. Docs chung ghi nháp vào `docs/plans/ai-01-drafts/` rồi gộp ở O2 (như FEAT-01).
+
+### O1 — Chuẩn bị (Orchestrator)
+
+1. User chốt các điểm còn mở ở §2; ghi vào §2.
+2. Tra trang chính thức của Gemini, OpenAI, DeepSeek, Groq: tên model hiện hành, giá, hạn mức free tier (request/phút, request/ngày), điều khoản dữ liệu free/paid; ghi vào §7 kèm ngày tra. So hạn mức free của nhà cung cấp mặc định với D2 (tính cả lần gọi lại) và hạ D2 nếu cần. Ghi cách bật paid cho Gemini (Cloud Billing, có cần tạo lại key không, cảnh báo ngân sách) để dùng sau (D12). Chốt URL endpoint OpenAI-compatible và model mặc định cho từng giá trị `AI_PROVIDER`.
+3. Tạo nhánh từ `main` sau R1; cài `openai` (phiên bản chính xác). Kiểm bằng typecheck: client với `baseURL` tùy chỉnh, `response_format` kiểu `json_schema` với schema sinh từ `z.toJSONSchema`, và bảng `PROVIDER_OPTIONS` cho 5 giá trị `AI_PROVIDER`. Một lần gọi thật bằng key free tier tới `AI_PROVIDER=gemini` nếu user cho phép, để xác nhận `json_schema` được hỗ trợ và chốt `jsonMode` của dòng `gemini`.
+4. Viết `community/domain/plan-draft.ts` (schema + DTO + hàm thuần có test; `domain/` import theo đường dẫn, không có barrel — xem §6.1); commit; SHA đó là baseline.
+5. Viết Task Contracts `docs/agents/tasks/ai-01-contracts.md`.
+
+### B1 — Tạo Trip từ snapshot (backend)
+
+- Tách `createTripFromSnapshot`; clone gọi lại; thêm `createTripFromDraft` + route.
+- Test: integration (PostgreSQL) — Trip, OWNER, Place, Itinerary + items, `YjsDocument` giải mã ra đúng plan; ngày có `items` rỗng tạo được; không có attribution; snapshot sai key/order → 400; user không ACTIVE → 403; toàn bộ test clone cũ pass không sửa.
+
+### B2 — Sinh bản nháp (backend)
+
+- Mọi file B2 ở §6.2/§6.3.
+- Unit test cho `plan-draft-service.ts` với `AiProvider` mock (không mock package `openai`) và `fetch` Photon mock: luồng thành công; `DESTINATION_NOT_FOUND` không gọi AI; bỏ `NOT_FOUND`/`TOO_FAR`; bán kính theo `extent` (có/không có `extent`, sàn, trần); ngày bị lọc hết → `emptyDays`, không 502; dưới 50% → 502; JSON/zod lỗi lần đầu rồi đúng lần hai → 200 với đúng 2 lần gọi provider và 1 lượt rate limit; lỗi cả hai lần → 502; rate limit đếm trước khi gọi AI; log không chứa `note`/`destination`.
+- Unit test cho `ai-client.ts` với client `openai` giả: `finish_reason === "length"` → 502; refusal / `content_filter` → 502; `RateLimitError`, `APIConnectionError`, status ≥ 500 → 503; thiếu key → 503 và `isPlanDraftEnabled()` false; với từng giá trị `AI_PROVIDER`: `response_format` đúng (`json_schema` hay `json_object`), tham số đúng (`max_tokens` hay `max_completion_tokens`, có/không `temperature`, mức reasoning), `baseURL` mặc định đúng và `AI_BASE_URL` ghi đè được; `custom` thiếu `AI_BASE_URL` hoặc `AI_MODEL` → lỗi cấu hình khi đọc env.
+- Test prompt: chuỗi system cố định giữa hai lần build (snapshot test), có luật "chỉ JSON", ví dụ few-shot đọc đúng `aiPlanDraftSchema`.
+
+### F1 — Giao diện (frontend)
+
+- Mọi file F1 ở §6.4; client adapter gọi hai route.
+- Component test: validation form (1–5 sở thích, 1–7 ngày, note ≤ 500); trạng thái chờ / hủy / lỗi 422, 429, 502, 503; preview hiện danh sách đã bỏ, ngày trống và cảnh báo độ phủ; dialog tạo Trip; `PublicPlanDetail` vẫn render như cũ.
+- E2E (`src/test/e2e/plan-draft.spec.ts`): `page.route` trả fixture cho `POST /api/v1/plan-drafts`, sau đó tạo Trip thật qua route thứ hai, mở `/trips/[id]/plan` thấy đúng ngày và địa điểm. CI không gọi nhà cung cấp AI nào.
+- Ảnh chụp 1440/390, sáng/tối cho form, chờ, preview, lỗi.
+
+### E1 — Đánh giá prompt
+
+Như §5.5: cùng bộ 13 yêu cầu (gồm ca 7 ngày) trên ít nhất 2 model của D1; ghi token từ `usage`. Chỉ dùng key free tier (D12), không tốn tiền; hết hạn mức thì chạy tiếp hôm sau hoặc giảm số ca, không tự bật paid tier. Kết quả dùng để chốt D1, bán kính và ngưỡng ở §5.4.
+
+### V1 — Verifier
+
+Gates đầy đủ (skill `gates`), integration, E2E; review theo contracts; kiểm không log nội dung người dùng; kiểm thiếu `AI_API_KEY` thì tính năng ẩn hoàn toàn; kiểm `plan-draft-service.ts` không import package `openai`; số module exception vẫn 1 mỗi file.
+
+### O2 — Docs và đóng đợt
+
+- `docs/01` (bỏ route optimization, thêm AI-01 vào phạm vi), plan 12 (bỏ M10), `docs/03` (2 route), `docs/04` (ai được gọi tính năng; nhà cung cấp AI bên thứ ba nào được gọi và dữ liệu nào được gửi), `docs/05` (service, `AiProvider`), `docs/09` (mock theo `AiProvider`, E1), `docs/10` (4 biến `AI_API_KEY`, `AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`; hạn mức free tier và cách bật paid tier sau (D12); Vercel), `docs/13` (màn hình mới), `.env.example` (4 biến `AI_*`, để trống), `AGENTS.md` (milestone).
+- Smoke trên production với key free tier: 2 bản nháp (một trong nước, một nước ngoài), tạo Trip từ một bản. Hết hạn mức thì chạy tiếp hôm sau, không tự bật paid tier.
+
+## 10. Kết quả thực hiện
+
+### O1 (2026-10-25, Orchestrator)
+
+- Nhánh `ai/ai-01` trong worktree `D:/tripshare-worktrees/ai-01`, từ `main` @ `883b593`. Thư mục làm việc chính (`D:/tripshare`, nhánh `main`) không bị đổi nhánh vì đang có thay đổi chưa commit của phiên khác (`src/test/integration/date-change.integration.test.ts`).
+- Dependency: `openai` **7.32.0** (`--save-exact`). Bản này phát hành 2026-10-09, cũ hơn 2 tuần (bản mới nhất là 7.43.0, ngày 2026-10-22; gói phát hành gần như mỗi ngày). Không có dependency runtime; peer tùy chọn `zod ^3.25 || ^4.0` và `undici` được lockfile nối vào bản đã có (`zod@4.6.5`, `undici@8.11.0`). Lockfile chỉ thêm `openai`.
+- Tra giá và hạn mức: §7 (nguồn và ngày tra). D1 mặc định `gemini-3.5-flash-lite`; `PROVIDER_OPTIONS` ở §6.2.
+- Domain: `src/modules/community/domain/plan-draft.ts` + `plan-draft.test.ts` (44 test). Khác biệt so với phác thảo: bảng ở §6.1.
+- Gates trên worktree (Orchestrator chạy): `corepack pnpm typecheck` exit 0; `corepack pnpm lint` exit 0; `corepack pnpm format:check` exit 0; `corepack pnpm test:unit` 66 file, **458/458**; `node scripts/check-client-boundary.mjs` 42 entry, 0 server leak; `rg -c "import\(\"@/modules/planning" src/modules/collaboration src/modules/trips` = 1 và 1. Không chạy `build`/integration (O1 chỉ thêm file domain thuần và dependency chưa được import).
+- **Chưa làm: lần gọi thật tới Gemini.** Trong shell của Orchestrator không có `AI_API_KEY`, và user đã từ chối cách nạp key từ file env cục bộ bằng một config vitest tạm. `jsonMode = json_schema` của dòng `gemini` hiện dựa trên tài liệu (mục Structured output của trang OpenAI compatibility), chưa có bằng chứng gọi thật. Cần user chọn cách cung cấp key trước khi chạy; nếu `json_schema` không chạy được thì đổi dòng `gemini` sang `json_object` (chỉ sửa `PROVIDER_OPTIONS`, không đổi contract).
+- **Chưa chốt: D2 so với hạn mức.** Chờ user đọc RPD của `gemini-3.5-flash-lite` trong AI Studio (§7).
