@@ -142,7 +142,8 @@ describe("getAiProvider and isPlanDraftEnabled", () => {
   it("custom without AI_BASE_URL or AI_MODEL is a configuration error when the env is read", () => {
     setAiEnvironment({ AI_API_KEY: "k", AI_PROVIDER: "custom", AI_MODEL: "local" });
     expect(() => getAiProvider()).toThrow(/AI_BASE_URL/);
-    expect(() => isPlanDraftEnabled()).toThrow(/AI_BASE_URL/);
+    // The flag hides the feature instead of throwing (src/shared/env/server.test.ts).
+    expect(isPlanDraftEnabled()).toBe(false);
     setAiEnvironment({ AI_API_KEY: "k", AI_PROVIDER: "custom", AI_BASE_URL: "http://local:1/v1" });
     expect(() => getAiProvider()).toThrow(/AI_MODEL/);
   });

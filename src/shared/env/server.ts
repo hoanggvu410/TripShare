@@ -10,6 +10,7 @@ import {
   type GeocodingEnvironment,
   type ServerEnvironment,
 } from "@/shared/env/schema";
+import { logUnexpectedError } from "@/shared/http/log";
 
 export function getServerEnvironment(): ServerEnvironment {
   return parseServerEnvironment({
@@ -62,7 +63,16 @@ export function getAiEnvironment(): AiEnvironment {
   });
 }
 
-/** The plan draft feature exists only when an AI provider key is configured. */
+/**
+ * The plan draft feature exists only when an AI provider key is configured. A broken AI_* setting
+ * hides the feature instead of breaking the pages that ask (`/trips/new`, empty My Trips); it is
+ * logged, and the draft route still fails loudly when called.
+ */
 export function isPlanDraftEnabled(): boolean {
-  return Boolean(getAiEnvironment().AI_API_KEY);
+  try {
+    return Boolean(getAiEnvironment().AI_API_KEY);
+  } catch (error) {
+    logUnexpectedError(error, { route: "env:ai" });
+    return false;
+  }
 }
