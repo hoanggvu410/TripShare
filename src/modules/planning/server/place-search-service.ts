@@ -126,6 +126,38 @@ export function mapPhotonFeature(feature: unknown): PlaceSearchResultDto | null 
   };
 }
 
+/**
+ * Bounding box in degrees. Same shape as community's `GeoExtent` (plan 29 §6.1), declared here
+ * because planning must not depend on community.
+ */
+export interface GeocodeExtent {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+}
+
+// Photon puts `extent` on features built from OSM ways and relations (for example a province),
+// as [minLon, maxLat, maxLon, minLat]; a city stored as a node has none. Order checked against a
+// real response for "Lam Dong" (2026-10-25): [107.2061286, 12.8125186, 109.4019255, 9.3780225].
+const photonExtentSchema = z.object({
+  properties: z.object({
+    extent: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  }),
+});
+
+/** The feature's bounding box, or `null` when it is absent or not usable. */
+export function mapPhotonExtent(feature: unknown): GeocodeExtent | null {
+  const parsed = photonExtentSchema.safeParse(feature);
+  if (!parsed.success) return null;
+  const [west, north, east, south] = parsed.data.properties.extent;
+  // West may exceed east for a box across the antimeridian; south above north is malformed.
+  if (!isValidCoordinate(south, west) || !isValidCoordinate(north, east) || south > north) {
+    return null;
+  }
+  return { west, south, east, north };
+}
+
 /** Normalizes a Photon response body; throws GEOCODING_UNAVAILABLE when the shape is wrong. */
 export function mapPhotonResponse(body: unknown): PlaceSearchResultDto[] {
   const parsed = photonResponseSchema.safeParse(body);
@@ -190,4 +222,33 @@ export async function searchPlaces(
 ): Promise<PlaceSearchResponseDto> {
   await prisma.$transaction((transaction) => requirePlanAccess(transaction, userId, tripId));
   return { results: mapPhotonResponse(await fetchPhoton(photonUrl(query))) };
+}
+
+const GEOCODE_QUERY_MAX_LENGTH = 200;
+
+export interface GeocodeResult extends PlaceSearchResultDto {
+  extent: GeocodeExtent | null;
+}
+
+/**
+ * The first usable Photon match for a free-text query, without Trip access (AI-01 plan drafts).
+ * `bias` ranks results near a point. Returns `null` when nothing matches; Photon failures throw
+ * GEOCODING_UNAVAILABLE. The query is never logged.
+ */
+export async function geocodeQuery(
+  query: string,
+  bias?: { latitude: number; longitude: number },
+): Promise<GeocodeResult | null> {
+  const q = truncate(query.replace(/\s+/g, " ").trim(), GEOCODE_QUERY_MAX_LENGTH);
+  if (!q) return null;
+  const body = await fetchPhoton(
+    photonUrl(bias ? { q, lat: bias.latitude, lon: bias.longitude } : { q }),
+  );
+  const parsed = photonResponseSchema.safeParse(body);
+  if (!parsed.success) throw geocodingUnavailable();
+  for (const feature of parsed.data.features) {
+    const result = mapPhotonFeature(feature);
+    if (result) return { ...result, extent: mapPhotonExtent(feature) };
+  }
+  return null;
 }

@@ -16,6 +16,8 @@ vi.mock("@/shared/env/server", () => ({
 }));
 
 import {
+  geocodeQuery,
+  mapPhotonExtent,
   mapPhotonFeature,
   mapPhotonResponse,
   searchPlaces,
@@ -278,6 +280,152 @@ describe("searchPlaces", () => {
     await expect(
       searchPlaces("user-1", "trip-1", { q: "secret-place-query" }),
     ).rejects.toMatchObject({ code: "GEOCODING_UNAVAILABLE" });
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+// Trimmed from real Photon responses (photon.komoot.io, 2026-10-25, `limit=1`).
+// "Da Lat": the city is an OSM node, so Photon sends no `extent`.
+const PHOTON_DA_LAT = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      properties: {
+        osm_type: "N",
+        osm_key: "place",
+        osm_value: "city",
+        type: "city",
+        name: "Đà Lạt",
+        county: "Phường Xuân Hương - Đà Lạt",
+        state: "Lâm Đồng",
+        country: "Việt Nam",
+      },
+      geometry: { type: "Point", coordinates: [108.4375758, 11.9402416] },
+    },
+  ],
+};
+// "Lam Dong": the province is an OSM relation; `extent` is [minLon, maxLat, maxLon, minLat].
+const PHOTON_LAM_DONG = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      properties: {
+        osm_type: "R",
+        osm_key: "place",
+        osm_value: "state",
+        type: "state",
+        name: "Lâm Đồng",
+        country: "Việt Nam",
+        extent: [107.2061286, 12.8125186, 109.4019255, 9.3780225],
+      },
+      geometry: { type: "Point", coordinates: [108.1335279, 11.6614957] },
+    },
+  ],
+};
+
+describe("Photon extent mapping (AI-01)", () => {
+  it("reads Photon's [minLon, maxLat, maxLon, minLat] order from a real province response", () => {
+    expect(mapPhotonExtent(PHOTON_LAM_DONG.features[0])).toEqual({
+      west: 107.2061286,
+      south: 9.3780225,
+      east: 109.4019255,
+      north: 12.8125186,
+    });
+  });
+
+  it("returns null without an extent and for malformed or out-of-range boxes", () => {
+    expect(mapPhotonExtent(PHOTON_DA_LAT.features[0])).toBeNull();
+    for (const extent of [
+      [1, 2, 3],
+      [1, 2, 3, "4"],
+      [107, 9, 109, 12],
+      [-181, 12, 109, 9],
+      [107, 91, 109, 9],
+      null,
+    ]) {
+      expect(mapPhotonExtent(feature({ name: "Box", extent }))).toBeNull();
+    }
+    expect(mapPhotonExtent(null)).toBeNull();
+  });
+
+  it("keeps a box that crosses the antimeridian (west greater than east)", () => {
+    expect(mapPhotonExtent(feature({ name: "Fiji", extent: [177, -12, -178, -21] }))).toEqual({
+      west: 177,
+      south: -21,
+      east: -178,
+      north: -12,
+    });
+  });
+});
+
+describe("geocodeQuery (AI-01)", () => {
+  it("returns the first usable match with its extent, without any Trip access check", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(PHOTON_LAM_DONG));
+    await expect(geocodeQuery("Lam Dong")).resolves.toEqual({
+      name: "Lâm Đồng",
+      address: "Việt Nam",
+      latitude: 11.6614957,
+      longitude: 108.1335279,
+      category: "state",
+      extent: { west: 107.2061286, south: 9.3780225, east: 109.4019255, north: 12.8125186 },
+    });
+    expect(transaction).not.toHaveBeenCalled();
+    expect(requirePlanAccess).not.toHaveBeenCalled();
+    expect(Object.fromEntries(requestedUrl().searchParams)).toEqual({ q: "Lam Dong", limit: "5" });
+    const init = fetchMock.mock.calls[0][1] as RequestInit & { next?: { revalidate?: number } };
+    expect(init.next).toEqual({ revalidate: 86400 });
+  });
+
+  it("returns extent null for a city node", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(PHOTON_DA_LAT));
+    await expect(geocodeQuery("Da Lat")).resolves.toMatchObject({
+      name: "Đà Lạt",
+      latitude: 11.9402416,
+      longitude: 108.4375758,
+      extent: null,
+    });
+  });
+
+  it("skips unusable features, sends the bias, and collapses whitespace in the query", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        features: [feature({ housenumber: "1" }), feature({ name: "Ho Xuan Huong" })],
+      }),
+    );
+    await expect(
+      geocodeQuery("  Ho Xuan Huong \n Lake ", { latitude: 11.94, longitude: 108.44 }),
+    ).resolves.toMatchObject({ name: "Ho Xuan Huong", extent: null });
+    expect(Object.fromEntries(requestedUrl().searchParams)).toEqual({
+      q: "Ho Xuan Huong Lake",
+      limit: "5",
+      lat: "11.94",
+      lon: "108.44",
+    });
+  });
+
+  it("returns null for no match and for a blank query (no request)", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ features: [] }));
+    await expect(geocodeQuery("nowhere at all")).resolves.toBeNull();
+    fetchMock.mockClear();
+    await expect(geocodeQuery("   ")).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("maps upstream failures and a wrong body to GEOCODING_UNAVAILABLE and never logs the query", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => undefined),
+    );
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 503));
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ type: "FeatureCollection" }));
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await expect(geocodeQuery("secret-destination")).rejects.toMatchObject({
+        code: "GEOCODING_UNAVAILABLE",
+        status: 503,
+      });
+    }
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
   });
 });

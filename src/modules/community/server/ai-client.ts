@@ -1,0 +1,255 @@
+// AI-01 provider layer (plan 29 §6.2). The only file that imports `openai`: every supported
+// provider speaks the OpenAI-compatible Chat Completions API, so switching is env-only
+// (AI_PROVIDER, AI_MODEL, AI_BASE_URL). Callers depend on `AiProvider`, never on the SDK.
+import "server-only";
+
+import OpenAI, { APIConnectionError, APIError, RateLimitError } from "openai";
+
+import type { AiEnvironment, AiProviderName } from "@/shared/env/schema";
+import { getAiEnvironment } from "@/shared/env/server";
+import { AppError } from "@/shared/http/errors";
+
+export interface AiJsonSchema {
+  /** Sent as `json_schema.name`, e.g. "plan_draft". */
+  name: string;
+  /** JSON Schema of the expected object, e.g. from `z.toJSONSchema`. */
+  schema: Record<string, unknown>;
+}
+
+export interface AiProvider {
+  /**
+   * Returns the reply parsed as JSON, not yet checked with zod. Throws `AiInvalidJsonError` when
+   * the reply is empty or not JSON (the caller may ask once more), `AppError` 502
+   * `AI_DRAFT_FAILED` when it was cut off or refused, and `AppError` 503 `AI_UNAVAILABLE` when
+   * the provider is rate-limited, unreachable or failing. Other errors (e.g. 400/401 from a wrong
+   * configuration) propagate unchanged and become a logged 500.
+   */
+  generateJson(system: string, userJson: string, schema: AiJsonSchema): Promise<unknown>;
+}
+
+/** The reply could not be read as one JSON object. `issue` is safe to send back to the model. */
+export class AiInvalidJsonError extends Error {
+  readonly issue: string;
+
+  constructor(issue: string) {
+    super("The AI reply was not valid JSON.");
+    this.name = "AiInvalidJsonError";
+    this.issue = issue;
+  }
+}
+
+export function aiDraftFailedError(): AppError {
+  return new AppError({
+    code: "AI_DRAFT_FAILED",
+    message: "The AI could not produce a usable draft. Try again.",
+    status: 502,
+  });
+}
+
+export function aiUnavailableError(): AppError {
+  return new AppError({
+    code: "AI_UNAVAILABLE",
+    message: "The AI planner is temporarily unavailable. Try again later.",
+    status: 503,
+  });
+}
+
+type CompletionParams = OpenAI.ChatCompletionCreateParamsNonStreaming;
+type OutputParams = Pick<
+  CompletionParams,
+  "max_tokens" | "max_completion_tokens" | "temperature" | "reasoning_effort"
+>;
+
+export type AiJsonMode = "json_schema" | "json_object";
+
+export interface ProviderOptions {
+  /** `null`: no default, AI_BASE_URL is required (the env schema enforces it). */
+  defaultBaseUrl: string | null;
+  /** `null`: no default, AI_MODEL is required (the env schema enforces it). */
+  defaultModel: string | null;
+  jsonMode: AiJsonMode;
+  /** Output limit, temperature and lowest reasoning level in the provider's own parameter names. */
+  requestParams(maxOutputTokens: number): OutputParams;
+}
+
+/** Output budget per call (plan §6.2); a 7-day packed draft must fit (checked in E1). */
+export const AI_MAX_OUTPUT_TOKENS = 8_000;
+/** Per call; two calls plus Photon stay inside the route's `maxDuration` (300 s). */
+export const AI_REQUEST_TIMEOUT_MS = 90_000;
+/** The SDK retries a 429, 5xx or connection failure once before it throws. */
+export const AI_SDK_MAX_RETRIES = 1;
+const AI_TEMPERATURE = 0.4;
+
+/**
+ * One row per AI_PROVIDER (plan §6.2 table, checked against the providers' pages 2026-10-25).
+ * `gemini` was confirmed by a real call in O1; the other rows are confirmed in E1.
+ */
+export const PROVIDER_OPTIONS: Record<AiProviderName, ProviderOptions> = {
+  gemini: {
+    defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
+    defaultModel: "gemini-3.5-flash-lite",
+    jsonMode: "json_schema",
+    // Gemini 3 cannot turn thinking off; "low" is accepted (O1 real call, HTTP 200).
+    requestParams: (maxOutputTokens) => ({
+      max_tokens: maxOutputTokens,
+      temperature: AI_TEMPERATURE,
+      reasoning_effort: "low",
+    }),
+  },
+  openai: {
+    defaultBaseUrl: "https://api.openai.com/v1",
+    defaultModel: "gpt-5.4-nano",
+    jsonMode: "json_schema",
+    // Reasoning models: `max_completion_tokens`, no `temperature`; "none" is the lowest level of
+    // the GPT-5.1+ family (to confirm for gpt-5.4-nano in E1).
+    requestParams: (maxOutputTokens) => ({
+      max_completion_tokens: maxOutputTokens,
+      reasoning_effort: "none",
+    }),
+  },
+  deepseek: {
+    defaultBaseUrl: "https://api.deepseek.com",
+    defaultModel: "deepseek-flash",
+    // `response_format` accepts only text/json_object; the prompt must contain the word "json".
+    jsonMode: "json_object",
+    requestParams: (maxOutputTokens) => ({
+      max_tokens: maxOutputTokens,
+      temperature: AI_TEMPERATURE,
+      reasoning_effort: "none",
+    }),
+  },
+  groq: {
+    defaultBaseUrl: "https://api.groq.com/openai/v1",
+    defaultModel: "openai/gpt-oss-20b",
+    jsonMode: "json_schema",
+    requestParams: (maxOutputTokens) => ({
+      max_tokens: maxOutputTokens,
+      temperature: AI_TEMPERATURE,
+      reasoning_effort: "low",
+    }),
+  },
+  custom: {
+    defaultBaseUrl: null,
+    defaultModel: null,
+    jsonMode: "json_object",
+    requestParams: (maxOutputTokens) => ({
+      max_tokens: maxOutputTokens,
+      temperature: AI_TEMPERATURE,
+    }),
+  },
+};
+
+export interface AiProviderConfig {
+  provider: AiProviderName;
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+}
+
+/** `null` without AI_API_KEY (feature disabled); otherwise the row defaults plus overrides. */
+export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderConfig | null {
+  if (!environment.AI_API_KEY) return null;
+  const options = PROVIDER_OPTIONS[environment.AI_PROVIDER];
+  const baseUrl = environment.AI_BASE_URL ?? options.defaultBaseUrl;
+  const model = environment.AI_MODEL ?? options.defaultModel;
+  // Unreachable through the env schema, which requires both for the row without defaults.
+  if (!baseUrl || !model) throw new Error("AI provider configuration is incomplete.");
+  return { provider: environment.AI_PROVIDER, apiKey: environment.AI_API_KEY, baseUrl, model };
+}
+
+function isProviderUnavailable(error: unknown): boolean {
+  // APIConnectionError includes APIConnectionTimeoutError.
+  if (error instanceof RateLimitError || error instanceof APIConnectionError) return true;
+  return error instanceof APIError && typeof error.status === "number" && error.status >= 500;
+}
+
+/** Accepts a reply wrapped in one Markdown code fence, which some models add despite the rule. */
+function stripCodeFence(content: string): string {
+  const fenced = content.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenced ? fenced[1] : content;
+}
+
+function logLine(level: "info" | "warn", fields: Record<string, unknown>): void {
+  // Metadata only: never prompts, replies or anything the user typed.
+  console[level](JSON.stringify({ level, ...fields }));
+}
+
+export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProvider {
+  const options = PROVIDER_OPTIONS[config.provider];
+  const client = new OpenAI({
+    apiKey: config.apiKey,
+    baseURL: config.baseUrl,
+    maxRetries: AI_SDK_MAX_RETRIES,
+  });
+
+  return {
+    async generateJson(system, userJson, schema) {
+      const startedAt = Date.now();
+      const body: CompletionParams = {
+        model: config.model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: userJson },
+        ],
+        response_format:
+          options.jsonMode === "json_schema"
+            ? {
+                type: "json_schema",
+                json_schema: { name: schema.name, schema: schema.schema, strict: true },
+              }
+            : { type: "json_object" },
+        ...options.requestParams(AI_MAX_OUTPUT_TOKENS),
+      };
+
+      let completion: OpenAI.ChatCompletion;
+      try {
+        completion = await client.chat.completions.create(body, {
+          timeout: AI_REQUEST_TIMEOUT_MS,
+        });
+      } catch (error) {
+        if (!isProviderUnavailable(error)) throw error;
+        logLine("warn", {
+          event: "ai_provider_unavailable",
+          provider: config.provider,
+          model: config.model,
+          durationMs: Date.now() - startedAt,
+          error: error instanceof Error ? error.name : typeof error,
+          status: error instanceof APIError ? (error.status ?? null) : null,
+        });
+        throw aiUnavailableError();
+      }
+
+      const choice = completion.choices[0];
+      logLine("info", {
+        event: "ai_completion",
+        provider: config.provider,
+        model: config.model,
+        durationMs: Date.now() - startedAt,
+        finishReason: choice?.finish_reason ?? null,
+        promptTokens: completion.usage?.prompt_tokens ?? null,
+        completionTokens: completion.usage?.completion_tokens ?? null,
+      });
+
+      // Cut off by the output limit: asking again would be cut off the same way.
+      if (choice?.finish_reason === "length") throw aiDraftFailedError();
+      if (choice?.message.refusal || choice?.finish_reason === "content_filter") {
+        throw aiDraftFailedError();
+      }
+
+      const content = choice?.message.content?.trim();
+      if (!content) throw new AiInvalidJsonError("(root): the reply was empty.");
+      try {
+        return JSON.parse(stripCodeFence(content)) as unknown;
+      } catch {
+        throw new AiInvalidJsonError("(root): the reply was not one valid JSON object.");
+      }
+    },
+  };
+}
+
+/** Provider from AI_* variables; `AppError` 503 `AI_UNAVAILABLE` when AI_API_KEY is missing. */
+export function getAiProvider(): AiProvider {
+  const config = resolveAiProviderConfig(getAiEnvironment());
+  if (!config) throw aiUnavailableError();
+  return createOpenAiCompatibleProvider(config);
+}
