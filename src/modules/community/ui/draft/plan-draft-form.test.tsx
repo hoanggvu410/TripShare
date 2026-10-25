@@ -172,4 +172,22 @@ describe("PlanDraftForm", () => {
     await user.click(screen.getByRole("button", { name: "Back to your draft" }));
     expect(onBackToDraft).toHaveBeenCalledOnce();
   });
+
+  it("puts the form and its heading before the request ticket on every screen size", () => {
+    setup();
+
+    const heading = screen.getByRole("heading", { level: 1, name: "Plan with AI" });
+    const ticket = screen.getByRole("complementary", { name: "Request preview" });
+    expect(heading.compareDocumentPosition(ticket) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // No CSS reordering lifts the ticket above the form below lg.
+    expect(ticket.className).not.toMatch(/(^|\s)order-/);
+  });
+
+  it("keeps segment labels on one line", () => {
+    setup();
+
+    expect(screen.getByText("Mid-range", { selector: "label span" })).toHaveClass(
+      "whitespace-nowrap",
+    );
+  });
 });

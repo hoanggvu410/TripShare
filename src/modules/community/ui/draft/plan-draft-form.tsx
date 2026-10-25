@@ -112,7 +112,7 @@ function Segmented<T extends string>({
               onChange={() => onChange(option)}
               className="sr-only"
             />
-            <span>{labels[option]}</span>
+            <span className="whitespace-nowrap">{labels[option]}</span>
             {hint ? (
               <span className="text-xs font-medium text-muted-foreground">{hint(option)}</span>
             ) : null}
@@ -400,7 +400,7 @@ export function PlanDraftForm({
           onChange={setPace}
         />
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-6">
           <Segmented
             legend="Budget"
             name="budget"
@@ -416,7 +416,7 @@ export function PlanDraftForm({
             values={PLAN_DRAFT_GROUPS}
             value={group}
             labels={GROUP_LABELS}
-            columns="grid-cols-2 min-[420px]:grid-cols-4 sm:grid-cols-2 xl:grid-cols-4"
+            columns="grid-cols-2 min-[420px]:grid-cols-4"
             onChange={setGroup}
           />
         </div>
@@ -502,7 +502,7 @@ export function PlanDraftForm({
         </div>
       </form>
 
-      <aside className="order-first lg:sticky lg:top-24 lg:order-none" aria-label="Request preview">
+      <aside className="lg:sticky lg:top-24" aria-label="Request preview">
         <p className="mb-3 text-sm font-semibold text-muted-foreground">Your request</p>
         <div
           className="grid grid-cols-[minmax(0,1fr)_9rem] rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-[minmax(0,1fr)_12.5rem] lg:-rotate-1"
