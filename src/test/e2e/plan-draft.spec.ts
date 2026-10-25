@@ -235,6 +235,11 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
   await expect(
     itinerary.getByRole("button", { name: "Remove Bánh mì Phượng from day 1" }),
   ).toBeVisible();
+  // The Plan shows one day at a time (UI-02 day picker).
+  await itinerary
+    .getByRole("group", { name: "Choose a day" })
+    .getByRole("button", { name: /^Day 2/ })
+    .click();
   await expect(
     itinerary.getByRole("button", { name: "Remove Biển An Bàng from day 2" }),
   ).toBeVisible();
