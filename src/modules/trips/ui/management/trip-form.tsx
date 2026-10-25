@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 
 import { formatCalendarRange } from "@/shared/format/date";
 import { Button, buttonVariants } from "@/shared/ui/button";
@@ -25,8 +26,13 @@ function tripDays(startDate: string, endDate: string): number | null {
   return Number.isFinite(days) ? days : null;
 }
 
+export interface CreateTripFormProps {
+  /** AI-01: shows the "Plan with AI" link; the page passes the server flag. */
+  planDraftEnabled?: boolean;
+}
+
 /** The new-trip form with a live ticket preview (UI-02). Field names match the API. */
-export function CreateTripForm() {
+export function CreateTripForm({ planDraftEnabled = false }: CreateTripFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -89,6 +95,18 @@ export function CreateTripForm() {
           <p className="mt-2.5 text-secondary-foreground">
             You can invite friends and add a plan right after.
           </p>
+          {planDraftEnabled ? (
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
+              <Link
+                href="/trips/new/draft"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <Sparkles aria-hidden="true" />
+                Plan with AI
+              </Link>
+              Get a day-by-day draft to review first.
+            </p>
+          ) : null}
         </div>
         <label className={fieldClass}>
           Trip name
