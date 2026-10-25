@@ -23,6 +23,43 @@ interface AuthModalProps {
   callbackUrl?: string;
 }
 
+// The control that opened the popup, kept across the Sign in / Create account switch (which
+// swaps one popup for another) so closing returns focus to it.
+let returnFocusTo: HTMLElement | null = null;
+
+/** Records the opener; ignores focus already inside a popup (the tab switch). */
+function rememberOpener() {
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLElement &&
+    active !== document.body &&
+    !active.closest('[role="dialog"]')
+  ) {
+    returnFocusTo = active;
+  }
+}
+
+/**
+ * Closing navigates, so the route change unmounts the popup and Radix cannot restore focus.
+ * After it is gone, focus the opener, or on a direct /login the landing page's "Sign in".
+ * Stops if another popup is open (tab switch, or React's development double mount).
+ */
+function restoreFocusAfterClose(framesLeft = 60) {
+  requestAnimationFrame(() => {
+    if (document.querySelector('[role="dialog"]')) return;
+    const target =
+      returnFocusTo?.isConnected === true
+        ? returnFocusTo
+        : document.querySelector<HTMLElement>('header a[href="/login"]');
+    if (target) {
+      target.focus();
+      returnFocusTo = null;
+    } else if (framesLeft > 0) {
+      restoreFocusAfterClose(framesLeft - 1);
+    }
+  });
+}
+
 /**
  * The landing page's sign-in popup. Opened from the landing page it is an intercepted route, so
  * closing it (X, Esc, or a click outside) goes back in history. Opened directly, there is no
@@ -38,6 +75,7 @@ export function AuthModal({
   callbackUrl,
 }: AuthModalProps) {
   const router = useRouter();
+  React.useEffect(() => () => restoreFocusAfterClose(), []);
   return (
     <Dialog
       open
@@ -47,7 +85,11 @@ export function AuthModal({
         else router.back();
       }}
     >
-      <DialogContent className="block max-h-[calc(100dvh-2rem)] max-w-[65rem] overflow-y-auto border-0 bg-transparent p-0 shadow-none">
+      <DialogContent
+        className="block max-h-[calc(100dvh-2rem)] max-w-[65rem] overflow-y-auto border-0 bg-transparent p-0 shadow-none"
+        // Runs before Radix moves focus into the popup, so the opener still has it.
+        onOpenAutoFocus={rememberOpener}
+      >
         <AuthTicket
           switcher={mode ? <AuthSwitcher mode={mode} callbackUrl={callbackUrl} replace /> : null}
           heading={<DialogTitle className={authHeadingClassName}>{title}</DialogTitle>}

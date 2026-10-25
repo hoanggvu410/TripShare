@@ -52,6 +52,11 @@ async function submitJson(path: string, body: unknown): Promise<string> {
   return payload.message ?? "Request sent.";
 }
 
+/** True when the API answered 429 RATE_LIMITED (M9-B2); those forms say so plainly. */
+function isRateLimited(caught: unknown): boolean {
+  return caught instanceof AuthRequestError && caught.code === "RATE_LIMITED";
+}
+
 function errorToast(message: string) {
   toast.error(message, { duration: 8_000 });
 }
@@ -477,8 +482,10 @@ export function VerifyEmailForm({
       queueAuthNotification("email-verified");
       clearPendingAuthEmail();
       router.replace(`/login?verified=1&callbackUrl=${encodeURIComponent(redirectTo)}`);
-    } catch {
-      const explanation = "This verification link is invalid or expired. Request a new link.";
+    } catch (caught) {
+      const explanation = isRateLimited(caught)
+        ? TOO_MANY_ATTEMPTS
+        : "This verification link is invalid or expired. Request a new link.";
       setError(explanation);
       errorToast(explanation);
     } finally {
@@ -498,8 +505,10 @@ export function VerifyEmailForm({
       setMessage("If the account is eligible, a verification email will be sent.");
       setSeconds(60);
       toast.success("If the account is eligible, a verification email will be sent.");
-    } catch {
-      const explanation = "We couldn't request another email right now. Please try again.";
+    } catch (caught) {
+      const explanation = isRateLimited(caught)
+        ? TOO_MANY_ATTEMPTS
+        : "We couldn't request another email right now. Please try again.";
       setError(explanation);
       errorToast(explanation);
     } finally {
@@ -592,8 +601,10 @@ export function ForgotPasswordForm() {
       setSubmittedEmail(email);
       setSeconds(60);
       toast.success("If an eligible account exists, a password reset email will be sent.");
-    } catch {
-      const message = "We couldn't request a reset email right now. Please try again.";
+    } catch (caught) {
+      const message = isRateLimited(caught)
+        ? TOO_MANY_ATTEMPTS
+        : "We couldn't request a reset email right now. Please try again.";
       setError(message);
       errorToast(message);
     } finally {
@@ -685,9 +696,11 @@ export function ResetPasswordForm({ token }: { token?: string }) {
       setPassword("");
       const code = caught instanceof AuthRequestError ? caught.code : "UNKNOWN_ERROR";
       const message =
-        code === "INVALID_AUTH_TOKEN"
-          ? "This reset link is invalid or expired."
-          : "Password reset is temporarily unavailable. Please try again.";
+        code === "RATE_LIMITED"
+          ? TOO_MANY_ATTEMPTS
+          : code === "INVALID_AUTH_TOKEN"
+            ? "This reset link is invalid or expired."
+            : "Password reset is temporarily unavailable. Please try again.";
       setError(message);
       errorToast(message);
     } finally {

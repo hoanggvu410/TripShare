@@ -178,4 +178,23 @@ describe("auth forms", () => {
     expect(screen.getByText(/li\*+@example\.com/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Send again in 60s" })).toBeDisabled();
   });
+
+  it("says plainly when a reset email is rate limited", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+      jsonResponse(
+        { error: { code: "RATE_LIMITED", message: "Too many requests. Try again later." } },
+        429,
+      ),
+    );
+    render(<ForgotPasswordForm />);
+
+    await user.type(screen.getByLabelText("Email"), "linh@example.com");
+    await user.click(screen.getByRole("button", { name: "Send reset link" }));
+
+    expect(await screen.findByText("Too many attempts. Try again later.")).toBeVisible();
+    expect(toastError).toHaveBeenCalledWith("Too many attempts. Try again later.", {
+      duration: 8_000,
+    });
+  });
 });
