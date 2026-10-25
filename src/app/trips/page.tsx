@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { calendarDateInZone } from "@/shared/format/date";
 import { PageContainer } from "@/shared/layout/page-container";
+import { isPlanDraftEnabled } from "@/shared/env/server";
 import {
   EmptyTrips,
   getTripTiming,
@@ -81,7 +82,7 @@ export default async function TripsPage() {
             )}
           </>
         ) : (
-          <EmptyTrips createHref="/trips/new" />
+          <EmptyTrips createHref="/trips/new" planDraftEnabled={isPlanDraftEnabled()} />
         )}
       </PageContainer>
     </>

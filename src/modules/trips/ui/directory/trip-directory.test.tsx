@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
+  EmptyTrips,
   formatTripDates,
   TripRow,
   type TripListItem,
@@ -74,5 +75,23 @@ describe("TripRow", () => {
     expect(cover).toHaveAttribute("data-cover-state", "fallback");
     expect(cover).toHaveClass("size-[74px]", "sm:size-[88px]");
     expect(pathOf(cover?.querySelector("[data-tone] img"))).toBe(destinationCoverSrc("Hội An"));
+  });
+});
+
+describe("EmptyTrips", () => {
+  it("offers Plan with AI only when the feature is enabled (AI-01)", () => {
+    const { unmount } = render(<EmptyTrips createHref="/trips/new" />);
+    expect(screen.getByRole("link", { name: "Start a trip" })).toHaveAttribute(
+      "href",
+      "/trips/new",
+    );
+    expect(screen.queryByRole("link", { name: "Plan with AI" })).not.toBeInTheDocument();
+    unmount();
+
+    render(<EmptyTrips createHref="/trips/new" planDraftEnabled />);
+    expect(screen.getByRole("link", { name: "Plan with AI" })).toHaveAttribute(
+      "href",
+      "/trips/new/draft",
+    );
   });
 });

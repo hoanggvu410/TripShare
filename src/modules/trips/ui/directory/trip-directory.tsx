@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, MapPin, Plus } from "lucide-react";
+import { ArrowUpRight, MapPin, Plus, Sparkles } from "lucide-react";
 
 import { formatCalendarRange } from "@/shared/format/date";
 import { Button } from "@/shared/ui/button";
@@ -177,7 +177,14 @@ export function HappeningNowCard({
   );
 }
 
-export function EmptyTrips({ createHref }: { createHref: string }) {
+export function EmptyTrips({
+  createHref,
+  planDraftEnabled = false,
+}: {
+  createHref: string;
+  /** AI-01: adds "Plan with AI"; the page passes the server flag. */
+  planDraftEnabled?: boolean;
+}) {
   return (
     <section
       className="mt-10 grid items-center gap-8 rounded-[1.75rem] bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)] sm:p-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-12"
@@ -200,6 +207,14 @@ export function EmptyTrips({ createHref }: { createHref: string }) {
               Start a trip
             </Link>
           </Button>
+          {planDraftEnabled ? (
+            <Button asChild variant="outline" size="lg">
+              <Link href="/trips/new/draft">
+                <Sparkles aria-hidden="true" />
+                Plan with AI
+              </Link>
+            </Button>
+          ) : null}
           <Button asChild variant="secondary" size="lg">
             <Link href="/discover">Browse Explore</Link>
           </Button>
