@@ -447,8 +447,16 @@ Gates đầy đủ (skill `gates`), integration, E2E; review theo contracts; ki�
 - Kiểm tra giao diện (Playwright, route bản nháp stub, không gọi AI): 24 ảnh form / chờ / xem trước / lỗi 502 / lỗi 422 / dialog tạo Trip ở 1440 và 390, sáng và tối (`.tripshare/playwright-mcp/ai01-*.png`, gitignored). Hai lỗi tìm thấy và đã sửa (`0dc5620`): "Mid-range" ngắt dòng ở 1440; khối "Your request" đứng trước `h1` ở 390. Đo lại: nhãn "Mid-range" cao 20 px = 1 dòng ở cả hai cỡ; ở 390 `h1` y=128, khối tóm tắt y=1593.
 - Ghi chú, chưa sửa: (1) ở 390 chữ "Somewhere new" trong vé tóm tắt bị ngắt giữa từ; vé ở Create Trip (`trip-form.tsx`, có từ trước) dùng cùng cỡ chữ — để backlog sau AI-01. (2) Một lần chạy in stack component quanh `PlanDraftForm` trong log dev server; chạy lại 3 lần cùng luồng không tái hiện, console trình duyệt chỉ có lỗi 422 dự kiến.
 
+### E1 lần 1 (2026-10-25) — dừng vì Photon không truy cập được
+
+- Công cụ: `vitest.ai-eval.config.mts` + `src/test/provider/plan-draft-eval.provider.test.ts` (thay cho tên `scripts/eval-plan-draft.mjs` ở §5.5: service là TypeScript với alias `@/`, nên dùng khuôn provider test như Liveblocks). Chạy tay: `AI_EVAL_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite corepack pnpm exec vitest run --config vitest.ai-eval.config.mts`; key từ `.env.local`; kết quả chi tiết vào `.tripshare/ai-eval/` (gitignored). Unit gate không chạy nó (`src/test/provider/**` bị loại trừ).
+- User đồng ý chạy. Kết quả: 26/26 ca `GEOCODING_UNAVAILABLE`. Ca 1–2 (`gemini-3.5-flash-lite`): tra điểm đến được, AI trả `finish_reason: "stop"` (1.480/1.424 và 1.482/664 token vào/ra), rồi tra từng điểm thì Photon hết thời gian chờ. Từ ca 3: tra điểm đến cũng hết 5 s, không gọi AI. Tổng chỉ **2 request Gemini**.
+- Chẩn đoán: TCP tới `photon.komoot.io` (`116.202.51.114:443`) hết thời gian chờ từ máy user; từ mạng khác (công cụ web-fetch) bị `ECONNREFUSED` cùng IP → nhiều khả năng Photon public đang sập, không chỉ chặn IP của máy. Riêng `nominatim.openstreetmap.org` trên máy user phân giải thành `127.0.0.1` (chặn ở DNS/hosts, không liên quan AI-01).
+- Hệ quả: Photon là điểm lỗi duy nhất của cả AI-01 lẫn place search có sẵn (FEAT-01); khi Photon sập, bản nháp trả 503 `GEOCODING_UNAVAILABLE` đúng thiết kế. Mỗi bản nháp gửi ~10–25 request tới Photon với 3 request song song, cao hơn nhiều so với place search (1 request mỗi lần gõ).
+
 ### Còn lại
 
-- E1 (gọi Gemini thật, free tier) — chờ user đồng ý; V1; O2.
+- Chạy lại E1 khi Photon hoạt động lại; V1; O2.
+- Chờ user quyết: giảm tải Photon (song song 3 → 1–2) và có cần nhà cung cấp geocoding dự phòng hay không.
 
 - **D2 đã đối chiếu:** RPD 500 của project user (§7) ≥ 200 request/ngày tối đa của D2, giữ nguyên D2. Model mặc định giữ `gemini-3.5-flash-lite` (user, 2026-10-25); đổi model sau theo hiệu năng và giá là đổi `AI_MODEL`.
