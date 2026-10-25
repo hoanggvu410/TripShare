@@ -1,106 +1,103 @@
 # TripShare
 
-TripShare is a Next.js App Router application for collaborative trip planning. M0–M2 are complete locally: the repository contains authentication/account lifecycle plus private Trip, membership and generic invitation flows.
+TripShare lets a group plan a trip together: a shared day-by-day plan with places on a map, live collaborative editing, shared expenses with settle-up, and public itineraries others can copy (Explore).
 
-The checked-in UI was implemented from the Figma PNG 2x references and approved by the user. It is the approved visual/UI foundation and current visual source of truth. M0.2 validates, cleans and normalizes this foundation without replacing or redesigning it.
+Production: https://www.tripshare.tech (the bare `tripshare.tech` redirects there).
 
-## Runtime and package matrix
+## Status
 
-| Tool | Pinned version | M0 evidence |
-| --- | --- | --- |
-| Node.js | 24.20.x | Local runtime `v24.20.0`; Node 24 is LTS and satisfies Next.js/Prisma requirements |
-| pnpm | 12.6.0 | `packageManager`, engine, lockfile, and CI use the same version |
-| Next.js | 16.3.6 | App Router; requires Node.js 20.9 or newer |
-| React / React DOM | 19.3.0 | Matches the installed Next.js stack |
-| TypeScript | 6.0.3 | Strict mode enabled |
-| Prisma / Prisma Client | 7.10.0 | Installed for the M1 PostgreSQL schema; no schema or migration is created in M0 |
-| Vitest | 5.0.1 | Unit runner; PostgreSQL integration runner is configured separately |
-| Playwright | 1.63.0 | Browser smoke runner |
+- M0–M8 are complete; M9 (release) is in progress — see `docs/plans/25-m9-release-plan.md`.
+- The "Travel ticket" theme, landing page and sign-in popup (UI-02, `docs/plans/28-ui-02-travel-ticket-theme-plan.md`) shipped with M9.
+- Milestone history and decisions live in `docs/plans/`; the AI-assisted development protocol is in `AGENTS.md`.
 
-All manifest versions are exact and `pnpm-lock.yaml` is the only lockfile. Do not use `latest` tags in CI or setup commands.
+## Stack
 
-## Dependency ownership by milestone
+| Area | Choice |
+| --- | --- |
+| Runtime | Node.js 24.20.x, pnpm 12.6.0 (via Corepack) |
+| App | Next.js 16.3.6 App Router, React 19.3.0, TypeScript 6.0.3, Tailwind CSS 4 |
+| Database | PostgreSQL with Prisma 7.10.0 (`@prisma/adapter-pg`); Neon in production |
+| Auth | Auth.js (`next-auth` 5 beta): email + password (Argon2id) and optional Google |
+| Realtime | Liveblocks + Yjs for the shared plan |
+| Maps and search | Leaflet with CARTO tiles (OpenStreetMap fallback); Photon geocoding, called only from the server |
+| Email | Resend in production; a local capture file in development and tests |
+| Errors | Sentry (production only, when the DSN is set) |
+| Tests | Vitest (unit and PostgreSQL integration), Playwright (E2E) |
+| Hosting and CI | Vercel (Fluid compute); GitHub Actions |
 
-- **M0:** Next.js, React, Tailwind CSS, existing Radix/shadcn-style primitives, Zod, Prisma/PostgreSQL client packages, dotenv, Vitest, Playwright, ESLint, and Prettier.
-- **M1:** Auth.js, Argon2id, and Resend are added only when authentication implementation starts.
-- **M2:** Yjs is added when the canonical empty Trip document is implemented.
-- **M3:** Leaflet/OpenStreetMap client dependencies are added with Place/Map implementation.
-- **M4:** Liveblocks dependencies are added with realtime authorization and persistence.
-- **M5+:** Money/community dependencies are added only with the milestone that uses them.
+All versions are exact in `package.json`; `pnpm-lock.yaml` is the only lockfile.
+
+The code is a modular monolith: `src/app` (routes and composition), `src/modules/<module>/{domain,server,ui}`, `src/shared`. The boundary rules are in `AGENTS.md` and enforced by ESLint.
 
 ## Local setup
 
-1. Install the pinned Node.js version from `.nvmrc` (or use an equivalent version manager).
-2. Enable Corepack and activate pnpm 12.6.0:
+1. Use Node 24.20 (`.nvmrc`) and enable pnpm through Corepack:
 
    ```bash
    corepack enable
    corepack prepare pnpm@12.6.0 --activate
+   corepack pnpm install --frozen-lockfile
    ```
 
-3. Install from the lockfile:
+2. Create two local PostgreSQL databases, `tripshare_dev` and `tripshare_test`. Copy `.env.example` into the ignored `.env.local` (development) and `.env.test.local` (tests), and fill in your own values. Never point tests at development or production data.
+3. Apply migrations (Prisma Client is generated on install and on build):
 
    ```bash
-   pnpm install --frozen-lockfile
+   corepack pnpm exec prisma migrate deploy
+   NODE_ENV=test corepack pnpm exec prisma migrate deploy   # the test database
    ```
 
-4. Create separate development and test PostgreSQL databases. Copy the relevant values from `.env.example` into ignored `.env.local` and `.env.test.local` files. Never point tests at development or production data.
-5. Apply migrations 001–002 and generate Prisma Client:
+4. Optional demo data for `tripshare_dev`:
 
    ```bash
-   pnpm exec prisma migrate deploy
-   pnpm exec prisma generate
+   node scripts/seed-sample-plans.mjs --confirm=tripshare_dev   # ten public plans on Explore
+   node scripts/seed-ui-demo.mjs --confirm=tripshare_dev --owner=<your account email>
    ```
 
-6. Start the app:
+   `seed-ui-demo.mjs` refuses any database other than local `tripshare_dev` and only uses existing accounts. Its trips are dated relative to today (one happening now, upcoming, past settled and unsettled), so re-run it to keep "Happening now" current.
+
+5. Start the app and open http://localhost:3000:
 
    ```bash
-   pnpm dev
+   corepack pnpm dev
    ```
 
-Open `http://localhost:3000`.
+   Next.js reads `.env.local` only at start-up: restart `dev` after changing it.
 
 ## Checks
 
 ```bash
-pnpm format:check
-pnpm lint
-pnpm typecheck
-pnpm test:unit
-pnpm test:integration
-pnpm build
-pnpm exec playwright install chromium
-pnpm test:e2e
+corepack pnpm typecheck
+corepack pnpm lint
+corepack pnpm format:check
+corepack pnpm test:unit
+node scripts/check-client-boundary.mjs        # no server code in browser bundles
+corepack pnpm build
+node scripts/check-test-db.mjs                # must print db=tripshare_test
+corepack pnpm test:integration
+corepack pnpm test:e2e                        # truncates User in tripshare_test only
 ```
 
-`test:integration` uses the dedicated PostgreSQL URL in `DATABASE_URL_TEST`, runs serially, and exercises real Prisma transactions/constraints. Playwright also cleans and uses only a database whose name clearly contains `tripshare_test`. Never point integration/E2E reset or migration commands at development or production data.
+- Integration and E2E use `DATABASE_URL_TEST` and refuse a database that is not the dedicated test database.
+- E2E starts its own `next dev` on port 3000 (stop any running dev server first) and warms up every page and route before the first test.
+- `test:provider:liveblocks` calls the real Liveblocks API; run it only on purpose.
+- CI runs the same gates on every push and pull request to `main`. Vercel builds and deploys `main` on its own; it waits for CI only if the project has Deployment Checks enabled (see `docs/release-runbook.md`).
 
-## Environment boundaries
+## Environment
 
-- Next.js development reads local values from `.env.local`.
-- Browser-visible values must be explicitly added to `src/shared/env/public.ts`; never expose server secrets through `NEXT_PUBLIC_` names.
-- Server values are parsed through the server-only module in `src/shared/env/server.ts`.
-- M1 requires `DATABASE_URL`, `AUTH_SECRET`, and `APP_URL`. M2 also requires an independent `TRIP_INVITE_SECRET`. Integration/Playwright require `DATABASE_URL_TEST` and must target a separate test database.
-- `prisma.config.ts` explicitly loads `.env.local` for development and `.env.test.local` when `NODE_ENV=test`; environment variables supplied by CI take precedence.
-- Google is enabled only when both `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` are present.
-- Production email delivery uses `RESEND_API_KEY` plus `EMAIL_FROM`. Development/test may use `AUTH_EMAIL_CAPTURE_FILE`; captures are scoped under ignored `.tripshare/` and are never exposed through a production/test-login endpoint or public log.
+`.env.example` lists every variable with comments. In short:
 
-## Database and migrations
+- Required: `DATABASE_URL`, `AUTH_SECRET`, `TRIP_INVITE_SECRET` (different from `AUTH_SECRET`), `APP_URL`; tests also need `DATABASE_URL_TEST`.
+- Realtime: `LIVEBLOCKS_SECRET_KEY`, and `LIVEBLOCKS_WEBHOOK_SECRET` for the recovery webhook.
+- Optional: `AUTH_GOOGLE_ID` + `AUTH_GOOGLE_SECRET` (both or neither), `RESEND_API_KEY` + `EMAIL_FROM` (production email), `GEOCODING_BASE_URL`, `NEXT_PUBLIC_CARTO_BASEMAPS_KEY`, `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_AUTH_TOKEN`.
+- Production only: `DATABASE_URL_UNPOOLED` (Neon direct URL) for `prisma migrate`; the app uses the pooled `DATABASE_URL`.
+- Local and test only: `AUTH_EMAIL_CAPTURE_FILE` (sign-up and reset links go to a file instead of email), `RATE_LIMIT_DISABLED=1` (ignored in production).
+- Browser-visible values must start with `NEXT_PUBLIC_` and be listed in `src/shared/env/public.ts`; server values are parsed in `src/shared/env/server.ts`.
 
-Migration 001 contains only the M1 identity/auth domain. Migration 002 adds only `Trip`, `TripMember`, `YjsDocument`, `TripRole`, and `PlanMode`. JWT sessions do not create `Session` rows, custom verification/reset flows do not create an Auth.js `VerificationToken` table, and generic invite tokens are signed rather than persisted. Development and test use separate PostgreSQL databases. Migrations are generated, reviewed, committed, and applied with Prisma migration commands; `prisma db push` is not a substitute for migrations.
+## Documentation
 
-## Security boundary
-
-M2 custom cookie-authenticated mutations enforce the same-origin policy documented in [`docs/security-origin-csrf-policy.md`](docs/security-origin-csrf-policy.md). Auth.js-owned endpoints continue to use Auth.js/framework protections.
-
-## Current milestone status
-
-- M0.1: runtime/dependency inventory and reproducible package configuration are implemented locally.
-- M0.3: environment boundary and safe HTTP error serialization are implemented.
-- M0.4: unit, integration, browser, and CI runners are configured.
-- M0.2: passed; the approved repository UI is normalized into one shared component/theme/navigation foundation, unfinished route/navigation exposure is removed, and mock-backed previews are isolated from production.
-- M0 overall: **COMPLETE locally as of 2026-09-27**.
-- M1 is **COMPLETE locally/automated as of 2026-09-27**: email/password registration and recovery, JWT credentials sessions, optional Google OAuth linking, read-only Profile, transactional DELETED/BANNED lifecycle, real PostgreSQL integration tests, and Playwright auth flows pass their local gates.
-- Real Google callback/link and Resend delivery smoke remain external evidence pending provider credentials/domain. Automated tests use provider fixtures and a private local/test email capture transport; those mocks are not claimed as external smoke.
-- M2 is **COMPLETE locally/automated as of 2026-09-27**: migration 002, atomic Trip creation with a valid empty Yjs document, current membership authorization, generic reusable invites, real M2 UI, 21 PostgreSQL integration tests and the two-user Playwright flow pass.
-- M3 has not started. Place, Comment, map, itinerary read model, collaborative Yjs writes and Liveblocks remain outside the current implementation.
+- Product and architecture: `docs/01-overview-final.md`, `docs/02-erd-final.md`, `docs/03-api-routes.md`, `docs/04-auth-permissions.md`, `docs/05-services.md`, `docs/07-realtime-sync.md`
+- UI and theme: `docs/13-ui-ux-spec.md`
+- Testing: `docs/09-testing-strategy.md`
+- Deployment, environment and operations: `docs/10-deployment.md`, `docs/release-runbook.md`, `docs/auth-account-lifecycle-runbook.md`
+- Security: `docs/security-origin-csrf-policy.md`

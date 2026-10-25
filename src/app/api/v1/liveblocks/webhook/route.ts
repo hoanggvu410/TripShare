@@ -25,10 +25,21 @@ export async function POST(request: Request) {
       });
     }
     const rawBody = await request.text();
-    const event = new WebhookHandler(secret).verifyRequest({
-      headers: Object.fromEntries(request.headers),
-      rawBody,
-    });
+    let event: ReturnType<WebhookHandler["verifyRequest"]>;
+    try {
+      event = new WebhookHandler(secret).verifyRequest({
+        headers: Object.fromEntries(request.headers),
+        rawBody,
+      });
+    } catch {
+      // A bad or missing signature is the caller's fault (or a secret mismatch), not a server
+      // error: answer 401 so it is not logged as an unexpected 500.
+      throw new AppError({
+        code: "INVALID_WEBHOOK_SIGNATURE",
+        message: "Webhook signature is invalid.",
+        status: 401,
+      });
+    }
     // Liveblocks retries any non-2xx reply. The project is shared by dev, CI and production
     // (plan 25 Q4), so events for rooms this database does not own are acknowledged and ignored.
     if (event.type !== "ydocUpdated") return ignored();

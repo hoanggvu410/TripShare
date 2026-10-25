@@ -78,7 +78,7 @@ Source is a modular monolith (REF-01, `docs/plans/21-ref-01-modular-monolith-pla
 
 Two dynamic `import()` calls point from a lower module up to `planning`. Both predate REF-01 and are lazy to avoid a static import cycle. Both are deep imports into `planning/server/*`, not through `planning/server.ts` (which does not re-export `date-change-service`):
 
-- `src/modules/collaboration/server/realtime-service.ts:186` → `planning/server/itinerary-sync-service`: `authorizeRealtime` repairs pending date operations via `syncItinerary` before issuing room credentials.
+- `src/modules/collaboration/server/realtime-service.ts:191` → `planning/server/itinerary-sync-service`: `authorizeRealtime` repairs pending date operations via `syncItinerary` before issuing room credentials.
 - `src/modules/trips/server/trip-service.ts:171` → `planning/server/date-change-service`: `updateTrip` delegates start/end date changes to `changeTripDates`, which itself depends on trips.
 
 ESLint `no-restricted-imports` does not check dynamic `import()`. Do not add new exceptions without user approval. The count must not grow; it is currently 1 per file:

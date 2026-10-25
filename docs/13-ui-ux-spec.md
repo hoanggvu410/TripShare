@@ -488,9 +488,9 @@ Authenticated landing:
 Explore (/discover)
 ```
 
-Decision 2026-10-17: after a successful sign-in, and when an authenticated user opens `/`, TripShare lands on Explore (`/discover`). `/trips` is My Trips and remains reachable from the navbar.
+Decision 2026-10-17: after a successful sign-in without a return URL, TripShare lands on Explore (`/discover`). `/trips` is My Trips and remains reachable from the navbar.
 
-Sau đăng xuất: /discover (2026-10-17).
+UI-02 (user, 2026-10-24) supersedes the rest of that decision: `/` always shows the landing page; an authenticated visitor sees "My Trips" instead of the sign-in buttons. Sau đăng xuất: `/` (landing). `/login` and `/register` render the landing page with the sign-in or sign-up popup open, whether typed, redirected or reached by a client-side navigation; closing a directly opened popup goes to `/`.
 
 There is no separate global Dashboard in v1. Selecting a Trip opens its Trip Overview, which acts as that Trip's bento dashboard.
 
@@ -1746,7 +1746,7 @@ Desktop navigation:
 floating top navbar
 
 Authenticated landing:
-Explore (/discover), decided 2026-10-17; My Trips (/trips) reachable from the navbar
+/ shows the landing page with a "My Trips" button (UI-02, 2026-10-24); after sign-in without a return URL: Explore (/discover); My Trips (/trips) reachable from the navbar
 
 Desktop sidebar:
 none as global navigation

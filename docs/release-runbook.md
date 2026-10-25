@@ -1,0 +1,86 @@
+# Runbook release (M9-D1)
+
+Quy trình đưa một commit của `main` lên production `https://www.tripshare.tech`, kiểm tra, rollback và khôi phục. Bổ sung cho `docs/10-deployment.md` (stack, biến môi trường) và `docs/plans/25-m9-release-plan.md` §6 (checklist gốc). Không ghi secret vào file này hay bất kỳ file nào trong repo.
+
+## 0. Địa chỉ và dịch vụ
+
+| Thành phần | Production |
+| --- | --- |
+| App | `https://www.tripshare.tech` — địa chỉ chính thức. `tripshare.tech` chuyển hướng 308 sang `www` |
+| Hosting | Vercel project `trip-share` (Hobby), **Fluid compute bật** |
+| Database | Neon: URL pooled (`DATABASE_URL`, host có `-pooler`) cho app; URL direct (`DATABASE_URL_UNPOOLED`) cho `prisma migrate` |
+| Email | Resend, domain gửi đã verify SPF/DKIM |
+| Realtime | Liveblocks (project dùng chung dev/CI/production, plan 25 Q4) |
+| Lỗi | Sentry (khi đặt DSN) + Vercel logs |
+
+Mọi URL gọi ngược về app phải dùng `https://www.tripshare.tech`. Dịch vụ bên ngoài thường không đi theo chuyển hướng 308: webhook Liveblocks trỏ vào `tripshare.tech` (không `www`) bị tính là lỗi 100%.
+
+## 1. Cấu hình một lần (user)
+
+1. **Biến môi trường trên Vercel (Production):** `DATABASE_URL` (pooled), `AUTH_SECRET`, `TRIP_INVITE_SECRET` (khác `AUTH_SECRET`), `APP_URL=https://www.tripshare.tech`, `AUTH_GOOGLE_ID`/`AUTH_GOOGLE_SECRET` (client OAuth riêng cho production), `RESEND_API_KEY`, `EMAIL_FROM` (thuộc domain đã verify), `LIVEBLOCKS_SECRET_KEY`, `LIVEBLOCKS_WEBHOOK_SECRET`, `NEXT_PUBLIC_CARTO_BASEMAPS_KEY`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`. **Không** đặt `AUTH_EMAIL_CAPTURE_FILE` hay `RATE_LIMIT_DISABLED`. Preview không được dùng biến database production. Đổi biến nào cũng phải **Redeploy**.
+2. **Google OAuth:** Authorized redirect URI `https://www.tripshare.tech/api/auth/callback/google` (có thể thêm bản không `www`).
+3. **Liveblocks webhook:** endpoint `https://www.tripshare.tech/api/v1/liveblocks/webhook`, sự kiện `ydocUpdated`. Signing secret của endpoint (bắt đầu `whsec_`) phải bằng `LIVEBLOCKS_WEBHOOK_SECRET` trên Vercel. Gửi thử sự kiện: **204** là đúng; **401** nghĩa là secret không khớp; **503** nghĩa là chưa đặt `LIVEBLOCKS_WEBHOOK_SECRET`.
+4. **CARTO:** giới hạn key theo `www.tripshare.tech`, `tripshare.tech` và `localhost`.
+5. **Vercel Deployment Checks (khuyến nghị):** mặc định Vercel deploy mỗi lần push `main`, kể cả khi CI đỏ. Trong project → Settings → Deployment Checks → Add Checks → GitHub → chọn các job CI. Khi bật, Vercel vẫn build nhưng chỉ gắn bản mới vào domain production sau khi các check qua. Nguồn: https://vercel.com/docs/deployment-checks
+6. **Fluid compute:** Settings → Functions. Các route chờ Liveblocks khai `maxDuration = 300` (docs/10 §4); khi tắt Fluid, gói Hobby chỉ cho tối đa 60 s.
+
+## 2. Mỗi lần release
+
+1. **CI xanh** trên commit sẽ release (tab Actions, cả 5 job). Ghi link run vào plan 25.
+2. **Sao lưu và migrate database** (từ máy user, chỉ khi commit có migration mới; kiểm `git diff --stat <bản đang chạy>..<commit> -- prisma/migrations`):
+
+   ```powershell
+   $env:DATABASE_URL_UNPOOLED = "<URL direct của Neon>"
+   $env:DATABASE_URL = $env:DATABASE_URL_UNPOOLED
+   pg_dump --format=custom --file "tripshare-<ngày>.dump" $env:DATABASE_URL_UNPOOLED
+   corepack pnpm exec prisma migrate status
+   corepack pnpm exec prisma migrate deploy
+   corepack pnpm exec prisma migrate status   # phải là "Database schema is up to date!"
+   Remove-Item Env:DATABASE_URL_UNPOOLED, Env:DATABASE_URL
+   ```
+
+   Migration chỉ được mở rộng tương thích ngược (thêm bảng/cột tùy chọn) để rollback app vẫn chạy với schema mới. Không sửa migration đã chạy: Prisma kiểm checksum. Ngoại lệ đã duyệt: dòng trống cuối `20261022000000_rate_limit/migration.sql` (plan 25).
+3. **Deploy:** push `main` (Vercel tự build). Ghi **deployment ID** của bản mới và của bản trước (để rollback) vào plan 25.
+4. **Kiểm tra nhanh:** `curl https://www.tripshare.tech/api/health` → `200 {"status":"ok"}`; trang chủ là landing.
+5. **Plan mẫu cho Explore** (chỉ lần đầu hoặc khi dữ liệu mẫu đổi): `node scripts/seed-sample-plans.mjs --dry-run` rồi `--confirm=<tên DB Neon>`, với `DATABASE_URL` là URL direct (docs/10 §5).
+
+## 3. Smoke test sau deploy
+
+Làm trên `https://www.tripshare.tech` với tài khoản thật; ghi ngày, người làm, kết quả vào plan 25 (tiêu chí hoàn thành 3).
+
+| # | Bước | Đạt khi |
+| --- | --- | --- |
+| 1 | `GET /api/health` | `200 {"status":"ok"}` |
+| 2 | Đăng ký bằng email thật → nhận mail Resend → xác minh → đăng nhập | Mail đến hộp thư, link mở đúng `www`, vào được app |
+| 3 | Đăng nhập Google (tài khoản thứ hai) | Vào được, không lỗi redirect URI |
+| 4 | Tạo trip → tạo link mời → tài khoản kia tham gia | Hai người trong Members |
+| 5 | Hai tab cùng sửa Plan; đổi plan mode sang View-only | Cả hai "Connected", thay đổi đồng bộ; member mất quyền sửa. Ghi thời gian đổi plan mode |
+| 6 | Add place: tìm "Cầu Rồng" → chọn → lưu | Có kết quả, bản đồ hiện tile |
+| 7 | Chi phí chia đều → người trả tick "đã trả" → Undo | Số dư cập nhật đúng |
+| 8 | Publish → mở Explore ở cửa sổ ẩn danh → xem chi tiết → đăng nhập tài khoản khác → Clone | Trip mới độc lập với trip gốc |
+| 9 | Gây một lỗi có chủ đích (theo hướng dẫn kiểm tra của Sentry) | Sự kiện lên Sentry; log 500 không chứa token, mật khẩu, cookie |
+| 10 | Đăng nhập sai liên tục 11 lần cùng một email | Lần thứ 11 báo "Too many attempts. Try again later." (Auth.js trả mã `rate_limited`; các API email trả HTTP 429) |
+
+Kiểm thêm webhook Liveblocks: sau bước 5, dashboard Liveblocks có lần gửi mới với mã 2xx.
+
+## 4. Rollback
+
+- **App lỗi, schema không đổi:** Vercel → Deployments → bản trước → **Promote to Production** (hoặc Instant Rollback). Kiểm `/api/health`.
+- **App lỗi sau migration mở rộng:** rollback app như trên; schema mới vẫn tương thích với bản cũ.
+- **Mất hoặc hỏng dữ liệu:** dừng ghi (rollback app hoặc tạm tắt), khôi phục bằng Neon (branch/restore theo thời điểm) hoặc `pg_restore` từ file `pg_dump` vào database mới, đổi `DATABASE_URL`/`DATABASE_URL_UNPOOLED` trên Vercel, `prisma migrate status`, Redeploy, smoke bước 1–4.
+
+## 5. Diễn tập khôi phục (ít nhất một lần, tiêu chí hoàn thành 4)
+
+1. Tạo database tạm trên Neon (branch mới hoặc project thử), không đụng production.
+2. `pg_restore --no-owner --dbname "<URL direct database tạm>" "tripshare-<ngày>.dump"`.
+3. Chạy `prisma migrate status` với URL tạm: phải là up to date.
+4. Đếm vài bảng (User, Trip, Expense) so với production.
+5. Ghi thời gian từ bước 1 đến bước 4 vào plan 25, rồi xóa database tạm.
+
+## 6. Theo dõi 48 giờ (tiêu chí hoàn thành 9)
+
+- Vercel → Logs: lọc mã 5xx; mỗi lỗi phải giải thích được (tìm dòng JSON `"event":"unexpected_server_error"`, có `route` khi biết).
+- Sentry: không có lỗi mới chưa giải thích.
+- Liveblocks → Webhooks: tỉ lệ lỗi các lần gửi mới về 0.
+- Neon: không chạm giới hạn compute/storage của gói đang dùng.
+- Ghi kết quả và thời điểm kết thúc vào plan 25. Chỉ khi đủ 9 tiêu chí §7 của plan 25, Orchestrator mới đánh dấu M9 hoàn thành.

@@ -46,9 +46,23 @@ describe("M4 Liveblocks webhook route", () => {
     expect(sync).toHaveBeenCalledExactlyOnceWith("trip-1");
   });
 
-  it("rejects invalid signatures without syncing", async () => {
-    expect((await POST(signedRequest("trip:trip-1", false))).status).toBeGreaterThanOrEqual(400);
+  it("rejects invalid or missing signatures with 401, not a logged 500, without syncing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const invalid = await POST(signedRequest("trip:trip-1", false));
+    expect(invalid.status).toBe(401);
+    expect(await invalid.json()).toEqual({
+      error: { code: "INVALID_WEBHOOK_SIGNATURE", message: "Webhook signature is invalid." },
+    });
+    const unsigned = await POST(
+      new Request("http://localhost/api/v1/liveblocks/webhook", {
+        method: "POST",
+        body: JSON.stringify({ type: "ydocUpdated", data: { roomId: "trip:trip-1" } }),
+      }),
+    );
+    expect(unsigned.status).toBe(401);
     expect(sync).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 
   it("acknowledges rooms this database does not own so Liveblocks stops retrying", async () => {

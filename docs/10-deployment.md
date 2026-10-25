@@ -89,6 +89,13 @@ Feature branch/PR không bắt buộc cho công việc thường ngày. PR là t
 
 Preview environment không được dùng production database credentials.
 
+**Thực tế (M9-D1, 2026-10-25):**
+
+- Địa chỉ chính thức: `https://www.tripshare.tech`; `tripshare.tech` chuyển hướng 308 sang `www`. `APP_URL`, redirect URI Google OAuth và webhook Liveblocks đều dùng bản `www` (dịch vụ ngoài không đi theo chuyển hướng).
+- Vercel tự deploy mỗi lần push `main`, không chờ GitHub Actions trừ khi bật **Deployment Checks** (https://vercel.com/docs/deployment-checks). Sơ đồ "CI → deploy" ở trên chỉ đúng khi đã bật.
+- Webhook Liveblocks: chữ ký sai hoặc thiếu trả `401 INVALID_WEBHOOK_SIGNATURE`; thiếu `LIVEBLOCKS_WEBHOOK_SECRET` trả `503`; room không thuộc database này trả `204`.
+- Quy trình release, smoke test, rollback, diễn tập khôi phục: `docs/release-runbook.md`.
+
 ---
 
 # 4. Database
