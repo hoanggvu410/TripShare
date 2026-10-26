@@ -456,7 +456,7 @@ Gates đầy đủ (skill `gates`), integration, E2E; review theo contracts; ki�
 
 ### Còn lại
 
-- Chạy lại E1 khi Photon hoạt động lại; V1; O2.
+- ~~Chạy lại E1 khi Photon hoạt động lại~~ (xong, E1 lần 3); V1; O2.
 - User quyết (2026-10-26): giảm tải Photon — xong, xem mục dưới; chưa thêm nhà cung cấp geocoding dự phòng trong AI-01 (backlog sau release); chạy lại E1 khi Photon hoạt động lại.
 
 ### Giảm tải Photon (2026-10-26, Orchestrator, user đồng ý)
@@ -491,5 +491,30 @@ Nguyên nhân `TOO_FAR` (đối chiếu bằng 3 request Photon thủ công, `li
 Gemini 503 là lỗi quá tải phía Google, trả về nhanh (1,5–5,3 s); với `AI_SDK_MAX_RETRIES = 0` người dùng nhận 503 ngay.
 
 Tên điểm đến hiển thị lấy từ Photon nên ra chữ địa phương: "東京都", "서울특별시".
+
+### B2-R1 (2026-10-26, user đồng ý)
+
+Contract `AI-01-B2-R1` (`3bb5812`), B2 commit `785aec7` (fast-forward vào `ai/ai-01`): `geocodeCandidates` (tối đa 5 ứng viên, có `extent` và `kind`) thay `geocodeQuery`; điểm đến ưu tiên vùng/thành phố có `extent`; vùng không `extent` → sàn `REGION_WITHOUT_EXTENT_FLOOR_KM = 150`; mỗi điểm lấy ứng viên đầu tiên trong bán kính (thử lại bằng `name` chỉ khi không có ứng viên nào trong bán kính); tên điểm đến = chữ người dùng gõ; lỗi 5xx nhanh của nhà cung cấp AI (≤ 10 s, `AI_SERVER_ERROR_RETRY`) được thử lại 1 lần sau 2 s, không thử lại 429/timeout/lỗi kết nối. Gates trên `ai/ai-01` sau merge: `typecheck`/`lint`/`format:check` exit 0; unit 78 file **583/583**; integration 11 file **127/127**; client boundary 0 leak; exception 1 và 1; `build` exit 0; E2E `plan-draft.spec.ts` 1 passed.
+
+### E1 lần 3 (2026-10-26, sau B2-R1) — chốt
+
+JSON: `.tripshare/ai-eval/gemini-3.5-flash-lite-2026-10-26T16-17-47-952Z.json`, `gemini-3.1-flash-lite-2026-10-26T16-19-41-067Z.json`.
+
+| Chỉ số (`gemini-3.5-flash-lite`, 13 ca) | Kết quả | Ngưỡng §5.5 |
+|---|---|---|
+| Bản nháp thành công | 9/13 (4 ca `GEOCODING_UNAVAILABLE` do Photon) | — |
+| Đúng số ngày / JSON hợp lệ ngay lần đầu | 12/12 ca AI trả lời | 100% ✓ |
+| Ca 7 ngày packed | `stop`, 3.849 token ra, không bị cắt (Photon lỗi sau đó) | đạt ✓ |
+| `NOT_FOUND` | 0 / 79 | ≥ 80% tra được ✓ |
+| `TOO_FAR` | **3 / 79 = 3,8%** (Phú Quốc 1, Sa Pa 2) — Bangkok 9/9, Hà Giang 9/9, Huế 6/6 giữ hết | ≤ 5% ✓ |
+| Sở thích được phủ | 100% | ≥ 95% ✓ |
+| Gemini 503 | 0 | — |
+| Thời gian ca thành công | 27–42 s | < 300 s ✓ |
+
+`gemini-3.1-flash-lite`: không đo được — Photon trả lỗi ngay (0,3–5 s) cho cả 13 ca, lần chạy thứ hai liên tiếp sau ~100 request Photon trong vài phút. Dữ liệu chất lượng của model này lấy từ lần 2 (đúng ngày/JSON 100%, nhiều 503 hơn).
+
+**Chốt E1:** D1 giữ `gemini-3.5-flash-lite`; tham số §5.4 giữ nguyên (sàn 30 km, đệm 20 km, trần 150 km; vùng không `extent` 150 km; ngưỡng 50%). Ghi chú còn mở: "Nhà thờ đá Sa Pa" bị `TOO_FAR` dù ở trung tâm (Photon không trả ứng viên trong vùng cho cả `searchQuery` lẫn `name`).
+
+**Rủi ro còn lại — Photon public:** trong 3 lần E1 (~250 request Photon trong ~1 giờ), Photon từ chối/hết giờ ở 2 đợt, kể cả từ mạng khác. Ở quy mô 20–30 người dùng tải nhỏ hơn nhiều và Next Data Cache (1 ngày) gom truy vấn trùng, nhưng Photon vẫn là điểm lỗi duy nhất của AI-01 và place search (FEAT-01). Backlog sau release (user, 2026-10-26): nhà cung cấp geocoding dự phòng hoặc Photon tự host qua `GEOCODING_BASE_URL`.
 
 - **D2 đã đối chiếu:** RPD 500 của project user (§7) ≥ 200 request/ngày tối đa của D2, giữ nguyên D2. Model mặc định giữ `gemini-3.5-flash-lite` (user, 2026-10-25); đổi model sau theo hiệu năng và giá là đổi `AI_MODEL`.
