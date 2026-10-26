@@ -1,7 +1,8 @@
 # AI-01 — Bản nháp lịch trình bằng AI (plan draft)
 
 - Task family: AI-01. User cho bắt đầu O1 ngày 2026-10-25, trước M9 R1, trên nhánh riêng `ai/ai-01` (worktree `D:/tripshare-worktrees/ai-01`, từ `main` @ `883b593`); merge vào `main` chỉ sau R1, vì M9 vẫn đang đóng băng tính năng.
-- Status: **FROZEN 2026-10-25** (user chốt plan). Lịch sử: DRAFT; sửa lần 1 cùng ngày (bỏ nhà cung cấp đắt tiền, chuyển sang lớp trừu tượng OpenAI-compatible); sửa lần 2 cùng ngày (chỉ free tier (D12), câu D9, biến `AI_PROVIDER`, D2 100/ngày toàn hệ thống, chốt 1 lần gọi lại). O1 xong trừ lần gọi thật (§10). Task Contracts: `docs/agents/tasks/ai-01-contracts.md`.
+- Status: **FROZEN 2026-10-25** (user chốt plan). Lịch sử: DRAFT; sửa lần 1 cùng ngày (bỏ nhà cung cấp đắt tiền, chuyển sang lớp trừu tượng OpenAI-compatible); sửa lần 2 cùng ngày (chỉ free tier (D12), câu D9, biến `AI_PROVIDER`, D2 100/ngày toàn hệ thống, chốt 1 lần gọi lại). Task Contracts: `docs/agents/tasks/ai-01-contracts.md`.
+- **Tiến độ (2026-10-27): xong trên nhánh `ai/ai-01`** — O1, B1, B2, F1, E1 (lần 3 đạt), B2-R1, V1 **PASS**, O2 (docs). Còn lại: merge vào `main` sau M9 R1, thêm `AI_API_KEY` vào Vercel Production ngay trước merge, smoke trên production (§9 O2). Chi tiết: §10.
 - Owner: Orchestrator. Thực hiện bởi `backend` / `frontend` agent theo Task Contract, `verifier` cuối đợt.
 - Nhãn: **[Đã xác minh trong repo]** = đọc từ file ở `main` @ `246619a`; **[Khuyến nghị]** = đề xuất của Orchestrator; **cần xác minh** = thông tin nhà cung cấp (giá, hạn mức, tính năng) phải kiểm lại tài liệu chính thức trước khi chốt.
 - Ước lượng: O1 0,5–1 ngày (gồm tra giá và kiểm nhà cung cấp mặc định), B1 1–1,5 ngày, B2 2,5–3,5 ngày (thêm lớp provider và lần gọi lại), F1 2–3 ngày, E1 (đánh giá prompt trên ≥ 2 model) 1,5–2 ngày, V1 + O2 1 ngày. Tuần tự ~9–12 ngày; chạy B1 ∥ B2 ∥ F1 thì ~6–8 ngày.
@@ -547,3 +548,14 @@ Gộp ba bản nháp `docs/plans/ai-01-drafts/{b1,b2,f1}-docs.md` (đã xóa th�
 - `docs/01-overview-final.md` (D10): bỏ route optimization khỏi phạm vi, khác biệt, lộ trình và bảng ngoài phạm vi; thêm "Plan with AI (AI-01)"; sửa "Future AI / v1.x", dòng "Gợi ý bằng AI", kiến trúc, rủi ro.
 - `docs/plans/12-implementation-plan.md`: M10 Route optimization đánh dấu DROPPED (giữ nội dung làm lịch sử), DAG có AI-01.
 - `AGENTS.md`: một dòng AI-01 trong "Current milestone boundary".
+
+### V1 lần 2 (2026-10-27, verifier) — PASS
+
+- Orchestrator: xóa cache Turbopack hỏng `.next/dev` (gitignored), chạy lại `corepack pnpm test:e2e` trên `262e2c9`: **13 passed (7.3m)**, 0 `TurbopackInternalError`.
+- Verifier review `197c961..262e2c9`: M1, m1, m2, m3, m5 sửa đúng; m4, m6 đã ghi nhận; không có lỗi mới. Chạy lại: `typecheck`/`lint`/`format:check` exit 0; `test:unit` 78 file **584/584**; client boundary 47 entry, 0 leak; exception 1 và 1; `git diff --check` sạch. Kết luận **PASS**; rủi ro còn lại: Photon public là điểm lỗi duy nhất (backlog).
+
+### Còn mở sau AI-01
+
+- Merge `ai/ai-01` vào `main` sau M9 R1; thêm `AI_API_KEY` (free tier, nên dùng project AI Studio riêng cho production) vào Vercel Production ngay trước merge; smoke production: 2 bản nháp (một trong nước, một nước ngoài) và tạo Trip từ một bản.
+- Backlog: nhà cung cấp geocoding dự phòng hoặc Photon tự host; "Somewhere new" ngắt giữa từ ở 390 px (vé tóm tắt, cũng có ở Create Trip); "Nhà thờ đá Sa Pa" bị `TOO_FAR`.
+- Các docs khác vẫn mô tả route optimization là stretch (O2 không sửa): `docs/02`, `docs/03` §8, `docs/04` §19, `docs/05` (`routeOptimizationService`), `docs/07`, `docs/08-route-optimization.md`, `docs/09`, `docs/13`, `docs/TRIPSHARE-CODEX-HANDOFF.md`, `docs/ui/component-map.md` — chờ user quyết dọn hay giữ làm lịch sử.
