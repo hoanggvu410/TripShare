@@ -56,7 +56,8 @@ export default defineConfig({
       RATE_LIMIT_DISABLED: "1",
       // AI-01: the plan-draft feature must be on for plan-draft.spec.ts, which stubs
       // POST /api/v1/plan-drafts in the browser. These override any real key in the local env
-      // file; the closed port makes an unstubbed call fail fast (503), never reach a provider.
+      // file; the closed port means an unstubbed call never reaches an AI provider (it would
+      // still look up the destination on Photon first, then fail with 503).
       AI_API_KEY: "e2e-stub",
       AI_PROVIDER: "custom",
       AI_BASE_URL: "http://127.0.0.1:9/",

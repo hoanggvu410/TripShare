@@ -27,6 +27,7 @@ import {
   planDraftSystemPrompt,
 } from "@/modules/community/server/plan-draft-prompt";
 import {
+  DRAFT_DEADLINE,
   GEOCODE_PACING,
   generatePlanDraft,
   REGION_WITHOUT_EXTENT_FLOOR_KM,
@@ -147,6 +148,7 @@ function loggedLines(): string[] {
 
 beforeEach(() => {
   GEOCODE_PACING.intervalMs = 0;
+  DRAFT_DEADLINE.ms = 270_000;
   consoleSpies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
     vi.spyOn(console, method).mockImplementation(() => undefined),
   );
@@ -234,6 +236,19 @@ describe("generatePlanDraft — success", () => {
     expect(starts).toHaveLength(9);
     const gaps = starts.slice(1).map((start, index) => start - starts[index]!);
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(23);
+  });
+});
+
+describe("generatePlanDraft — draft deadline (V1 m1)", () => {
+  it("stops geocoding with 503 GEOCODING_UNAVAILABLE once the deadline would be passed", async () => {
+    GEOCODE_PACING.intervalMs = 20;
+    DRAFT_DEADLINE.ms = 30;
+    photon({ "a q": north(1), "b q": north(2), "c q": north(3) });
+    await expect(
+      generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b"], ["c"]]))),
+    ).rejects.toMatchObject({ code: "GEOCODING_UNAVAILABLE", status: 503 });
+    // Destination at ~0 ms and the first stop at ~20 ms start; the next would start after 30 ms.
+    expect(geocodeCandidates.mock.calls.length).toBeLessThan(4);
   });
 });
 

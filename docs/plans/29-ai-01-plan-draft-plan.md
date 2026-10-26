@@ -517,4 +517,18 @@ JSON: `.tripshare/ai-eval/gemini-3.5-flash-lite-2026-10-26T16-17-47-952Z.json`, 
 
 **Rủi ro còn lại — Photon public:** trong 3 lần E1 (~250 request Photon trong ~1 giờ), Photon từ chối/hết giờ ở 2 đợt, kể cả từ mạng khác. Ở quy mô 20–30 người dùng tải nhỏ hơn nhiều và Next Data Cache (1 ngày) gom truy vấn trùng, nhưng Photon vẫn là điểm lỗi duy nhất của AI-01 và place search (FEAT-01). Backlog sau release (user, 2026-10-26): nhà cung cấp geocoding dự phòng hoặc Photon tự host qua `GEOCODING_BASE_URL`.
 
+### V1 lần 1 (2026-10-26, verifier) — FAIL tạm thời và khắc phục
+
+Verifier chạy trên `197c961` (range `883b593..197c961`): typecheck/lint/format exit 0; unit 78 file 583/583; client boundary 0 leak; exception 1 và 1; `build` exit 0; integration 11 file 127/127; `git diff --check` sạch. `test:e2e`: 5 passed / 8 failed — dev server Turbopack báo `Cache corruption detected: checksum mismatch` trong `.next/dev` của worktree (652 lần `TurbopackInternalError`), 8 spec lỗi đều là spec AI-01 không chạm; `plan-draft.spec.ts` passed. Không có lỗi nghiêm trọng do code.
+
+Phát hiện và xử lý (Orchestrator):
+
+- **M1 (Major):** route đếm cả 3 rule trong một lần `enforceRateLimits`, nên request bị chặn bởi giới hạn user vẫn làm tăng bộ đếm toàn hệ thống; một user có thể khóa tính năng của mọi người đến hết ngày UTC. Sửa: đếm rule user trước, rule `planDraftGlobalDay` chỉ khi rule user qua (đúng ý D2); test khẳng định request bị chặn bởi giới hạn user không chạm bộ đếm toàn hệ thống.
+- **m1:** không có hạn chót cho cả request: 56 điểm × 2 lần tra × Photon chậm có thể vượt `maxDuration`. Sửa: `DRAFT_DEADLINE.ms = 270_000` tính từ lúc bắt đầu bản nháp; không request Photon nào bắt đầu sau hạn → 503 `GEOCODING_UNAVAILABLE`; +1 test.
+- **m2:** câu lỗi 502 chỉ nói "không đủ địa điểm trên bản đồ" trong khi 502 còn gồm JSON lỗi, bị cắt, bị từ chối. Sửa thành câu trung tính.
+- **m3:** đổi tên test `ai-client` ghi "SDK retrying once" thành "no SDK retries".
+- **m4:** ghi nhận: với lần thử lại 5xx nhanh, một bản nháp gọi nhà cung cấp tối đa 4 request HTTP (2 lần gọi × 2 lần thử); D2 100 bản nháp/ngày → tối đa 400 ≤ RPD 500 của project, vẫn trong hạn mức.
+- **m5:** comment trong `playwright.config.ts` nói sai rằng request không stub "fail fast"; thực ra nó vẫn tra điểm đến trên Photon trước khi lỗi ở cổng AI đóng. Sửa comment (không đổi hành vi).
+- **m6:** ghi nhận: `mapPhotonPlaceKind` xếp `place=country` vào `region` (ngoài danh sách B2-R1); vô hại vì bán kính tối đa 150 km.
+
 - **D2 đã đối chiếu:** RPD 500 của project user (§7) ≥ 200 request/ngày tối đa của D2, giữ nguyên D2. Model mặc định giữ `gemini-3.5-flash-lite` (user, 2026-10-25); đổi model sau theo hiệu năng và giá là đổi `AI_MODEL`.

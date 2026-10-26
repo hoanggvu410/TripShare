@@ -114,7 +114,7 @@ describe("getAiProvider and isPlanDraftEnabled", () => {
     expect(constructed).toHaveLength(0);
   });
 
-  it("with AI_API_KEY: enabled, gemini by default with the SDK retrying once", async () => {
+  it("with AI_API_KEY: enabled, gemini by default, no SDK retries", async () => {
     setAiEnvironment({ AI_API_KEY: "secret-key" });
     expect(isPlanDraftEnabled()).toBe(true);
     create.mockResolvedValue(completion("{}"));

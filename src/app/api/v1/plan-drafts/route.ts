@@ -21,11 +21,13 @@ export async function POST(request: Request) {
     // 503 AI_UNAVAILABLE without AI_API_KEY, before any limit is counted.
     const provider = getAiProvider();
     // One count per request before any upstream call (plan D2); a failed draft still counts.
+    // The global day limit is counted only after the user's own limits pass, so one user's
+    // blocked requests cannot use up everyone's quota (AI-01 V1 finding M1).
     await enforceRateLimits([
       { rule: RATE_LIMITS.planDraftHour, subject: user.id },
       { rule: RATE_LIMITS.planDraftDay, subject: user.id },
-      { rule: RATE_LIMITS.planDraftGlobalDay, subject: "global" },
     ]);
+    await enforceRateLimits([{ rule: RATE_LIMITS.planDraftGlobalDay, subject: "global" }]);
     return NextResponse.json(await generatePlanDraft(user.id, input, provider));
   } catch (error) {
     return errorResponse(error);

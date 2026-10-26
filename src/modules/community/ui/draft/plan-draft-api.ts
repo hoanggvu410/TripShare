@@ -163,8 +163,9 @@ export function describePlanDraftError(error: unknown): PlanDraftErrorView {
       return {
         kind: "failed",
         title: "This draft didn't work out",
+        // 502 covers too few places on the map, unusable JSON, a cut-off answer and a refusal.
         message:
-          "The AI's answer didn't have enough places we could find on the map. Trying again usually helps.",
+          "We couldn't turn the AI's answer into a usable plan this time. Trying again usually helps.",
       };
     case 503:
       return error.code === "GEOCODING_UNAVAILABLE"

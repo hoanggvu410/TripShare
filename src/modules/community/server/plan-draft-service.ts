@@ -45,6 +45,20 @@ const MAX_PROVIDER_CALLS = 2;
  */
 export const GEOCODE_PACING = { intervalMs: 500 };
 /**
+ * Whole-draft budget (AI-01 V1 finding m1): no Photon request starts later than this after the
+ * draft began, so a slow Photon cannot push the request past the route's `maxDuration` (300 s).
+ * The AI part is bounded separately (≤ ~204 s). Tests may lower it.
+ */
+export const DRAFT_DEADLINE = { ms: 270_000 };
+
+function geocodingTooSlow(): AppError {
+  return new AppError({
+    code: "GEOCODING_UNAVAILABLE",
+    message: "Checking places on the map took too long.",
+    status: 503,
+  });
+}
+/**
  * Radius floor for a region (province, state, boundary) that Photon returns without `extent`
  * (plan 29 §10, E1 run 2: Hà Giang). Equal to the default ceiling, so such trips get 150 km.
  */
@@ -52,11 +66,15 @@ export const REGION_WITHOUT_EXTENT_FLOOR_KM = 150;
 
 type Geocode = typeof geocodeCandidates;
 
-/** A `geocodeCandidates` that waits so consecutive calls start at least `intervalMs` apart. */
-function pacedGeocoder(intervalMs: number): Geocode {
+/**
+ * A `geocodeCandidates` that waits so consecutive calls start at least `intervalMs` apart and
+ * refuses to start a call after `deadlineAt` (503 GEOCODING_UNAVAILABLE).
+ */
+function pacedGeocoder(intervalMs: number, deadlineAt: number): Geocode {
   let nextStart = 0;
   return async (...args) => {
     const wait = nextStart - Date.now();
+    if (Date.now() + Math.max(wait, 0) > deadlineAt) throw geocodingTooSlow();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     nextStart = Date.now() + intervalMs;
     return geocodeCandidates(...args);
@@ -223,7 +241,7 @@ export async function generatePlanDraft(
   let logged = false;
 
   try {
-    const geocode = pacedGeocoder(GEOCODE_PACING.intervalMs);
+    const geocode = pacedGeocoder(GEOCODE_PACING.intervalMs, startedAt + DRAFT_DEADLINE.ms);
     const chosen = await findDestination(geocode, input.destination);
     const { destination } = chosen;
     const ai = await generateNormalizedDraft(provider, input, progress);

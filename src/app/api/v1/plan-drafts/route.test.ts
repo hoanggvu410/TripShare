@@ -160,11 +160,10 @@ describe("POST /api/v1/plan-drafts", () => {
     expect(generatePlanDraft).not.toHaveBeenCalled();
   });
 
-  it("429 RATE_LIMITED with Retry-After when any limit is exceeded; no generation", async () => {
+  it("429 RATE_LIMITED with Retry-After when a user limit is exceeded; global not counted", async () => {
     prisma.$queryRaw
       .mockResolvedValueOnce([{ count: 6 }]) // user/hour over 5
-      .mockResolvedValueOnce([{ count: 6 }])
-      .mockResolvedValueOnce([{ count: 6 }]);
+      .mockResolvedValueOnce([{ count: 6 }]); // user/day
     const response = await POST(post());
     expect(response.status).toBe(429);
     expect((await response.json()).error.code).toBe("RATE_LIMITED");
@@ -172,6 +171,8 @@ describe("POST /api/v1/plan-drafts", () => {
     expect(retryAfter).toBeGreaterThanOrEqual(1);
     expect(retryAfter).toBeLessThanOrEqual(24 * 60 * 60);
     expect(generatePlanDraft).not.toHaveBeenCalled();
+    // V1 M1: a request blocked by the user's own limit never touches the global counter.
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it("429 from the global daily limit alone", async () => {
