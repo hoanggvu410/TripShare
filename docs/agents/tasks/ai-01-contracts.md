@@ -103,6 +103,23 @@ Shared header for every contract below:
 - Requires the user's key, provided in a way the user approves (not by reading a local env file without consent).
 - Records per model in plan §10: day-count accuracy, JSON valid first try / after retry, 7-day case not cut, geocode hit rate, `TOO_FAR` rate, interest coverage, latency, token usage; final D1, radius and 50% threshold.
 
+## AI-01-B2-R1 — Geocoding and provider remediation after E1 run 2
+
+- Role: BACKEND. Dependencies: E1 run 2 (plan 29 §10, commit `2867773`). User approved 2026-10-26.
+- Baseline: `ai/ai-01` @ `2867773`. Branch: `agent/ai-01/b2-draft-generation` fast-forwarded to it.
+- Objective: fix the three `TOO_FAR` root causes and the fast Gemini 503s found in E1 run 2, inside plan §5.4 tuning; the frozen domain file stays unchanged (use `buildPlanDraft`'s optional `radius` argument, `regionRadiusKm`, `distanceKm`).
+- Allowed files: `src/modules/planning/server/place-search-service.ts` (+ `.test.ts`), `src/modules/community/server/plan-draft-service.ts` (+ `.test.ts`), `src/modules/community/server/ai-client.ts` (+ `.test.ts`), `docs/plans/ai-01-drafts/b2-docs.md`.
+- Required changes:
+  1. **Candidates, not the first hit.** Planning exposes the up-to-5 usable Photon features (same request and Data Cache as today), each with `extent` (mapped to `GeoExtent` shape) and a coarse place kind derived from `osm_key`/`osm_value`/`type`: `region` (state, province, region, county, boundary relations), `city` (city, town, municipality, village-level settlements count as `locality`), `locality`, or `other`. `searchPlaces` and its DTO stay unchanged.
+  2. **Destination choice.** From the candidates pick, in order: the first `region`/`city` with `extent`; else the first `region`/`city`; else the first candidate. (Fixes "Bangkok" → Indonesian village.)
+  3. **Radius by kind when there is no extent.** Pass `radius` to `buildPlanDraft`: `DEFAULT_REGION_RADIUS` normally; when the chosen destination has no `extent` and is a `region`, use `{ ...DEFAULT_REGION_RADIUS, floorKm: 150 }`. Keep the numbers as named constants. (Fixes Hà Giang.)
+  4. **Stop choice.** For each stop, take the first candidate within the destination radius (`distanceKm`); only if none is inside, return the first candidate so `buildPlanDraft` still reports `TOO_FAR`. Same for the `name` fallback, which runs only when `searchQuery` returns no candidate at all or none inside the radius. Pacing (`GEOCODE_PACING`) unchanged: one request at a time. (Fixes "Đại Nội Huế".)
+  5. **Displayed destination** = the user's trimmed `destination` text, not the geocoder's local name (no more "東京都").
+  6. **Provider 5xx retry.** In `ai-client.ts`, an `APIError` with `status` ≥ 500 (not a timeout, not 429, not a connection error) is retried once after 2 s; still failing → 503 `AI_UNAVAILABLE`. Log each attempt as today. Timeouts and 429 are not retried, so the worst case stays inside `maxDuration`.
+- Required tests (no network): Bangkok-like fixture (village first, city with extent third) picks the city; region without extent gets the 150 km floor; a stop whose first candidate is far but third is inside picks the third; all far → `TOO_FAR`; name fallback only after no in-radius candidate; displayed destination equals input; 503 then success → one retry and success; 503 twice → 503; 429 and timeout → no retry. Existing tests keep passing (update only those that asserted first-hit behavior, and say which).
+- Do not run `test:integration`/`test:e2e`; no real AI or Photon calls. Gates: typecheck, lint, format, unit, client boundary, exception count.
+- Stop conditions: the frozen domain file would need a change; Photon features lack the fields needed for the place kind.
+
 ## AI-01-V1 — Verification
 
 - Role: VERIFIER, read-only.
