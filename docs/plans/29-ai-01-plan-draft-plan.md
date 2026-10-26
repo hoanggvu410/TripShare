@@ -464,4 +464,32 @@ Gates đầy đủ (skill `gates`), integration, E2E; review theo contracts; ki�
 - `plan-draft-service.ts`: bỏ 3 worker song song; mọi request Photon của một bản nháp (điểm đến, từng điểm, lần thử lại bằng `name`) đi tuần tự qua `pacedGeocoder`, bắt đầu cách nhau ≥ `GEOCODE_PACING.intervalMs` (500 ms). Bản nháp 3 ngày (~10–15 request) chậm thêm ~5–8 s; 7 ngày packed (tối đa ~2 × 42 + 1 request) vẫn dưới `maxDuration`. Giãn cách tính theo từng bản nháp, không đồng bộ giữa các người dùng đồng thời.
 - Test: thay "tối đa 3 cùng lúc" bằng "1 request mỗi lần, mỗi khoảng cách ≥ khoảng giãn cách" (9 request, `intervalMs` 25 ms trong test); các test khác đặt `intervalMs = 0`.
 
+### E1 lần 2 (2026-10-26, sau khi giảm tải Photon)
+
+Lệnh như lần 1; 26 ca (13 × 2 model), chạy 15:13–15:24 UTC. JSON: `.tripshare/ai-eval/gemini-3.5-flash-lite-2026-10-26T15-19-57-235Z.json`, `gemini-3.1-flash-lite-2026-10-26T15-24-17-786Z.json`.
+
+| Chỉ số | `gemini-3.5-flash-lite` | `gemini-3.1-flash-lite` | Ngưỡng §5.5 |
+|---|---|---|---|
+| Bản nháp thành công | 9/13 | 7/13 | — |
+| Đúng số ngày (ca AI trả lời) | 11/11 | 9/9 | 100% ✓ |
+| JSON hợp lệ ngay lần đầu | 11/11 (không ca nào cần gọi lại) | 9/9 | 100% sau retry ✓ |
+| Ca 7 ngày packed không bị cắt | `stop`, 3.016 token ra (Photon lỗi sau đó) | Gemini 503 | đạt (3.5) |
+| Địa điểm tra được trên Photon (`NOT_FOUND`) | 0 / 103 bị `NOT_FOUND` | 2 / 77 | ≥ 80% ✓ |
+| Bị `TOO_FAR` | 11 / 103 (7 Hà Giang, 3 Huế, 1 Đà Lạt) | 18 / 77 (9 Bangkok, 6 Hà Giang, …) | ≤ 5% ✗ |
+| Sở thích được phủ (ca thành công) | 100% | 100% | ≥ 95% ✓ |
+| Gemini 503 (`AI_UNAVAILABLE`) | 1 / 12 request | 5 / 13 request | — |
+| Photon lỗi (`GEOCODING_UNAVAILABLE`) | 2 ca | 0 | — |
+| Thời gian ca thành công | 28–60 s | 17–40 s | < 300 s ✓ |
+| Token vào / ra mỗi ca | ~1.480 / 637–3.016 | ~1.480 / 906–2.109 | — |
+
+Nguyên nhân `TOO_FAR` (đối chiếu bằng 3 request Photon thủ công, `limit=5`):
+
+1. **Điểm đến sai:** "Bangkok" → kết quả đầu tiên là làng Bangkok ở Jawa Tengah, Indonesia (node, không `extent`); thủ đô Thái Lan (`R place=city`, có `extent`) đứng thứ 3 → cả 9 điểm `TOO_FAR`.
+2. **Vùng không có `extent`:** Hà Giang (đã sáp nhập vào Tuyên Quang) trả về điểm/ranh giới lịch sử; khi không có `extent`, sàn 30 km quá nhỏ cho chuyến theo tỉnh (Đồng Văn, Mã Pí Lèng cách xa hơn nhiều).
+3. **Chỉ lấy kết quả đầu tiên cho từng điểm:** "Đại Nội Huế" và 2 điểm trung tâm Huế bị `TOO_FAR` dù nằm ngay trung tâm; Photon trả kết quả khác vùng ở vị trí đầu cho truy vấn của AI, trong khi kết quả đúng có trong 5 kết quả.
+
+Gemini 503 là lỗi quá tải phía Google, trả về nhanh (1,5–5,3 s); với `AI_SDK_MAX_RETRIES = 0` người dùng nhận 503 ngay.
+
+Tên điểm đến hiển thị lấy từ Photon nên ra chữ địa phương: "東京都", "서울특별시".
+
 - **D2 đã đối chiếu:** RPD 500 của project user (§7) ≥ 200 request/ngày tối đa của D2, giữ nguyên D2. Model mặc định giữ `gemini-3.5-flash-lite` (user, 2026-10-25); đổi model sau theo hiệu năng và giá là đổi `AI_MODEL`.
