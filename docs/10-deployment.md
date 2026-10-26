@@ -258,6 +258,8 @@ Sentry credentials
 
 GEOCODING_BASE_URL (tùy chọn)
 
+AI_API_KEY, AI_PROVIDER, AI_BASE_URL, AI_MODEL (tùy chọn; không có AI_API_KEY thì tắt bản nháp AI)
+
 RATE_LIMIT_DISABLED (chỉ local/test; bị bỏ qua ở production)
 
 NEXT_PUBLIC_CARTO_BASEMAPS_KEY (tùy chọn, public)
@@ -274,6 +276,27 @@ Trình duyệt không gọi Photon; route `GET /api/v1/trips/:tripId/place-searc
 Vì mọi request tìm kiếm đi ra từ IP của server (Vercel), nếu Photon public throttle hoặc chặn IP đó thì **toàn bộ người dùng cùng mất tìm kiếm** cùng lúc: route trả `503 GEOCODING_UNAVAILABLE`, UI hiện thông báo dự phòng, và click bản đồ hoặc nhập tọa độ tay vẫn dùng được. Rate limit theo user cho route này thuộc M9 (G9); FEAT-01 chỉ dựa vào auth và debounce.
 
 Hướng xử lý khi bị throttle kéo dài: đặt `GEOCODING_BASE_URL` sang Photon tự host, hoặc sang một proxy của provider có API key với cùng request/response Photon, rồi redeploy. Không cần sửa code.
+
+Photon là **điểm lỗi duy nhất** của cả place search (FEAT-01) lẫn bản nháp AI (AI-01): khi Photon sập hoặc từ chối, cả hai trả `503 GEOCODING_UNAVAILABLE`. Trong E1 của AI-01 (~250 request Photon trong ~1 giờ), Photon public từ chối/hết giờ ở 2 đợt, kể cả từ mạng khác. Mỗi bản nháp gửi ~10–25 request Photon (tuần tự, cách nhau ≥ 500 ms), nhiều hơn hẳn place search. Backlog sau release (user, 2026-10-26): thêm geocoder dự phòng, hoặc chuyển sang Photon tự host qua `GEOCODING_BASE_URL`.
+
+## Bản nháp AI (AI-01)
+
+Bốn biến server-only, đều tùy chọn (`src/shared/env/schema.ts`, `aiEnvironmentSchema`):
+
+| Biến | Ý nghĩa |
+|---|---|
+| `AI_API_KEY` | Key của nhà cung cấp AI. Không đặt (hoặc rỗng) thì tính năng **ẩn hoàn toàn**: không có lối vào "Plan with AI", `/trips/new/draft` trả 404, `POST /api/v1/plan-drafts` trả `503 AI_UNAVAILABLE` |
+| `AI_PROVIDER` | `gemini` (mặc định) \| `openai` \| `deepseek` \| `groq` \| `custom`. Chọn chế độ JSON, tên tham số và URL/model mặc định (bảng `PROVIDER_OPTIONS`, `docs/05-services.md` §20.2) |
+| `AI_BASE_URL` | URL `http(s)` của endpoint OpenAI-compatible; mặc định theo `AI_PROVIDER`. Bắt buộc khi `custom` |
+| `AI_MODEL` | Tên model; mặc định theo `AI_PROVIDER` (`gemini` → `gemini-3.5-flash-lite`, mặc định của app sau E1). Bắt buộc khi `custom` |
+
+Giá trị sai (provider lạ, URL không phải `http(s)`, `custom` thiếu URL/model) là lỗi cấu hình và cũng **ẩn tính năng**: `isPlanDraftEnabled()` trả false và ghi log `env:ai`, nên không có lối vào và `/trips/new/draft` trả 404; `/trips/new` và My Trips vẫn chạy bình thường. Nếu vẫn có request tới `POST /api/v1/plan-drafts`, route lỗi rõ ràng (`500 INTERNAL_ERROR`, có log), không âm thầm chạy với cấu hình sai. Đổi nhà cung cấp hay model chỉ là đổi biến rồi redeploy, không sửa code. Khi đổi `AI_PROVIDER` thì sửa tên nhà cung cấp trong câu thông báo D9 trên form: "Your request is sent to a third-party AI provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter personal information in the note."
+
+**Free tier (D12):** hiện chỉ dùng free tier, không bật thanh toán. Hạn mức của Gemini tính theo **project** (không theo key) và chỉ xem được trong AI Studio (`aistudio.google.com/rate-limit`); project hiện tại với `gemini-3.5-flash-lite`: RPD 500, khoảng RPM 15 / TPM 250K (đọc 2026-10-25), RPD reset lúc nửa đêm giờ Thái Bình Dương. Giới hạn của app (5/giờ, 15/ngày mỗi user, 100/ngày toàn hệ thống, rule toàn hệ thống chỉ đếm khi rule user qua) giữ dưới RPD: mỗi bản nháp tối đa 2 lần gọi AI (lần gọi lại khi JSON/zod lỗi), mỗi lần gọi thêm tối đa 1 request khi nhà cung cấp trả 5xx nhanh (≤ 10 s, thử lại sau 2 s), SDK không tự thử lại (`AI_SDK_MAX_RETRIES = 0`), và không thử lại khi 429, timeout hay lỗi kết nối; tức tối đa 4 request HTTP mỗi bản nháp, ≤ 400 request/ngày với 100 bản nháp/ngày, trong RPD 500. Vượt hạn mức → nhà cung cấp trả 429 → `503 AI_UNAVAILABLE`. Ở free tier, Google dùng dữ liệu gửi lên để cải thiện sản phẩm; điều khoản Gemini chỉ cho Paid Services khi phục vụ người dùng EEA/Thụy Sĩ/Anh.
+
+**Bật paid tier sau (tùy chọn, chỉ là cấu hình phía nhà cung cấp):** AI Studio → API keys/Projects → "Set up billing" cho project, liên kết Cloud Billing account và nạp trước tối thiểu 5 USD (Prepay). Key hiện có thừa hưởng tier và billing của project. Khi bật thì sửa câu D9 (bỏ "which may use it to improve its models") và có thể nâng giới hạn D2 trong `src/shared/http/rate-limit.ts`.
+
+**Vercel:** thêm `AI_API_KEY` (và các biến khác nếu khác mặc định) vào Production; `.env.local` cho local. Route `POST /api/v1/plan-drafts` khai `maxDuration = 300` (cần Fluid compute như mục "Thời gian chạy hàm trên Vercel"): phần AI tối đa 2 lần gọi × 90 s (cộng lần thử lại 5xx nhanh); Photon tuần tự, cách nhau ≥ 500 ms, và không request Photon nào bắt đầu sau hạn chót `DRAFT_DEADLINE.ms = 270_000` của cả bản nháp (quá hạn → `503 GEOCODING_UNAVAILABLE`).
 
 ## Tile bản đồ (CARTO Basemaps, M9-F2)
 
@@ -521,6 +544,8 @@ verify clone creates an independent private Trip
 
 # 20. Future AI infrastructure
 
+AI-01 (bản nháp lịch trình) chỉ gọi một nhà cung cấp OpenAI-compatible qua `AI_*` (mục "Bản nháp AI" ở §8), không có embedding, vector store hay pipeline đọc dữ liệu Trip; phần dưới vẫn là phạm vi tương lai.
+
 Community v1 chỉ cần public-safe `PublicPlan` data trong PostgreSQL. Future semantic search/chat/recommendation có thể bổ sung embedding provider, vector store, model provider và indexing/sync strategy sau khi Community ổn định.
 
 Không deploy các thành phần AI/vector này trong v1 và không cho future AI pipeline quyền đọc tùy ý private Trip data.
@@ -543,7 +568,7 @@ staging environment
 advanced observability stack
 vector database
 embedding/indexing pipeline
-AI model provider
+AI model provider ngoài một endpoint OpenAI-compatible cho bản nháp AI (AI-01, §8)
 ```
 
 ---

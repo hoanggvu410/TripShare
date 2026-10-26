@@ -476,6 +476,7 @@ Clone flow
 
 ```text
 Create Trip
+Plan with AI (draft → review → create Trip)
 ```
 
 ---
@@ -1067,6 +1068,64 @@ Success:
 create Trip
 → redirect to new Trip Overview/Plan
 ```
+
+---
+
+# 29.1 Plan with AI (AI-01)
+
+Route `/trips/new/draft` (authenticated `ACTIVE` user). Shown only when the server has a valid AI
+configuration (`isPlanDraftEnabled()`: an AI key and valid `AI_*` settings); otherwise the route is
+404 and no entry point is rendered.
+
+Entry points: a "Plan with AI" link on Create Trip and in the My Trips empty state. No navbar item.
+
+The draft is generated from destination, days and interests by a third-party AI provider (default
+Google Gemini `gemini-3.5-flash-lite`, free tier only). Every place is checked on Photon; no private
+Trip data is sent.
+
+One client flow, four states, one `h1` each:
+
+1. **Request form** — destination; days stepper 1–7 (number input with "Fewer days" / "More days"
+   buttons); interests as checkbox chips (1–5; the rest are disabled at 5, "N of 5 chosen");
+   pace, budget and "Travelling as" as native radio groups; optional note with an `N/500` counter.
+   The D9 privacy notice sits directly under the note field and is linked to it with
+   `aria-describedby`. Its text is fixed (plan 29 D9): "Your request is sent to a third-party AI
+   provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter
+   personal information in the note." A ticket on the right (above the form on mobile) previews the
+   request, like Create Trip. Validation uses the frozen `planDraftRequestSchema`; errors are inline
+   and focus moves to the first invalid field.
+2. **Waiting** — "Usually takes under a minute", skeleton day boards and a map placeholder; focus
+   moves to the heading; **Cancel** aborts the request (AbortController) and returns to the filled
+   form, or to the previous draft when regenerating.
+3. **Preview** — yellow "AI draft — check opening hours before you go" badge, title, facts
+   (destination as the user typed it, days, stops), actions **Create trip** (dialog), **Generate
+   again**, **Edit request**; a "Check before you create" panel lists removed places with their
+   reason (not found / too far), days with no stops left and interests with no stops; then the
+   shared snapshot body (trip notes, day-by-day departure boards, map) used by Public Plan Detail.
+4. **Failed** — for 502 and 503 (and network errors): title, plain explanation, **Try again**,
+   **Edit request**, and "Back to your last draft" when one exists.
+
+Errors by code:
+
+| Code                                          | Where                                                                                  |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 422 `DESTINATION_NOT_FOUND`                   | destination field marked invalid, focused, with the message                            |
+| 429 `RATE_LIMITED`                            | alert above the submit button: "Try again in about N minutes/hours" from `Retry-After` |
+| 400 / 401 / 403                               | alert above the submit button (401 adds a Sign in link)                                |
+| 502 `AI_DRAFT_FAILED`                         | Failed state with Try again and a neutral message (below)                              |
+| 503 `AI_UNAVAILABLE`, `GEOCODING_UNAVAILABLE` | Failed state, message per code (AI busy or out of free quota / map search unavailable) |
+
+502 covers an unusable or cut-off answer, a refusal and too few places found on the map, so the
+message does not name one cause: "We couldn't turn the AI's answer into a usable plan this time.
+Trying again usually helps."
+
+Create trip dialog (after the Clone dialog): Trip name (default: draft title), Departure date,
+Currency (VND / USD / EUR / JPY, as on Create Trip). `POST /api/v1/plan-drafts/trips`, then redirect
+to `/trips/[id]/plan`. 400 / 401 / 403 / 429 stay in the dialog as an alert.
+
+Storage (D5): the request and the latest draft live in page state and `sessionStorage`
+(`tripshare-plan-draft`, every access in try/catch) so a reload keeps the draft; the key is cleared
+when the Trip is created. The draft is sent only to `POST /api/v1/plan-drafts/trips`.
 
 ---
 
@@ -1846,6 +1905,7 @@ Protected routes:
 ```text
 /trips
 /trips/new
+/trips/new/draft          (only when an AI key is configured, AI-01)
 /trips/[tripId]
 /trips/[tripId]/plan
 /trips/[tripId]/expenses
@@ -1873,6 +1933,8 @@ Route availability is milestone-aware: `/discover` and `/plans/[publicPlanId]` a
 | Explore            | `GET /api/v1/public-plans`                               | public                                                 |
 | Public Plan Detail | `GET /api/v1/public-plans/:publicPlanId`                 | public when `PUBLISHED`                                |
 | Clone              | `POST /api/v1/public-plans/:publicPlanId/clone`          | authenticated `ACTIVE` user                            |
+| Plan with AI       | `POST /api/v1/plan-drafts`                               | authenticated `ACTIVE` user; hidden without an AI key  |
+| Create from draft  | `POST /api/v1/plan-drafts/trips`                         | authenticated `ACTIVE` user                            |
 | Profile            | Auth session identity and device-local theme             | authenticated `ACTIVE` user; no profile mutation in v1 |
 
 Every protected screen must handle `ACCOUNT_DISABLED` by ending access to protected content and returning the user to authentication. Client-side role state only controls affordances; the server remains authoritative.

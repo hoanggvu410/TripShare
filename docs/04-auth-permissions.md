@@ -870,6 +870,15 @@ New private Trip
 
 Khi Trip nguồn bị hard delete, cùng transaction phải unpublish publication và null `sourceTripId`. Khi author chuyển sang `DELETED` hoặc `BANNED`, account-lifecycle operation phải unpublish mọi publication của author. Các clone đã tạo trước đó giữ nguyên.
 
+## Bản nháp AI (AI-01)
+
+`POST /api/v1/plan-drafts` chỉ cần user `ACTIVE` (same-origin), không đọc Trip, Place, Expense hay dữ liệu tài khoản nào. Tính năng chỉ bật khi có `AI_API_KEY` và cấu hình `AI_*` hợp lệ; không thì không có lối vào, `/trips/new/draft` trả 404. `POST /api/v1/plan-drafts/trips` cũng chỉ cần user `ACTIVE` (same-origin): user trở thành OWNER duy nhất của Trip mới, Trip không có attribution và không liên kết với bản nháp. Dữ liệu đi ra bên thứ ba:
+
+- **Nhà cung cấp AI** (mặc định Google Gemini, `gemini-3.5-flash-lite`, qua endpoint OpenAI-compatible, đổi bằng `AI_PROVIDER`/`AI_BASE_URL`/`AI_MODEL`): system prompt cố định (luật + một ví dụ Đà Lạt) và yêu cầu đã kiểm tra dưới dạng JSON: `destination`, `days`, `interests`, `pace`, `budget`, `group`, `note` (nếu có). Không gửi user id, email, tên, IP hay dữ liệu Trip riêng tư nào. Hiện chỉ dùng free tier (D12): Google dùng nội dung gửi lên và câu trả lời để cải thiện sản phẩm, nên form hiện nguyên văn câu D9 ngay dưới ô ghi chú: "Your request is sent to a third-party AI provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter personal information in the note."
+- **Photon** (`GEOCODING_BASE_URL`, mặc định `photon.komoot.io`): tên điểm đến, rồi `searchQuery`/`name` của từng điểm AI đề xuất, kèm tọa độ tâm điểm đến làm bias; tuần tự, cách nhau ≥ 500 ms. Như place search: header `User-Agent: TripShare/0.1 (+APP_URL)`, không có dữ liệu user.
+
+Trình duyệt không gọi nhà cung cấp AI hay Photon. Log chỉ có model, `usage` (token vào/ra), thời gian, số lần gọi và số điểm bị bỏ; không bao giờ có `destination`, `note`, prompt hay output. Bản nháp không được lưu ở server (client giữ trong state và `sessionStorage`).
+
 ---
 
 # 21. Error codes liên quan auth/permission
@@ -965,6 +974,11 @@ Giới hạn cửa sổ cố định, đếm trong bảng PostgreSQL `RateLimitB
 | `POST /auth/forgot-password`, `POST /auth/resend-verification` | IP | 5 / giờ |
 | `POST /auth/reset-password`, `POST /auth/verify-email` | IP | 20 / giờ |
 | `GET /trips/:tripId/place-search` | user id | 60 / phút |
+| `POST /plan-drafts` | user id | 5 / giờ và 15 / ngày |
+| `POST /plan-drafts` | `"global"` (mọi user chung) | 100 / ngày |
+| `POST /plan-drafts/trips` | user id | 20 / giờ |
+
+Cửa sổ ngày bắt đầu lúc 00:00 UTC. `POST /plan-drafts` đếm trước khi gọi Photon/AI: rule theo user (giờ, ngày) trước, rule `"global"` (`planDraftGlobalDay`) chỉ được đếm khi cả hai rule user qua, nên request bị chặn bởi giới hạn user không làm tốn lượt chung của mọi người (AI-01 V1, M1). Lần gọi lại AI khi JSON lỗi không tính thêm, request lỗi do AI vẫn tính. Thiếu `AI_API_KEY` trả `503` trước khi đếm. `POST /plan-drafts/trips` đếm sau khi xác thực, trước khi đọc body.
 
 IP lấy từ `x-forwarded-for` (phần tử đầu, do host đặt), rồi `x-real-ip`. `RATE_LIMIT_DISABLED=1` chỉ có tác dụng ngoài production (dùng cho E2E và integration).
 

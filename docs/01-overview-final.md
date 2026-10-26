@@ -49,7 +49,6 @@ TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉn
   - `VIEW`: member chỉ được xem Plan và thêm/xóa comment của chính mình; owner vẫn có quyền chỉnh sửa Plan
   - `EDIT`: member được thêm/sửa/xóa dữ liệu Plan dùng chung như itinerary và place
 - `planMode` **chỉ áp dụng cho Plan**, không ảnh hưởng Expense Tracking
-- Lịch trình được thiết kế để có thể mở rộng với **route optimization**; tính năng này là stretch goal, không phải điều kiện bắt buộc để hoàn thành core v1
 
 **Bản đồ & địa điểm**
 - Hiển thị địa điểm trên bản đồ (OpenStreetMap/Leaflet)
@@ -89,17 +88,23 @@ TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉn
 - Trip clone có OWNER TripMember, Places, Plan và YjsDocument độc lập với nguồn
 - Không clone Expense, ExpenseSplit, thành viên hoặc private comment
 
-### v1 Stretch
+### Plan with AI (AI-01)
 
-- **Tối ưu thứ tự thăm địa điểm trong ngày theo quãng đường** (daily route optimization), mô hình hóa các địa điểm thành graph và dùng TSP heuristic để tìm thứ tự ghé thăm tốt hơn.
-- v1 **không xét giờ mở cửa, time window hoặc thời lượng tham quan**; các ràng buộc theo thời gian được để dành cho phiên bản sau để tránh mở rộng scope quá mức.
+Thay cho route optimization (v1 Stretch cũ, bỏ theo quyết định của user 2026-10-25, plan 29 D10). Plan: `docs/plans/29-ai-01-plan-draft-plan.md`.
+
+- User `ACTIVE` nhập điểm đến, số ngày (1–7), sở thích, nhịp độ, ngân sách, nhóm đi và ghi chú tùy chọn; server gọi một nhà cung cấp AI (giao diện OpenAI-compatible, mặc định Google Gemini `gemini-3.5-flash-lite`) để lập **bản nháp lịch trình theo từng ngày**
+- Mọi địa điểm được kiểm trên Photon (OpenStreetMap); điểm không tìm thấy hoặc nằm ngoài vùng điểm đến bị bỏ và được liệt kê cho người dùng
+- Người dùng xem lại bản nháp (danh sách ngày + bản đồ), tạo lại hoặc sửa yêu cầu, rồi tạo một **Trip riêng tư mới** từ bản nháp và sửa tiếp như mọi Trip khác. Bản nháp không được lưu ở server
+- Chỉ dùng free tier của nhà cung cấp AI (plan 29 D12); form ghi rõ yêu cầu được gửi tới bên thứ ba và dặn không nhập thông tin cá nhân. Không gửi dữ liệu Trip riêng tư hay thông tin tài khoản nào
+- Giới hạn 5 bản nháp/giờ, 15/ngày mỗi user và 100/ngày toàn hệ thống; không có API key thì tính năng ẩn hoàn toàn
+- Không xét giờ mở cửa, giá vé, thời tiết; không tối ưu thứ tự theo quãng đường
 
 ### Future AI / v1.x
 
 - Semantic search trên dữ liệu `PublicPlan` công khai
-- Chatbot và gợi ý Plan/Place dựa trên dữ liệu cộng đồng, kèm citation tới nguồn công khai
+- Chatbot hỏi đáp và gợi ý Plan/Place dựa trên dữ liệu cộng đồng (RAG), kèm citation tới nguồn công khai
 - Không cho AI truy cập tùy ý vào Trip riêng tư
-- v1 chưa triển khai embedding, vector store, RAG, model provider hoặc AI API
+- Ngoài một model provider cho bản nháp AI-01, chưa triển khai chatbot, embedding, vector store hay RAG
 
 ### Ngoài phạm vi v1
 
@@ -109,9 +114,9 @@ TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉn
 | Mạng xã hội đầy đủ: follow, DM/chat, notification feed, likes, public comments, social graph | Community v1 chỉ tập trung Publish, Explore và Clone kế hoạch |
 | Upload ảnh (avatar, ảnh bìa riêng) | v1 chỉ có ảnh bìa tuyển sẵn (M9-F5); upload cần storage và kiểm duyệt riêng, quyết định sau |
 | Tích hợp đặt vé/booking | Phụ thuộc đối tác bên thứ ba, không phải vấn đề cốt lõi đang giải quyết |
-| Gợi ý bằng AI (địa điểm, phối lịch trình) | Không phải thế mạnh kỹ thuật cần chứng minh ở giai đoạn này; có thể xem xét sau khi lõi sản phẩm ổn định |
+| AI ngoài bản nháp lịch trình: chatbot hỏi đáp, AI đọc hoặc sửa Trip đã có (gợi ý trong Plan đang mở), RAG/embedding | AI-01 chỉ lập bản nháp cho một Trip mới từ yêu cầu có cấu trúc; các phần này cần dữ liệu riêng tư hoặc hạ tầng retrieval riêng, xem xét sau khi lõi sản phẩm ổn định |
 | Ứng dụng di động native | Web responsive đã đáp ứng use case chính (dùng trên điện thoại qua trình duyệt); native app cần chi phí duy trì riêng biệt |
-| Offline-first (dùng được khi mất mạng) | Đã cân nhắc, nhưng ưu tiên route optimization trong ngân sách hiện tại vì tác động trực tiếp hơn đến trải nghiệm lập lịch trình |
+| Offline-first (dùng được khi mất mạng) | Đã cân nhắc, nhưng cần cơ chế đồng bộ và giải quyết xung đột offline riêng cho Plan và Expense, vượt ngân sách hiện tại; web responsive khi có mạng đáp ứng use case chính |
 | Đa tiền tệ | Giả định ban đầu: nhóm dùng chung một loại tiền tệ; mở rộng khi có nhu cầu thực tế từ người dùng đi nước ngoài |
 
 ## 6. Tiêu chí thành công
@@ -136,6 +141,7 @@ TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉn
 | Xác thực | NextAuth.js | |
 | Bản đồ | Leaflet + OpenStreetMap | |
 | Đồng bộ thời gian thực | Yjs (CRDT) qua Liveblocks | 1 Yjs document cho mỗi trip |
+| Bản nháp AI (AI-01) | Package `openai` tới endpoint OpenAI-compatible (mặc định Google Gemini, free tier) + Photon | Tùy chọn; không có `AI_API_KEY` thì tắt |
 | Kiểm thử | Vitest (unit), Playwright (E2E) | |
 | CI/CD | GitHub Actions | |
 | Triển khai | Vercel | |
@@ -158,7 +164,7 @@ TripShare tập trung vào khoảng trống đó với ba năng lực chính:
 2. **Tối giản hóa giao dịch chia tiền** — thuật toán heuristic dựa trên cân bằng ròng (net balance), giảm số giao dịch hoàn trả cần thiết so với cách tính thủ công.
 3. **PublicPlan snapshot độc lập** — OWNER có thể publish Plan an toàn; người khác explore và clone mà không truy cập Trip riêng tư.
 
-Route optimization theo quãng đường là **v1 Stretch**, bổ sung chiều sâu về graph/TSP nhưng không phải điều kiện hoàn thành v1 Core + Community.
+**Plan with AI** (AI-01) là tiện ích bổ sung để bắt đầu nhanh một Trip từ bản nháp lịch trình đã kiểm trên bản đồ, không phải điều kiện hoàn thành v1 Core + Community.
 
 ## 10. Lộ trình tổng quan
 
@@ -171,8 +177,8 @@ Route optimization theo quãng đường là **v1 Stretch**, bổ sung chiều s
 5. **Community** — publish snapshot, explore public plans, clone thành Trip độc lập
 6. **Hoàn thiện v1** — kiểm thử tự động, CI/CD, hardening và chuẩn bị ra mắt
 7. **Ra mắt & thu thập người dùng thật** — mời nhóm sử dụng cho chuyến đi thật, thu thập phản hồi
-8. **v1 Stretch** — route optimization theo quãng đường nếu core + community đã ổn định
-9. **Future AI** — semantic search/chat/recommendation trên dữ liệu công khai sau v1
+8. **Plan with AI (AI-01)** — bản nháp lịch trình bằng AI cho Trip mới, merge sau khi M9 phát hành
+9. **Future AI** — semantic search, chatbot hỏi đáp/RAG trên dữ liệu công khai sau v1
 
 ## 11. Rủi ro đã biết
 
@@ -181,4 +187,5 @@ Route optimization theo quãng đường là **v1 Stretch**, bổ sung chiều s
 | Cold-start — chưa có người dùng để tạo giá trị mạng lưới | Trung bình | Không phụ thuộc network effect (không phải mạng xã hội); giá trị đến ngay từ nhóm nhỏ đầu tiên dùng cho chuyến đi thật của chính họ |
 | Chi phí dịch vụ bản đồ/realtime tăng khi có nhiều người dùng hơn | Thấp ở quy mô hiện tại | Dùng OpenStreetMap (miễn phí) thay vì Google Maps; theo dõi usage của tier miễn phí Liveblocks/Neon, có phương án tự host khi cần |
 | Thuật toán tối giản hóa nợ là heuristic, không đảm bảo số giao dịch tối ưu tuyệt đối | Thấp | Chấp nhận có chủ đích — heuristic dựa trên net balance ưu tiên giảm mạnh số giao dịch trong thời gian hợp lý; ghi rõ giới hạn trong tài liệu thuật toán |
+| Bản nháp AI phụ thuộc Photon public và hạn mức free tier của nhà cung cấp AI | Trung bình | Photon lỗi hoặc hết hạn mức AI thì bản nháp báo lỗi thân thiện (503); Photon lỗi cũng làm mất tìm kiếm Place (click bản đồ, nhập tọa độ tay vẫn dùng được); backlog sau release: geocoder dự phòng hoặc Photon tự host qua `GEOCODING_BASE_URL` |
 | Đồng bộ CRDT có độ phức tạp kỹ thuật cao hơn CRUD thông thường | Trung bình | Xây dựng demo độc lập và kiểm thử kỹ trước khi tích hợp vào sản phẩm thật (xem `docs/07-realtime-sync.md`) |

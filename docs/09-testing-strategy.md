@@ -713,9 +713,21 @@ clone lỗi ở một bước → rollback toàn bộ Trip/member/Place/itinerar
 editing clone không mutate PublicPlan hoặc source Trip
 ```
 
-## Future AI
+## Bản nháp AI (AI-01)
 
-AI retrieval/indexing tests không thuộc CI v1. Chỉ bổ sung khi semantic search/chat/recommendation được đưa vào scope implementation sau này.
+CI không gọi nhà cung cấp AI hay Photon thật.
+
+- `plan-draft-service.test.ts`: `AiProvider` mock (không mock package `openai`) và `geocodeCandidates` mock: luồng thành công; `DESTINATION_NOT_FOUND` không gọi AI; chọn điểm đến (Bangkok: bỏ làng đứng đầu, lấy thành phố có `extent`; vùng/thành phố không `extent`; ứng viên đầu tiên); vùng không `extent` → sàn 150 km, thành phố không `extent` → 30 km; ứng viên trong bán kính thay vì kết quả đầu tiên; tra bằng `name` chỉ khi không có ứng viên trong bán kính, cứu được điểm; tất cả ở xa → `TOO_FAR`; tên hiển thị = chữ người dùng nhập; bỏ `NOT_FOUND`/`TOO_FAR`; bán kính sàn 30 km khi không có `extent`, rộng hơn và chạm trần 150 km với `extent` tỉnh; ngày bị lọc hết → `emptyDays`, vẫn 200; < 50% → 502; JSON lỗi hoặc sai số ngày rồi đúng → 2 lần gọi, issue nằm trong tin nhắn gọi lại, service không tự đếm rate limit; lỗi cả 2 lần → 502; không gọi lại khi 502 cắt/từ chối hoặc 503; Photon lỗi giữa chừng → 503; Photon từng request một, cách nhau đúng khoảng pacing; quá hạn chót `DRAFT_DEADLINE` → 503 `GEOCODING_UNAVAILABLE`; log không chứa `note`, `destination` hay nội dung AI.
+- `ai-client.test.ts`: client `openai` giả (giữ lớp lỗi thật của SDK): mỗi `AI_PROVIDER` đúng base URL, model, `response_format` và tham số; `AI_BASE_URL`/`AI_MODEL` ghi đè; SDK không tự thử lại (`AI_SDK_MAX_RETRIES = 0`); thiếu key → 503 và `isPlanDraftEnabled()` false; `custom` thiếu URL/model → lỗi cấu hình; `length`, refusal, `content_filter` → 502; rỗng/không phải JSON → `AiInvalidJsonError`; 429, lỗi kết nối, timeout → 503 không gọi lại; 5xx nhanh → gọi lại 1 lần sau 2 s (fake timers), thành công hoặc 503; 5xx chậm không gọi lại; 400/401 giữ nguyên; log từng lần thử, không chứa prompt, request, output hay key.
+- `src/shared/env/server.test.ts`: `isPlanDraftEnabled()` chỉ true khi có key; cấu hình `AI_*` sai → false (tính năng ẩn) và log `env:ai`.
+- `plan-draft-prompt.test.ts`: system prompt cố định (SHA-256), có luật "chỉ JSON" và chữ "json", mô tả mọi trường; ví dụ few-shot qua `aiPlanDraftSchema` và `parseAiPlanDraft` không cần sửa.
+- `place-search-service.test.ts`: fixture Photon thật đã cắt gọn (Đà Lạt không có `extent`, Lâm Đồng có) cho thứ tự `extent`; fixture dựng lại từ truy vấn tay ngày 2026-10-26 (Bangkok: 2 làng Indonesia trước thành phố; Hà Giang: `boundary=historic`) cho `kind`; `geocodeCandidates` giữ thứ tự Photon, khử trùng như `searchPlaces`, không kiểm quyền Trip.
+- `src/app/api/v1/plan-drafts/route.test.ts`: unit với Prisma mock (session, origin, body và rate limit thật): 200 đếm 3 rule đúng 1 lần trước khi sinh; request bị chặn bởi giới hạn user không chạm bộ đếm toàn hệ thống; 401; 403 `ACCOUNT_DISABLED`; 403 `INVALID_ORIGIN`; 400; 429 + `Retry-After` (user và global); 503 thiếu key trước khi đếm.
+- `src/test/integration/plan-draft-trip.integration.test.ts` (PostgreSQL): `POST /api/v1/plan-drafts/trips` tạo đủ Trip, OWNER, Place, Itinerary + items và `YjsDocument` khớp snapshot, không attribution; bản nháp 7 ngày > 16 KiB vẫn 201 (giới hạn route 256 KiB); snapshot sai → 400, không ghi gì; 401/403; rollback khi ghi Yjs lỗi; 429 + `Retry-After`. Test clone/public plan cũ pass không sửa.
+- Component test (`community/ui/draft/*.test.tsx`, `plan-snapshot-view.test.tsx`) và E2E `src/test/e2e/plan-draft.spec.ts`: `page.route` trả fixture cho `POST /api/v1/plan-drafts` (Playwright bật tính năng bằng provider giả `AI_PROVIDER=custom`, cổng đóng), rồi tạo Trip thật qua route thứ hai và mở `/trips/[id]/plan`.
+- E1 (chạy tay, không thuộc gate nào, gọi thật nhà cung cấp AI và Photon bằng key free tier): `vitest.ai-eval.config.mts` + `src/test/provider/plan-draft-eval.provider.test.ts`, 13 yêu cầu, ≥ 2 model (plan 29 §5.5, kết quả ở §10). Lệnh: `AI_EVAL_MODELS=gemini-3.5-flash-lite,gemini-3.1-flash-lite corepack pnpm exec vitest run --config vitest.ai-eval.config.mts`; key đọc từ `.env.local`, kết quả chi tiết ghi vào `.tripshare/ai-eval/` (gitignored). Unit gate loại trừ `src/test/provider/**`.
+
+AI retrieval/indexing tests (embedding, RAG, chatbot) vẫn không thuộc CI; chỉ bổ sung khi các phần đó được đưa vào scope.
 
 ---
 

@@ -273,6 +273,8 @@ settlementPaymentService
 routeOptimizationService
 publicPlanService
 clonePlanService
+planDraftTripService
+planDraftService
 ```
 
 Các service được chia theo domain/responsibility thay vì gộp thành một `planService` lớn.
@@ -288,7 +290,7 @@ Từ REF-01, service nằm trong `src/modules/<module>/server/` và được mod
 | `trips` | `trip-service`, `member-service`, `trip-currency-guard`, invite token |
 | `expenses` | `expense-service`, `expense-locks`, `settlement-service`, `settlement-payment-service` |
 | `planning` | `place-service`, `place-search-service`, `comment-service`, `itinerary-service`, `itinerary-sync-service`, `date-change-service`, `date-intent-service`, `plan-access`, `plan-materialization` |
-| `community` | `public-plan-service`, `clone-plan-service` |
+| `community` | `public-plan-service`, `clone-plan-service`, `snapshot-trip`, `plan-draft-trip-service`, `plan-draft-service`, `plan-draft-prompt`, `ai-client` (AI-01; `community` gọi `planning` qua `geocodeCandidates`) |
 
 ---
 
@@ -1343,6 +1345,79 @@ Attribution display chỉ link tới source khi source còn `PUBLISHED`; khi sou
 
 ---
 
+# 20.1 snapshot-trip và planDraftTripService (AI-01)
+
+`createTripFromSnapshot(transaction, { userId, snapshot, startDate, name, description, destination, currency, coverKey, attribution | null })` (`community/server/snapshot-trip.ts`) là phần ghi dùng chung, tách nguyên văn từ `clonePublicPlan`. Nó chạy trong transaction của caller và không kiểm quyền; caller khóa và kiểm actor (và source) trước.
+
+```text
+compute endDate = startDate + (snapshot.days.length - 1)
+→ allocate new Place/Itinerary/ItineraryItem IDs
+→ create Trip (planMode EDIT, createdBy = userId, source* từ attribution hoặc null)
+→ create OWNER TripMember
+→ create Places
+→ create Itinerary + items cho từng ngày (kể cả ngày rỗng)
+→ create YjsDocument từ cùng Plan state
+```
+
+`clonePublicPlan` giữ nguyên thứ tự khóa (`User` theo `id` rồi `PublicPlan`), validation, lỗi và `CloneTripDto`; nó gọi hàm trên với attribution của source. `durationDays` của source luôn bằng `snapshot.days.length` vì `validateSnapshot` đã kiểm.
+
+`createTripFromDraft(userId, input)` (`community/server/plan-draft-trip-service.ts`):
+
+```text
+transaction (timeout 30 s):
+  lock User row FOR UPDATE → 401 AUTH_REQUIRED nếu không có, 403 ACCOUNT_DISABLED nếu không ACTIVE
+  → createTripFromSnapshot(name = input.name ?? input.title, description null, coverKey null, attribution null)
+  → đọc lại Trip trong cùng transaction → Trip DTO như createTrip()
+```
+
+Input đã qua `createTripFromDraftSchema` (route `POST /api/v1/plan-drafts/trips` đọc body tối đa 256 KiB). Service không gọi AI hay Photon và không lưu bản nháp.
+
+---
+
+# 20.2 planDraftService (AI-01)
+
+`src/modules/community/server/plan-draft-service.ts`: `generatePlanDraft(userId, input, provider = getAiProvider())` → `PlanDraftDto`. Không dùng DB, không transaction. Route (`POST /api/v1/plan-drafts`) đã kiểm origin, user `ACTIVE`, body và rate limit (rule user trước, rule toàn hệ thống sau) trước khi gọi.
+
+```text
+geocodeCandidates(destination)                  → chọn vùng/thành phố có extent > vùng/thành phố > đầu tiên;
+                                                  không có: 422 DESTINATION_NOT_FOUND (chưa gọi AI)
+                                                  radius = DEFAULT_REGION_RADIUS, hoặc sàn 150 km cho vùng không extent
+provider.generateJson(system, user, schema)     → parseAiPlanDraft
+  AiInvalidJsonError hoặc parse lỗi             → gọi lại 1 lần, user message + issue đầu tiên
+  vẫn lỗi                                       → 502 AI_DRAFT_FAILED
+geocodeCandidates(searchQuery, tâm)             → ứng viên đầu tiên trong bán kính; không có thì (name, tâm);
+                                                  ItemGeocode FOUND/NOT_FOUND
+buildPlanDraft({ …, radius })                   → lọc TOO_FAR theo regionRadiusKm, gộp trùng, đánh key/order
+isPlanDraftUsable                               → sai: 502 AI_DRAFT_FAILED
+```
+
+Mọi lần gọi `geocodeCandidates` của một bản nháp (điểm đến, từng điểm, lần tra lại bằng `name`) đi qua `pacedGeocoder`: tuần tự, bắt đầu cách nhau ≥ `GEOCODE_PACING.intervalMs` (500 ms), và không bắt đầu sau hạn chót `DRAFT_DEADLINE.ms = 270_000` tính từ lúc bắt đầu bản nháp (→ `503 GEOCODING_UNAVAILABLE`), để Photon chậm không đẩy request quá `maxDuration` 300 s. Tên hiển thị của điểm đến là chữ người dùng nhập, không phải tên Photon.
+
+Một dòng log `plan_draft` mỗi request (outcome, số lần gọi, thời gian, số điểm đề xuất/giữ/bỏ, số ngày trống, điểm đến có `extent` không).
+
+**Lớp provider** (`community/server/ai-client.ts`, file duy nhất import package `openai`):
+
+- `interface AiProvider { generateJson(system, userJson, schema: AiJsonSchema): Promise<unknown> }`: trả JSON đã parse (chưa kiểm zod). `AiInvalidJsonError` (rỗng/không phải JSON, gọi lại được); `AppError 502 AI_DRAFT_FAILED` khi `finish_reason = length` hoặc refusal/`content_filter`; `AppError 503 AI_UNAVAILABLE` khi `RateLimitError`, `APIConnectionError` (gồm timeout) hoặc status ≥ 500 (sau 1 lần gọi lại, xem dưới); lỗi khác (400/401) giữ nguyên → 500 có log.
+- `createOpenAiCompatibleProvider({ provider, apiKey, baseUrl, model })`: SDK `openai` với `maxRetries: AI_SDK_MAX_RETRIES` (= 0, SDK không tự thử lại), timeout 90 s mỗi request, `max output 8000`; `response_format` và tham số theo `PROVIDER_OPTIONS[AI_PROVIDER]`. Status ≥ 500 trả về trong `AI_SERVER_ERROR_RETRY.maxFailedAfterMs` (10 s) được gọi lại **1 lần** sau `delayMs` (2 s), cùng request (E1 lần 2: Gemini 503 trả về sau 1,5–5,3 s); 429, timeout, lỗi kết nối và 5xx chậm không gọi lại, nên trường hợp xấu nhất vẫn trong `maxDuration`. Một bản nháp gửi tối đa 4 request HTTP tới nhà cung cấp (2 lần gọi × 2 lần thử): 100 bản nháp/ngày (D2) → tối đa 400 request, dưới RPD 500 của project free tier. Mỗi lần thất bại ghi một dòng `ai_provider_unavailable` (`attempt`, `status`, `retrying`); dòng `ai_completion` có `attempts`.
+- `getAiProvider()`: đọc `getAiEnvironment()`; thiếu `AI_API_KEY` → `503 AI_UNAVAILABLE`; cấu hình `AI_*` sai → lỗi cấu hình, route trả 500 có log. `isPlanDraftEnabled()` (`src/shared/env/server.ts`) trả false cả khi thiếu key lẫn khi cấu hình sai (log `env:ai`), nên trang và lối vào bị ẩn.
+- `PROVIDER_OPTIONS`:
+
+| `AI_PROVIDER` | Base URL mặc định | Model mặc định | JSON | Tham số |
+|---|---|---|---|---|
+| `gemini` | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-3.5-flash-lite` | `json_schema` strict | `max_tokens`, `temperature 0.4`, `reasoning_effort: "low"` |
+| `openai` | `https://api.openai.com/v1` | `gpt-5.4-nano` | `json_schema` strict | `max_completion_tokens`, không `temperature`, `reasoning_effort: "none"` |
+| `deepseek` | `https://api.deepseek.com` | `deepseek-flash` | `json_object` | `max_tokens`, `temperature 0.4`, `reasoning_effort: "none"` |
+| `groq` | `https://api.groq.com/openai/v1` | `openai/gpt-oss-20b` | `json_schema` strict | `max_tokens`, `temperature 0.4`, `reasoning_effort: "low"` |
+| `custom` | bắt buộc `AI_BASE_URL` | bắt buộc `AI_MODEL` | `json_object` | `max_tokens`, `temperature 0.4`, không tham số reasoning |
+
+Mặc định `gemini` / `gemini-3.5-flash-lite`, chỉ free tier (D12, chốt sau E1 lần 3).
+
+**Prompt** (`community/server/plan-draft-prompt.ts`): system prompt cố định (không ngày giờ/id; test ghim bằng SHA-256, đổi prompt phải cập nhật hash và chạy lại E1), gồm luật plan 29 §5.3, mô tả từng trường schema bằng chữ và ví dụ Đà Lạt 2 ngày (từ `scripts/sample-plans-data.mjs`). User message = yêu cầu đã kiểm tra dưới dạng JSON; lần gọi lại thêm dòng "Your previous answer was rejected: <issue>".
+
+**Geocoding** (`planning/server/place-search-service.ts`, `community` import qua `@/modules/planning/server`): `geocodeCandidates(query, bias?)` → tối đa 5 kết quả Photon dùng được, đúng thứ tự Photon (cùng request, mapping, khử trùng và Data Cache với `searchPlaces`), mỗi kết quả có `name`, `address`, tọa độ, `category`, `extent` và `kind`; truy vấn rỗng hoặc không có kết quả → `[]`; không cần quyền Trip; lỗi → `503 GEOCODING_UNAVAILABLE`. `extent` của Photon là `[minLon, maxLat, maxLon, minLat]` (đối chiếu response thật "Lam Dong", 2026-10-25), đổi sang `{ west, south, east, north }`; chỉ feature từ way/relation (ví dụ tỉnh) mới có, thành phố là node (Đà Lạt) thì `extent = null`. `kind` (`mapPhotonPlaceKind`): `region` = `place` state/province/region/county/country hoặc mọi `osm_key=boundary` (gồm `boundary=historic`, như "Tỉnh Hà Giang"); `city` = city/town/municipality; `locality` = village, hamlet, suburb, quarter, neighbourhood, …; dự phòng theo `type` của Photon; còn lại `other`.
+
+---
+
 # 21. Transaction boundaries
 
 Các operation bắt buộc transaction:
@@ -1377,6 +1452,17 @@ Các database record của Trip clone phải được tạo atomically:
 new Trip
 + OWNER TripMember
 + remapped Places / itinerary read model
++ initialized YjsDocument
+```
+
+## Create Trip from plan draft (AI-01)
+
+Cùng tập record với clone, trong một transaction, không có attribution:
+
+```text
+new Trip
++ OWNER TripMember
++ Places / itinerary read model
 + initialized YjsDocument
 ```
 
@@ -1575,6 +1661,7 @@ acceptInvite()
 softDeleteUser()
 publishPlan()
 clonePublicPlan()
+createTripFromDraft()
 ```
 
 ## E2E
@@ -1607,8 +1694,10 @@ message queue
 microservices
 CQRS framework
 background job framework
-vector database / embedding pipeline / AI provider
+vector database / embedding pipeline
 ```
+
+AI-01 chỉ thêm một `AiProvider` OpenAI-compatible cho bản nháp lịch trình (§20.2); không có embedding, vector store hay RAG.
 
 Các abstraction này chỉ thêm khi có requirement thực tế.
 
@@ -1632,6 +1721,8 @@ Các abstraction này chỉ thêm khi có requirement thực tế.
 | `routeOptimizationService` | route preview heuristic | ❌ |
 | `publicPlanService` | publish/unpublish lifecycle, Explore và public-safe reads | ✅ |
 | `clonePlanService` | clone PublicPlan thành private Trip độc lập | ✅ |
+| `planDraftTripService` | tạo private Trip từ snapshot bản nháp AI (dùng chung `snapshot-trip` với clone) | ✅ |
+| `planDraftService` | sinh bản nháp lịch trình bằng AI, kiểm địa điểm trên Photon; không lưu bản nháp | ❌ |
 
 ---
 

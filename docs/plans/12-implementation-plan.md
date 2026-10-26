@@ -28,7 +28,7 @@ Nguồn contract theo domain:
 | Service boundaries | `05-services.md` |
 | Settlement | `06-debt-simplification-revised.md` |
 | Realtime | `07-realtime-sync.md` |
-| Route optimization | `08-route-optimization.md` |
+| Route optimization | `08-route-optimization.md` (M10 đã bỏ 2026-10-25, chỉ còn để tham khảo) |
 | Test gates | `09-testing-strategy.md` |
 | Deployment | `10-deployment.md` |
 | Community decisions | `11-community-decisions.md` |
@@ -54,10 +54,11 @@ CI/CD + monitoring + production smoke tests
 ## Optional after required v1 is stable
 
 ```text
-Daily route optimization preview
+Daily route optimization preview (M10, đã bỏ 2026-10-25)
+AI-01 Plan with AI: bản nháp lịch trình bằng AI → Trip mới (thay M10)
 ```
 
-Route optimization không chặn release Core + Community. AI search/chatbot, vector database, likes, public comments, admin UI/API, media upload, Redis, queue và worker không nằm trong implementation plan v1.
+M10 Route optimization đã bỏ theo quyết định của user 2026-10-25 (plan 29 D10), thay bằng AI-01 (`docs/plans/29-ai-01-plan-draft-plan.md`). AI-01 không chặn release Core + Community; nó được làm trên nhánh `ai/ai-01` và chỉ merge vào `main` sau M9 R1. AI search/chatbot, vector database, likes, public comments, admin UI/API, media upload, Redis, queue và worker không nằm trong implementation plan v1.
 
 Archive, Notifications, global Search, Weather, Packing List, Budget limits và Trip Readiness là product roadmap sau v1. Không scaffold schema/API hoặc hiển thị dead controls cho chúng trong các milestone M0–M9.
 
@@ -76,11 +77,12 @@ flowchart LR
     M6 --> M7["M7 Explore"]
     M7 --> M8["M8 Clone"]
     M8 --> M9["M9 Hardening + Release"]
-    M9 -. optional .-> M10["M10 Route optimization"]
+    M9 -. dropped .-> M10["M10 Route optimization (dropped 2026-10-25)"]
+    M9 -. after R1 .-> AI01["AI-01 Plan with AI"]
     M9 -. later .-> AI["Future AI"]
 ```
 
-Không bắt đầu Community trước khi Yjs authoritative state và materialized read model ổn định. Không bắt đầu route optimization trước khi required v1 đạt release gate.
+Không bắt đầu Community trước khi Yjs authoritative state và materialized read model ổn định. M10 route optimization đã bỏ (2026-10-25); AI-01 thay vào đó và chỉ merge vào `main` sau khi M9 R1 đạt release gate.
 
 ---
 
@@ -464,7 +466,9 @@ Sau release, mời nhóm 20–30 người dùng mục tiêu và thu thập lỗi
 
 ---
 
-# 15. M10 — Route optimization stretch
+# 15. M10 — Route optimization stretch (DROPPED 2026-10-25)
+
+**Status: DROPPED.** User quyết định ngày 2026-10-25 bỏ route optimization và thay bằng AI-01 "Plan with AI" (plan 29 D10, `docs/plans/29-ai-01-plan-draft-plan.md`). Phần dưới giữ lại làm lịch sử; không triển khai.
 
 Chỉ bắt đầu khi M9 đã đạt release gate hoặc Core + Community đã ổn định đủ để không làm trễ release.
 
@@ -521,7 +525,7 @@ Publish lifecycle
 Explore query/UI
 Clone transaction/UI
 release hardening
-route optimization stretch
+route optimization stretch (M10, đã bỏ 2026-10-25)
 ```
 
 Không trộn migration lớn, UI redesign và nhiều domain service trong một slice. Khi implementation làm thay đổi contract, cập nhật file docs tương ứng trong cùng change set.
@@ -605,6 +609,7 @@ Core + Community + CI/CD/monitoring
 
 Stretch:
 route optimization preview after required v1 is stable
+Dropped 2026-10-25 (plan 29 D10): replaced by AI-01 Plan with AI, merged into main after M9 R1.
 
 Later:
 AI/vector search/chatbot

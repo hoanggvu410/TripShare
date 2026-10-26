@@ -747,7 +747,7 @@ Mapping từ Photon feature:
 
 - `400 VALIDATION_ERROR`: query sai;
 - `401 AUTH_REQUIRED`, `403 ACCOUNT_DISABLED`, `403 FORBIDDEN`, `404 TRIP_NOT_FOUND`: như các route Plan khác;
-- `503 GEOCODING_UNAVAILABLE`: lỗi mạng, timeout, upstream non-2xx (kể cả `429` throttle) hoặc body không phải GeoJSON FeatureCollection. Dùng 503 vì `HttpErrorStatus` dùng chung chưa có 502 và FEAT-01 không đổi error envelope.
+- `503 GEOCODING_UNAVAILABLE`: lỗi mạng, timeout, upstream non-2xx (kể cả `429` throttle) hoặc body không phải GeoJSON FeatureCollection. Dùng 503 (FEAT-01 chọn khi `HttpErrorStatus` chưa có 502; AI-01 thêm 502 cho `AI_DRAFT_FAILED`, place search giữ nguyên 503).
 
 Server không log raw query. Rate limit theo user cho route này thuộc M9 (G9); FEAT-01 chỉ dựa vào auth và debounce phía client.
 
@@ -1495,6 +1495,123 @@ Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN
 
 ---
 
+## `POST /api/v1/plan-drafts`
+
+Sinh một bản nháp lịch trình bằng AI (AI-01, plan 29). Không lưu gì vào DB; client giữ bản nháp và gửi lại snapshot qua `POST /api/v1/plan-drafts/trips` khi tạo Trip. Route là nơi duy nhất gọi nhà cung cấp AI và (cho bản nháp) Photon; trình duyệt không gọi cả hai.
+
+**Permission:** user `ACTIVE`, same-origin (`403 INVALID_ORIGIN`). Tính năng chỉ bật khi có `AI_API_KEY` và cấu hình `AI_*` hợp lệ (`docs/10-deployment.md`, "Bản nháp AI").
+
+**Request** (`planDraftRequestSchema`, strict; body tối đa 16 KiB như các route khác):
+
+```json
+{
+  "destination": "Đà Lạt",
+  "days": 3,
+  "interests": ["cafe", "nature"],
+  "pace": "balanced",
+  "budget": "moderate",
+  "group": "friends",
+  "note": "Có trẻ nhỏ"
+}
+```
+
+- `destination`: trim, 2–120 ký tự; `days`: số nguyên 1–7;
+- `interests`: 1–5 giá trị khác nhau trong `food`, `cafe`, `nature`, `beach`, `history`, `culture`, `shopping`, `nightlife`, `photography`, `adventure`, `family`;
+- `pace`: `relaxed` | `balanced` | `packed`; `budget`: `budget` | `moderate` | `premium`; `group`: `solo` | `couple` | `friends` | `family`;
+- `note`: tùy chọn, trim, ≤ 500 ký tự; rỗng coi như không gửi.
+
+**Thứ tự xử lý:**
+
+1. same-origin → session `ACTIVE` + body hợp lệ → có `AI_API_KEY` (không có → `503 AI_UNAVAILABLE`, chưa đếm lượt; cấu hình `AI_*` sai → `500 INTERNAL_ERROR` có log, chưa đếm lượt);
+2. rate limit, trước mọi lần gọi ra ngoài: đếm trước 5/giờ và 15/ngày theo user; chỉ khi cả hai qua mới đếm 100/ngày toàn hệ thống (subject `"global"`), nên request bị chặn bởi giới hạn user không làm tốn lượt chung (AI-01 V1, M1). Mỗi request tính đúng 1 lượt cho mỗi rule được đếm; lần gọi lại AI không tính thêm; lượt bị lỗi do AI vẫn tính;
+3. Photon tra điểm đến (không bias, tối đa 5 ứng viên). Chọn theo thứ tự: ứng viên đầu tiên là vùng (tỉnh, bang, vùng, county, country, mọi ranh giới `boundary`) hoặc thành phố (city, town, municipality) **có `extent`**; nếu không có thì vùng/thành phố đầu tiên; nếu không có nữa thì ứng viên đầu tiên (E1 lần 2: "Bangkok" ra làng ở Indonesia trước thủ đô Thái Lan). Không có ứng viên → `422 DESTINATION_NOT_FOUND`, chưa gọi AI. Tên hiển thị (`destination` của DTO, tiêu đề dự phòng) là chữ người dùng nhập (đã trim), không phải tên địa phương của Photon ("東京都");
+4. gọi AI một lần; JSON không đọc được hoặc sai schema (sai hình dạng, sai số ngày, ngày không có điểm) → gọi lại **tối đa 1 lần**, kèm lỗi đầu tiên; lần gọi lại không tính thêm lượt. Vẫn lỗi → `502 AI_DRAFT_FAILED`. Mỗi lần gọi có thể thêm 1 request khi nhà cung cấp trả 5xx nhanh (xem `503 AI_UNAVAILABLE` dưới), nên một bản nháp gửi tối đa 4 request HTTP tới nhà cung cấp;
+5. Photon tra từng điểm bằng `searchQuery` (bias theo tâm điểm đến, tối đa 5 ứng viên) và lấy **ứng viên đầu tiên nằm trong bán kính** (bước 6), không phải kết quả đầu tiên (E1 lần 2: "Đại Nội Huế" đúng nằm thứ 3). Không có ứng viên nào trong bán kính (hoặc không có ứng viên) thì tra thêm bằng `name`. Vẫn không có ứng viên trong bán kính → giữ ứng viên đầu tiên tìm được để báo `TOO_FAR`; không có ứng viên nào → `NOT_FOUND`;
+6. bỏ điểm không tìm thấy (`NOT_FOUND`) hoặc ngoài bán kính điểm đến (`TOO_FAR`). Bán kính = nửa đường chéo `extent` của điểm đến + 20 km, kẹp trong 30–150 km; điểm đến không có `extent` dùng sàn 30 km (ví dụ thành phố là node OSM, như Đà Lạt), trừ khi điểm đến là **vùng** không có `extent` thì sàn 150 km (`REGION_WITHOUT_EXTENT_FLOOR_KM`, E1 lần 2: Hà Giang). Còn lại < 50% số điểm AI đề xuất → `502 AI_DRAFT_FAILED`. Ngày bị lọc hết vẫn giữ với `items` rỗng và nằm trong `emptyDays`.
+
+Mọi request Photon của một bản nháp (bước 3, 5 và lần tra lại bằng `name`) đi tuần tự, bắt đầu cách nhau ≥ `GEOCODE_PACING.intervalMs` = 500 ms (giãn cách tính theo từng bản nháp). Cả bản nháp có hạn chót `DRAFT_DEADLINE.ms` = 270 s tính từ lúc bắt đầu: không request Photon nào bắt đầu sau hạn, khi đó trả `503 GEOCODING_UNAVAILABLE`.
+
+**Response:** `200` `PlanDraftDto`:
+
+```json
+{
+  "title": "3 ngày Đà Lạt: cafe và thiên nhiên",
+  "destination": "Đà Lạt",
+  "durationDays": 3,
+  "snapshot": {
+    "schemaVersion": 1,
+    "notes": "…",
+    "places": [
+      {
+        "key": "place_1",
+        "name": "Hồ Xuân Hương",
+        "address": "Phường 1, Đà Lạt, Lâm Đồng, Việt Nam",
+        "latitude": 11.94508,
+        "longitude": 108.44872,
+        "category": "lake"
+      }
+    ],
+    "days": [
+      {
+        "dayIndex": 1,
+        "notes": "Trung tâm thành phố",
+        "items": [{ "placeKey": "place_1", "order": 0, "startTime": "07:00", "notes": "… Khoảng 90 phút." }]
+      }
+    ]
+  },
+  "dropped": [{ "dayIndex": 2, "name": "Quán X", "reason": "NOT_FOUND" }],
+  "emptyDays": [],
+  "interestCoverage": { "cafe": 2, "nature": 4 },
+  "generatedAt": "2026-10-25T09:00:00.000Z"
+}
+```
+
+**Errors:**
+
+- `400 VALIDATION_ERROR` / `400 INVALID_JSON`: body sai; `413 REQUEST_TOO_LARGE`: body > 16 KiB;
+- `401 AUTH_REQUIRED`, `403 ACCOUNT_DISABLED`, `403 INVALID_ORIGIN`;
+- `422 DESTINATION_NOT_FOUND`: Photon không có kết quả cho điểm đến;
+- `429 RATE_LIMITED` + `Retry-After`;
+- `502 AI_DRAFT_FAILED`: output bị cắt (`finish_reason = length`, không gọi lại), model từ chối (`refusal` / `content_filter`), JSON/schema lỗi cả 2 lần, hoặc còn < 50% điểm;
+- `503 AI_UNAVAILABLE`: thiếu `AI_API_KEY`, nhà cung cấp trả 429, lỗi kết nối/timeout (90 s mỗi lần gọi), hoặc status ≥ 500 hai lần liền (lần đầu trả về trong 10 s thì gọi lại 1 lần sau 2 s; 5xx chậm hơn không gọi lại). SDK không tự thử lại (`AI_SDK_MAX_RETRIES = 0`);
+- `503 GEOCODING_UNAVAILABLE`: Photon lỗi (khi tra điểm đến hoặc tra từng điểm) hoặc bản nháp chạm hạn chót 270 s;
+- cấu hình `AI_*` sai và lỗi khác của nhà cung cấp (ví dụ 400/401 do cấu hình sai) → `500 INTERNAL_ERROR` và được log.
+
+`export const maxDuration = 300`. Server không log `destination`, `note`, prompt hay output của AI.
+
+---
+
+## `POST /api/v1/plan-drafts/trips`
+
+AI-01: tạo private Trip mới từ bản nháp (`PlanDraftDto.snapshot`) mà client nhận từ `POST /api/v1/plan-drafts`. Server không lưu bản nháp, nên client gửi lại snapshot và server kiểm lại toàn bộ.
+
+**Permission:** authenticated user có `User.status = ACTIVE`; same-origin (`403 INVALID_ORIGIN`).
+
+**Rate limit:** `RATE_LIMITS.planDraftCreate`, 20 request/giờ/user, đếm sau khi xác thực và trước khi đọc body.
+
+**Request:** `createTripFromDraftSchema` (`src/modules/community/domain/plan-draft.ts`), strict. Body tối đa **256 KiB** (`maxBytes` riêng của route khi gọi `parseJsonBody`; bản nháp 7 ngày có ghi chú khoảng 20–50 KB, vượt giới hạn chung 16 KiB). Các route khác giữ 16 KiB.
+
+```json
+{
+  "title": "3 ngày ở Đà Lạt",
+  "destination": "Đà Lạt",
+  "snapshot": { "schemaVersion": 1, "notes": "…", "places": [], "days": [] },
+  "startDate": "2026-06-10",
+  "name": "Đà Lạt với nhóm",
+  "currency": "VND"
+}
+```
+
+`title` (1–160) và `destination` (1–120) bắt buộc. `startDate` bắt buộc; `name` optional, mặc định `title`; `currency` optional, mặc định `VND`. `snapshot` theo `planDraftSnapshotSchema`: `publicPlanSnapshotV1Schema` + 1–7 ngày đánh số 1..N, ≤ 60 place với key duy nhất, ≤ 8 item mỗi ngày đánh `order` 0..n-1, mỗi `placeKey` phải có trong `places`, giới hạn độ dài name/address/category và notes (trip ≤ 4000, ngày ≤ 500, item ≤ 1000). Một ngày có `items` rỗng là hợp lệ. Server tính `endDate = startDate + (số ngày - 1)`.
+
+Trip được tạo atomically giống clone (Trip `planMode = EDIT`, OWNER TripMember, Place/Itinerary/ItineraryItem IDs mới, YjsDocument khớp read model, `notes` toàn trip vào Yjs `root.notes`), nhưng `description = null`, `coverKey = null` (marble) và không có `sourcePublicPlanId`/`sourceAuthorId`/`sourceAuthorNameSnapshot`. Trip không giữ liên kết nào tới bản nháp.
+
+**Response:** `201 Created`, cùng hình dạng với `POST /api/v1/trips` (Trip DTO, `currentUserRole = "OWNER"`, `attribution = null`).
+
+**Errors:** `400 VALIDATION_ERROR` / `400 INVALID_JSON`, `401 AUTH_REQUIRED`, `403 ACCOUNT_DISABLED`, `403 INVALID_ORIGIN`, `413 REQUEST_TOO_LARGE` (body > 256 KiB), `429 RATE_LIMITED` (có `Retry-After`). Lỗi validation không ghi gì vào database.
+
+---
+
 # 12. Route summary
 
 ## Trips & members
@@ -1546,14 +1663,16 @@ Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN
 
 ## Community
 
-| Method | Route                                      | Permission                            |
-| ------ | ------------------------------------------ | ------------------------------------- |
-| POST   | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; first publish/republish |
-| GET    | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; gồm trạng thái ẩn       |
-| DELETE | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; soft unpublish          |
-| GET    | `/api/v1/public-plans`                     | Public                                |
-| GET    | `/api/v1/public-plans/:publicPlanId`       | Public                                |
-| POST   | `/api/v1/public-plans/:publicPlanId/clone` | Authenticated ACTIVE user             |
+| Method | Route                                      | Permission                                               |
+| ------ | ------------------------------------------ | -------------------------------------------------------- |
+| POST   | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; first publish/republish                    |
+| GET    | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; gồm trạng thái ẩn                          |
+| DELETE | `/api/v1/trips/:tripId/publication`        | ACTIVE OWNER; soft unpublish                             |
+| GET    | `/api/v1/public-plans`                     | Public                                                   |
+| GET    | `/api/v1/public-plans/:publicPlanId`       | Public                                                   |
+| POST   | `/api/v1/public-plans/:publicPlanId/clone` | Authenticated ACTIVE user                                |
+| POST   | `/api/v1/plan-drafts`                      | Authenticated ACTIVE user; same-origin; cần `AI_API_KEY` |
+| POST   | `/api/v1/plan-drafts/trips`                | Authenticated ACTIVE user; same-origin                   |
 
 ---
 

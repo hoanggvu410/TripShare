@@ -532,3 +532,18 @@ Phát hiện và xử lý (Orchestrator):
 - **m6:** ghi nhận: `mapPhotonPlaceKind` xếp `place=country` vào `region` (ngoài danh sách B2-R1); vô hại vì bán kính tối đa 150 km.
 
 - **D2 đã đối chiếu:** RPD 500 của project user (§7) ≥ 200 request/ngày tối đa của D2, giữ nguyên D2. Model mặc định giữ `gemini-3.5-flash-lite` (user, 2026-10-25); đổi model sau theo hiệu năng và giá là đổi `AI_MODEL`.
+
+### O2 (docs) (2026-10-27, Orchestrator)
+
+Gộp ba bản nháp `docs/plans/ai-01-drafts/{b1,b2,f1}-docs.md` (đã xóa thư mục, như FEAT-01) và cập nhật theo §10 (body 256 KiB cho route tạo Trip, Photon tuần tự + `DRAFT_DEADLINE`, `geocodeCandidates`, `AI_SDK_MAX_RETRIES = 0` + thử lại 5xx nhanh, tối đa 4 request HTTP mỗi bản nháp, rule toàn hệ thống đếm sau rule user, cấu hình `AI_*` sai làm ẩn tính năng, câu 502 trung tính, E1 bằng `vitest.ai-eval.config.mts`):
+
+- `docs/03-api-routes.md`: `POST /api/v1/plan-drafts` và `POST /api/v1/plan-drafts/trips` (§11), 2 dòng route summary, ghi chú 502 ở place search.
+- `docs/04-auth-permissions.md`: 3 dòng rate limit `plan-drafts` + thứ tự đếm (§22.1); mục "Bản nháp AI (AI-01)": quyền, dữ liệu gửi nhà cung cấp AI và Photon, câu D9 (§20).
+- `docs/05-services.md`: catalog, bảng module `community`, §20.1 `snapshot-trip`/`planDraftTripService`, §20.2 `planDraftService` (provider, `PROVIDER_OPTIONS`, prompt, geocoding), transaction "Create Trip from plan draft", integration list, §27, service summary.
+- `docs/09-testing-strategy.md`: thay "Future AI" bằng "Bản nháp AI (AI-01)" (unit, integration, E2E, E1 chạy tay ngoài mọi gate).
+- `docs/10-deployment.md`: 4 biến `AI_*`, mục "Bản nháp AI (AI-01)" (free tier D12, hạn mức, paid tier sau, Vercel), Photon là điểm lỗi duy nhất + backlog, §20, §21.
+- `docs/13-ui-ux-spec.md`: screen inventory, §29.1 Plan with AI, route `/trips/new/draft`, 2 dòng §63.
+- `.env.example`: 4 biến `AI_*` để trống.
+- `docs/01-overview-final.md` (D10): bỏ route optimization khỏi phạm vi, khác biệt, lộ trình và bảng ngoài phạm vi; thêm "Plan with AI (AI-01)"; sửa "Future AI / v1.x", dòng "Gợi ý bằng AI", kiến trúc, rủi ro.
+- `docs/plans/12-implementation-plan.md`: M10 Route optimization đánh dấu DROPPED (giữ nội dung làm lịch sử), DAG có AI-01.
+- `AGENTS.md`: một dòng AI-01 trong "Current milestone boundary".
