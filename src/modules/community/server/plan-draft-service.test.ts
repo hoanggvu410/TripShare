@@ -5,12 +5,12 @@ import type { AiPlanDraft, PlanDraftRequest } from "@/modules/community/domain/p
 import { planDraftRequestSchema } from "@/modules/community/domain/plan-draft";
 import { AppError } from "@/shared/http/errors";
 
-const { geocodeQuery, enforceRateLimits, consumeRateLimit } = vi.hoisted(() => ({
-  geocodeQuery: vi.fn(),
+const { geocodeCandidates, enforceRateLimits, consumeRateLimit } = vi.hoisted(() => ({
+  geocodeCandidates: vi.fn(),
   enforceRateLimits: vi.fn(),
   consumeRateLimit: vi.fn(),
 }));
-vi.mock("@/modules/planning/server", () => ({ geocodeQuery }));
+vi.mock("@/modules/planning/server", () => ({ geocodeCandidates }));
 // The route counts limits; the service must never count again (one count per request).
 vi.mock("@/shared/http/rate-limit", () => ({ enforceRateLimits, consumeRateLimit }));
 
@@ -26,7 +26,11 @@ import {
   planDraftJsonSchema,
   planDraftSystemPrompt,
 } from "@/modules/community/server/plan-draft-prompt";
-import { GEOCODE_PACING, generatePlanDraft } from "@/modules/community/server/plan-draft-service";
+import {
+  GEOCODE_PACING,
+  generatePlanDraft,
+  REGION_WITHOUT_EXTENT_FLOOR_KM,
+} from "@/modules/community/server/plan-draft-service";
 
 const NOTE = "secret-note: không ăn hải sản";
 const REQUEST: PlanDraftRequest = planDraftRequestSchema.parse({
@@ -77,33 +81,50 @@ function aiDraft(dayItems: string[][]): AiPlanDraft {
 }
 
 type Place = { latitude: number; longitude: number } | null;
+type Kind = "region" | "city" | "locality" | "other";
 
-/** Destination lookup → `destination`; item lookups → `places[query]` (searchQuery or name). */
-function photon(
-  places: Record<string, Place>,
-  destination: { extent: typeof PROVINCE_EXTENT | null } | null = { extent: null },
+/** One Photon candidate as `geocodeCandidates` returns it. */
+function candidate(
+  point: NonNullable<Place>,
+  overrides: { name?: string; kind?: Kind; extent?: typeof PROVINCE_EXTENT | null } = {},
 ) {
-  geocodeQuery.mockImplementation(async (query: string, bias?: unknown) => {
+  return {
+    name: "candidate",
+    address: "candidate street",
+    category: "attraction",
+    extent: null,
+    kind: "other" as Kind,
+    ...point,
+    ...overrides,
+  };
+}
+
+/**
+ * Destination lookup (no bias) → the Đà Lạt city candidate, or `destination` when it is a list;
+ * stop lookups → `places[query]` (searchQuery or name): one point, a candidate list, or nothing.
+ */
+function photon(
+  places: Record<string, Place | ReturnType<typeof candidate>[]>,
+  destination: { extent: typeof PROVINCE_EXTENT | null } | ReturnType<typeof candidate>[] | null = {
+    extent: null,
+  },
+) {
+  geocodeCandidates.mockImplementation(async (query: string, bias?: unknown) => {
     if (!bias) {
-      return destination && query === "Đà Lạt"
-        ? {
-            name: "Đà Lạt",
-            address: "Lâm Đồng, Việt Nam",
-            category: "city",
-            ...CENTER,
-            ...destination,
-          }
-        : null;
+      if (Array.isArray(destination)) return destination;
+      return destination && query === REQUEST.destination
+        ? [candidate(CENTER, { name: "Đà Lạt", kind: "city", ...destination })]
+        : [];
     }
     const place = places[query];
-    return place
-      ? { name: query, address: `${query} street`, category: "attraction", extent: null, ...place }
-      : null;
+    if (!place) return [];
+    if (Array.isArray(place)) return place;
+    return [{ ...candidate(place, { name: query }), address: `${query} street` }];
   });
 }
 
 /** `count` km north of the centre (1° latitude ≈ 111.19 km). */
-function north(km: number): Place {
+function north(km: number): NonNullable<Place> {
   return { latitude: CENTER.latitude + km / 111.19, longitude: CENTER.longitude };
 }
 
@@ -134,7 +155,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
-  geocodeQuery.mockReset();
+  geocodeCandidates.mockReset();
   enforceRateLimits.mockReset();
   consumeRateLimit.mockReset();
 });
@@ -157,9 +178,9 @@ describe("generatePlanDraft — success", () => {
       buildPlanDraftUserMessage(REQUEST),
       planDraftJsonSchema(),
     );
-    expect(geocodeQuery).toHaveBeenNthCalledWith(1, "Đà Lạt");
-    expect(geocodeQuery).toHaveBeenCalledWith("a q", CENTER);
-    expect(geocodeQuery).toHaveBeenCalledTimes(5);
+    expect(geocodeCandidates).toHaveBeenNthCalledWith(1, "Đà Lạt");
+    expect(geocodeCandidates).toHaveBeenCalledWith("a q", CENTER);
+    expect(geocodeCandidates).toHaveBeenCalledTimes(5);
     expect(draft).toMatchObject({
       title: "Generated title",
       destination: "Đà Lạt",
@@ -189,14 +210,14 @@ describe("generatePlanDraft — success", () => {
     let inFlight = 0;
     let peak = 0;
     const starts: number[] = [];
-    geocodeQuery.mockImplementation(async (query: string, bias?: unknown) => {
+    geocodeCandidates.mockImplementation(async (query: string, bias?: unknown) => {
       starts.push(performance.now());
       inFlight += 1;
       peak = Math.max(peak, inFlight);
       await new Promise((resolve) => setTimeout(resolve, 2));
       inFlight -= 1;
-      if (!bias) return { name: "Đà Lạt", address: null, category: null, extent: null, ...CENTER };
-      return { name: query, address: null, category: null, extent: null, ...north(1) };
+      if (!bias) return [candidate(CENTER, { kind: "city" })];
+      return [candidate(north(1), { name: query })];
     });
     await generatePlanDraft(
       "user-1",
@@ -225,7 +246,7 @@ describe("generatePlanDraft — destination and places", () => {
       status: 422,
     });
     expect(ai.generateJson).not.toHaveBeenCalled();
-    expect(geocodeQuery).toHaveBeenCalledTimes(1);
+    expect(geocodeCandidates).toHaveBeenCalledTimes(1);
   });
 
   it("missing AI_API_KEY fails with 503 before Photon when no provider is passed", async () => {
@@ -235,7 +256,7 @@ describe("generatePlanDraft — destination and places", () => {
       code: "AI_UNAVAILABLE",
       status: 503,
     });
-    expect(geocodeQuery).not.toHaveBeenCalled();
+    expect(geocodeCandidates).not.toHaveBeenCalled();
   });
 
   it("retries a missing stop by name, then drops NOT_FOUND and TOO_FAR stops", async () => {
@@ -257,8 +278,8 @@ describe("generatePlanDraft — destination and places", () => {
         ]),
       ),
     );
-    expect(geocodeQuery).toHaveBeenCalledWith("b", CENTER);
-    expect(geocodeQuery).toHaveBeenCalledWith("c", CENTER);
+    expect(geocodeCandidates).toHaveBeenCalledWith("b", CENTER);
+    expect(geocodeCandidates).toHaveBeenCalledWith("c", CENTER);
     expect(draft.dropped).toEqual([
       { dayIndex: 1, name: "c", reason: "NOT_FOUND" },
       { dayIndex: 2, name: "food", reason: "TOO_FAR" },
@@ -272,7 +293,7 @@ describe("generatePlanDraft — destination and places", () => {
     const ai = aiDraft([["a", "b"], ["missing"]]);
     for (const day of ai.days) for (const stop of day.items) stop.searchQuery = stop.name;
     const draft = await generatePlanDraft("user-1", REQUEST, provider(ai));
-    expect(geocodeQuery.mock.calls.filter(([query]) => query === "missing")).toHaveLength(1);
+    expect(geocodeCandidates.mock.calls.filter(([query]) => query === "missing")).toHaveLength(1);
     expect(draft.dropped).toEqual([{ dayIndex: 2, name: "missing", reason: "NOT_FOUND" }]);
   });
 
@@ -326,15 +347,155 @@ describe("generatePlanDraft — destination and places", () => {
       message: "Place search is temporarily unavailable.",
       status: 503,
     });
-    geocodeQuery.mockImplementation(async (_query: string, bias?: unknown) => {
-      if (!bias) return { name: "Đà Lạt", address: null, category: null, extent: null, ...CENTER };
+    geocodeCandidates.mockImplementation(async (_query: string, bias?: unknown) => {
+      if (!bias) return [candidate(CENTER, { kind: "city" })];
       throw unavailable;
     });
     await expect(
       generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b", "c", "d"], ["e"]]))),
     ).rejects.toBe(unavailable);
-    // The other workers stop: at most one in-flight lookup per worker after the failure.
-    expect(geocodeQuery.mock.calls.length).toBeLessThanOrEqual(1 + 3);
+    // One request at a time: the destination, then the first stop, which fails.
+    expect(geocodeCandidates).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("generatePlanDraft — candidates (plan 29 §10, E1 run 2)", () => {
+  const BANGKOK = { latitude: 13.752, longitude: 100.494 };
+  const JAWA_VILLAGE = { latitude: -7.335, longitude: 110.659 };
+  const BANGKOK_EXTENT = { west: 100.33, south: 13.49, east: 100.94, north: 13.96 };
+  const HA_GIANG = { latitude: 22.734, longitude: 105.003 };
+
+  /** `km` north of `from` (1° latitude ≈ 111.19 km). */
+  function northOf(from: { latitude: number; longitude: number }, km: number) {
+    return { latitude: from.latitude + km / 111.19, longitude: from.longitude };
+  }
+
+  function request(destination: string): PlanDraftRequest {
+    return planDraftRequestSchema.parse({ ...REQUEST, destination });
+  }
+
+  it("Bangkok: skips the village listed first and picks the city with an extent", async () => {
+    photon({ "a q": northOf(BANGKOK, 2), "b q": northOf(BANGKOK, 5) }, [
+      candidate(JAWA_VILLAGE, { name: "Bangkok", kind: "locality" }),
+      candidate({ latitude: -7.62, longitude: 112.35 }, { name: "Bangkok", kind: "locality" }),
+      candidate(BANGKOK, { name: "กรุงเทพมหานคร", kind: "city", extent: BANGKOK_EXTENT }),
+      candidate({ latitude: 13.739, longitude: 100.517 }, { name: "Bangkok", kind: "other" }),
+    ]);
+    const draft = await generatePlanDraft(
+      "user-1",
+      request("Bangkok"),
+      provider(aiDraft([["a"], ["b"]])),
+    );
+    expect(draft.dropped).toEqual([]);
+    expect(draft.snapshot.places).toHaveLength(2);
+    expect(geocodeCandidates).toHaveBeenCalledWith("a q", BANGKOK);
+    // Shown as the user typed it, not the geocoder's local name.
+    expect(draft.destination).toBe("Bangkok");
+  });
+
+  it("without any area that has an extent: the first region or city, else the first candidate", async () => {
+    const stops = { "a q": northOf(HA_GIANG, 1), "b q": northOf(HA_GIANG, 2) };
+    photon(stops, [
+      candidate(BANGKOK, { kind: "other", extent: BANGKOK_EXTENT }),
+      candidate(HA_GIANG, { name: "Hà Giang", kind: "region" }),
+    ]);
+    await generatePlanDraft("user-1", request("Ha Giang"), provider(aiDraft([["a"], ["b"]])));
+    expect(geocodeCandidates).toHaveBeenCalledWith("a q", HA_GIANG);
+
+    geocodeCandidates.mockClear();
+    photon({ "a q": northOf(BANGKOK, 1), "b q": northOf(BANGKOK, 2) }, [
+      candidate(BANGKOK, { kind: "other" }),
+      candidate(HA_GIANG, { kind: "locality" }),
+    ]);
+    await generatePlanDraft("user-1", request("Somewhere"), provider(aiDraft([["a"], ["b"]])));
+    expect(geocodeCandidates).toHaveBeenCalledWith("a q", BANGKOK);
+  });
+
+  it("a region without an extent gets the 150 km floor; a city without one keeps 30 km", async () => {
+    expect(REGION_WITHOUT_EXTENT_FLOOR_KM).toBe(150);
+    const places = {
+      "a q": northOf(HA_GIANG, 1),
+      "b q": northOf(HA_GIANG, 120), // e.g. a far corner of the province
+      "far q": northOf(HA_GIANG, 160),
+    };
+    const ai = () =>
+      provider(
+        aiDraft([
+          ["a", "b"],
+          ["far", "a"],
+        ]),
+      );
+
+    photon(places, [candidate(HA_GIANG, { name: "Hà Giang", kind: "region" })]);
+    const region = await generatePlanDraft("user-1", request("Ha Giang"), ai());
+    expect(region.dropped).toEqual([{ dayIndex: 2, name: "far", reason: "TOO_FAR" }]);
+
+    photon(places, [candidate(HA_GIANG, { name: "Hà Giang", kind: "city" })]);
+    const city = await generatePlanDraft("user-1", request("Ha Giang"), ai());
+    expect(city.dropped).toEqual([
+      { dayIndex: 1, name: "b", reason: "TOO_FAR" },
+      { dayIndex: 2, name: "far", reason: "TOO_FAR" },
+    ]);
+  });
+
+  it("takes the first stop candidate inside the radius, without the name lookup", async () => {
+    photon({
+      "a q": [
+        candidate({ latitude: 21.03, longitude: 105.85 }, { name: "far one" }),
+        candidate({ latitude: 21.04, longitude: 105.84 }, { name: "far two" }),
+        candidate(north(1), { name: "inside" }),
+        candidate(north(2), { name: "also inside" }),
+      ],
+      "b q": north(2),
+    });
+    const draft = await generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a"], ["b"]])));
+    expect(draft.dropped).toEqual([]);
+    expect(draft.snapshot.places[0]).toMatchObject({ name: "a", ...north(1) });
+    expect(geocodeCandidates).not.toHaveBeenCalledWith("a", CENTER);
+  });
+
+  it("all candidates far: tries the name, then reports TOO_FAR with the first candidate", async () => {
+    photon({
+      "a q": [
+        candidate({ latitude: 21.03, longitude: 105.85 }),
+        candidate({ latitude: 21.04, longitude: 105.84 }),
+      ],
+      "b q": north(1),
+      "c q": north(2),
+    });
+    const draft = await generatePlanDraft(
+      "user-1",
+      REQUEST,
+      provider(aiDraft([["a", "b"], ["c"]])),
+    );
+    expect(geocodeCandidates).toHaveBeenCalledWith("a", CENTER);
+    expect(draft.dropped).toEqual([{ dayIndex: 1, name: "a", reason: "TOO_FAR" }]);
+  });
+
+  it("the name lookup can rescue a stop whose searchQuery matched only far places", async () => {
+    photon({
+      "a q": [candidate({ latitude: 21.03, longitude: 105.85 })],
+      a: [
+        candidate({ latitude: 16.0, longitude: 108.0 }),
+        candidate(north(3), { name: "by name" }),
+      ],
+      "b q": north(1),
+    });
+    const draft = await generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a"], ["b"]])));
+    expect(draft.dropped).toEqual([]);
+    expect(draft.snapshot.places[0]).toMatchObject({ name: "a", ...north(3) });
+  });
+
+  it("shows the user's destination text, not the geocoder's local name", async () => {
+    const TOKYO = { latitude: 35.6769, longitude: 139.7639 };
+    photon({ "a q": northOf(TOKYO, 1), "b q": northOf(TOKYO, 2) }, [
+      candidate(TOKYO, { name: "東京都", kind: "region", extent: null }),
+    ]);
+    const ai = aiDraft([["a"], ["b"]]);
+    ai.title = "";
+    const draft = await generatePlanDraft("user-1", request("  Tokyo "), provider(ai));
+    expect(draft.destination).toBe("Tokyo");
+    expect(draft.title).toBe("2 ngày ở Tokyo");
   });
 });
 
@@ -378,7 +539,7 @@ describe("generatePlanDraft — retry (plan §5.2)", () => {
     });
     expect(ai.generateJson).toHaveBeenCalledTimes(2);
     expect(ai.generateJson.mock.calls[1][1]).toContain("Your previous answer was rejected: title:");
-    expect(geocodeQuery).toHaveBeenCalledTimes(1);
+    expect(geocodeCandidates).toHaveBeenCalledTimes(1);
   });
 
   it("does not retry a cut-off/refused reply (502) or an unavailable provider (503)", async () => {

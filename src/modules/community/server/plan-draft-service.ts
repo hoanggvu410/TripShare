@@ -5,14 +5,18 @@ import "server-only";
 
 import {
   buildPlanDraft,
+  DEFAULT_REGION_RADIUS,
+  distanceKm,
   isPlanDraftUsable,
   parseAiPlanDraft,
+  regionRadiusKm,
   type DraftDestination,
   type ItemGeocode,
   type NormalizedAiItem,
   type NormalizedAiPlanDraft,
   type PlanDraftDto,
   type PlanDraftRequest,
+  type RegionRadiusConfig,
 } from "@/modules/community/domain/plan-draft";
 import {
   aiDraftFailedError,
@@ -26,7 +30,7 @@ import {
   planDraftJsonSchema,
   planDraftSystemPrompt,
 } from "@/modules/community/server/plan-draft-prompt";
-import { geocodeQuery } from "@/modules/planning/server";
+import { geocodeCandidates, type GeocodeCandidate } from "@/modules/planning/server";
 import { AppError } from "@/shared/http/errors";
 
 // The route resolves the provider before counting rate limits, so a missing AI_API_KEY answers
@@ -40,17 +44,22 @@ const MAX_PROVIDER_CALLS = 2;
  * so a draft sends one request at a time, starts at least `intervalMs` apart. Tests set it to 0.
  */
 export const GEOCODE_PACING = { intervalMs: 500 };
+/**
+ * Radius floor for a region (province, state, boundary) that Photon returns without `extent`
+ * (plan 29 §10, E1 run 2: Hà Giang). Equal to the default ceiling, so such trips get 150 km.
+ */
+export const REGION_WITHOUT_EXTENT_FLOOR_KM = 150;
 
-type Geocode = typeof geocodeQuery;
+type Geocode = typeof geocodeCandidates;
 
-/** A `geocodeQuery` that waits so consecutive calls start at least `intervalMs` apart. */
+/** A `geocodeCandidates` that waits so consecutive calls start at least `intervalMs` apart. */
 function pacedGeocoder(intervalMs: number): Geocode {
   let nextStart = 0;
   return async (...args) => {
     const wait = nextStart - Date.now();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     nextStart = Date.now() + intervalMs;
-    return geocodeQuery(...args);
+    return geocodeCandidates(...args);
   };
 }
 
@@ -62,15 +71,41 @@ function destinationNotFound(): AppError {
   });
 }
 
-async function findDestination(geocode: Geocode, query: string): Promise<DraftDestination> {
-  const match = await geocode(query);
+interface ChosenDestination {
+  destination: DraftDestination;
+  radius: RegionRadiusConfig;
+  /** `regionRadiusKm(destination.extent, radius)`: the same limit `buildPlanDraft` applies. */
+  radiusKm: number;
+}
+
+function isArea(candidate: GeocodeCandidate): boolean {
+  return candidate.kind === "region" || candidate.kind === "city";
+}
+
+/**
+ * Picks the destination among Photon's candidates (plan 29 §10, E1 run 2: "Bangkok" first
+ * matched an Indonesian village): the first region or city with an extent, else the first region
+ * or city, else the first candidate. The draft shows the user's own text, not the geocoder's
+ * local name ("東京都"), and is checked against a radius that suits the candidate's kind.
+ */
+async function findDestination(geocode: Geocode, query: string): Promise<ChosenDestination> {
+  const candidates = await geocode(query);
+  const match =
+    candidates.find((candidate) => isArea(candidate) && candidate.extent) ??
+    candidates.find(isArea) ??
+    candidates[0];
   if (!match) throw destinationNotFound();
-  return {
-    name: match.name,
+  const destination: DraftDestination = {
+    name: query,
     latitude: match.latitude,
     longitude: match.longitude,
     extent: match.extent,
   };
+  const radius =
+    match.extent === null && match.kind === "region"
+      ? { ...DEFAULT_REGION_RADIUS, floorKm: REGION_WITHOUT_EXTENT_FLOOR_KM }
+      : DEFAULT_REGION_RADIUS;
+  return { destination, radius, radiusKm: regionRadiusKm(destination.extent, radius) };
 }
 
 interface DraftProgress {
@@ -108,26 +143,46 @@ async function generateNormalizedDraft(
   throw aiDraftFailedError();
 }
 
-async function geocodeItem(
-  geocode: Geocode,
-  item: NormalizedAiItem,
-  bias: DraftDestination,
-): Promise<ItemGeocode> {
-  const near = { latitude: bias.latitude, longitude: bias.longitude };
-  let match = await geocode(item.searchQuery, near);
-  if (!match && item.name.toLocaleLowerCase() !== item.searchQuery.toLocaleLowerCase()) {
-    match = await geocode(item.name, near);
-  }
-  if (!match) return { status: "NOT_FOUND" };
+function found(candidate: GeocodeCandidate): ItemGeocode {
   return {
     status: "FOUND",
     place: {
-      latitude: match.latitude,
-      longitude: match.longitude,
-      address: match.address,
-      category: match.category,
+      latitude: candidate.latitude,
+      longitude: candidate.longitude,
+      address: candidate.address,
+      category: candidate.category,
     },
   };
+}
+
+/**
+ * The first candidate inside the destination radius (plan 29 §10, E1 run 2: the right "Đại Nội
+ * Huế" was third). The `name` lookup runs only when `searchQuery` found nothing inside. With no
+ * candidate inside, the first one found is returned so `buildPlanDraft` reports `TOO_FAR`.
+ */
+async function geocodeItem(
+  geocode: Geocode,
+  item: NormalizedAiItem,
+  chosen: ChosenDestination,
+): Promise<ItemGeocode> {
+  const { destination, radiusKm } = chosen;
+  const near = { latitude: destination.latitude, longitude: destination.longitude };
+  const inside = (candidates: GeocodeCandidate[]) =>
+    candidates.find((candidate) => distanceKm(destination, candidate) <= radiusKm);
+
+  const byQuery = await geocode(item.searchQuery, near);
+  const queryMatch = inside(byQuery);
+  if (queryMatch) return found(queryMatch);
+
+  let byName: GeocodeCandidate[] = [];
+  if (item.name.toLocaleLowerCase() !== item.searchQuery.toLocaleLowerCase()) {
+    byName = await geocode(item.name, near);
+    const nameMatch = inside(byName);
+    if (nameMatch) return found(nameMatch);
+  }
+
+  const outside = byQuery[0] ?? byName[0];
+  return outside ? found(outside) : { status: "NOT_FOUND" };
 }
 
 /**
@@ -137,12 +192,12 @@ async function geocodeItem(
 async function geocodeItems(
   geocode: Geocode,
   draft: NormalizedAiPlanDraft,
-  destination: DraftDestination,
+  chosen: ChosenDestination,
 ): Promise<ItemGeocode[][]> {
   const results: ItemGeocode[][] = [];
   for (const day of draft.days) {
     const dayResults: ItemGeocode[] = [];
-    for (const item of day.items) dayResults.push(await geocodeItem(geocode, item, destination));
+    for (const item of day.items) dayResults.push(await geocodeItem(geocode, item, chosen));
     results.push(dayResults);
   }
   return results;
@@ -169,15 +224,17 @@ export async function generatePlanDraft(
 
   try {
     const geocode = pacedGeocoder(GEOCODE_PACING.intervalMs);
-    const destination = await findDestination(geocode, input.destination);
+    const chosen = await findDestination(geocode, input.destination);
+    const { destination } = chosen;
     const ai = await generateNormalizedDraft(provider, input, progress);
-    const geocodes = await geocodeItems(geocode, ai, destination);
+    const geocodes = await geocodeItems(geocode, ai, chosen);
     const result = buildPlanDraft({
       request: input,
       destination,
       ai,
       geocodes,
       generatedAt: new Date(),
+      radius: chosen.radius,
     });
     const usable = isPlanDraftUsable(result);
     const dropped = result.draft.dropped;

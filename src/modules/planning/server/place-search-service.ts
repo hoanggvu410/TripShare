@@ -158,12 +158,17 @@ export function mapPhotonExtent(feature: unknown): GeocodeExtent | null {
   return { west, south, east, north };
 }
 
-/** Normalizes a Photon response body; throws GEOCODING_UNAVAILABLE when the shape is wrong. */
-export function mapPhotonResponse(body: unknown): PlaceSearchResultDto[] {
+interface UsableFeature {
+  result: PlaceSearchResultDto;
+  feature: unknown;
+}
+
+/** Up to five mappable features, deduped by name and coordinates rounded to five decimals. */
+function usablePhotonFeatures(body: unknown): UsableFeature[] {
   const parsed = photonResponseSchema.safeParse(body);
   if (!parsed.success) throw geocodingUnavailable();
 
-  const results: PlaceSearchResultDto[] = [];
+  const usable: UsableFeature[] = [];
   const seen = new Set<string>();
   for (const feature of parsed.data.features) {
     const result = mapPhotonFeature(feature);
@@ -171,10 +176,15 @@ export function mapPhotonResponse(body: unknown): PlaceSearchResultDto[] {
     const key = `${result.name}|${result.latitude.toFixed(5)}|${result.longitude.toFixed(5)}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    results.push(result);
-    if (results.length === PLACE_SEARCH_LIMIT) break;
+    usable.push({ result, feature });
+    if (usable.length === PLACE_SEARCH_LIMIT) break;
   }
-  return results;
+  return usable;
+}
+
+/** Normalizes a Photon response body; throws GEOCODING_UNAVAILABLE when the shape is wrong. */
+export function mapPhotonResponse(body: unknown): PlaceSearchResultDto[] {
+  return usablePhotonFeatures(body).map(({ result }) => result);
 }
 
 function photonUrl(query: PlaceSearchQueryInput): string {
@@ -224,31 +234,83 @@ export async function searchPlaces(
   return { results: mapPhotonResponse(await fetchPhoton(photonUrl(query))) };
 }
 
+/**
+ * Coarse kind of a geocoded feature, for choosing a trip destination (AI-01 plan drafts):
+ * `region` = state, province, region, county, country or any boundary relation; `city` = city,
+ * town or municipality; `locality` = smaller settlements and city parts (village, suburb, ...);
+ * `other` = everything else (POIs, roads, buildings).
+ */
+export type GeocodePlaceKind = "region" | "city" | "locality" | "other";
+
+const REGION_PLACE_VALUES = new Set(["state", "province", "region", "county", "country"]);
+const CITY_PLACE_VALUES = new Set(["city", "town", "municipality"]);
+const LOCALITY_PLACE_VALUES = new Set([
+  "village",
+  "hamlet",
+  "suburb",
+  "quarter",
+  "neighbourhood",
+  "borough",
+  "locality",
+  "isolated_dwelling",
+  "city_block",
+]);
+// Photon's own `type` (house, street, locality, district, city, county, state, country, other),
+// used when the OSM tag says nothing about the kind.
+const REGION_PHOTON_TYPES = new Set(["state", "county", "country"]);
+const LOCALITY_PHOTON_TYPES = new Set(["locality", "district"]);
+
+const photonKindSchema = z.object({
+  properties: z.object({
+    osm_key: z.string().optional().catch(undefined),
+    osm_value: z.string().optional().catch(undefined),
+    type: z.string().optional().catch(undefined),
+  }),
+});
+
+/** Kind from `osm_key`/`osm_value`, then Photon's `type`; `other` when neither tells. */
+export function mapPhotonPlaceKind(feature: unknown): GeocodePlaceKind {
+  const parsed = photonKindSchema.safeParse(feature);
+  if (!parsed.success) return "other";
+  const { osm_key: key, osm_value: value, type } = parsed.data.properties;
+  // Administrative and historic boundaries (e.g. "Tỉnh Hà Giang", boundary=historic) are regions.
+  if (key === "boundary") return "region";
+  if (key === "place" && value) {
+    if (REGION_PLACE_VALUES.has(value)) return "region";
+    if (CITY_PLACE_VALUES.has(value)) return "city";
+    if (LOCALITY_PLACE_VALUES.has(value)) return "locality";
+  }
+  if (type === "city") return "city";
+  if (type && REGION_PHOTON_TYPES.has(type)) return "region";
+  if (type && LOCALITY_PHOTON_TYPES.has(type)) return "locality";
+  return "other";
+}
+
 const GEOCODE_QUERY_MAX_LENGTH = 200;
 
-export interface GeocodeResult extends PlaceSearchResultDto {
+export interface GeocodeCandidate extends PlaceSearchResultDto {
   extent: GeocodeExtent | null;
+  kind: GeocodePlaceKind;
 }
 
 /**
- * The first usable Photon match for a free-text query, without Trip access (AI-01 plan drafts).
- * `bias` ranks results near a point. Returns `null` when nothing matches; Photon failures throw
- * GEOCODING_UNAVAILABLE. The query is never logged.
+ * The usable Photon matches for a free-text query (up to five, Photon's order), without Trip
+ * access (AI-01 plan drafts). Same request, mapping, dedupe and Data Cache as `searchPlaces`;
+ * `bias` ranks results near a point. Empty when nothing matches or the query is blank; Photon
+ * failures throw GEOCODING_UNAVAILABLE. The query is never logged.
  */
-export async function geocodeQuery(
+export async function geocodeCandidates(
   query: string,
   bias?: { latitude: number; longitude: number },
-): Promise<GeocodeResult | null> {
+): Promise<GeocodeCandidate[]> {
   const q = truncate(query.replace(/\s+/g, " ").trim(), GEOCODE_QUERY_MAX_LENGTH);
-  if (!q) return null;
+  if (!q) return [];
   const body = await fetchPhoton(
     photonUrl(bias ? { q, lat: bias.latitude, lon: bias.longitude } : { q }),
   );
-  const parsed = photonResponseSchema.safeParse(body);
-  if (!parsed.success) throw geocodingUnavailable();
-  for (const feature of parsed.data.features) {
-    const result = mapPhotonFeature(feature);
-    if (result) return { ...result, extent: mapPhotonExtent(feature) };
-  }
-  return null;
+  return usablePhotonFeatures(body).map(({ result, feature }) => ({
+    ...result,
+    extent: mapPhotonExtent(feature),
+    kind: mapPhotonPlaceKind(feature),
+  }));
 }

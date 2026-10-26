@@ -33,6 +33,7 @@ vi.mock("openai", async (importOriginal) => {
 import {
   AI_MAX_OUTPUT_TOKENS,
   AI_REQUEST_TIMEOUT_MS,
+  AI_SERVER_ERROR_RETRY,
   AiInvalidJsonError,
   createOpenAiCompatibleProvider,
   getAiProvider,
@@ -86,7 +87,8 @@ function lastBody(): Record<string, unknown> {
   return create.mock.calls.at(-1)?.[0] as Record<string, unknown>;
 }
 
-let logs: Array<{ mock: { calls: unknown[][] } }>;
+let logs: Array<{ mock: { calls: unknown[][]; invocationCallOrder: number[] } }>;
+const RETRY_DEFAULTS = { ...AI_SERVER_ERROR_RETRY };
 
 beforeEach(() => {
   constructed.length = 0;
@@ -98,6 +100,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  Object.assign(AI_SERVER_ERROR_RETRY, RETRY_DEFAULTS);
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -274,21 +277,73 @@ describe("reply handling", () => {
     }
   });
 
-  it("rate limit, connection failure, timeout and status >= 500 are 503 AI_UNAVAILABLE", async () => {
+  it("rate limit, connection failure and timeout are 503 AI_UNAVAILABLE without a retry", async () => {
     const failures = [
       new RateLimitError(429, undefined, "quota", new Headers()),
       new APIConnectionError({ message: "socket hang up" }),
       new APIConnectionTimeoutError(),
-      new InternalServerError(500, undefined, "boom", new Headers()),
-      new APIError(503, undefined, "overloaded", new Headers()),
     ];
     for (const failure of failures) {
-      create.mockRejectedValueOnce(failure);
+      create.mockReset();
+      create.mockRejectedValueOnce(failure).mockResolvedValueOnce(completion("{}"));
       await expect(provider().generateJson("s", "u", SCHEMA)).rejects.toMatchObject({
         code: "AI_UNAVAILABLE",
         status: 503,
       });
+      expect(create).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("a fast 5xx is retried once after the delay; a second 5xx is 503 AI_UNAVAILABLE", async () => {
+    expect(AI_SERVER_ERROR_RETRY).toEqual({ delayMs: 2_000, maxFailedAfterMs: 10_000 });
+    AI_SERVER_ERROR_RETRY.delayMs = 0;
+    for (const failure of [
+      new InternalServerError(500, undefined, "boom", new Headers()),
+      new APIError(503, undefined, "overloaded", new Headers()),
+    ]) {
+      create.mockReset();
+      create.mockRejectedValueOnce(failure).mockResolvedValueOnce(completion('{"ok":1}'));
+      await expect(provider().generateJson("s", "u", SCHEMA)).resolves.toEqual({ ok: 1 });
+      expect(create).toHaveBeenCalledTimes(2);
+      // Same request both times.
+      expect(create.mock.calls[1]).toEqual(create.mock.calls[0]);
+
+      create.mockReset();
+      create.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure);
+      create.mockResolvedValueOnce(completion("{}"));
+      await expect(provider().generateJson("s", "u", SCHEMA)).rejects.toMatchObject({
+        code: "AI_UNAVAILABLE",
+        status: 503,
+      });
+      expect(create).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("waits 2 s before the 5xx retry", async () => {
+    vi.useFakeTimers();
+    try {
+      create.mockRejectedValueOnce(new APIError(503, undefined, "overloaded", new Headers()));
+      create.mockResolvedValueOnce(completion('{"ok":2}'));
+      const result = provider().generateJson("s", "u", SCHEMA);
+      await vi.advanceTimersByTimeAsync(1_999);
+      expect(create).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(result).resolves.toEqual({ ok: 2 });
+      expect(create).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a slow 5xx (after maxFailedAfterMs) is not retried", async () => {
+    AI_SERVER_ERROR_RETRY.delayMs = 0;
+    AI_SERVER_ERROR_RETRY.maxFailedAfterMs = -1;
+    create.mockRejectedValueOnce(new APIError(504, undefined, "gateway timeout", new Headers()));
+    create.mockResolvedValueOnce(completion("{}"));
+    await expect(provider().generateJson("s", "u", SCHEMA)).rejects.toMatchObject({
+      code: "AI_UNAVAILABLE",
+    });
+    expect(create).toHaveBeenCalledTimes(1);
   });
 
   it("other errors (bad request, bad key) propagate unchanged for a logged 500", async () => {
@@ -304,31 +359,57 @@ describe("reply handling", () => {
   });
 
   it("logs model, usage and timing only, never the prompt, request or reply", async () => {
+    AI_SERVER_ERROR_RETRY.delayMs = 0;
     create.mockResolvedValueOnce(completion('{"secret":"reply-text"}'));
     create.mockRejectedValueOnce(new RateLimitError(429, undefined, "quota", new Headers()));
+    create.mockRejectedValueOnce(new APIError(503, undefined, "overloaded", new Headers()));
+    create.mockResolvedValueOnce(completion('{"secret":"reply-text"}'));
     await provider().generateJson("system-secret", "user-secret-note", SCHEMA);
     await provider()
       .generateJson("system-secret", "user-secret-note", SCHEMA)
       .catch(() => undefined);
+    await provider().generateJson("system-secret", "user-secret-note", SCHEMA);
 
-    const lines = logs.flatMap((spy) => spy.mock.calls.map((call) => String(call[0])));
-    expect(lines).toHaveLength(2);
+    // In call order across console methods.
+    const lines = logs
+      .flatMap((spy) =>
+        spy.mock.calls.map((call, index) => ({
+          order: spy.mock.invocationCallOrder[index],
+          line: String(call[0]),
+        })),
+      )
+      .sort((left, right) => left.order - right.order)
+      .map(({ line }) => line);
+    expect(lines.map((line) => JSON.parse(line).event)).toEqual([
+      "ai_completion",
+      "ai_provider_unavailable",
+      "ai_provider_unavailable",
+      "ai_completion",
+    ]);
     expect(JSON.parse(lines[0])).toEqual({
       level: "info",
       event: "ai_completion",
       provider: "gemini",
       model: "test-model",
+      attempts: 1,
       durationMs: expect.any(Number),
       finishReason: "stop",
       promptTokens: 120,
       completionTokens: 340,
     });
-    expect(JSON.parse(lines[1])).toMatchObject({
+    expect(JSON.parse(lines[1])).toEqual({
       level: "warn",
       event: "ai_provider_unavailable",
+      provider: "gemini",
+      model: "test-model",
+      attempt: 1,
+      durationMs: expect.any(Number),
       error: "Error",
       status: 429,
+      retrying: false,
     });
+    expect(JSON.parse(lines[2])).toMatchObject({ attempt: 1, status: 503, retrying: true });
+    expect(JSON.parse(lines[3])).toMatchObject({ event: "ai_completion", attempts: 2 });
     for (const line of lines) {
       for (const secret of ["system-secret", "user-secret-note", "reply-text", "test-key"]) {
         expect(line).not.toContain(secret);

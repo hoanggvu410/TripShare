@@ -82,6 +82,14 @@ export const AI_REQUEST_TIMEOUT_MS = 90_000;
  * 503 AI_UNAVAILABLE at once and the user can try again.
  */
 export const AI_SDK_MAX_RETRIES = 0;
+/**
+ * Our own single retry for a provider server error (status >= 500; plan 29 §10, E1 run 2:
+ * Gemini 503s came back within 1.5–5.3 s), `delayMs` after the failure. Timeouts, 429 and
+ * connection errors are not retried. Only a failure that came back within `maxFailedAfterMs`
+ * is retried, so a slow 5xx (e.g. a gateway timeout near 90 s) cannot push two calls plus the
+ * JSON retry past maxDuration. Tests set `delayMs` to 0.
+ */
+export const AI_SERVER_ERROR_RETRY = { delayMs: 2_000, maxFailedAfterMs: 10_000 };
 const AI_TEMPERATURE = 0.4;
 
 /**
@@ -161,6 +169,16 @@ export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderC
   return { provider: environment.AI_PROVIDER, apiKey: environment.AI_API_KEY, baseUrl, model };
 }
 
+/** A 5xx answer from the provider; connection errors (status undefined) and 429 are not. */
+function isServerError(error: unknown): boolean {
+  return (
+    error instanceof APIError &&
+    !(error instanceof APIConnectionError) &&
+    typeof error.status === "number" &&
+    error.status >= 500
+  );
+}
+
 function isProviderUnavailable(error: unknown): boolean {
   // APIConnectionError includes APIConnectionTimeoutError.
   if (error instanceof RateLimitError || error instanceof APIConnectionError) return true;
@@ -205,29 +223,44 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
         ...options.requestParams(AI_MAX_OUTPUT_TOKENS),
       };
 
-      let completion: OpenAI.ChatCompletion;
-      try {
-        completion = await client.chat.completions.create(body, {
-          timeout: AI_REQUEST_TIMEOUT_MS,
-        });
-      } catch (error) {
-        if (!isProviderUnavailable(error)) throw error;
-        logLine("warn", {
-          event: "ai_provider_unavailable",
-          provider: config.provider,
-          model: config.model,
-          durationMs: Date.now() - startedAt,
-          error: error instanceof Error ? error.name : typeof error,
-          status: error instanceof APIError ? (error.status ?? null) : null,
-        });
-        throw aiUnavailableError();
-      }
+      let attempts = 0;
+      const complete = async (): Promise<OpenAI.ChatCompletion> => {
+        attempts += 1;
+        const attemptStartedAt = Date.now();
+        try {
+          return await client.chat.completions.create(body, {
+            timeout: AI_REQUEST_TIMEOUT_MS,
+          });
+        } catch (error) {
+          if (!isProviderUnavailable(error)) throw error;
+          const failedAfterMs = Date.now() - attemptStartedAt;
+          const retrying =
+            attempts === 1 &&
+            isServerError(error) &&
+            failedAfterMs <= AI_SERVER_ERROR_RETRY.maxFailedAfterMs;
+          logLine("warn", {
+            event: "ai_provider_unavailable",
+            provider: config.provider,
+            model: config.model,
+            attempt: attempts,
+            durationMs: failedAfterMs,
+            error: error instanceof Error ? error.name : typeof error,
+            status: error instanceof APIError ? (error.status ?? null) : null,
+            retrying,
+          });
+          if (!retrying) throw aiUnavailableError();
+          await new Promise((resolve) => setTimeout(resolve, AI_SERVER_ERROR_RETRY.delayMs));
+          return complete();
+        }
+      };
+      const completion = await complete();
 
       const choice = completion.choices[0];
       logLine("info", {
         event: "ai_completion",
         provider: config.provider,
         model: config.model,
+        attempts,
         durationMs: Date.now() - startedAt,
         finishReason: choice?.finish_reason ?? null,
         promptTokens: completion.usage?.prompt_tokens ?? null,
