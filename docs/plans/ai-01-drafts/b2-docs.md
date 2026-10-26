@@ -42,7 +42,7 @@ Sinh một bản nháp lịch trình bằng AI (AI-01, plan 29). Không lưu gì
 2. rate limit, đúng 1 lượt mỗi request, trước mọi lần gọi ra ngoài: 5/giờ và 15/ngày theo user, 100/ngày toàn hệ thống (subject `"global"`). Lượt bị lỗi do AI vẫn tính;
 3. Photon tra điểm đến (không bias). Không thấy → `422 DESTINATION_NOT_FOUND`, chưa gọi AI;
 4. gọi AI một lần; JSON không đọc được hoặc sai schema (sai hình dạng, sai số ngày, ngày không có điểm) → gọi lại **tối đa 1 lần**, kèm lỗi đầu tiên; lần gọi lại không tính thêm lượt. Vẫn lỗi → `502 AI_DRAFT_FAILED`;
-5. Photon tra từng điểm bằng `searchQuery` (bias theo tâm điểm đến, tối đa 3 request song song); không thấy thì thử lại bằng `name`;
+5. Photon tra từng điểm bằng `searchQuery` (bias theo tâm điểm đến; từng request một, cách nhau ≥ `GEOCODE_PACING.intervalMs` = 500 ms); không thấy thì thử lại bằng `name`;
 6. bỏ điểm không tìm thấy (`NOT_FOUND`) hoặc ngoài bán kính điểm đến (`TOO_FAR`). Bán kính = nửa đường chéo `extent` của điểm đến + 20 km, kẹp trong 30–150 km; điểm đến không có `extent` (ví dụ thành phố là node OSM, như Đà Lạt) dùng sàn 30 km. Còn lại < 50% số điểm AI đề xuất → `502 AI_DRAFT_FAILED`. Ngày bị lọc hết vẫn giữ với `items` rỗng và nằm trong `emptyDays`.
 
 **Response:** `200` `PlanDraftDto`:
@@ -160,7 +160,7 @@ geocodeQuery(destination)                       → không thấy: 422 DESTINATI
 provider.generateJson(system, user, schema)     → parseAiPlanDraft
   AiInvalidJsonError hoặc parse lỗi             → gọi lại 1 lần, user message + issue đầu tiên
   vẫn lỗi                                       → 502 AI_DRAFT_FAILED
-geocodeQuery(searchQuery, tâm) rồi (name, tâm)  → tối đa 3 song song; ItemGeocode FOUND/NOT_FOUND
+geocodeQuery(searchQuery, tâm) rồi (name, tâm)  → tuần tự, cách nhau ≥ 500 ms; ItemGeocode FOUND/NOT_FOUND
 buildPlanDraft                                  → lọc TOO_FAR theo regionRadiusKm, gộp trùng, đánh key/order
 isPlanDraftUsable                               → sai: 502 AI_DRAFT_FAILED
 ```

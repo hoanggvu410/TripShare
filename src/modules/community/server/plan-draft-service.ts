@@ -35,8 +35,24 @@ export { getAiProvider } from "@/modules/community/server/ai-client";
 
 /** First call plus at most one retry after a JSON or schema failure (plan §5.2). */
 const MAX_PROVIDER_CALLS = 2;
-/** Parallel Photon lookups for the stops (plan §4 step 4). */
-const GEOCODE_CONCURRENCY = 3;
+/**
+ * Photon pacing per draft (plan 29 §10, E1 run 1): the public instance is shared and has no SLA,
+ * so a draft sends one request at a time, starts at least `intervalMs` apart. Tests set it to 0.
+ */
+export const GEOCODE_PACING = { intervalMs: 500 };
+
+type Geocode = typeof geocodeQuery;
+
+/** A `geocodeQuery` that waits so consecutive calls start at least `intervalMs` apart. */
+function pacedGeocoder(intervalMs: number): Geocode {
+  let nextStart = 0;
+  return async (...args) => {
+    const wait = nextStart - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    nextStart = Date.now() + intervalMs;
+    return geocodeQuery(...args);
+  };
+}
 
 function destinationNotFound(): AppError {
   return new AppError({
@@ -46,8 +62,8 @@ function destinationNotFound(): AppError {
   });
 }
 
-async function findDestination(query: string): Promise<DraftDestination> {
-  const match = await geocodeQuery(query);
+async function findDestination(geocode: Geocode, query: string): Promise<DraftDestination> {
+  const match = await geocode(query);
   if (!match) throw destinationNotFound();
   return {
     name: match.name,
@@ -92,11 +108,15 @@ async function generateNormalizedDraft(
   throw aiDraftFailedError();
 }
 
-async function geocodeItem(item: NormalizedAiItem, bias: DraftDestination): Promise<ItemGeocode> {
+async function geocodeItem(
+  geocode: Geocode,
+  item: NormalizedAiItem,
+  bias: DraftDestination,
+): Promise<ItemGeocode> {
   const near = { latitude: bias.latitude, longitude: bias.longitude };
-  let match = await geocodeQuery(item.searchQuery, near);
+  let match = await geocode(item.searchQuery, near);
   if (!match && item.name.toLocaleLowerCase() !== item.searchQuery.toLocaleLowerCase()) {
-    match = await geocodeQuery(item.name, near);
+    match = await geocode(item.name, near);
   }
   if (!match) return { status: "NOT_FOUND" };
   return {
@@ -110,35 +130,21 @@ async function geocodeItem(item: NormalizedAiItem, bias: DraftDestination): Prom
   };
 }
 
-/** One geocode per item, same day/item positions, at most `GEOCODE_CONCURRENCY` at a time. */
+/**
+ * One geocode per item, same day/item positions, one request at a time through the paced
+ * geocoder. A Photon failure (GEOCODING_UNAVAILABLE) stops the loop and fails the request.
+ */
 async function geocodeItems(
+  geocode: Geocode,
   draft: NormalizedAiPlanDraft,
   destination: DraftDestination,
 ): Promise<ItemGeocode[][]> {
-  const results: ItemGeocode[][] = draft.days.map((day) =>
-    day.items.map((): ItemGeocode => ({ status: "NOT_FOUND" })),
-  );
-  const queue = draft.days.flatMap((day, dayPosition) =>
-    day.items.map((item, itemPosition) => ({ item, dayPosition, itemPosition })),
-  );
-  let next = 0;
-  let failed = false;
-  async function worker(): Promise<void> {
-    while (!failed && next < queue.length) {
-      const { item, dayPosition, itemPosition } = queue[next];
-      next += 1;
-      try {
-        results[dayPosition][itemPosition] = await geocodeItem(item, destination);
-      } catch (error) {
-        // Photon is down (GEOCODING_UNAVAILABLE): stop the other workers and fail the request.
-        failed = true;
-        throw error;
-      }
-    }
+  const results: ItemGeocode[][] = [];
+  for (const day of draft.days) {
+    const dayResults: ItemGeocode[] = [];
+    for (const item of day.items) dayResults.push(await geocodeItem(geocode, item, destination));
+    results.push(dayResults);
   }
-  await Promise.all(
-    Array.from({ length: Math.min(GEOCODE_CONCURRENCY, queue.length) }, () => worker()),
-  );
   return results;
 }
 
@@ -162,9 +168,10 @@ export async function generatePlanDraft(
   let logged = false;
 
   try {
-    const destination = await findDestination(input.destination);
+    const geocode = pacedGeocoder(GEOCODE_PACING.intervalMs);
+    const destination = await findDestination(geocode, input.destination);
     const ai = await generateNormalizedDraft(provider, input, progress);
-    const geocodes = await geocodeItems(ai, destination);
+    const geocodes = await geocodeItems(geocode, ai, destination);
     const result = buildPlanDraft({
       request: input,
       destination,

@@ -26,7 +26,7 @@ import {
   planDraftJsonSchema,
   planDraftSystemPrompt,
 } from "@/modules/community/server/plan-draft-prompt";
-import { generatePlanDraft } from "@/modules/community/server/plan-draft-service";
+import { GEOCODE_PACING, generatePlanDraft } from "@/modules/community/server/plan-draft-service";
 
 const NOTE = "secret-note: không ăn hải sản";
 const REQUEST: PlanDraftRequest = planDraftRequestSchema.parse({
@@ -125,6 +125,7 @@ function loggedLines(): string[] {
 }
 
 beforeEach(() => {
+  GEOCODE_PACING.intervalMs = 0;
   consoleSpies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
     vi.spyOn(console, method).mockImplementation(() => undefined),
   );
@@ -183,15 +184,18 @@ describe("generatePlanDraft — success", () => {
     expect(consumeRateLimit).not.toHaveBeenCalled();
   });
 
-  it("geocodes stops at most three at a time", async () => {
+  it("sends Photon one request at a time, starts at least the pacing interval apart", async () => {
+    GEOCODE_PACING.intervalMs = 25;
     let inFlight = 0;
     let peak = 0;
+    const starts: number[] = [];
     geocodeQuery.mockImplementation(async (query: string, bias?: unknown) => {
-      if (!bias) return { name: "Đà Lạt", address: null, category: null, extent: null, ...CENTER };
+      starts.push(performance.now());
       inFlight += 1;
       peak = Math.max(peak, inFlight);
       await new Promise((resolve) => setTimeout(resolve, 2));
       inFlight -= 1;
+      if (!bias) return { name: "Đà Lạt", address: null, category: null, extent: null, ...CENTER };
       return { name: query, address: null, category: null, extent: null, ...north(1) };
     });
     await generatePlanDraft(
@@ -204,7 +208,11 @@ describe("generatePlanDraft — success", () => {
         ]),
       ),
     );
-    expect(peak).toBe(3);
+    expect(peak).toBe(1);
+    // Destination + 8 stops; every gap includes the interval (timers may fire up to ~1 ms early).
+    expect(starts).toHaveLength(9);
+    const gaps = starts.slice(1).map((start, index) => start - starts[index]!);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(23);
   });
 });
 

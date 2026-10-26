@@ -72,7 +72,7 @@ Form (/trips/new/draft)
       2. Photon: tra điểm đến → tâm (lat, lon) + extent. Không thấy → 422 DESTINATION_NOT_FOUND (chưa tốn tiền AI)
       3. AiProvider.generateJson(system, userJson, schema) → zod safeParse;
          lỗi JSON/zod → gọi lại tối đa 1 lần (không tính thêm lượt rate limit)
-      4. Photon: tra từng địa điểm bằng searchQuery (bias theo tâm, tối đa 3 request song song)
+      4. Photon: tra từng địa điểm bằng searchQuery (bias theo tâm; từng request một, cách nhau ≥ 500 ms — sửa sau E1 lần 1)
       5. Bỏ địa điểm không tìm thấy hoặc ngoài vùng điểm đến (§5.4); gộp địa điểm trùng; đánh lại order
       6. Đổi sang PublicPlanSnapshotV1 + danh sách đã bỏ + ngày trống + độ phủ sở thích → PlanDraftDto
   ← 200 PlanDraftDto (không lưu DB)
@@ -348,7 +348,7 @@ Ghi chú: `gpt-5-nano` (0,05 / 0,40) đã "Deprecated" trên trang model; trang 
 - Free tier (dev, E1 và production — D12): không tốn tiền. Giới hạn tổng của D2 (100/ngày; mỗi bản nháp có thể tốn 2 request khi gọi lại, tức tới 200 request/ngày) phải ≤ RPD free của project; nếu RPD < 200 thì hạ tổng/ngày xuống ⌊RPD / 2⌋. Vượt hạn mức → nhà cung cấp trả 429 → 503 `AI_UNAVAILABLE`.
 - Điều khoản Gemini: "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom." TripShare nhắm người dùng Việt Nam; nếu có người dùng ở EEA/Thụy Sĩ/Anh thì phải bật paid (D12).
 - Tham khảo cho phương án paid tier sau: theo bảng trên, khoảng 0,0014–0,017 USD mỗi bản nháp, 150 bản nháp/tháng khoảng 0,2–2,6 USD (Gemini 3.8 Flash từ 2027 cao gấp đôi). Khi bật paid thì có thể nâng D2; Gemini Prepay cần nạp tối thiểu 5 USD (D12).
-- Độ trễ: phần lớn nằm ở bước sinh output; E1 đo thật cho từng model. Photon thêm khoảng 1–5 s cho 10–20 địa điểm (3 request song song, Data Cache 1 ngày). Vercel Hobby + Fluid compute cho tối đa 300 s (M9-B6).
+- Độ trễ: phần lớn nằm ở bước sinh output; E1 đo thật cho từng model. Photon thêm khoảng 5–15 s cho 10–25 request (tuần tự, cách nhau ≥ 500 ms; Data Cache 1 ngày). Vercel Hobby + Fluid compute cho tối đa 300 s (M9-B6).
 - Photon public có chính sách sử dụng hợp lý (cần xác minh): mỗi bản nháp ~10–25 request; giới hạn D2 giữ tổng lượng ở mức thấp. `GEOCODING_BASE_URL` cho phép đổi sang Photon tự host nếu cần.
 
 ## 8. Rủi ro
@@ -457,6 +457,11 @@ Gates đầy đủ (skill `gates`), integration, E2E; review theo contracts; ki�
 ### Còn lại
 
 - Chạy lại E1 khi Photon hoạt động lại; V1; O2.
-- Chờ user quyết: giảm tải Photon (song song 3 → 1–2) và có cần nhà cung cấp geocoding dự phòng hay không.
+- User quyết (2026-10-26): giảm tải Photon — xong, xem mục dưới; chưa thêm nhà cung cấp geocoding dự phòng trong AI-01 (backlog sau release); chạy lại E1 khi Photon hoạt động lại.
+
+### Giảm tải Photon (2026-10-26, Orchestrator, user đồng ý)
+
+- `plan-draft-service.ts`: bỏ 3 worker song song; mọi request Photon của một bản nháp (điểm đến, từng điểm, lần thử lại bằng `name`) đi tuần tự qua `pacedGeocoder`, bắt đầu cách nhau ≥ `GEOCODE_PACING.intervalMs` (500 ms). Bản nháp 3 ngày (~10–15 request) chậm thêm ~5–8 s; 7 ngày packed (tối đa ~2 × 42 + 1 request) vẫn dưới `maxDuration`. Giãn cách tính theo từng bản nháp, không đồng bộ giữa các người dùng đồng thời.
+- Test: thay "tối đa 3 cùng lúc" bằng "1 request mỗi lần, mỗi khoảng cách ≥ khoảng giãn cách" (9 request, `intervalMs` 25 ms trong test); các test khác đặt `intervalMs = 0`.
 
 - **D2 đã đối chiếu:** RPD 500 của project user (§7) ≥ 200 request/ngày tối đa của D2, giữ nguyên D2. Model mặc định giữ `gemini-3.5-flash-lite` (user, 2026-10-25); đổi model sau theo hiệu năng và giá là đổi `AI_MODEL`.
