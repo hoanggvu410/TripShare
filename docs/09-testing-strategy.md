@@ -607,6 +607,8 @@ Case có creditor/debtor cùng balance phải assert thứ tự transfer dùng `
 
 # 13. Route optimization tests
 
+> **Đã bỏ (2026-10-25):** route optimization (M10) không còn trong lộ trình — quyết định của user, thay bằng AI-01 "Plan with AI" (`docs/plans/29-ai-01-plan-draft-plan.md`, D10). Phần dưới giữ làm lịch sử thiết kế; không triển khai.
+
 Vì là stretch feature:
 
 Unit test là bắt buộc.

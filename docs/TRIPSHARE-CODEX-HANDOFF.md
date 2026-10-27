@@ -702,6 +702,8 @@ One Yjs document across the whole Trip allows cross-day drag/drop.
 
 # 18. Route optimization
 
+> **Dropped (2026-10-25):** route optimization (M10) is no longer on the roadmap — user decision, replaced by AI-01 "Plan with AI" (`docs/plans/29-ai-01-plan-draft-plan.md`, D10). Kept below as design history; not to be implemented.
+
 Stretch feature.
 
 Algorithm:
@@ -1225,7 +1227,7 @@ M6 Publish Plan — COMPLETE (2026-10-05)
 M7 Explore Public Plans — COMPLETE (2026-10-07)
 M8 Clone Public Plan — COMPLETE (2026-10-10)
 M9 Hardening + Release
-M10 Route Optimization (optional stretch)
+M10 Route Optimization (optional stretch) — dropped 2026-10-25, replaced by AI-01 (plan 29 D10)
 Future AI (later phase)
 ```
 

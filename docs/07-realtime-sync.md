@@ -397,6 +397,8 @@ song song với Yjs.
 
 # 16. Route optimization apply
 
+> **Đã bỏ (2026-10-25):** route optimization (M10) không còn trong lộ trình — quyết định của user, thay bằng AI-01 "Plan with AI" (`docs/plans/29-ai-01-plan-draft-plan.md`, D10). Phần dưới giữ làm lịch sử thiết kế; không triển khai.
+
 Route optimization API chỉ trả preview.
 
 Apply:

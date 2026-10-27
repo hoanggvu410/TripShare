@@ -687,6 +687,8 @@ Do not rely only on backend rejection for UX feedback.
 
 # 18. Route optimization UI
 
+> **Dropped (2026-10-25):** route optimization (M10) is no longer on the roadmap — user decision, replaced by AI-01 "Plan with AI" (`docs/plans/29-ai-01-plan-draft-plan.md`, D10). Kept below as design history; not to be implemented.
+
 This section belongs to optional milestone M10 after required v1 is stable. Do not expose Optimize, route preview or route apply controls before that feature is enabled.
 
 Preview flow:
@@ -1859,7 +1861,7 @@ Community discovery:
 latest + text search + destination/duration filters; no featured or tags; cards show the curated cover (M9-F5)
 
 Route optimization UI:
-M10 optional, hidden before the feature is enabled
+dropped 2026-10-25 (plan 29 D10); not built
 
 Icons:
 Lucide

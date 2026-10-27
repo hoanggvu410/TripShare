@@ -946,6 +946,8 @@ Khi OWNER đổi `planMode`, quyền realtime của MEMBER phải phản ánh mo
 
 # 8. Stretch goal — Route optimization
 
+> **Đã bỏ (2026-10-25):** route optimization (M10) không còn trong lộ trình — quyết định của user, thay bằng AI-01 "Plan with AI" (`docs/plans/29-ai-01-plan-draft-plan.md`, D10). Phần dưới giữ làm lịch sử thiết kế; không triển khai.
+
 Route optimization v1 chỉ tối ưu **quãng đường**, không xét:
 
 - giờ mở cửa;
@@ -1747,7 +1749,7 @@ Các invariant quan trọng mà Route Handler không nên tự implement rải r
 13. `paidBy` không bắt buộc xuất hiện trong splits.
 14. Settlement luôn tính live; chỉ `SettlementPayment` (giao dịch đã trả đủ) được lưu. Chỉ payer/payee (member hiện tại, `ACTIVE`) được tạo/xóa payment; payment không được publish hoặc clone.
 15. Collaborative itinerary writes chỉ đi qua Yjs/Liveblocks.
-16. Route optimization chỉ preview; Apply cập nhật Yjs từ client nếu user có write permission.
+16. ~~Route optimization chỉ preview; Apply cập nhật Yjs từ client nếu user có write permission.~~ Đã bỏ 2026-10-25 (plan 29 D10).
 17. `Trip.startDate <= Itinerary.date <= Trip.endDate`.
 18. Mỗi trip chỉ dùng một currency trong v1.
 19. Mọi protected route phải xác nhận current User vẫn có `status = ACTIVE` trước khi authorization.

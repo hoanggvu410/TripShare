@@ -800,6 +800,8 @@ Notification/activity khi member leave không nằm trong v1.
 
 # 19. Route optimization permission
 
+> **Đã bỏ (2026-10-25):** route optimization (M10) không còn trong lộ trình — quyết định của user, thay bằng AI-01 "Plan with AI" (`docs/plans/29-ai-01-plan-draft-plan.md`, D10). Phần dưới giữ làm lịch sử thiết kế; không triển khai.
+
 Route optimization hiện là stretch feature và chỉ tạo **preview**.
 
 Preview không mutate Plan.

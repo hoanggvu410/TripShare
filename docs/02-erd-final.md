@@ -571,6 +571,8 @@ Khi account bị disable, mọi `AuthToken.usedAt IS NULL` của User phải đ�
 
 ## Dữ liệu phục vụ route optimization
 
+> **Đã bỏ (2026-10-25):** route optimization (M10) không còn trong lộ trình — quyết định của user, thay bằng AI-01 "Plan with AI" (`docs/plans/29-ai-01-plan-draft-plan.md`, D10). Phần dưới giữ làm lịch sử thiết kế; không triển khai.
+
 Stretch goal của v1 chỉ tối ưu **quãng đường** giữa các địa điểm trong một ngày. `Place.latitude` và `Place.longitude` là input đủ để xây weighted graph và áp dụng TSP heuristic.
 
 v1 **không tối ưu theo giờ mở cửa, time window hoặc thời lượng tham quan**, vì các ràng buộc này cần mô hình dữ liệu và nguồn dữ liệu phức tạp hơn. Chúng được để dành cho phiên bản sau.

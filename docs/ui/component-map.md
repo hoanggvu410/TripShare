@@ -388,7 +388,7 @@ This order follows both component dependency and the product milestones. States,
 12. M7 build Discover and Public Plan Detail using only public-safe snapshot fields and supported filters.
 13. M8 build Clone configuration and redirect to the new private Trip.
 14. M9 run cross-screen responsive, dark-mode, accessibility, permission, and state hardening.
-15. M10 optionally add route preview/apply controls only after required v1 is stable.
+15. ~~M10 optionally add route preview/apply controls only after required v1 is stable.~~ Dropped 2026-10-25 (route optimization removed; plan 29 D10).
 
 ## 8. Missing or ambiguous details requiring confirmation
 
@@ -410,7 +410,7 @@ This order follows both component dependency and the product milestones. States,
 
 9. Dashboard is the current Trip Overview at `/trips/[tripId]`, not a separate `/dashboard` route. The implemented repository UI is the approved visual foundation. M0 cleanup preserved that visual system while hiding Discover through M6; M7 activates it with real public list/detail. Archive, global Search, and Notifications remain excluded from v1 and must not ship even if their spacing influences the Figma navbar composition.
 10. Figma Plan includes Packing and Settings tabs. The v1 Trip tabs are only Overview, Plan, Expenses, and Members.
-11. The Figma Plan shows route preview/route lines. Route optimization is M10 and its controls must be hidden before that feature is enabled.
+11. The Figma Plan shows route preview/route lines. Route optimization (M10) was dropped on 2026-10-25 (plan 29 D10); do not build those controls.
 12. The exact 1024px breakpoint is inconsistent: Markdown starts desktop at 1024px, while this task calls 1024px tablet.
 
 ### Data and permission conflicts

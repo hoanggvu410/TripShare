@@ -1208,6 +1208,8 @@ Payment của member đã rời trip hoặc user `DELETED`/`BANNED` được gi�
 
 # 18. routeOptimizationService
 
+> **Đã bỏ (2026-10-25):** route optimization (M10) không còn trong lộ trình — quyết định của user, thay bằng AI-01 "Plan with AI" (`docs/plans/29-ai-01-plan-draft-plan.md`, D10). Phần dưới giữ làm lịch sử thiết kế; không triển khai.
+
 Đây là stretch feature.
 
 ## Responsibility
@@ -1745,7 +1747,7 @@ Các abstraction này chỉ thêm khi có requirement thực tế.
 15. Không tạo REST write path cạnh tranh với Yjs cho itinerary.
 16. Expense ownership dựa vào `createdBy`.
 17. Settlement chỉ read + calculate, không persist.
-18. Route optimization chỉ preview, không mutate Plan.
+18. ~~Route optimization chỉ preview, không mutate Plan.~~ Đã bỏ 2026-10-25 (plan 29 D10).
 19. Dynamic permission luôn đọc từ trạng thái hiện tại trong DB.
 20. PublicPlan là snapshot tách khỏi live Trip/Yjs và không chứa private/expense/member data.
 21. Public read không cấp quyền vào Trip nguồn.
