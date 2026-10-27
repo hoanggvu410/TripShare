@@ -87,7 +87,9 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   page,
 }) => {
   // The longest auth journey; every /login also renders the landing page behind the popup.
-  test.setTimeout(60_000);
+  // Never below the CI default (120 s in playwright.config.ts): at 60 s the CI dev server ran out
+  // of time mid-test (first visits compile routes) and the last navigation was aborted.
+  test.setTimeout(180_000);
   const email = "linh.e2e@example.com";
   const originalPassword = "original-password";
   const newPassword = "replacement-password";

@@ -51,7 +51,8 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
 test("two users create, join, manage, remove, and reuse a generic Trip invite", async ({
   browser,
 }) => {
-  test.setTimeout(90_000);
+  // Never below the CI default (120 s in playwright.config.ts).
+  test.setTimeout(180_000);
   const ownerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
   await registerVerifyAndLogin(ownerPage, "M2 Owner", "m2-owner@example.com");
