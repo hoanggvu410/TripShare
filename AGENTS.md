@@ -18,7 +18,7 @@ This file governs AI-assisted development in this repository. It is a developmen
 - M9 is in progress: `docs/plans/25-m9-release-plan.md` (frozen 2026-10-22). F2–F7 merged; next O3 → C1 → B1 …
 - UI-02 "Travel ticket" theme + landing + login popup: `docs/plans/28-ui-02-travel-ticket-theme-plan.md` (frozen 2026-10-23). Built on branch `ui/ui-02-travel-ticket`; the user decided (2026-10-24) to merge it into `main` before M9 V1, so V1, D1 and R1 verify the combined release.
 - FEAT-01 (place search, settle-up checklist, reduction count) is complete (2026-10-18): `docs/plans/23-feat-01-pre-release-plan.md`, `docs/plans/24-feat-01-detailed-implementation-plan.md`. Feature freeze until after M9.
-- AI-01 (AI plan draft): `docs/plans/29-ai-01-plan-draft-plan.md` (frozen 2026-10-25). Built on branch `ai/ai-01` (worktree); merges into `main` only after M9 R1.
+- AI-01 (AI plan draft): `docs/plans/29-ai-01-plan-draft-plan.md` (frozen 2026-10-25). Built on branch `ai/ai-01`; the user decided (2026-10-27) to merge it into `main` before M9 R1 (`AI_API_KEY` set in Vercel Production), so R1 smoke covers the combined release.
 - The M6 DAG in `docs/agents/orchestrator.md` remains a worked orchestration example; it does not authorize M9 implementation.
 
 ## Roles and communication
