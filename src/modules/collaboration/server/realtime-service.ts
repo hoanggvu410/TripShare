@@ -90,6 +90,9 @@ async function recoverQuarantine(
   const quarantine = await getRoomOrNull(quarantineId);
   if (!quarantine) return;
 
+  // Read accesses first: it throws TRIP_NOT_FOUND when this database does not own the Trip, so a
+  // shared Liveblocks project never loses another environment's room to this recovery.
+  const permitted = await roomAccesses(transaction, tripId);
   const snapshot = await fetchRoomSnapshot(quarantineId);
   const existing = await getRoomOrNull(canonicalId);
   if (existing) {
@@ -97,7 +100,6 @@ async function recoverQuarantine(
     // access-cleared quarantine remains the recovery source.
     await client.deleteRoom(canonicalId);
   }
-  const permitted = await roomAccesses(transaction, tripId);
   await client.createRoom(
     canonicalId,
     {

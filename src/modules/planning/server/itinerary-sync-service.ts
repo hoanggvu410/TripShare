@@ -36,6 +36,16 @@ async function syncOnce(tripId: string, userId?: string) {
   const result = await prisma.$transaction(
     async (transaction) => {
       await lockTripRealtime(transaction, tripId);
+      // Dev, CI and production share one Liveblocks project (plan 25 Q4), so the webhook can name
+      // a room another database owns. Check the Trip before touching Liveblocks: room recovery
+      // deletes and recreates rooms, and must never do that for another environment's Trip.
+      const owned = await transaction.trip.findUnique({
+        where: { id: tripId },
+        select: { id: true },
+      });
+      if (!owned) {
+        throw new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 });
+      }
       if (userId) await requirePlanAccess(transaction, userId, tripId);
       await ensureRoomUnderLock(transaction, tripId);
       const trip = await transaction.trip.findUnique({

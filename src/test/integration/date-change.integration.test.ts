@@ -270,6 +270,25 @@ describe("M4 server-owned Trip date intent recovery", () => {
     });
   });
 
+  it("leaves another environment's rooms alone when a webhook names a Trip it does not own", async () => {
+    // Shared Liveblocks project (plan 25 Q4): production received CI's cutover events and its
+    // quarantine recovery deleted CI's canonical room before noticing the Trip was not its own.
+    const foreignTripId = `foreign-${crypto.randomUUID()}`;
+    rooms.push(foreignTripId);
+    const canonicalId = canonicalRoomId(foreignTripId);
+    const quarantineId = `${canonicalId}:quarantine`;
+    await liveblocksServer().createRoom(canonicalId, { defaultAccesses: [] });
+    await liveblocksServer().createRoom(quarantineId, {
+      defaultAccesses: [],
+      usersAccesses: { "someone-else": ["*:write"] },
+    });
+
+    await expect(syncItinerary(foreignTripId)).rejects.toMatchObject({ code: "TRIP_NOT_FOUND" });
+    expect(await getRoomOrNull(canonicalId)).not.toBeNull();
+    const quarantine = await getRoomOrNull(quarantineId);
+    expect(quarantine?.usersAccesses).toEqual({ "someone-else": ["*:write"] });
+  });
+
   it("deletes the canonical Liveblocks room when its Trip is deleted", async () => {
     const { owner, trip, roomId } = await fixture();
     await deleteTrip(owner.id, trip.id);
