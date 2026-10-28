@@ -19,7 +19,8 @@ import {
 } from "@/modules/community/server/plan-draft-prompt";
 
 // Update on purpose after a prompt change (and re-run E1).
-const SYSTEM_PROMPT_SHA256 = "21ee074600ce2f53449ef17ee75facb3ae72b8908e8bff3b7818a5fe1eee95f9";
+// Wave A O1: packed pace 5–6 → 4–5 (plan 30 A-D4).
+const SYSTEM_PROMPT_SHA256 = "4a7e867ce3b01b47be44853feef9cbe4047718a2eb8170ae450355d511409a87";
 
 describe("plan draft system prompt (plan 29 §5.3)", () => {
   it("is a fixed text: identical on every call and pinned by hash", () => {
@@ -64,7 +65,7 @@ describe("plan draft system prompt (plan 29 §5.3)", () => {
       expect(prompt).toContain(`"${field}"`);
     }
     expect(prompt).toContain('"relaxed" = 2–3 stops per day');
-    expect(prompt).toContain('"packed" = 5–6 stops per day');
+    expect(prompt).toContain('"packed" = 4–5 stops per day');
   });
 
   it("includes the few-shot example, which is a valid request and passes aiPlanDraftSchema", () => {

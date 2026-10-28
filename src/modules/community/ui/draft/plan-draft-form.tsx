@@ -9,6 +9,7 @@ import {
   PLAN_DRAFT_GROUPS,
   PLAN_DRAFT_INTERESTS,
   PLAN_DRAFT_MAX_DAYS,
+  PLAN_DRAFT_NOTE_MAX,
   PLAN_DRAFT_PACES,
   planDraftRequestSchema,
   type PlanDraftInterest,
@@ -31,7 +32,7 @@ export const PLAN_DRAFT_PRIVACY_NOTICE =
   "Your request is sent to a third-party AI provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter personal information in the note.";
 
 const MAX_INTERESTS = 5;
-const NOTE_MAX = 500;
+const NOTE_MAX = PLAN_DRAFT_NOTE_MAX;
 const DESTINATION_MAX = 120;
 
 type Field = "destination" | "days" | "interests" | "note";

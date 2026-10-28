@@ -9,7 +9,10 @@ import {
   isPlanDraftUsable,
   normalizeStartTime,
   parseAiPlanDraft,
+  PLAN_DRAFT_BUDGET_RANGES_VND,
   PLAN_DRAFT_MAX_ITEMS_PER_DAY,
+  PLAN_DRAFT_STOPS_PER_DAY,
+  planDraftBudgetScope,
   planDraftRequestSchema,
   planDraftSnapshotSchema,
   regionRadiusKm,
@@ -101,7 +104,60 @@ describe("planDraftRequestSchema", () => {
     ["six interests", { interests: ["food", "cafe", "nature", "beach", "history", "culture"] }],
     ["duplicate interest", { interests: ["food", "food"] }],
     ["unknown interest", { interests: ["golf"] }],
-    ["long note", { note: "x".repeat(501) }],
+    ["long note (wave A: 200)", { note: "x".repeat(201) }],
+    [
+      "lower-case country code",
+      {
+        destinationPlace: {
+          name: "Tokyo",
+          countryCode: "jp",
+          latitude: 35.68,
+          longitude: 139.69,
+          extent: null,
+          kind: "city",
+        },
+      },
+    ],
+    [
+      "bad latitude",
+      {
+        destinationPlace: {
+          name: "X",
+          countryCode: "VN",
+          latitude: 95,
+          longitude: 105,
+          extent: null,
+          kind: "city",
+        },
+      },
+    ],
+    [
+      "locality kind",
+      {
+        destinationPlace: {
+          name: "X",
+          countryCode: "VN",
+          latitude: 10,
+          longitude: 105,
+          extent: null,
+          kind: "locality",
+        },
+      },
+    ],
+    [
+      "extra destinationPlace key",
+      {
+        destinationPlace: {
+          name: "X",
+          countryCode: "VN",
+          latitude: 10,
+          longitude: 105,
+          extent: null,
+          kind: "city",
+          id: 1,
+        },
+      },
+    ],
     ["short destination", { destination: "A" }],
     ["extra key", { extra: true }],
   ])("rejects %s", (_label, override) => {
@@ -114,6 +170,39 @@ describe("planDraftRequestSchema", () => {
       group: "solo",
     };
     expect(planDraftRequestSchema.safeParse({ ...base, ...override }).success).toBe(false);
+  });
+
+  it("accepts a 200-character note and a picked destination suggestion (wave A)", () => {
+    const parsed = planDraftRequestSchema.parse({
+      destination: "Tokyo",
+      days: 2,
+      interests: ["food"],
+      pace: "packed",
+      budget: "premium",
+      group: "couple",
+      note: "x".repeat(200),
+      destinationPlace: {
+        name: "Tokyo",
+        countryCode: "JP",
+        latitude: 35.68,
+        longitude: 139.69,
+        extent: { west: 138.9, south: 35.5, east: 139.9, north: 35.9 },
+        kind: "region",
+      },
+    });
+    expect(parsed.destinationPlace?.countryCode).toBe("JP");
+    expect(PLAN_DRAFT_STOPS_PER_DAY.packed).toEqual({ min: 4, max: 5 });
+  });
+});
+
+describe("planDraftBudgetScope (wave A, A-D6)", () => {
+  it("is domestic for VN, unknown or missing countries and international otherwise", () => {
+    expect(planDraftBudgetScope("VN")).toBe("domestic");
+    expect(planDraftBudgetScope(null)).toBe("domestic");
+    expect(planDraftBudgetScope(undefined)).toBe("domestic");
+    expect(planDraftBudgetScope("JP")).toBe("international");
+    expect(PLAN_DRAFT_BUDGET_RANGES_VND.domestic.budget.max).toBe(500_000);
+    expect(PLAN_DRAFT_BUDGET_RANGES_VND.international.premium.min).toBe(4_000_000);
   });
 });
 

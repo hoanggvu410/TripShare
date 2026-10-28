@@ -27,6 +27,8 @@ export const RATE_LIMITS = {
   /** Subject "global": keeps all users together under the provider's free-tier quota. */
   planDraftGlobalDay: { name: "plan-draft-global-day", limit: 100, windowSeconds: 24 * 60 * 60 },
   planDraftCreate: { name: "plan-draft-create-user", limit: 20, windowSeconds: 60 * 60 },
+  // Wave A (plan 30 A-D8): destination suggestions while typing, per signed-in user.
+  destinationSuggest: { name: "destination-suggest-user", limit: 60, windowSeconds: 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 const CLEANUP_PROBABILITY = 0.01;

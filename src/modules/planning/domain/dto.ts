@@ -22,6 +22,24 @@ export interface PlaceSearchResponseDto {
   results: PlaceSearchResultDto[];
 }
 
+/** Wave A (plan 30 §4.2): a city/region/country suggestion for a destination field. */
+export interface DestinationSuggestionDto {
+  /** What the field shows after picking, e.g. "Hà Giang". */
+  name: string;
+  /** What the list shows to tell places apart, e.g. "Hà Giang · Tuyên Quang, Việt Nam". */
+  label: string;
+  /** ISO 3166-1 alpha-2, upper case (Photon `countrycode`), or null when unknown. */
+  countryCode: string | null;
+  latitude: number;
+  longitude: number;
+  extent: { west: number; south: number; east: number; north: number } | null;
+  kind: "region" | "city";
+}
+
+export interface DestinationSuggestResponseDto {
+  results: DestinationSuggestionDto[];
+}
+
 export interface CommentDto {
   id: string;
   placeId: string;

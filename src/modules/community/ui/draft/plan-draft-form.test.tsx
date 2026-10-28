@@ -97,23 +97,23 @@ describe("PlanDraftForm", () => {
     expect(screen.getByRole("checkbox", { name: "Culture" })).toBeEnabled();
   });
 
-  it("rejects a note over 500 characters and shows the count", async () => {
+  it("rejects a note over 200 characters and shows the count", async () => {
     const { user, onSubmit } = setup({ initialRequest: planDraftRequestFixture });
     const note = screen.getByLabelText(/^Note/);
 
     await user.click(note);
-    await user.paste("a".repeat(501));
-    expect(screen.getByText("501/500")).toBeVisible();
+    await user.paste("a".repeat(201));
+    expect(screen.getByText("201/200")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Draft my trip" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(note).toHaveAttribute("aria-invalid", "true");
     expect(note).toHaveFocus();
-    expect(screen.getByText("Keep the note to 500 characters or fewer.")).toBeVisible();
+    expect(screen.getByText("Keep the note to 200 characters or fewer.")).toBeVisible();
 
     await user.keyboard("{Backspace}");
     await user.click(screen.getByRole("button", { name: "Draft my trip" }));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ note: "a".repeat(500) }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ note: "a".repeat(200) }));
   });
 
   it("marks the destination from a 422 and clears it once edited", async () => {
