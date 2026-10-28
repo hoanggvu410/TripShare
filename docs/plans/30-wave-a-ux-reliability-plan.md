@@ -37,6 +37,7 @@
 | A-D9 | Photon lỗi khi tra **từng điểm** → điểm đó tính `NOT_FOUND`, bản nháp vẫn trả về (vẫn áp ngưỡng 50%). Photon lỗi khi tra **điểm đến** → vẫn 503, trừ khi người dùng đã chọn gợi ý (khi đó không cần tra điểm đến) | **Đã chốt** |
 | A-D10 | Bỏ lần tra lại bằng `name` cho mỗi điểm (mỗi điểm 1 request Photon) | **Đã chốt** |
 | A-D11 | Popup đăng nhập và đăng ký dùng **cùng chiều rộng và cùng chiều cao** (theo form cao hơn), không đổi kích thước khi chuyển qua lại; hiện đủ, **không thanh cuộn** ở 1440×900 và 390×844 (sáng/tối); chỉ khi màn hình thấp hơn mức đó mới cho cuộn (để không cắt mất nút, đúng yêu cầu truy cập). Form đăng ký có **"Continue with Google"** như form đăng nhập (chỉ hiện khi Google OAuth đã cấu hình; Google tạo tài khoản theo luật đăng ký hiện có). Áp dụng cho cả popup và trang `/login`, `/register` đầy đủ | **Đã chốt** (user, 2026-10-29) |
+| A-D12 | Form đăng ký thêm ô **"Confirm password"** (nhập lại mật khẩu): kiểm khớp phía client (thông báo lỗi tại ô, không gửi request khi chưa khớp) và phía server (schema đăng ký nhận thêm trường xác nhận, sai → 400 `VALIDATION_ERROR`); tính vào chiều cao chung của A-D11 | **Đã chốt** (user, 2026-10-29) |
 
 ## 3. Hiện trạng liên quan
 
@@ -86,6 +87,7 @@
 ### 4.5 A4 — Form đăng nhập / đăng ký (frontend)
 
 - `RegisterForm` nhận `googleEnabled` và hiện "Continue with Google" cùng vị trí, cùng kiểu như `LoginForm`; popup `(.)register` và trang `/register` truyền cờ giống `/login`.
+- Ô "Confirm password" (A-D12) dưới ô mật khẩu; schema đăng ký phía server kiểm khớp (A4 cần sở hữu `src/modules/identity/domain/validation.ts` và route đăng ký cho trường này — auth là contract dùng chung, Orchestrator ghi rõ trong contract).
 - `AuthModal` và `auth-shell.tsx`: một kích thước chung cho hai chế độ (chiều rộng cố định, chiều cao tối thiểu bằng form đăng ký); thu gọn khoảng cách nếu cần để vừa 1440×900 và 390×844 không cuộn; dưới các kích thước đó vẫn cho cuộn.
 - Kiểm bằng ảnh chụp và đo (Playwright): kích thước khung popup giống nhau ở hai chế độ, `scrollHeight <= clientHeight` ở 1440×900 và 390×844, sáng/tối; E2E auth hiện có vẫn qua.
 
@@ -109,6 +111,10 @@ O1 (Orchestrator: chốt §2, sửa domain §4.2 + test, contracts)
 A2, A3, A4 ─► V1 verifier ─► O2 docs + merge main
 ```
 
-## 7. Kết quả thực hiện
+## 7. Backlog ghi nhận (ngoài Đợt A)
+
+- **Trang "Check your email" không biết email đã được xác minh** (user báo 2026-10-29): đăng ký → mở Gmail ở tab/ứng dụng khác → bấm link xác minh, trang xác minh báo thành công; nhưng tab TripShare ban đầu vẫn đếm ngược "gửi lại" và không hiện thông báo đã xác minh. Đăng nhập lại vẫn được (tài khoản đã xác minh đúng). Hướng sửa ở plan sau: tab chờ tự phát hiện (hỏi server định kỳ trạng thái xác minh, hoặc `BroadcastChannel`/`storage` khi xác minh xảy ra trên cùng trình duyệt) rồi chuyển sang "Email verified. Sign in to continue.".
+
+## 8. Kết quả thực hiện
 
 Chưa bắt đầu.
