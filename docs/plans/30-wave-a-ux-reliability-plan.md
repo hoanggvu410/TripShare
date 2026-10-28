@@ -117,4 +117,35 @@ A2, A3, A4 ─► V1 verifier ─► O2 docs + merge main
 
 ## 8. Kết quả thực hiện
 
-Chưa bắt đầu.
+### A1 — Đo tốc độ production (2026-10-29, Orchestrator)
+
+Sau khi user đổi Function Region sang `sin1` và redeploy. Spec Playwright tạm (Chrome desktop, từ máy user ở Việt Nam, chỉ đọc; tạo 1 trip thử rồi xóa, DELETE 204), tài khoản thử do user cung cấp. Mỗi trang 3 lần; số liệu là `PerformanceNavigationTiming` (ms tính từ lúc bắt đầu điều hướng).
+
+| Trang | TTFB | Tải xong (`load`) |
+|---|---|---|
+| `/` lần đầu (server nguội) | **2.912** | 3.639 |
+| `/`, `/discover` (ấm, chưa đăng nhập) | 33–36 | 275–870 |
+| Đăng nhập (bấm → "Where to next") | — | 1.500 |
+| `/discover`, `/trips`, `/trips/new`, `/profile` (đã đăng nhập) | 33–38 | 198–692 |
+| `/trips/:id`, `/plan`, `/expenses`, `/members` | 33–83 | 230–491 |
+
+Trang Plan — thời gian tới khi realtime sẵn sàng:
+
+| Lần mở `/trips/:id/plan` | Trang tải xong | `POST /realtime-auth` ở server | "Connected" |
+|---|---|---|---|
+| Lần đầu (tạo room Liveblocks) | 460 | 4.496 | 6.592 |
+| Lần 2 | 287 | 9.659 | 11.144 |
+| Lần 3 | 379 | 6.854 | 7.806 |
+| Gọi thẳng `realtime-auth` ×3 | — | 4.049 / 8.970 / 4.150 | — |
+
+Một lần đo trước đó: Plan "Connected" sau 12.456 ms.
+
+Kết luận:
+
+1. Đổi region đã giải quyết phần HTML: khi ấm, mọi trang trả byte đầu sau ~35 ms và tải xong dưới ~0,9 s.
+2. **Điểm nghẽn chính còn lại là `realtime-auth` (4–10 s mỗi lần mở Plan)**: `authorizeRealtime` gọi `syncItinerary` (đồng bộ Yjs ↔ DB qua API Liveblocks, thử lại tối đa 3 lần với chờ 0,5/1/2 s khi gặp 503) trước `identifyUser`, kể cả khi không có thao tác ngày nào đang chờ. Đây nhiều khả năng là cảm giác "trang nào cũng chậm" của người dùng thử khi vào Plan. → thêm task **A5** (§9).
+3. Khởi động nguội ~3 s cho request đầu sau thời gian rảnh (Vercel function cold start và/hoặc Neon scale-to-zero của free plan); chấp nhận ở quy mô hiện tại, theo dõi.
+
+## 9. Bổ sung sau A1 — A5 (chờ user duyệt)
+
+**A5 — realtime-auth nhanh (backend, collaboration/planning):** đo từng bước trong `realtime-auth` trên production (log thời gian từng lời gọi Liveblocks và DB, không log nội dung); thêm đường nhanh: chỉ chạy `syncItinerary` khi DB có thao tác ngày đang chờ (pending date intent), còn lại chỉ `identifyUser`; giữ nguyên bảo đảm đúng đắn của M4/M6 (không có thao tác chờ thì Yjs và DB đã khớp theo thiết kế). Mục tiêu: "Connected" < 2 s khi ấm. Rủi ro: đụng phần đồng bộ realtime (lõi M4) → bắt buộc integration + E2E realtime + provider test Liveblocks. Ước lượng 1–2 ngày.
