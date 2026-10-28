@@ -230,3 +230,19 @@ export function EmptyTrips({
     </section>
   );
 }
+
+/**
+ * Wave A: "Plan with AI" in the My Trips header once the list has trips (the empty state has its
+ * own). Renders nothing unless the page passes the server flag.
+ */
+export function TripsPlanWithAiLink({ planDraftEnabled = false }: { planDraftEnabled?: boolean }) {
+  if (!planDraftEnabled) return null;
+  return (
+    <Button asChild variant="outline">
+      <Link href="/trips/new/draft">
+        <Sparkles aria-hidden="true" />
+        Plan with AI
+      </Link>
+    </Button>
+  );
+}

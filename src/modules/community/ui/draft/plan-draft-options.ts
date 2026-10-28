@@ -1,9 +1,12 @@
 import {
+  PLAN_DRAFT_BUDGET_RANGES_VND,
   PLAN_DRAFT_STOPS_PER_DAY,
+  type PlanDraftBudgetScope,
   type PlanDraftInterest,
   type PlanDraftPace,
   type PlanDraftRequest,
 } from "@/modules/community/domain/plan-draft";
+import { currencyLabel } from "@/shared/money/format-money";
 
 /** English labels for the frozen request enums (plan 29 §5.1); the values are sent as is. */
 export const INTEREST_LABELS: Record<PlanDraftInterest, string> = {
@@ -31,11 +34,51 @@ export function paceHint(pace: PlanDraftPace): string {
   return `${min}–${max} stops a day`;
 }
 
+/** Plan 30 A-D2: the enum values stay `budget | moderate | premium`. */
 export const BUDGET_LABELS: Record<PlanDraftRequest["budget"], string> = {
-  budget: "Budget",
-  moderate: "Mid-range",
+  budget: "Low budget",
+  moderate: "Medium",
   premium: "Premium",
 };
+
+type BudgetRange = { min: number | null; max: number | null };
+
+const compactVnd = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const fullVnd = new Intl.NumberFormat("en-US");
+
+function formatRange(range: BudgetRange, format: (amount: number) => string): string {
+  const currency = `\u00a0${currencyLabel("VND")}`;
+  if (range.min === null && range.max !== null) return `Under ${format(range.max)}${currency}`;
+  if (range.max === null && range.min !== null) return `Over ${format(range.min)}${currency}`;
+  return `${format(range.min ?? 0)}–${format(range.max ?? 0)}${currency}`;
+}
+
+/** Short range for a budget segment, e.g. "500K–2M ₫" (VND per person per day). */
+export function budgetHint(
+  scope: PlanDraftBudgetScope,
+  budget: PlanDraftRequest["budget"],
+): string {
+  return formatRange(PLAN_DRAFT_BUDGET_RANGES_VND[scope][budget], (amount) =>
+    compactVnd.format(amount),
+  );
+}
+
+/**
+ * The chosen level spelled out (plan 30 A-D2), e.g.
+ * "In Vietnam: 500,000–2,000,000 ₫/person/day · estimate, flights excluded".
+ */
+export function budgetRangeText(
+  scope: PlanDraftBudgetScope,
+  budget: PlanDraftRequest["budget"],
+): string {
+  const range = formatRange(PLAN_DRAFT_BUDGET_RANGES_VND[scope][budget], (amount) =>
+    fullVnd.format(amount),
+  );
+  return `${scope === "domestic" ? "In Vietnam" : "Abroad"}: ${range}/person/day · estimate, flights excluded`;
+}
 
 export const GROUP_LABELS: Record<PlanDraftRequest["group"], string> = {
   solo: "Solo",
