@@ -14,6 +14,7 @@ import {
   type ItemGeocode,
   type NormalizedAiItem,
   type NormalizedAiPlanDraft,
+  type PlanDraftDestinationPlace,
   type PlanDraftDto,
   type PlanDraftRequest,
   type RegionRadiusConfig,
@@ -64,21 +65,28 @@ function geocodingTooSlow(): AppError {
  */
 export const REGION_WITHOUT_EXTENT_FLOOR_KM = 150;
 
-type Geocode = typeof geocodeCandidates;
+/** Runs one Photon call in its turn; see `photonPacer`. */
+type Paced = <T>(call: () => Promise<T>) => Promise<T>;
 
 /**
- * A `geocodeCandidates` that waits so consecutive calls start at least `intervalMs` apart and
- * refuses to start a call after `deadlineAt` (503 GEOCODING_UNAVAILABLE).
+ * Starts consecutive Photon calls at least `intervalMs` apart and refuses to start one after
+ * `deadlineAt` (503 GEOCODING_UNAVAILABLE). The deadline error is thrown here, never by `call`,
+ * so a stop lookup can absorb Photon failures and still stop at the deadline.
  */
-function pacedGeocoder(intervalMs: number, deadlineAt: number): Geocode {
+function photonPacer(intervalMs: number, deadlineAt: number): Paced {
   let nextStart = 0;
-  return async (...args) => {
+  return async (call) => {
     const wait = nextStart - Date.now();
     if (Date.now() + Math.max(wait, 0) > deadlineAt) throw geocodingTooSlow();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     nextStart = Date.now() + intervalMs;
-    return geocodeCandidates(...args);
+    return call();
   };
+}
+
+/** What `geocodeCandidates` throws when Photon fails (network, timeout, non-2xx, bad body). */
+function isPhotonFailure(error: unknown): boolean {
+  return error instanceof AppError && error.code === "GEOCODING_UNAVAILABLE";
 }
 
 function destinationNotFound(): AppError {
@@ -101,34 +109,54 @@ function isArea(candidate: GeocodeCandidate): boolean {
 }
 
 /**
- * Picks the destination among Photon's candidates (plan 29 §10, E1 run 2: "Bangkok" first
- * matched an Indonesian village): the first region or city with an extent, else the first region
- * or city, else the first candidate. The draft shows the user's own text, not the geocoder's
- * local name ("東京都"), and is checked against a radius that suits the candidate's kind.
+ * The draft shows the user's own text (`name`), not the geocoder's local name ("東京都"), and is
+ * checked against a radius that suits the place's kind.
  */
-async function findDestination(geocode: Geocode, query: string): Promise<ChosenDestination> {
-  const candidates = await geocode(query);
-  const match =
-    candidates.find((candidate) => isArea(candidate) && candidate.extent) ??
-    candidates.find(isArea) ??
-    candidates[0];
-  if (!match) throw destinationNotFound();
+function chooseDestination(
+  name: string,
+  place: Pick<GeocodeCandidate, "latitude" | "longitude" | "extent" | "kind">,
+): ChosenDestination {
   const destination: DraftDestination = {
-    name: query,
-    latitude: match.latitude,
-    longitude: match.longitude,
-    extent: match.extent,
+    name,
+    latitude: place.latitude,
+    longitude: place.longitude,
+    extent: place.extent,
   };
   const radius =
-    match.extent === null && match.kind === "region"
+    place.extent === null && place.kind === "region"
       ? { ...DEFAULT_REGION_RADIUS, floorKm: REGION_WITHOUT_EXTENT_FLOOR_KM }
       : DEFAULT_REGION_RADIUS;
   return { destination, radius, radiusKm: regionRadiusKm(destination.extent, radius) };
 }
 
+/**
+ * Picks the destination among Photon's candidates (plan 29 §10, E1 run 2: "Bangkok" first
+ * matched an Indonesian village): the first region or city with an extent, else the first region
+ * or city, else the first candidate. A Photon failure here still fails the draft (503, A-D9).
+ */
+async function findDestination(paced: Paced, query: string): Promise<ChosenDestination> {
+  const candidates = await paced(() => geocodeCandidates(query));
+  const match =
+    candidates.find((candidate) => isArea(candidate) && candidate.extent) ??
+    candidates.find(isArea) ??
+    candidates[0];
+  if (!match) throw destinationNotFound();
+  return chooseDestination(query, match);
+}
+
+/**
+ * The suggestion the user picked (wave A, plan 30 §4.3): its coordinates, extent and kind
+ * replace the destination lookup; the name stays the user's text, as without a pick.
+ */
+function pickedDestination(name: string, place: PlanDraftDestinationPlace): ChosenDestination {
+  return chooseDestination(name, place);
+}
+
 interface DraftProgress {
   /** Provider calls made so far (1 or 2). */
   calls: number;
+  /** Stops dropped as NOT_FOUND because their Photon lookup failed (A-D9). */
+  photonErrors: number;
 }
 
 async function generateNormalizedDraft(
@@ -174,48 +202,48 @@ function found(candidate: GeocodeCandidate): ItemGeocode {
 }
 
 /**
- * The first candidate inside the destination radius (plan 29 §10, E1 run 2: the right "Đại Nội
- * Huế" was third). The `name` lookup runs only when `searchQuery` found nothing inside. With no
- * candidate inside, the first one found is returned so `buildPlanDraft` reports `TOO_FAR`.
+ * One Photon lookup per stop, by `searchQuery` (A-D10: no second lookup by `name`), biased to
+ * the destination centre. Takes the first candidate inside the destination radius (plan 29 §10,
+ * E1 run 2: the right "Đại Nội Huế" was third); with none inside, the first candidate, so
+ * `buildPlanDraft` reports `TOO_FAR`. A Photon failure drops only this stop as `NOT_FOUND`
+ * (A-D9); the deadline still fails the whole draft.
  */
 async function geocodeItem(
-  geocode: Geocode,
+  paced: Paced,
   item: NormalizedAiItem,
   chosen: ChosenDestination,
+  progress: DraftProgress,
 ): Promise<ItemGeocode> {
   const { destination, radiusKm } = chosen;
   const near = { latitude: destination.latitude, longitude: destination.longitude };
-  const inside = (candidates: GeocodeCandidate[]) =>
-    candidates.find((candidate) => distanceKm(destination, candidate) <= radiusKm);
-
-  const byQuery = await geocode(item.searchQuery, near);
-  const queryMatch = inside(byQuery);
-  if (queryMatch) return found(queryMatch);
-
-  let byName: GeocodeCandidate[] = [];
-  if (item.name.toLocaleLowerCase() !== item.searchQuery.toLocaleLowerCase()) {
-    byName = await geocode(item.name, near);
-    const nameMatch = inside(byName);
-    if (nameMatch) return found(nameMatch);
+  const candidates = await paced(() =>
+    geocodeCandidates(item.searchQuery, near).catch((error: unknown) => {
+      if (isPhotonFailure(error)) return null;
+      throw error;
+    }),
+  );
+  if (candidates === null) {
+    progress.photonErrors += 1;
+    return { status: "NOT_FOUND" };
   }
-
-  const outside = byQuery[0] ?? byName[0];
-  return outside ? found(outside) : { status: "NOT_FOUND" };
+  const match =
+    candidates.find((candidate) => distanceKm(destination, candidate) <= radiusKm) ?? candidates[0];
+  return match ? found(match) : { status: "NOT_FOUND" };
 }
 
-/**
- * One geocode per item, same day/item positions, one request at a time through the paced
- * geocoder. A Photon failure (GEOCODING_UNAVAILABLE) stops the loop and fails the request.
- */
+/** One geocode per item, same day/item positions, one request at a time through the pacer. */
 async function geocodeItems(
-  geocode: Geocode,
+  paced: Paced,
   draft: NormalizedAiPlanDraft,
   chosen: ChosenDestination,
+  progress: DraftProgress,
 ): Promise<ItemGeocode[][]> {
   const results: ItemGeocode[][] = [];
   for (const day of draft.days) {
     const dayResults: ItemGeocode[] = [];
-    for (const item of day.items) dayResults.push(await geocodeItem(geocode, item, chosen));
+    for (const item of day.items) {
+      dayResults.push(await geocodeItem(paced, item, chosen, progress));
+    }
     results.push(dayResults);
   }
   return results;
@@ -227,9 +255,10 @@ function logDraft(fields: Record<string, unknown>): void {
 }
 
 /**
- * Turns a validated request into a draft (plan §4 steps 2–6); nothing is stored. The
- * destination is looked up first, so an unknown one costs no AI call. `userId` identifies the
- * caller like every service; access and limits are checked by the route before this runs.
+ * Turns a validated request into a draft (plan §4 steps 2–6); nothing is stored. Without a
+ * picked suggestion (`destinationPlace`) the destination is looked up first, so an unknown one
+ * costs no AI call. `userId` identifies the caller like every service; access and limits are
+ * checked by the route before this runs.
  */
 export async function generatePlanDraft(
   userId: string,
@@ -237,15 +266,17 @@ export async function generatePlanDraft(
   provider: AiProvider = getAiProvider(),
 ): Promise<PlanDraftDto> {
   const startedAt = Date.now();
-  const progress: DraftProgress = { calls: 0 };
+  const progress: DraftProgress = { calls: 0, photonErrors: 0 };
   let logged = false;
 
   try {
-    const geocode = pacedGeocoder(GEOCODE_PACING.intervalMs, startedAt + DRAFT_DEADLINE.ms);
-    const chosen = await findDestination(geocode, input.destination);
+    const paced = photonPacer(GEOCODE_PACING.intervalMs, startedAt + DRAFT_DEADLINE.ms);
+    const chosen = input.destinationPlace
+      ? pickedDestination(input.destination, input.destinationPlace)
+      : await findDestination(paced, input.destination);
     const { destination } = chosen;
     const ai = await generateNormalizedDraft(provider, input, progress);
-    const geocodes = await geocodeItems(geocode, ai, chosen);
+    const geocodes = await geocodeItems(paced, ai, chosen, progress);
     const result = buildPlanDraft({
       request: input,
       destination,
@@ -265,8 +296,11 @@ export async function generatePlanDraft(
       keptItems: result.keptItemCount,
       droppedNotFound: dropped.filter((item) => item.reason === "NOT_FOUND").length,
       droppedTooFar: dropped.filter((item) => item.reason === "TOO_FAR").length,
+      // Included in droppedNotFound: stops whose Photon lookup failed (A-D9).
+      droppedPhotonError: progress.photonErrors,
       emptyDays: result.draft.emptyDays.length,
       destinationHasExtent: destination.extent !== null,
+      destinationPicked: input.destinationPlace !== undefined,
     });
     logged = true;
     if (!usable) throw aiDraftFailedError();
@@ -277,6 +311,7 @@ export async function generatePlanDraft(
         outcome: error instanceof AppError ? error.code : "ERROR",
         calls: progress.calls,
         durationMs: Date.now() - startedAt,
+        droppedPhotonError: progress.photonErrors,
       });
     }
     throw error;
