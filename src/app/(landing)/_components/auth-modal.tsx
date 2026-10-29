@@ -91,6 +91,7 @@ export function AuthModal({
         onOpenAutoFocus={rememberOpener}
       >
         <AuthTicket
+          size="account"
           switcher={mode ? <AuthSwitcher mode={mode} callbackUrl={callbackUrl} replace /> : null}
           heading={<DialogTitle className={authHeadingClassName}>{title}</DialogTitle>}
           description={

@@ -1,10 +1,10 @@
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, MapPin, Search, X } from "lucide-react";
+import { ArrowRight, Compass, MapPin, Search, Sparkles, X } from "lucide-react";
 
 import { formatInstant } from "@/shared/format/date";
 import { Avatar } from "@/shared/ui/avatar";
-import { Button } from "@/shared/ui/button";
+import { Button, buttonVariants } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { PlanCardMenu } from "@/modules/community/ui/explore/plan-card-menu";
@@ -39,9 +39,20 @@ export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
   query: string;
   /** Up to four destinations to search with one click (M9-F7 S1). */
   suggestions?: readonly string[];
+  /** Wave A: "Plan with AI" under the search; the page passes the server flag. */
+  planDraftEnabled?: boolean;
+  /** Where "Plan with AI" leads; signed-out visitors go through sign-in first (plan 30 §4.4). */
+  planDraftHref?: string;
 }
 
-export function DiscoverHero({ query, suggestions = [], className, ...props }: DiscoverHeroProps) {
+export function DiscoverHero({
+  query,
+  suggestions = [],
+  planDraftEnabled = false,
+  planDraftHref = "/trips/new/draft",
+  className,
+  ...props
+}: DiscoverHeroProps) {
   return (
     <section className={cn("pb-10 pt-6 text-center sm:pb-12 sm:pt-14", className)} {...props}>
       <h1 className="mx-auto max-w-4xl font-display text-[3.375rem] font-extrabold leading-[0.92] tracking-[-0.045em] sm:text-[6.5rem]">
@@ -92,6 +103,16 @@ export function DiscoverHero({ query, suggestions = [], className, ...props }: D
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {planDraftEnabled ? (
+        <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
+          No plan to copy?
+          <Link href={planDraftHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Sparkles aria-hidden="true" />
+            Plan with AI
+          </Link>
+        </p>
       ) : null}
     </section>
   );

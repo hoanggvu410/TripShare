@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { cloneElement, isValidElement, useState, type FormEvent, type ReactElement } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
@@ -26,13 +26,36 @@ function tripDays(startDate: string, endDate: string): number | null {
   return Number.isFinite(days) ? days : null;
 }
 
+/**
+ * Props the form sets on a `destinationInput` element (wave A). The element must render one text
+ * input with this `id` and `name`, show `value` and report every change through `onValueChange`.
+ */
+export interface TripDestinationInputProps {
+  id: string;
+  name: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  required: boolean;
+  placeholder: string;
+}
+
+const DESTINATION_INPUT_ID = "new-trip-destination";
+
 export interface CreateTripFormProps {
   /** AI-01: shows the "Plan with AI" link; the page passes the server flag. */
   planDraftEnabled?: boolean;
+  /**
+   * Wave A: replaces the plain destination input, e.g. with the destination suggestions from
+   * planning (trips does not import planning). The form adds `TripDestinationInputProps`.
+   */
+  destinationInput?: ReactElement<Partial<TripDestinationInputProps>>;
 }
 
 /** The new-trip form with a live ticket preview (UI-02). Field names match the API. */
-export function CreateTripForm({ planDraftEnabled = false }: CreateTripFormProps) {
+export function CreateTripForm({
+  planDraftEnabled = false,
+  destinationInput,
+}: CreateTripFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -78,6 +101,14 @@ export function CreateTripForm({ planDraftEnabled = false }: CreateTripFormProps
   }
 
   const fieldClass = "grid gap-2 text-sm font-semibold";
+  const destinationProps: TripDestinationInputProps = {
+    id: DESTINATION_INPUT_ID,
+    name: "destination",
+    value: destination,
+    onValueChange: setDestination,
+    required: true,
+    placeholder: "For example: Đà Lạt",
+  };
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
       <form
@@ -118,16 +149,21 @@ export function CreateTripForm({ planDraftEnabled = false }: CreateTripFormProps
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <label className={fieldClass}>
-          Destination
-          <Input
-            name="destination"
-            required
-            placeholder="For example: Đà Lạt"
-            value={destination}
-            onChange={(event) => setDestination(event.target.value)}
-          />
-        </label>
+        <div className={fieldClass}>
+          <label htmlFor={DESTINATION_INPUT_ID}>Destination</label>
+          {isValidElement(destinationInput) ? (
+            cloneElement(destinationInput, destinationProps)
+          ) : (
+            <Input
+              id={destinationProps.id}
+              name={destinationProps.name}
+              required
+              placeholder={destinationProps.placeholder}
+              value={destination}
+              onChange={(event) => setDestination(event.target.value)}
+            />
+          )}
+        </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <label className={fieldClass}>
             Start date

@@ -13,13 +13,17 @@ import {
   buildPlanDraftRetryMessage,
   buildPlanDraftUserMessage,
   PLAN_DRAFT_EXAMPLE_REQUEST,
+  planDraftBudgetText,
   PLAN_DRAFT_EXAMPLE_RESPONSE,
   planDraftJsonSchema,
   planDraftSystemPrompt,
 } from "@/modules/community/server/plan-draft-prompt";
 
 // Update on purpose after a prompt change (and re-run E1).
-const SYSTEM_PROMPT_SHA256 = "21ee074600ce2f53449ef17ee75facb3ae72b8908e8bff3b7818a5fe1eee95f9";
+// Wave A O1: packed pace 5–6 → 4–5 (plan 30 A-D4).
+// Wave A A2: budgetPerPersonPerDay described in the request and rule 5; the example request is
+// now the real user message (plan 30 A-D2).
+const SYSTEM_PROMPT_SHA256 = "dd7f4856cc0d8d95acdb2c2eeaff2f5a8ae6faa7a21953cdeac8ce5e5a97691f";
 
 describe("plan draft system prompt (plan 29 §5.3)", () => {
   it("is a fixed text: identical on every call and pinned by hash", () => {
@@ -64,12 +68,15 @@ describe("plan draft system prompt (plan 29 §5.3)", () => {
       expect(prompt).toContain(`"${field}"`);
     }
     expect(prompt).toContain('"relaxed" = 2–3 stops per day');
-    expect(prompt).toContain('"packed" = 5–6 stops per day');
+    expect(prompt).toContain('"packed" = 4–5 stops per day');
   });
 
   it("includes the few-shot example, which is a valid request and passes aiPlanDraftSchema", () => {
     const prompt = planDraftSystemPrompt();
-    expect(prompt).toContain(JSON.stringify(PLAN_DRAFT_EXAMPLE_REQUEST));
+    expect(prompt).toContain(buildPlanDraftUserMessage(PLAN_DRAFT_EXAMPLE_REQUEST));
+    expect(buildPlanDraftUserMessage(PLAN_DRAFT_EXAMPLE_REQUEST)).toContain(
+      '"budgetPerPersonPerDay":"500,000–2,000,000 VND per person per day, flights excluded"',
+    );
     expect(prompt).toContain(JSON.stringify(PLAN_DRAFT_EXAMPLE_RESPONSE));
 
     const request = planDraftRequestSchema.parse(PLAN_DRAFT_EXAMPLE_REQUEST);
@@ -117,9 +124,21 @@ describe("user messages", () => {
       interests: ["food", "history"],
       pace: "relaxed",
       budget: "budget",
+      budgetPerPersonPerDay: "under 500,000 VND per person per day, flights excluded",
       group: "family",
       note: "Không ăn hải sản",
     });
+    // Fixed key order: the budget range follows the budget level.
+    expect(Object.keys(JSON.parse(buildPlanDraftUserMessage(request)))).toEqual([
+      "destination",
+      "days",
+      "interests",
+      "pace",
+      "budget",
+      "budgetPerPersonPerDay",
+      "group",
+      "note",
+    ]);
     const withoutNote = planDraftRequestSchema.parse({ ...request, note: "  " });
     expect(JSON.parse(buildPlanDraftUserMessage(withoutNote))).not.toHaveProperty("note");
   });
@@ -131,5 +150,87 @@ describe("user messages", () => {
       "Your previous answer was rejected: days: expected exactly 3 days, got 2.",
     );
     expect(retry).toContain("json object");
+  });
+});
+
+describe("budget range in the user message (wave A, A-D2, A-D6)", () => {
+  const base = {
+    destination: "Somewhere",
+    days: 2,
+    interests: ["food"],
+    pace: "balanced",
+    group: "couple",
+  } as const;
+  const place = {
+    name: "Somewhere",
+    latitude: 10,
+    longitude: 100,
+    extent: null,
+    kind: "city",
+  } as const;
+
+  function sent(budget: "budget" | "moderate" | "premium", countryCode?: string | null): string {
+    const request = planDraftRequestSchema.parse({
+      ...base,
+      budget,
+      ...(countryCode === undefined ? {} : { destinationPlace: { ...place, countryCode } }),
+    });
+    return JSON.parse(buildPlanDraftUserMessage(request)).budgetPerPersonPerDay;
+  }
+
+  it("a destination picked in Vietnam (VN) gets the domestic ranges", () => {
+    expect(sent("budget", "VN")).toBe("under 500,000 VND per person per day, flights excluded");
+    expect(sent("moderate", "VN")).toBe(
+      "500,000–2,000,000 VND per person per day, flights excluded",
+    );
+    expect(sent("premium", "VN")).toBe("over 2,000,000 VND per person per day, flights excluded");
+  });
+
+  it("a destination picked abroad (JP) gets the international ranges", () => {
+    expect(sent("budget", "JP")).toBe("under 1,500,000 VND per person per day, flights excluded");
+    expect(sent("moderate", "JP")).toBe(
+      "1,500,000–4,000,000 VND per person per day, flights excluded",
+    );
+    expect(sent("premium", "JP")).toBe("over 4,000,000 VND per person per day, flights excluded");
+  });
+
+  it("free text (no pick) and a pick without a country code stay domestic", () => {
+    for (const budget of ["budget", "moderate", "premium"] as const) {
+      expect(sent(budget)).toBe(sent(budget, "VN"));
+      expect(sent(budget, null)).toBe(sent(budget, "VN"));
+    }
+  });
+
+  it("the retry message carries the same range", () => {
+    const request = planDraftRequestSchema.parse({
+      ...base,
+      budget: "premium",
+      destinationPlace: { ...place, countryCode: "JP" },
+    });
+    expect(buildPlanDraftRetryMessage(request, "x")).toContain(
+      '"budgetPerPersonPerDay":"over 4,000,000 VND per person per day, flights excluded"',
+    );
+    expect(planDraftBudgetText(request)).toBe(
+      "over 4,000,000 VND per person per day, flights excluded",
+    );
+  });
+
+  it("the picked place itself is not sent to the model", () => {
+    const request = planDraftRequestSchema.parse({
+      ...base,
+      budget: "moderate",
+      destinationPlace: { ...place, countryCode: "JP" },
+    });
+    expect(JSON.parse(buildPlanDraftUserMessage(request))).not.toHaveProperty("destinationPlace");
+  });
+
+  it("the system prompt explains the field and asks the model to respect it", () => {
+    const prompt = planDraftSystemPrompt();
+    expect(prompt).toContain(
+      "budgetPerPersonPerDay (the estimated spending for that budget in VND per person per day, flights excluded)",
+    );
+    expect(prompt).toContain(
+      "Choose meals, cafes, tickets and activities whose cost fits budgetPerPersonPerDay.",
+    );
   });
 });

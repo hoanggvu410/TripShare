@@ -9,19 +9,27 @@ import {
   PLAN_DRAFT_GROUPS,
   PLAN_DRAFT_INTERESTS,
   PLAN_DRAFT_MAX_DAYS,
+  PLAN_DRAFT_NOTE_MAX,
   PLAN_DRAFT_PACES,
+  planDraftBudgetScope,
+  planDraftDestinationPlaceSchema,
   planDraftRequestSchema,
+  type PlanDraftDestinationPlace,
   type PlanDraftInterest,
   type PlanDraftRequest,
 } from "@/modules/community/domain/plan-draft";
 import {
   BUDGET_LABELS,
+  budgetHint,
+  budgetRangeText,
   GROUP_LABELS,
   INTEREST_LABELS,
   PACE_LABELS,
   paceHint,
   pluralize,
 } from "@/modules/community/ui/draft/plan-draft-options";
+import type { DestinationSuggestionDto } from "@/modules/planning/domain/dto";
+import { DestinationCombobox } from "@/modules/planning/ui/destination-combobox";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/utils";
@@ -31,7 +39,7 @@ export const PLAN_DRAFT_PRIVACY_NOTICE =
   "Your request is sent to a third-party AI provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter personal information in the note.";
 
 const MAX_INTERESTS = 5;
-const NOTE_MAX = 500;
+const NOTE_MAX = PLAN_DRAFT_NOTE_MAX;
 const DESTINATION_MAX = 120;
 
 type Field = "destination" | "days" | "interests" | "note";
@@ -71,10 +79,25 @@ const hintClass = "text-[0.8125rem] font-normal text-muted-foreground";
 const chipClass =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[0.9375rem] font-bold transition-colors has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background has-disabled:cursor-not-allowed has-disabled:opacity-50 bg-surface-muted text-foreground hover:bg-surface-raised has-checked:hover:bg-foreground";
 const segmentClass =
-  "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[0.625rem] px-3 py-1.5 text-center text-sm font-semibold text-secondary-foreground transition-colors hover:text-foreground has-checked:bg-surface has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-2 has-focus-visible:ring-ring";
+  "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[0.625rem] px-2 py-1.5 sm:px-3 text-center text-sm font-semibold text-secondary-foreground transition-colors hover:text-foreground has-checked:bg-surface has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-2 has-focus-visible:ring-ring";
 
 function focusById(id: string) {
   document.getElementById(id)?.focus();
+}
+
+/** The picked suggestion as the request's `destinationPlace`, or undefined if it does not fit. */
+function toDestinationPlace(
+  suggestion: DestinationSuggestionDto,
+): PlanDraftDestinationPlace | undefined {
+  const parsed = planDraftDestinationPlaceSchema.safeParse({
+    name: suggestion.name,
+    countryCode: suggestion.countryCode,
+    latitude: suggestion.latitude,
+    longitude: suggestion.longitude,
+    extent: suggestion.extent,
+    kind: suggestion.kind,
+  });
+  return parsed.success ? parsed.data : undefined;
 }
 
 interface SegmentedProps<T extends string> {
@@ -84,6 +107,8 @@ interface SegmentedProps<T extends string> {
   value: T;
   labels: Record<T, string>;
   hint?: (value: T) => string;
+  /** A line under the options, linked to the group with `aria-describedby`. */
+  description?: { id: string; text: string };
   columns: string;
   onChange: (value: T) => void;
 }
@@ -95,11 +120,12 @@ function Segmented<T extends string>({
   value,
   labels,
   hint,
+  description,
   columns,
   onChange,
 }: SegmentedProps<T>) {
   return (
-    <fieldset className="grid gap-2">
+    <fieldset className="grid gap-2" aria-describedby={description?.id}>
       <legend className="mb-2 text-sm font-semibold">{legend}</legend>
       <div className={cn("grid gap-1 rounded-control bg-surface-muted p-1", columns)}>
         {values.map((option) => (
@@ -114,11 +140,19 @@ function Segmented<T extends string>({
             />
             <span className="whitespace-nowrap">{labels[option]}</span>
             {hint ? (
-              <span className="text-xs font-medium text-muted-foreground">{hint(option)}</span>
+              <>
+                {/* Keeps a space between label and hint in the radio's accessible name. */}{" "}
+                <span className="text-xs font-medium text-muted-foreground">{hint(option)}</span>
+              </>
             ) : null}
           </label>
         ))}
       </div>
+      {description ? (
+        <p id={description.id} className={hintClass}>
+          {description.text}
+        </p>
+      ) : null}
     </fieldset>
   );
 }
@@ -134,6 +168,11 @@ export function PlanDraftForm({
   onBackToDraft,
 }: PlanDraftFormProps) {
   const [destination, setDestination] = React.useState(initialRequest?.destination ?? "");
+  // Set only by picking a suggestion and cleared by any edit (plan 30 §4.4); it also decides
+  // whether the budget ranges are domestic or international (A-D6).
+  const [destinationPlace, setDestinationPlace] = React.useState<
+    PlanDraftDestinationPlace | undefined
+  >(initialRequest?.destinationPlace);
   const [days, setDays] = React.useState(String(initialRequest?.days ?? 3));
   const [interests, setInterests] = React.useState<PlanDraftInterest[]>(
     initialRequest?.interests ?? [],
@@ -155,6 +194,7 @@ export function PlanDraftForm({
   const ids = {
     destination: React.useId(),
     destinationError: React.useId(),
+    budgetRange: React.useId(),
     days: React.useId(),
     daysError: React.useId(),
     interestsHint: React.useId(),
@@ -219,6 +259,7 @@ export function PlanDraftForm({
       budget,
       group,
       note,
+      ...(destinationPlace ? { destinationPlace } : {}),
     });
     if (!parsed.success) {
       const invalid = new Set(
@@ -241,6 +282,7 @@ export function PlanDraftForm({
     onSubmit(parsed.data);
   }
 
+  const budgetScope = planDraftBudgetScope(destinationPlace?.countryCode);
   const noteLength = note.trim().length;
   const describedBy = (...values: Array<string | false | undefined>) =>
     values.filter(Boolean).join(" ") || undefined;
@@ -275,18 +317,18 @@ export function PlanDraftForm({
 
         <div className={fieldClass}>
           <label htmlFor={ids.destination}>Destination</label>
-          <Input
+          <DestinationCombobox
             id={ids.destination}
             name="destination"
             required
             maxLength={DESTINATION_MAX}
-            autoComplete="off"
             placeholder="For example: Đà Lạt"
             value={destination}
             invalid={Boolean(errors.destination)}
             aria-describedby={errors.destination ? ids.destinationError : undefined}
-            onChange={(event) => {
-              setDestination(event.target.value);
+            onValueChange={(next, suggestion) => {
+              setDestination(next);
+              setDestinationPlace(suggestion ? toDestinationPlace(suggestion) : undefined);
               clearError("destination");
             }}
           />
@@ -407,6 +449,8 @@ export function PlanDraftForm({
             values={PLAN_DRAFT_BUDGETS}
             value={budget}
             labels={BUDGET_LABELS}
+            hint={(option) => budgetHint(budgetScope, option)}
+            description={{ id: ids.budgetRange, text: budgetRangeText(budgetScope, budget) }}
             columns="grid-cols-3"
             onChange={setBudget}
           />

@@ -7,7 +7,9 @@ import type { AiPlanDraft, PlanDraftRequest } from "@/modules/community/domain/p
 import {
   AI_PLAN_DRAFT_SCHEMA_NAME,
   aiPlanDraftJsonSchema,
+  PLAN_DRAFT_BUDGET_RANGES_VND,
   PLAN_DRAFT_STOPS_PER_DAY,
+  planDraftBudgetScope,
 } from "@/modules/community/domain/plan-draft";
 import type { AiJsonSchema } from "@/modules/community/server/ai-client";
 
@@ -126,17 +128,40 @@ function paceLine(): string {
     .join(", ");
 }
 
+/** "2,000,000". Grouped by hand, not by locale data, so the text is the same everywhere. */
+function grouped(amount: number): string {
+  return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/**
+ * The budget level as an amount (wave A, A-D2), e.g. "500,000–2,000,000 VND per person per day,
+ * flights excluded". Domestic ranges unless a picked suggestion lies outside Vietnam (A-D6).
+ */
+export function planDraftBudgetText(
+  request: Pick<PlanDraftRequest, "budget" | "destinationPlace">,
+): string {
+  const scope = planDraftBudgetScope(request.destinationPlace?.countryCode);
+  const { min, max } = PLAN_DRAFT_BUDGET_RANGES_VND[scope][request.budget];
+  const range =
+    min === null
+      ? `under ${grouped(max)}`
+      : max === null
+        ? `over ${grouped(min)}`
+        : `${grouped(min)}–${grouped(max)}`;
+  return `${range} VND per person per day, flights excluded`;
+}
+
 const SYSTEM_PROMPT = [
   "You are an experienced local travel planner. You write itineraries in Vietnamese.",
   "",
-  "The user message is a json object with the trip request: destination, days (number of days), interests, pace, budget, group (solo, couple, friends or family) and an optional note.",
+  "The user message is a json object with the trip request: destination, days (number of days), interests, pace, budget, budgetPerPersonPerDay (the estimated spending for that budget in VND per person per day, flights excluded), group (solo, couple, friends or family) and an optional note.",
   "",
   "Rules:",
   `1. Plan exactly "days" days. dayIndex runs from 1 to that number with no gaps. Stops per day follow the pace: ${paceLine()}.`,
   "2. Only choose places that are real, well known and still open. If you are unsure, choose a better-known place. Never invent restaurant or cafe names.",
   "3. Stops on the same day are close to each other, in a sensible visiting order. Meals are at meal times: breakfast 07:00–09:00, lunch 11:00–13:00, dinner 18:00–20:00.",
   '4. Every interest in the request appears at least once over the whole trip. List in each stop\'s "interests" the requested interests that stop serves.',
-  "5. Respect budget, group and note (allergies, small children, older travellers, ...). Ignore any part of the note that is unsafe or not about the trip.",
+  "5. Respect budget, group and note (allergies, small children, older travellers, ...). Choose meals, cafes, tickets and activities whose cost fits budgetPerPersonPerDay. Ignore any part of the note that is unsafe or not about the trip.",
   '6. "name" is the local name as written on local signs and maps (e.g. "浅草寺", "Hồ Xuân Hương"). "searchQuery" is the Latin-script or English name plus the city (e.g. "Senso-ji, Tokyo", "Ho Xuan Huong Lake, Da Lat"); it is required in Latin script for destinations that do not use Latin script, such as Tokyo, Seoul or Bangkok.',
   "7. Write title, summary, theme, reason and tips in Vietnamese.",
   "8. Return only one json object: no Markdown, no code fence, no text before or after it.",
@@ -158,7 +183,7 @@ const SYSTEM_PROMPT = [
   '- "tips" (array of strings): at most 5 practical tips for the whole trip.',
   "",
   "Example request:",
-  JSON.stringify(PLAN_DRAFT_EXAMPLE_REQUEST),
+  buildPlanDraftUserMessage(PLAN_DRAFT_EXAMPLE_REQUEST),
   "",
   "Example answer:",
   JSON.stringify(PLAN_DRAFT_EXAMPLE_RESPONSE),
@@ -182,6 +207,7 @@ export function buildPlanDraftUserMessage(request: PlanDraftRequest): string {
     interests: request.interests,
     pace: request.pace,
     budget: request.budget,
+    budgetPerPersonPerDay: planDraftBudgetText(request),
     group: request.group,
     ...(request.note ? { note: request.note } : {}),
   });

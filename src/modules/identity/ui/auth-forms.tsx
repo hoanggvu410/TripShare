@@ -99,12 +99,24 @@ function Field({
 function PasswordField({
   label,
   error,
+  hint,
+  toggleName = "password",
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  error?: string;
+  hint?: string;
+  /** Completes "Show …" / "Hide …" on the visibility toggle. */
+  toggleName?: string;
+}) {
   const [visible, setVisible] = useState(false);
   const generatedId = useId();
   const id = props.id ?? generatedId;
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy =
+    [hint ? hintId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") ||
+    props["aria-describedby"];
   return (
     <div className="grid gap-2 text-sm font-semibold">
       <label htmlFor={id}>{label}</label>
@@ -115,13 +127,13 @@ function PasswordField({
           type={visible ? "text" : "password"}
           className="pr-11"
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : props["aria-describedby"]}
+          aria-describedby={describedBy}
         />
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
           className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-control text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? `Hide ${toggleName}` : `Show ${toggleName}`}
         >
           {visible ? (
             <EyeOff className="size-4" aria-hidden />
@@ -130,6 +142,11 @@ function PasswordField({
           )}
         </button>
       </span>
+      {hint ? (
+        <span id={hintId} className="text-xs font-normal leading-5 text-muted-foreground">
+          {hint}
+        </span>
+      ) : null}
       {error ? (
         <span id={errorId} className="text-xs font-medium text-coral">
           {error}
@@ -186,6 +203,50 @@ function GoogleLogo() {
         d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.8 9.4 6 12 6Z"
       />
     </svg>
+  );
+}
+
+/** "or" + "Continue with Google": the same block under the sign-in and create-account forms. */
+function GoogleOption({
+  redirectTo,
+  disabled,
+  onPendingChange,
+  onError,
+}: {
+  redirectTo: string;
+  disabled: boolean;
+  onPendingChange: (pending: boolean) => void;
+  onError: (message: string) => void;
+}) {
+  return (
+    <>
+      <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        or
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="lg"
+        disabled={disabled}
+        onClick={async () => {
+          onPendingChange(true);
+          try {
+            // Google creates or links the account under the existing rules (docs/04 §5).
+            await signIn("google", { redirectTo });
+          } catch {
+            const message = "Google sign-in is temporarily unavailable.";
+            onError(message);
+            errorToast(message);
+            onPendingChange(false);
+          }
+        }}
+      >
+        <GoogleLogo />
+        Continue with Google
+      </Button>
+    </>
   );
 }
 
@@ -257,9 +318,9 @@ export function LoginForm({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       {noticeMessage ? <FormStatus message={noticeMessage} /> : null}
-      <form className="grid gap-4" onSubmit={onSubmit}>
+      <form className="grid gap-3" onSubmit={onSubmit}>
         <Field
           label="Email"
           name="email"
@@ -303,33 +364,12 @@ export function LoginForm({
         </Button>
       </form>
       {googleEnabled ? (
-        <>
-          <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            or
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            disabled={pending}
-            onClick={async () => {
-              setPending(true);
-              try {
-                await signIn("google", { redirectTo });
-              } catch {
-                const message = "Google sign-in is temporarily unavailable.";
-                setError(message);
-                errorToast(message);
-                setPending(false);
-              }
-            }}
-          >
-            <GoogleLogo />
-            Continue with Google
-          </Button>
-        </>
+        <GoogleOption
+          redirectTo={redirectTo}
+          disabled={pending}
+          onPendingChange={setPending}
+          onError={setError}
+        />
       ) : null}
       <p className="text-center text-sm text-muted-foreground">
         Need a new verification link?{" "}
@@ -341,14 +381,29 @@ export function LoginForm({
   );
 }
 
-export function RegisterForm({ redirectTo }: { redirectTo: string }) {
+const PASSWORD_MISMATCH = "Passwords don't match.";
+
+export function RegisterForm({
+  redirectTo,
+  googleEnabled,
+}: {
+  redirectTo: string;
+  googleEnabled: boolean;
+}) {
   const router = useRouter();
+  const confirmId = useId();
   const [pending, setPending] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  // Set once the person leaves a filled Confirm password or submits; the match error then
+  // follows every keystroke (A-D12).
+  const [confirmChecked, setConfirmChecked] = useState(false);
   const [error, setError] = useState<string>();
   const [duplicate, setDuplicate] = useState(false);
+  const confirmError =
+    confirmChecked && confirmPassword !== password ? PASSWORD_MISMATCH : undefined;
   function goToCheckEmail(deliveryFailed: boolean) {
     setPendingAuthEmail(email);
     const query = new URLSearchParams({ callbackUrl: redirectTo, sent: "1" });
@@ -357,16 +412,30 @@ export function RegisterForm({ redirectTo }: { redirectTo: string }) {
   }
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setConfirmChecked(true);
+    if (confirmPassword !== password) {
+      // No request until the two match; the error sits on the field, which takes focus.
+      document.getElementById(confirmId)?.focus();
+      return;
+    }
     setPending(true);
     setError(undefined);
     setDuplicate(false);
     try {
-      await submitJson("/api/v1/auth/register", { name, email, password, callbackUrl: redirectTo });
+      await submitJson("/api/v1/auth/register", {
+        name,
+        email,
+        password,
+        confirmPassword,
+        callbackUrl: redirectTo,
+      });
       toast.success("Account created. Check your email to continue.");
       goToCheckEmail(false);
     } catch (caught) {
       const code = caught instanceof AuthRequestError ? caught.code : "UNKNOWN_ERROR";
       setPassword("");
+      setConfirmPassword("");
+      setConfirmChecked(false);
       if (code === "EMAIL_DELIVERY_FAILED") {
         toast.warning(
           "Your account was created, but the email could not be delivered. Try resending shortly.",
@@ -390,60 +459,87 @@ export function RegisterForm({ redirectTo }: { redirectTo: string }) {
     }
   }
   return (
-    <form className="grid gap-4" onSubmit={onSubmit}>
-      <Field
-        label="Your name"
-        name="name"
-        autoComplete="name"
-        maxLength={80}
-        required
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <Field
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="email"
-        maxLength={254}
-        required
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      <PasswordField
-        label="Password"
-        name="password"
-        autoComplete="new-password"
-        minLength={12}
-        maxLength={128}
-        required
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-      />
-      <p className="text-xs leading-5 text-muted-foreground">12–128 characters.</p>
-      <FormStatus error={error} />
-      {duplicate ? (
-        <div className="grid gap-2 sm:grid-cols-3">
-          <Button asChild variant="secondary" size="sm">
-            <Link href={`/login?callbackUrl=${encodeURIComponent(redirectTo)}`}>Sign in</Link>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/forgot-password">Forgot password</Link>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link
-              href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}
-              onClick={() => setPendingAuthEmail(email)}
-            >
-              Resend verification email
-            </Link>
-          </Button>
-        </div>
+    <div className="grid gap-4">
+      <form className="grid gap-3" onSubmit={onSubmit}>
+        <Field
+          label="Your name"
+          name="name"
+          autoComplete="name"
+          maxLength={80}
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <PasswordField
+          label="Password"
+          name="password"
+          autoComplete="new-password"
+          minLength={12}
+          maxLength={128}
+          required
+          hint="12–128 characters."
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <PasswordField
+          id={confirmId}
+          label="Confirm password"
+          // Distinct from "Show password", and not containing "Confirm password", so a label
+          // lookup for the field never also finds its toggle.
+          toggleName="password confirmation"
+          name="confirmPassword"
+          autoComplete="new-password"
+          maxLength={128}
+          required
+          error={confirmError}
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          onBlur={() => {
+            if (confirmPassword) setConfirmChecked(true);
+          }}
+        />
+        <FormStatus error={error} />
+        {duplicate ? (
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Button asChild variant="secondary" size="sm">
+              <Link href={`/login?callbackUrl=${encodeURIComponent(redirectTo)}`}>Sign in</Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/forgot-password">Forgot password</Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link
+                href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}
+                onClick={() => setPendingAuthEmail(email)}
+              >
+                Resend verification email
+              </Link>
+            </Button>
+          </div>
+        ) : null}
+        <Button type="submit" size="lg" disabled={pending}>
+          {pending ? <LoadingLabel>Creating account…</LoadingLabel> : "Create account"}
+        </Button>
+      </form>
+      {googleEnabled ? (
+        <GoogleOption
+          redirectTo={redirectTo}
+          disabled={pending}
+          onPendingChange={setPending}
+          onError={setError}
+        />
       ) : null}
-      <Button type="submit" size="lg" disabled={pending}>
-        {pending ? <LoadingLabel>Creating account…</LoadingLabel> : "Create account"}
-      </Button>
-    </form>
+    </div>
   );
 }
 

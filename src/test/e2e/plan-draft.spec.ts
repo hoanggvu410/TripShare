@@ -9,6 +9,10 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import type { PlanDraftDto } from "@/modules/community/domain/plan-draft";
+import type {
+  DestinationSuggestionDto,
+  DestinationSuggestResponseDto,
+} from "@/modules/planning/domain/dto";
 
 interface CapturedEmail {
   kind: "email-verification" | "password-reset";
@@ -42,6 +46,31 @@ const captureFile = path.resolve(process.cwd(), ".tripshare/e2e-auth-emails.json
 // Plan 29 D9, verbatim.
 const PRIVACY_NOTICE =
   "Your request is sent to a third-party AI provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter personal information in the note.";
+
+// Wave A suggestion fixtures in the frozen DestinationSuggestionDto shape.
+const hoiAn: DestinationSuggestionDto = {
+  name: "Hội An",
+  label: "Hội An · Quảng Nam, Việt Nam",
+  countryCode: "VN",
+  latitude: 15.8801,
+  longitude: 108.338,
+  extent: { west: 108.27, south: 15.83, east: 108.42, north: 15.95 },
+  kind: "city",
+};
+const kyoto: DestinationSuggestionDto = {
+  name: "Kyoto",
+  label: "Kyoto · Kyoto Prefecture, Japan",
+  countryCode: "JP",
+  latitude: 35.0116,
+  longitude: 135.7681,
+  extent: null,
+  kind: "city",
+};
+
+// Budget ranges for "Medium" (plan 30 A-D2); a no-break space sits before ₫.
+const DOMESTIC_MEDIUM =
+  /^In Vietnam: 500,000–2,000,000\s₫\/person\/day · estimate, flights excluded$/;
+const ABROAD_MEDIUM = /^Abroad: 1,500,000–4,000,000\s₫\/person\/day · estimate, flights excluded$/;
 
 const draft: PlanDraftDto = {
   title: "2 ngày Hội An: phố cổ và biển",
@@ -125,6 +154,8 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
+  // Wave A A-D12 (WA-A4): the create-account form asks for the password twice.
+  await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.goto(await verificationLink(email));
   await page.getByRole("button", { name: "Confirm email" }).click();
@@ -156,6 +187,22 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
     },
   );
 
+  // Wave A: destination suggestions are stubbed too, so the browser test never needs Photon.
+  const suggestQueries: string[] = [];
+  await page.route(
+    (url) => url.pathname === "/api/v1/destinations/suggest",
+    async (route) => {
+      const query = new URL(route.request().url()).searchParams.get("q") ?? "";
+      suggestQueries.push(query);
+      const results = query.toLowerCase().startsWith("kyo") ? [kyoto] : [hoiAn];
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ results } satisfies DestinationSuggestResponseDto),
+      });
+    },
+  );
+
   await registerVerifyAndLogin(page, "AI-01 Planner", "ai01-planner@example.com");
 
   await page.goto("/trips/new");
@@ -164,7 +211,21 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
   await expect(page.getByRole("heading", { level: 1, name: "Plan with AI" })).toBeVisible();
   await expect(page.getByText(PRIVACY_NOTICE)).toBeVisible();
 
-  await page.getByLabel("Destination").fill("Hội An");
+  // Free text counts as domestic (A-D6); picking a foreign suggestion switches the ranges.
+  const budgetRange = page.getByRole("group", { name: "Budget" }).locator("p");
+  await expect(budgetRange).toHaveText(DOMESTIC_MEDIUM);
+  const destination = page.getByRole("combobox", { name: "Destination" });
+  await destination.fill("Kyo");
+  await page.getByRole("option", { name: /Kyoto/ }).click();
+  await expect(destination).toHaveValue("Kyoto");
+  await expect(budgetRange).toHaveText(ABROAD_MEDIUM);
+
+  await destination.fill("Hội An");
+  await page.getByRole("option", { name: /Hội An/ }).click();
+  await expect(destination).toHaveValue("Hội An");
+  await expect(budgetRange).toHaveText(DOMESTIC_MEDIUM);
+  expect(suggestQueries).toEqual(["Kyo", "Hội An"]);
+
   await page.getByRole("button", { name: "Fewer days" }).click();
   await expect(page.getByLabel("Days", { exact: true })).toHaveValue("2");
   for (const interest of ["Food", "History", "Beaches"]) {
@@ -184,6 +245,14 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
       budget: "moderate",
       group: "friends",
       note: "No seafood",
+      destinationPlace: {
+        name: hoiAn.name,
+        countryCode: "VN",
+        latitude: hoiAn.latitude,
+        longitude: hoiAn.longitude,
+        extent: hoiAn.extent,
+        kind: hoiAn.kind,
+      },
     },
   ]);
   await expect(page.getByText("AI draft — check opening hours before you go")).toBeVisible();

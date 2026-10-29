@@ -17,6 +17,7 @@ import { publicPlanListQuerySchema } from "@/modules/community/domain/validation
 import { AppError } from "@/shared/http/errors";
 import { listDestinationSuggestions, listPublicPlans } from "@/modules/community/server";
 import { resolveCurrentUser } from "@/modules/identity/session";
+import { isPlanDraftEnabled } from "@/shared/env/server";
 
 export const metadata: Metadata = {
   title: "Explore itineraries · TripShare",
@@ -108,7 +109,16 @@ export default async function DiscoverPage({
         }
       />
       <PageContainer as="main" className="pb-16">
-        <DiscoverHero query={query} suggestions={suggestions} />
+        <DiscoverHero
+          query={query}
+          suggestions={suggestions}
+          planDraftEnabled={isPlanDraftEnabled()}
+          planDraftHref={
+            user
+              ? "/trips/new/draft"
+              : `/login?callbackUrl=${encodeURIComponent("/trips/new/draft")}`
+          }
+        />
         {invalidQuery || !result || !filters ? (
           <InvalidQueryState />
         ) : (

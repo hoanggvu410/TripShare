@@ -48,6 +48,13 @@ export const placeSearchQuerySchema = z
     path: ["lat"],
   });
 
+/** Wave A (plan 30 §4.3): `GET /api/v1/destinations/suggest?q=`. */
+export const destinationSuggestQuerySchema = z.strictObject({
+  q: z.string().trim().min(2).max(80),
+});
+
+export type DestinationSuggestQueryInput = z.output<typeof destinationSuggestQuerySchema>;
+
 export const createCommentSchema = z.strictObject({
   content: z.string().trim().min(1).max(2_000),
   rating: z.number().int().min(1).max(5).optional(),

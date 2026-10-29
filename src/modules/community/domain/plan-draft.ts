@@ -13,8 +13,10 @@ import {
 } from "@/modules/community/domain/validation";
 
 export const PLAN_DRAFT_MAX_DAYS = 7;
-/** Packed pace asks for 5–6 stops; 8 leaves room and keeps 7 days under the place cap. */
+/** Packed pace asks for 4–5 stops (wave A, A-D4); 8 leaves room and keeps 7 days under the cap. */
 export const PLAN_DRAFT_MAX_ITEMS_PER_DAY = 8;
+/** Free-text note limit (wave A, A-D3; was 500). */
+export const PLAN_DRAFT_NOTE_MAX = 200;
 export const PLAN_DRAFT_MAX_PLACES = 60;
 /** Below this share of proposed stops left after geocoding, the draft is rejected (502). */
 export const PLAN_DRAFT_MIN_KEPT_RATIO = 0.5;
@@ -43,8 +45,38 @@ export type PlanDraftPace = (typeof PLAN_DRAFT_PACES)[number];
 export const PLAN_DRAFT_STOPS_PER_DAY: Record<PlanDraftPace, { min: number; max: number }> = {
   relaxed: { min: 2, max: 3 },
   balanced: { min: 3, max: 4 },
-  packed: { min: 5, max: 6 },
+  packed: { min: 4, max: 5 },
 };
+
+/**
+ * Budget ranges in VND per person per day, flights excluded (plan 30 A-D2). `max`/`min` are
+ * exclusive/inclusive bounds for display and the prompt; they are estimates, not validation.
+ */
+export const PLAN_DRAFT_BUDGET_RANGES_VND = {
+  domestic: {
+    budget: { min: null, max: 500_000 },
+    moderate: { min: 500_000, max: 2_000_000 },
+    premium: { min: 2_000_000, max: null },
+  },
+  international: {
+    budget: { min: null, max: 1_500_000 },
+    moderate: { min: 1_500_000, max: 4_000_000 },
+    premium: { min: 4_000_000, max: null },
+  },
+} as const satisfies Record<
+  "domestic" | "international",
+  Record<(typeof PLAN_DRAFT_BUDGETS)[number], { min: number | null; max: number | null }>
+>;
+
+export type PlanDraftBudgetScope = keyof typeof PLAN_DRAFT_BUDGET_RANGES_VND;
+
+/** ISO 3166-1 alpha-2 code of the "domestic" country (plan 30 A-D6). */
+export const PLAN_DRAFT_HOME_COUNTRY = "VN";
+
+/** Domestic unless a chosen suggestion says the destination is in another country (A-D6). */
+export function planDraftBudgetScope(countryCode: string | null | undefined): PlanDraftBudgetScope {
+  return countryCode && countryCode !== PLAN_DRAFT_HOME_COUNTRY ? "international" : "domestic";
+}
 
 // Limits shared with createPlaceSchema so a draft Place can be saved unchanged.
 const NAME_MAX = 160;
@@ -65,6 +97,34 @@ const DURATION_MAX = 720;
 // ---------------------------------------------------------------------------------------------
 // Request (plan §5.1)
 
+const latitudeSchema = z.number().finite().min(-90).max(90);
+const longitudeSchema = z.number().finite().min(-180).max(180);
+
+/**
+ * The destination suggestion the user picked (plan 30 §4.2): when present the server skips the
+ * destination lookup and uses these coordinates; `countryCode` picks the budget scope (A-D6).
+ */
+export const planDraftDestinationPlaceSchema = z.strictObject({
+  name: z.string().trim().min(1).max(120),
+  countryCode: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable(),
+  latitude: latitudeSchema,
+  longitude: longitudeSchema,
+  extent: z
+    .strictObject({
+      west: longitudeSchema,
+      south: latitudeSchema,
+      east: longitudeSchema,
+      north: latitudeSchema,
+    })
+    .nullable(),
+  kind: z.enum(["region", "city"]),
+});
+
+export type PlanDraftDestinationPlace = z.output<typeof planDraftDestinationPlaceSchema>;
+
 export const planDraftRequestSchema = z.strictObject({
   destination: z.string().trim().min(2).max(120),
   days: z.number().int().min(1).max(PLAN_DRAFT_MAX_DAYS),
@@ -79,9 +139,10 @@ export const planDraftRequestSchema = z.strictObject({
   note: z
     .string()
     .trim()
-    .max(500)
+    .max(PLAN_DRAFT_NOTE_MAX)
     .optional()
     .transform((value) => value || undefined),
+  destinationPlace: planDraftDestinationPlaceSchema.optional(),
 });
 
 export type PlanDraftRequestInput = z.input<typeof planDraftRequestSchema>;

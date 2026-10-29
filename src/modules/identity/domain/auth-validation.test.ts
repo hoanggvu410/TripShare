@@ -18,6 +18,7 @@ describe("auth validation", () => {
       name: "  Linh  ",
       email: " LINH@EXAMPLE.COM ",
       password: "  exact-password  ",
+      confirmPassword: "  exact-password  ",
     });
     expect(parsed).toEqual({
       name: "Linh",
@@ -32,6 +33,7 @@ describe("auth validation", () => {
         name: "Linh",
         email: "linh@example.com",
         password: "valid-password",
+        confirmPassword: "valid-password",
         callbackUrl: "/trips/kyoto",
       }).callbackUrl,
     ).toBe("/trips/kyoto");
@@ -49,6 +51,16 @@ describe("auth validation", () => {
         name: "Linh",
         email: "linh@example.com",
         password: "too-short",
+        confirmPassword: "too-short",
+      }),
+    ).toThrow();
+    expect(() =>
+      registerSchema.parse({
+        name: "Linh",
+        email: "linh@example.com",
+        password: "valid-password",
+        confirmPassword: "valid-password",
+        role: "ADMIN",
       }),
     ).toThrow();
     expect(() =>
@@ -58,6 +70,29 @@ describe("auth validation", () => {
         status: "ACTIVE",
       }),
     ).toThrow();
+  });
+
+  it("requires Confirm password to equal the password and drops it from the parsed input", () => {
+    const base = { name: "Linh", email: "linh@example.com", password: "valid-password" };
+
+    const parsed = registerSchema.parse({ ...base, confirmPassword: "valid-password" });
+    expect(parsed).toEqual(base);
+    expect(parsed).not.toHaveProperty("confirmPassword");
+
+    const missing = registerSchema.safeParse(base);
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues.map((issue) => issue.path)).toContainEqual(["confirmPassword"]);
+
+    const mismatch = registerSchema.safeParse({ ...base, confirmPassword: "valid-passworD" });
+    expect(mismatch.success).toBe(false);
+    expect(mismatch.error?.issues).toEqual([
+      expect.objectContaining({ path: ["confirmPassword"], message: "Passwords do not match." }),
+    ]);
+
+    // Compared exactly: whitespace is part of the password (it is never trimmed).
+    expect(registerSchema.safeParse({ ...base, confirmPassword: "valid-password " }).success).toBe(
+      false,
+    );
   });
 
   it("requires a 32-byte base64url token", () => {
