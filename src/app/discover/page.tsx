@@ -112,7 +112,12 @@ export default async function DiscoverPage({
         <DiscoverHero
           query={query}
           suggestions={suggestions}
-          planDraftEnabled={Boolean(user) && isPlanDraftEnabled()}
+          planDraftEnabled={isPlanDraftEnabled()}
+          planDraftHref={
+            user
+              ? "/trips/new/draft"
+              : `/login?callbackUrl=${encodeURIComponent("/trips/new/draft")}`
+          }
         />
         {invalidQuery || !result || !filters ? (
           <InvalidQueryState />

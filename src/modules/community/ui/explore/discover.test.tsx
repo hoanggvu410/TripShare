@@ -176,6 +176,20 @@ describe("Discover", () => {
     ).toBeTruthy();
   });
 
+  it("sends signed-out visitors through sign-in to Plan with AI (plan 30 §4.4)", () => {
+    render(
+      <DiscoverHero
+        query=""
+        planDraftEnabled
+        planDraftHref="/login?callbackUrl=%2Ftrips%2Fnew%2Fdraft"
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Plan with AI" })).toHaveAttribute(
+      "href",
+      "/login?callbackUrl=%2Ftrips%2Fnew%2Fdraft",
+    );
+  });
+
   it("removes one active filter while preserving the other query values", () => {
     render(<PublicPlanFilters query="temple lanes" destination="Kyoto, Japan" durationDays="4" />);
 

@@ -39,14 +39,17 @@ export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
   query: string;
   /** Up to four destinations to search with one click (M9-F7 S1). */
   suggestions?: readonly string[];
-  /** Wave A: "Plan with AI" under the search; the page passes signed-in and the server flag. */
+  /** Wave A: "Plan with AI" under the search; the page passes the server flag. */
   planDraftEnabled?: boolean;
+  /** Where "Plan with AI" leads; signed-out visitors go through sign-in first (plan 30 §4.4). */
+  planDraftHref?: string;
 }
 
 export function DiscoverHero({
   query,
   suggestions = [],
   planDraftEnabled = false,
+  planDraftHref = "/trips/new/draft",
   className,
   ...props
 }: DiscoverHeroProps) {
@@ -105,10 +108,7 @@ export function DiscoverHero({
       {planDraftEnabled ? (
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
           No plan to copy?
-          <Link
-            href="/trips/new/draft"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
+          <Link href={planDraftHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Sparkles aria-hidden="true" />
             Plan with AI
           </Link>
