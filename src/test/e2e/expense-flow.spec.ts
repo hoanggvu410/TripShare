@@ -38,6 +38,7 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.goto(await verificationLink(email));
   await page.getByRole("button", { name: "Confirm email" }).click();

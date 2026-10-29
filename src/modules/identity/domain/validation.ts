@@ -10,14 +10,29 @@ const passwordSchema = z.string().min(12).max(128);
 const callbackUrlSchema = z.string().max(2048).optional();
 const rawAuthTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
+/**
+ * `confirmPassword` (A-D12) must equal `password` exactly; a mismatch is a `VALIDATION_ERROR` on
+ * `confirmPassword`. The parsed value drops it, so the service never sees the second copy.
+ */
 export const registerSchema = z
   .object({
     name: z.string().trim().min(1).max(80),
     email: emailSchema,
     password: passwordSchema,
+    confirmPassword: z.string().max(128),
     callbackUrl: callbackUrlSchema,
   })
-  .strict();
+  .strict()
+  .refine((input) => input.confirmPassword === input.password, {
+    message: "Passwords do not match.",
+    path: ["confirmPassword"],
+  })
+  .transform(({ name, email, password, callbackUrl }) => ({
+    name,
+    email,
+    password,
+    ...(callbackUrl === undefined ? {} : { callbackUrl }),
+  }));
 
 export const emailOnlySchema = z.object({ email: emailSchema }).strict();
 export const resendVerificationSchema = z

@@ -54,11 +54,12 @@ describe("auth forms", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() =>
       jsonResponse({ message: "Check your email." }, 201),
     );
-    render(<RegisterForm redirectTo="/trips/kyoto" />);
+    render(<RegisterForm redirectTo="/trips/kyoto" googleEnabled={false} />);
 
     await user.type(screen.getByLabelText("Your name"), "Linh");
     await user.type(screen.getByLabelText("Email"), "linh@example.com");
     await user.type(screen.getByLabelText("Password"), "valid-password");
+    await user.type(screen.getByLabelText("Confirm password"), "valid-password");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() =>
@@ -73,11 +74,12 @@ describe("auth forms", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() =>
       jsonResponse({ error: { code: "EMAIL_UNAVAILABLE" } }, 409),
     );
-    render(<RegisterForm redirectTo="/trips" />);
+    render(<RegisterForm redirectTo="/trips" googleEnabled={false} />);
 
     await user.type(screen.getByLabelText("Your name"), "Linh");
     await user.type(screen.getByLabelText("Email"), "linh@example.com");
     await user.type(screen.getByLabelText("Password"), "valid-password");
+    await user.type(screen.getByLabelText("Confirm password"), "valid-password");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     const alert = await screen.findByRole("alert");
@@ -86,6 +88,7 @@ describe("auth forms", () => {
     expect(screen.getByLabelText("Your name")).toHaveValue("Linh");
     expect(screen.getByLabelText("Email")).toHaveValue("linh@example.com");
     expect(screen.getByLabelText("Password")).toHaveValue("");
+    expect(screen.getByLabelText("Confirm password")).toHaveValue("");
     expect(screen.getByRole("link", { name: "Sign in" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Forgot password" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Resend verification email" })).toBeVisible();
@@ -97,11 +100,12 @@ describe("auth forms", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() =>
       jsonResponse({ error: { code: "EMAIL_DELIVERY_FAILED" } }, 503),
     );
-    render(<RegisterForm redirectTo="/trips" />);
+    render(<RegisterForm redirectTo="/trips" googleEnabled={false} />);
 
     await user.type(screen.getByLabelText("Your name"), "Linh");
     await user.type(screen.getByLabelText("Email"), "linh@example.com");
     await user.type(screen.getByLabelText("Password"), "valid-password");
+    await user.type(screen.getByLabelText("Confirm password"), "valid-password");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() =>
@@ -112,6 +116,136 @@ describe("auth forms", () => {
     expect(push.mock.calls[0]?.[0]).not.toContain("linh%40example.com");
     expect(window.sessionStorage.getItem("tripshare-pending-auth-email")).toBe("linh@example.com");
     expect(toastWarning).toHaveBeenCalled();
+  });
+
+  it("sends Confirm password with the registration body", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() => jsonResponse({ message: "Check your email." }, 201));
+    render(<RegisterForm redirectTo="/trips" googleEnabled={false} />);
+
+    await user.type(screen.getByLabelText("Your name"), "Linh");
+    await user.type(screen.getByLabelText("Email"), "linh@example.com");
+    await user.type(screen.getByLabelText("Password"), "valid-password");
+    await user.type(screen.getByLabelText("Confirm password"), "valid-password");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [path, init] = fetchMock.mock.calls[0]!;
+    expect(path).toBe("/api/v1/auth/register");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      name: "Linh",
+      email: "linh@example.com",
+      password: "valid-password",
+      confirmPassword: "valid-password",
+      callbackUrl: "/trips",
+    });
+  });
+
+  it("blocks a mismatched Confirm password at the field without sending a request", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() => jsonResponse({ message: "Check your email." }, 201));
+    render(<RegisterForm redirectTo="/trips" googleEnabled={false} />);
+
+    await user.type(screen.getByLabelText("Your name"), "Linh");
+    await user.type(screen.getByLabelText("Email"), "linh@example.com");
+    await user.type(screen.getByLabelText("Password"), "valid-password");
+    const confirm = screen.getByLabelText("Confirm password");
+    await user.type(confirm, "valid-passwort");
+    // No nagging while typing: the match error waits for blur or submit.
+    expect(confirm).not.toHaveAttribute("aria-invalid");
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(confirm).toHaveAttribute("aria-invalid", "true");
+    expect(confirm).toHaveFocus();
+    expect(confirm).toHaveAccessibleDescription("Passwords don't match.");
+    expect(screen.getByLabelText("Password")).toHaveAccessibleDescription("12–128 characters.");
+
+    // Fixing the last character clears the error as soon as the two match.
+    await user.type(confirm, "{Backspace}d");
+    expect(confirm).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText("Passwords don't match.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  });
+
+  it("shows the match error when leaving a filled Confirm password", async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm redirectTo="/trips" googleEnabled={false} />);
+
+    // Tabbing through an empty field says nothing.
+    await user.click(screen.getByLabelText("Confirm password"));
+    await user.tab();
+    expect(screen.queryByText("Passwords don't match.")).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Password"), "valid-password");
+    await user.type(screen.getByLabelText("Confirm password"), "other-password");
+    await user.tab();
+    expect(screen.getByText("Passwords don't match.")).toBeVisible();
+  });
+
+  it("gives each password visibility toggle its own name", async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm redirectTo="/trips" googleEnabled={false} />);
+
+    await user.click(screen.getByRole("button", { name: "Show password confirmation" }));
+    expect(screen.getByLabelText("Confirm password")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+    expect(screen.getByRole("button", { name: "Hide password confirmation" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Show password" })).toBeVisible();
+    // A loose (substring, any case) label lookup, like Playwright's getByLabel, finds only the
+    // field: the toggle's name never contains "confirm password".
+    expect(screen.getAllByLabelText(/confirm password/i)).toEqual([
+      screen.getByLabelText("Confirm password"),
+    ]);
+  });
+
+  it.each([
+    [
+      "sign in",
+      (googleEnabled: boolean) => (
+        <LoginForm redirectTo="/trips/kyoto" googleEnabled={googleEnabled} />
+      ),
+    ],
+    [
+      "create account",
+      (googleEnabled: boolean) => (
+        <RegisterForm redirectTo="/trips/kyoto" googleEnabled={googleEnabled} />
+      ),
+    ],
+  ])("offers Continue with Google on %s only when it is configured", async (_, form) => {
+    const user = userEvent.setup();
+    signIn.mockReturnValue(new Promise(() => {}));
+    const { unmount } = render(form(false));
+    expect(screen.queryByRole("button", { name: "Continue with Google" })).not.toBeInTheDocument();
+    unmount();
+
+    render(form(true));
+    const google = screen.getByRole("button", { name: "Continue with Google" });
+    await user.click(google);
+    expect(signIn).toHaveBeenCalledWith("google", { redirectTo: "/trips/kyoto" });
+    // Both actions wait while Google redirects.
+    expect(google).toBeDisabled();
+  });
+
+  it("reports a Google failure on the create-account form and re-enables it", async () => {
+    const user = userEvent.setup();
+    signIn.mockRejectedValue(new Error("network"));
+    render(<RegisterForm redirectTo="/trips" googleEnabled />);
+
+    await user.click(screen.getByRole("button", { name: "Continue with Google" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Google sign-in is temporarily unavailable.",
+    );
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
+    expect(toastError).toHaveBeenCalled();
   });
 
   it("never consumes a verification token until Confirm email is selected", async () => {

@@ -17,8 +17,21 @@ interface AuthTicketProps {
   switcher?: React.ReactNode;
   /** "recovery" swaps the stub for the lost-ticket desk (forgot and reset password). */
   stub?: AuthStub;
+  /**
+   * "account" is the Sign in / Create account pair (A-D11): tighter spacing, and one frame height
+   * for both so switching between them never resizes the popup.
+   */
+  size?: "default" | "account";
   className?: string;
 }
+
+/**
+ * The pair's shared frame height, set by the taller create-account form (name, email, password,
+ * Confirm password, Google): 787px at 640px wide and up, 770px at 390px (measured 2026-10-29), so
+ * 50rem holds it and sign-in gets the same frame. Never taller than the popup's room
+ * (`100dvh - 2rem`): on a screen shorter than that only the taller form scrolls.
+ */
+const ACCOUNT_FRAME_HEIGHT = "min-h-[min(50rem,calc(100dvh-2rem))]";
 
 type AuthStub = "boarding" | "recovery";
 
@@ -67,13 +80,16 @@ export function AuthTicket({
   showBrand = false,
   switcher,
   stub = "boarding",
+  size = "default",
   className,
 }: AuthTicketProps) {
   const art = STUBS[stub];
+  const account = size === "account";
   return (
     <div
       className={cn(
         "grid w-full overflow-hidden rounded-[1.75rem] bg-surface shadow-elevated lg:grid-cols-[26.25rem_minmax(0,1fr)]",
+        account && ACCOUNT_FRAME_HEIGHT,
         className,
       )}
     >
@@ -120,7 +136,8 @@ export function AuthTicket({
           ))}
         </span>
       </aside>
-      <div className="p-6 sm:px-12 sm:py-11">
+      {/* Content stays top-aligned, so the tabs and heading do not move between the pair. */}
+      <div className={cn("p-6 sm:px-12", account ? "sm:py-9" : "sm:py-11")}>
         {showBrand ? <Brand href="/" className="mb-8" /> : null}
         {switcher}
         <header className="pr-10">
@@ -131,7 +148,7 @@ export function AuthTicket({
             description
           )}
         </header>
-        <div className="mt-8">{children}</div>
+        <div className={account ? "mt-6" : "mt-8"}>{children}</div>
         {footer ? <footer className="mt-7 border-t border-border pt-6">{footer}</footer> : null}
       </div>
     </div>
@@ -183,7 +200,7 @@ export function AuthSwitcher({
   return (
     <nav
       aria-label="Account"
-      className="mb-7 inline-flex gap-1 rounded-control bg-surface-muted p-1"
+      className="mb-5 inline-flex gap-1 rounded-control bg-surface-muted p-1"
     >
       {item("login", "Sign in")}
       {item("register", "Create account")}
