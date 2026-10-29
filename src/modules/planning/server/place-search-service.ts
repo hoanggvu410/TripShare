@@ -2,7 +2,11 @@ import "server-only";
 
 import { z } from "zod";
 
-import type { PlaceSearchResponseDto, PlaceSearchResultDto } from "@/modules/planning/domain/dto";
+import type {
+  DestinationSuggestionDto,
+  PlaceSearchResponseDto,
+  PlaceSearchResultDto,
+} from "@/modules/planning/domain/dto";
 import type { PlaceSearchQueryInput } from "@/modules/planning/domain/validation";
 import { requirePlanAccess } from "@/modules/planning/server/plan-access";
 import { prisma } from "@/shared/db";
@@ -36,6 +40,7 @@ const PHOTON_TEXT_FIELDS = [
   "city",
   "state",
   "country",
+  "countrycode",
   "osm_value",
 ] as const;
 
@@ -163,8 +168,8 @@ interface UsableFeature {
   feature: unknown;
 }
 
-/** Up to five mappable features, deduped by name and coordinates rounded to five decimals. */
-function usablePhotonFeatures(body: unknown): UsableFeature[] {
+/** Up to `limit` mappable features, deduped by name and coordinates rounded to five decimals. */
+function usablePhotonFeatures(body: unknown, limit: number = PLACE_SEARCH_LIMIT): UsableFeature[] {
   const parsed = photonResponseSchema.safeParse(body);
   if (!parsed.success) throw geocodingUnavailable();
 
@@ -177,7 +182,7 @@ function usablePhotonFeatures(body: unknown): UsableFeature[] {
     if (seen.has(key)) continue;
     seen.add(key);
     usable.push({ result, feature });
-    if (usable.length === PLACE_SEARCH_LIMIT) break;
+    if (usable.length === limit) break;
   }
   return usable;
 }
@@ -187,10 +192,10 @@ export function mapPhotonResponse(body: unknown): PlaceSearchResultDto[] {
   return usablePhotonFeatures(body).map(({ result }) => result);
 }
 
-function photonUrl(query: PlaceSearchQueryInput): string {
+function photonUrl(query: PlaceSearchQueryInput, limit: number = PLACE_SEARCH_LIMIT): string {
   const base = getGeocodingEnvironment().GEOCODING_BASE_URL.replace(/\/+$/, "");
   // No `lang`: Photon then keeps local names (for example Vietnamese).
-  const params = new URLSearchParams({ q: query.q, limit: String(PLACE_SEARCH_LIMIT) });
+  const params = new URLSearchParams({ q: query.q, limit: String(limit) });
   if (query.lat !== undefined && query.lon !== undefined) {
     params.set("lat", String(query.lat));
     params.set("lon", String(query.lon));
@@ -286,11 +291,48 @@ export function mapPhotonPlaceKind(feature: unknown): GeocodePlaceKind {
   return "other";
 }
 
+/** Where a feature lies, from Photon's `countrycode`, `state` and `country` (wave A). */
+export interface GeocodeArea {
+  /** ISO 3166-1 alpha-2 in upper case (Photon sends e.g. "VN"), or null when absent or malformed. */
+  countryCode: string | null;
+  state: string | null;
+  country: string | null;
+}
+
+const photonPropertiesSchema = z.object({
+  properties: z.preprocess((value) => value ?? {}, z.record(z.string(), z.unknown())),
+});
+
+/** The feature's country code, state and country; nulls when Photon leaves them out. */
+export function mapPhotonArea(feature: unknown): GeocodeArea {
+  const parsed = photonPropertiesSchema.safeParse(feature);
+  const properties = parsed.success ? textProperties(parsed.data.properties) : {};
+  const code = properties.countrycode?.toUpperCase();
+  return {
+    countryCode: code && /^[A-Z]{2}$/.test(code) ? code : null,
+    state: properties.state ?? null,
+    country: properties.country ?? null,
+  };
+}
+
 const GEOCODE_QUERY_MAX_LENGTH = 200;
 
-export interface GeocodeCandidate extends PlaceSearchResultDto {
+function normalizedQuery(query: string): string {
+  return truncate(query.replace(/\s+/g, " ").trim(), GEOCODE_QUERY_MAX_LENGTH);
+}
+
+export interface GeocodeCandidate extends PlaceSearchResultDto, GeocodeArea {
   extent: GeocodeExtent | null;
   kind: GeocodePlaceKind;
+}
+
+function toCandidate({ result, feature }: UsableFeature): GeocodeCandidate {
+  return {
+    ...result,
+    ...mapPhotonArea(feature),
+    extent: mapPhotonExtent(feature),
+    kind: mapPhotonPlaceKind(feature),
+  };
 }
 
 /**
@@ -303,14 +345,75 @@ export async function geocodeCandidates(
   query: string,
   bias?: { latitude: number; longitude: number },
 ): Promise<GeocodeCandidate[]> {
-  const q = truncate(query.replace(/\s+/g, " ").trim(), GEOCODE_QUERY_MAX_LENGTH);
+  const q = normalizedQuery(query);
   if (!q) return [];
   const body = await fetchPhoton(
     photonUrl(bias ? { q, lat: bias.latitude, lon: bias.longitude } : { q }),
   );
-  return usablePhotonFeatures(body).map(({ result, feature }) => ({
-    ...result,
-    extent: mapPhotonExtent(feature),
-    kind: mapPhotonPlaceKind(feature),
-  }));
+  return usablePhotonFeatures(body).map(toCandidate);
+}
+
+export const DESTINATION_SUGGEST_LIMIT = 5;
+/**
+ * Photon matches requested per suggestion query. More than the five shown, because the list
+ * keeps only cities and regions and a short prefix ("Ha") also matches streets and POIs.
+ */
+export const DESTINATION_SUGGEST_PHOTON_LIMIT = 10;
+/** Same limit as a Trip's `destination` and `planDraftDestinationPlaceSchema.name`. */
+const DESTINATION_NAME_MAX_LENGTH = 120;
+const DESTINATION_LABEL_MAX_LENGTH = 300;
+
+/** "Đà Lạt · Lâm Đồng, Việt Nam": the name, then state and country unless they repeat it. */
+export function destinationLabel(
+  name: string,
+  area: Pick<GeocodeArea, "state" | "country">,
+): string {
+  const context: string[] = [];
+  for (const part of [area.state, area.country]) {
+    if (!part || sameText(part, name) || context.some((kept) => sameText(kept, part))) continue;
+    context.push(part);
+  }
+  const label = context.length > 0 ? `${name} · ${context.join(", ")}` : name;
+  return truncate(label, DESTINATION_LABEL_MAX_LENGTH);
+}
+
+/** A city or region (countries count as regions) as a suggestion; `null` for any other kind. */
+export function toDestinationSuggestion(
+  candidate: GeocodeCandidate,
+): DestinationSuggestionDto | null {
+  if (candidate.kind !== "region" && candidate.kind !== "city") return null;
+  const name = truncate(candidate.name, DESTINATION_NAME_MAX_LENGTH);
+  return {
+    name,
+    label: destinationLabel(name, candidate),
+    countryCode: candidate.countryCode,
+    latitude: candidate.latitude,
+    longitude: candidate.longitude,
+    extent: candidate.extent,
+    kind: candidate.kind,
+  };
+}
+
+/**
+ * Up to five city/region suggestions for a destination field (wave A, plan 30 §4.3), in
+ * Photon's order, without Trip access; the route checks the user and rate limit first. Same
+ * request style, mapping and Data Cache as `geocodeCandidates`; suggestions with the same label
+ * are shown once. Photon failures throw GEOCODING_UNAVAILABLE. The query is never logged.
+ */
+export async function suggestDestinations(query: string): Promise<DestinationSuggestionDto[]> {
+  const q = normalizedQuery(query);
+  if (!q) return [];
+  const body = await fetchPhoton(photonUrl({ q }, DESTINATION_SUGGEST_PHOTON_LIMIT));
+  const suggestions: DestinationSuggestionDto[] = [];
+  const labels = new Set<string>();
+  for (const usable of usablePhotonFeatures(body, DESTINATION_SUGGEST_PHOTON_LIMIT)) {
+    const suggestion = toDestinationSuggestion(toCandidate(usable));
+    if (!suggestion) continue;
+    const key = suggestion.label.toLocaleLowerCase();
+    if (labels.has(key)) continue;
+    labels.add(key);
+    suggestions.push(suggestion);
+    if (suggestions.length === DESTINATION_SUGGEST_LIMIT) break;
+  }
+  return suggestions;
 }

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { planDraftDestinationPlaceSchema } from "@/modules/community/domain/plan-draft";
 import { AppError } from "@/shared/http/errors";
 
 const { transaction, requirePlanAccess, geocodingEnvironment } = vi.hoisted(() => ({
@@ -16,12 +17,17 @@ vi.mock("@/shared/env/server", () => ({
 }));
 
 import {
+  DESTINATION_SUGGEST_PHOTON_LIMIT,
+  destinationLabel,
   geocodeCandidates,
+  mapPhotonArea,
   mapPhotonExtent,
   mapPhotonFeature,
   mapPhotonPlaceKind,
   mapPhotonResponse,
   searchPlaces,
+  suggestDestinations,
+  toDestinationSuggestion,
 } from "@/modules/planning/server/place-search-service";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -285,7 +291,8 @@ describe("searchPlaces", () => {
   });
 });
 
-// Trimmed from real Photon responses (photon.komoot.io, 2026-10-25, `limit=1`).
+// Trimmed from real Photon responses (photon.komoot.io, 2026-10-25, `limit=1`). `countrycode`
+// as Photon sends it (e.g. Đà Lạt `"countrycode":"VN"`, observed again for wave A).
 // "Da Lat": the city is an OSM node, so Photon sends no `extent`.
 const PHOTON_DA_LAT = {
   type: "FeatureCollection",
@@ -301,6 +308,7 @@ const PHOTON_DA_LAT = {
         county: "Phường Xuân Hương - Đà Lạt",
         state: "Lâm Đồng",
         country: "Việt Nam",
+        countrycode: "VN",
       },
       geometry: { type: "Point", coordinates: [108.4375758, 11.9402416] },
     },
@@ -319,6 +327,7 @@ const PHOTON_LAM_DONG = {
         type: "state",
         name: "Lâm Đồng",
         country: "Việt Nam",
+        countrycode: "VN",
         extent: [107.2061286, 12.8125186, 109.4019255, 9.3780225],
       },
       geometry: { type: "Point", coordinates: [108.1335279, 11.6614957] },
@@ -369,13 +378,16 @@ const PHOTON_BANGKOK = {
     photonFeature("N", "place", "village", "village", "Bangkok", [110.659, -7.335], {
       state: "Jawa Tengah",
       country: "Indonesia",
+      countrycode: "ID",
     }),
     photonFeature("N", "place", "village", "village", "Bangkok", [112.35, -7.62], {
       state: "Jawa Timur",
       country: "Indonesia",
+      countrycode: "ID",
     }),
     photonFeature("R", "place", "city", "city", "กรุงเทพมหานคร", [100.494, 13.752], {
       country: "ประเทศไทย",
+      countrycode: "TH",
       extent: [100.33, 13.96, 100.94, 13.49],
     }),
     photonFeature("N", "railway", "station", "other", "Bangkok", [100.517, 13.739]),
@@ -489,6 +501,9 @@ describe("geocodeCandidates (AI-01)", () => {
       latitude: 13.752,
       longitude: 100.494,
       category: "city",
+      countryCode: "TH",
+      state: null,
+      country: "ประเทศไทย",
       extent: { west: 100.33, south: 13.49, east: 100.94, north: 13.96 },
       kind: "city",
     });
@@ -508,13 +523,23 @@ describe("geocodeCandidates (AI-01)", () => {
         latitude: 11.6614957,
         longitude: 108.1335279,
         category: "state",
+        countryCode: "VN",
+        state: null,
+        country: "Việt Nam",
         extent: { west: 107.2061286, south: 9.3780225, east: 109.4019255, north: 12.8125186 },
         kind: "region",
       },
     ]);
     fetchMock.mockResolvedValueOnce(jsonResponse(PHOTON_DA_LAT));
     await expect(geocodeCandidates("Da Lat")).resolves.toEqual([
-      expect.objectContaining({ name: "Đà Lạt", extent: null, kind: "city" }),
+      expect.objectContaining({
+        name: "Đà Lạt",
+        countryCode: "VN",
+        state: "Lâm Đồng",
+        country: "Việt Nam",
+        extent: null,
+        kind: "city",
+      }),
     ]);
   });
 
@@ -562,6 +587,262 @@ describe("geocodeCandidates (AI-01)", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ type: "FeatureCollection" }));
     for (let attempt = 0; attempt < 3; attempt += 1) {
       await expect(geocodeCandidates("secret-destination")).rejects.toMatchObject({
+        code: "GEOCODING_UNAVAILABLE",
+        status: 503,
+      });
+    }
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("Photon area mapping (wave A)", () => {
+  it("reads countrycode in upper case, state and country from the real Đà Lạt response", () => {
+    expect(mapPhotonArea(PHOTON_DA_LAT.features[0])).toEqual({
+      countryCode: "VN",
+      state: "Lâm Đồng",
+      country: "Việt Nam",
+    });
+    expect(mapPhotonArea(PHOTON_LAM_DONG.features[0])).toEqual({
+      countryCode: "VN",
+      state: null,
+      country: "Việt Nam",
+    });
+  });
+
+  it("upper-cases a lower-case code and drops missing or malformed codes", () => {
+    expect(mapPhotonArea(feature({ countrycode: "jp" })).countryCode).toBe("JP");
+    expect(mapPhotonArea(feature({ countrycode: " th " })).countryCode).toBe("TH");
+    for (const countrycode of [undefined, "", "VNM", "V", "1A", 84, null]) {
+      expect(mapPhotonArea(feature({ name: "X", countrycode })).countryCode).toBeNull();
+    }
+    expect(mapPhotonArea(feature(undefined))).toEqual({
+      countryCode: null,
+      state: null,
+      country: null,
+    });
+    expect(mapPhotonArea(null)).toEqual({ countryCode: null, state: null, country: null });
+  });
+});
+
+describe("destination suggestion mapping (wave A)", () => {
+  it("labels with the state and country, skipping parts that repeat the name or each other", () => {
+    expect(destinationLabel("Đà Lạt", { state: "Lâm Đồng", country: "Việt Nam" })).toBe(
+      "Đà Lạt · Lâm Đồng, Việt Nam",
+    );
+    expect(destinationLabel("Tỉnh Hà Giang", { state: "Tuyên Quang", country: null })).toBe(
+      "Tỉnh Hà Giang · Tuyên Quang",
+    );
+    expect(destinationLabel("Lâm Đồng", { state: "lâm đồng", country: "Việt Nam" })).toBe(
+      "Lâm Đồng · Việt Nam",
+    );
+    expect(destinationLabel("Việt Nam", { state: null, country: "Việt Nam" })).toBe("Việt Nam");
+    expect(destinationLabel("Singapore", { state: "Singapore", country: "Singapore" })).toBe(
+      "Singapore",
+    );
+  });
+
+  it("keeps cities and regions (a country is a region) and drops localities and POIs", () => {
+    const [village, , city, station] = PHOTON_BANGKOK.features.map((item) =>
+      toDestinationSuggestion({
+        ...mapPhotonFeature(item)!,
+        ...mapPhotonArea(item),
+        extent: mapPhotonExtent(item),
+        kind: mapPhotonPlaceKind(item),
+      }),
+    );
+    expect(village).toBeNull();
+    expect(station).toBeNull();
+    expect(city).toEqual({
+      name: "กรุงเทพมหานคร",
+      label: "กรุงเทพมหานคร · ประเทศไทย",
+      countryCode: "TH",
+      latitude: 13.752,
+      longitude: 100.494,
+      extent: { west: 100.33, south: 13.49, east: 100.94, north: 13.96 },
+      kind: "city",
+    });
+    const country = feature(
+      { osm_key: "place", osm_value: "country", type: "country", name: "Nhật Bản" },
+      [139.2394, 36.5748],
+    );
+    expect(
+      toDestinationSuggestion({
+        ...mapPhotonFeature(country)!,
+        ...mapPhotonArea(country),
+        extent: null,
+        kind: mapPhotonPlaceKind(country),
+      }),
+    ).toMatchObject({ name: "Nhật Bản", label: "Nhật Bản", kind: "region", countryCode: null });
+  });
+
+  it("cuts the name to the 120 characters a Trip destination allows", () => {
+    const suggestion = toDestinationSuggestion({
+      name: "N".repeat(160),
+      address: null,
+      latitude: 1,
+      longitude: 2,
+      category: "city",
+      countryCode: "VN",
+      state: null,
+      country: "Việt Nam",
+      extent: null,
+      kind: "city",
+    });
+    expect(suggestion?.name).toBe("N".repeat(120));
+    expect(suggestion?.label).toBe(`${"N".repeat(120)} · Việt Nam`);
+  });
+});
+
+// A short prefix as a user types it: POIs and streets mixed with the places a trip goes to.
+// Reconstructed from the field names and kinds of the real responses above, not a live query.
+const PHOTON_HA_PREFIX = {
+  type: "FeatureCollection",
+  features: [
+    photonFeature("N", "amenity", "cafe", "house", "Ha Cafe", [105.85, 21.03], {
+      city: "Hà Nội",
+      country: "Việt Nam",
+      countrycode: "VN",
+    }),
+    photonFeature("R", "place", "city", "city", "Hà Nội", [105.8412, 21.0245], {
+      country: "Việt Nam",
+      countrycode: "VN",
+      extent: [105.28, 21.39, 106.02, 20.56],
+    }),
+    photonFeature("R", "boundary", "historic", "state", "Tỉnh Hà Giang", [104.96, 22.779], {
+      state: "Tuyên Quang",
+      country: "Việt Nam",
+      countrycode: "VN",
+      extent: [104.33, 23.39, 105.58, 22.2],
+    }),
+    photonFeature("N", "place", "village", "village", "Ha Village", [100.1, 15.2], {
+      country: "ประเทศไทย",
+      countrycode: "TH",
+    }),
+    photonFeature("N", "place", "city", "city", "Hạ Long", [107.08, 20.95], {
+      state: "Quảng Ninh",
+      country: "Việt Nam",
+      countrycode: "VN",
+    }),
+    // Same label as Hà Nội above (the city node next to its boundary relation).
+    photonFeature("N", "place", "city", "city", "Hà Nội", [105.8544, 21.0294], {
+      country: "Việt Nam",
+      countrycode: "VN",
+    }),
+    photonFeature("W", "highway", "primary", "street", "Hà Huy Tập", [105.69, 18.68], {
+      state: "Nghệ An",
+      country: "Việt Nam",
+      countrycode: "VN",
+    }),
+    photonFeature("R", "place", "state", "state", "Hà Tĩnh", [105.9, 18.35], {
+      country: "Việt Nam",
+      countrycode: "VN",
+    }),
+    photonFeature("R", "place", "city", "city", "浜松市", [137.73, 34.71], {
+      state: "静岡県",
+      country: "日本",
+      countrycode: "jp",
+    }),
+    photonFeature("R", "place", "state", "state", "Hamburg", [10.0, 53.55], {
+      country: "Deutschland",
+      countrycode: "DE",
+    }),
+  ],
+};
+
+describe("suggestDestinations (wave A)", () => {
+  it("asks Photon for 10 matches and returns up to five cities and regions in Photon order", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(PHOTON_HA_PREFIX));
+    const suggestions = await suggestDestinations("  Ha ");
+    expect(
+      suggestions.map(({ label, kind, countryCode }) => ({ label, kind, countryCode })),
+    ).toEqual([
+      { label: "Hà Nội · Việt Nam", kind: "city", countryCode: "VN" },
+      { label: "Tỉnh Hà Giang · Tuyên Quang, Việt Nam", kind: "region", countryCode: "VN" },
+      { label: "Hạ Long · Quảng Ninh, Việt Nam", kind: "city", countryCode: "VN" },
+      { label: "Hà Tĩnh · Việt Nam", kind: "region", countryCode: "VN" },
+      { label: "浜松市 · 静岡県, 日本", kind: "city", countryCode: "JP" },
+    ]);
+    // The duplicate label keeps the first match (the boundary with its extent).
+    expect(suggestions[0]).toEqual({
+      name: "Hà Nội",
+      label: "Hà Nội · Việt Nam",
+      countryCode: "VN",
+      latitude: 21.0245,
+      longitude: 105.8412,
+      extent: { west: 105.28, south: 20.56, east: 106.02, north: 21.39 },
+      kind: "city",
+    });
+
+    expect(DESTINATION_SUGGEST_PHOTON_LIMIT).toBe(10);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const url = requestedUrl();
+    expect(`${url.origin}${url.pathname}`).toBe("https://photon.komoot.io/api/");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ q: "Ha", limit: "10" });
+    const init = fetchMock.mock.calls[0][1] as RequestInit & { next?: { revalidate?: number } };
+    expect(init.headers).toEqual({
+      "User-Agent": "TripShare/0.1 (+https://tripshare.example)",
+      Accept: "application/json",
+    });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.next).toEqual({ revalidate: 86400 });
+    expect(transaction).not.toHaveBeenCalled();
+    expect(requirePlanAccess).not.toHaveBeenCalled();
+  });
+
+  it("maps the real Đà Lạt and Lâm Đồng responses", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(PHOTON_DA_LAT));
+    await expect(suggestDestinations("Đà Lạt")).resolves.toEqual([
+      {
+        name: "Đà Lạt",
+        label: "Đà Lạt · Lâm Đồng, Việt Nam",
+        countryCode: "VN",
+        latitude: 11.9402416,
+        longitude: 108.4375758,
+        extent: null,
+        kind: "city",
+      },
+    ]);
+    fetchMock.mockResolvedValueOnce(jsonResponse(PHOTON_LAM_DONG));
+    await expect(suggestDestinations("Lam Dong")).resolves.toEqual([
+      {
+        name: "Lâm Đồng",
+        label: "Lâm Đồng · Việt Nam",
+        countryCode: "VN",
+        latitude: 11.6614957,
+        longitude: 108.1335279,
+        extent: { west: 107.2061286, south: 9.3780225, east: 109.4019255, north: 12.8125186 },
+        kind: "region",
+      },
+    ]);
+  });
+
+  it("every suggestion is a valid plan draft destinationPlace", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(PHOTON_HA_PREFIX));
+    const suggestions = await suggestDestinations("Ha");
+    expect(suggestions.length).toBeGreaterThan(0);
+    for (const { label, ...place } of suggestions) {
+      expect(label.startsWith(place.name)).toBe(true);
+      expect(planDraftDestinationPlaceSchema.safeParse(place).success).toBe(true);
+    }
+  });
+
+  it("returns an empty list when only POIs match, and makes no request for a blank query", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ features: [PHOTON_HA_PREFIX.features[0]] }));
+    await expect(suggestDestinations("Ha Cafe")).resolves.toEqual([]);
+    fetchMock.mockClear();
+    await expect(suggestDestinations("  ")).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("maps upstream failures and a wrong body to GEOCODING_UNAVAILABLE and never logs the query", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => undefined),
+    );
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 503));
+    fetchMock.mockRejectedValueOnce(new DOMException("The operation timed out.", "TimeoutError"));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ type: "FeatureCollection" }));
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await expect(suggestDestinations("secret-destination")).rejects.toMatchObject({
         code: "GEOCODING_UNAVAILABLE",
         status: 503,
       });
