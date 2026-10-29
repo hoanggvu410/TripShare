@@ -1,5 +1,6 @@
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 
 import type { RoomAccesses } from "@liveblocks/node";
@@ -20,6 +21,36 @@ import {
   quarantineRoomId,
 } from "@/modules/collaboration/server/liveblocks";
 
+interface RealtimeStep {
+  step: string;
+  ms: number;
+  failed?: true;
+}
+
+// WA-A5: per-request step timings for POST /realtime-auth. Only authorizeRealtime opens a store;
+// every other caller of the timed helpers (webhook sync, date change, cutovers) runs untimed.
+const realtimeTimings = new AsyncLocalStorage<RealtimeStep[]>();
+
+/** Times one database or Liveblocks step of realtime-auth. `step` is a fixed label, never data. */
+export async function timeRealtimeStep<T>(step: string, run: () => Promise<T>): Promise<T> {
+  const steps = realtimeTimings.getStore();
+  if (!steps) return run();
+  const startedAt = performance.now();
+  let failed = false;
+  try {
+    return await run();
+  } catch (error) {
+    failed = true;
+    throw error;
+  } finally {
+    steps.push({
+      step,
+      ms: Math.round(performance.now() - startedAt),
+      ...(failed ? { failed: true as const } : {}),
+    });
+  }
+}
+
 function calendarDays(startDate: Date, endDate: Date): PlanDocumentSnapshot {
   const days: PlanDocumentSnapshot["days"] = [];
   for (let time = startDate.getTime(); time <= endDate.getTime(); time += 86_400_000) {
@@ -38,16 +69,18 @@ export async function roomAccesses(
   transaction: Prisma.TransactionClient,
   tripId: string,
 ): Promise<RoomAccesses> {
-  const trip = await transaction.trip.findUnique({
-    where: { id: tripId },
-    select: {
-      planMode: true,
-      members: {
-        where: { user: { status: UserStatus.ACTIVE } },
-        select: { userId: true, role: true },
+  const trip = await timeRealtimeStep("db.roomAccesses", () =>
+    transaction.trip.findUnique({
+      where: { id: tripId },
+      select: {
+        planMode: true,
+        members: {
+          where: { user: { status: UserStatus.ACTIVE } },
+          select: { userId: true, role: true },
+        },
       },
-    },
-  });
+    }),
+  );
   if (!trip) {
     throw new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 });
   }
@@ -59,24 +92,55 @@ export async function roomAccesses(
   ) as RoomAccesses;
 }
 
+/**
+ * True when the room ACL is exactly what applyRoomAccesses would write for `permitted`: no
+ * default or group access, and the same users with the same permissions. Anything else, even a
+ * harmless difference in order or format, counts as a mismatch so the caller repairs it.
+ */
+export function roomAccessesMatch(
+  room: {
+    defaultAccesses: readonly string[];
+    usersAccesses: RoomAccesses;
+    groupsAccesses: RoomAccesses;
+  },
+  permitted: RoomAccesses,
+): boolean {
+  if (room.defaultAccesses.length > 0 || Object.keys(room.groupsAccesses).length > 0) return false;
+  const actual = Object.entries(room.usersAccesses);
+  if (actual.length !== Object.keys(permitted).length) return false;
+  return actual.every(([userId, permissions]) => {
+    const expected = Object.hasOwn(permitted, userId) ? permitted[userId] : undefined;
+    return (
+      Array.isArray(permissions) &&
+      Array.isArray(expected) &&
+      permissions.length === expected.length &&
+      permissions.every((permission, index) => permission === expected[index])
+    );
+  });
+}
+
 async function applyRoomAccesses(roomId: string, permitted: RoomAccesses): Promise<void> {
   const client = liveblocksServer();
-  const room = await client.getRoom(roomId);
+  const room = await timeRealtimeStep("lb.getRoom.acl", () => client.getRoom(roomId));
   const usersAccesses = Object.fromEntries(
     Object.keys(room.usersAccesses).map((userId) => [userId, null]),
   );
   const groupsAccesses = Object.fromEntries(
     Object.keys(room.groupsAccesses).map((groupId) => [groupId, null]),
   );
-  await client.updateRoom(roomId, {
-    defaultAccesses: [],
-    usersAccesses: { ...usersAccesses, ...permitted },
-    groupsAccesses,
-  });
+  await timeRealtimeStep("lb.updateRoom.acl", () =>
+    client.updateRoom(roomId, {
+      defaultAccesses: [],
+      usersAccesses: { ...usersAccesses, ...permitted },
+      groupsAccesses,
+    }),
+  );
 }
 
 export async function fetchRoomSnapshot(roomId: string): Promise<PlanDocumentSnapshot> {
-  const binary = await liveblocksServer().getYjsDocumentAsBinaryUpdate(roomId);
+  const binary = await timeRealtimeStep("lb.getYjs", () =>
+    liveblocksServer().getYjsDocumentAsBinaryUpdate(roomId),
+  );
   return decodePlanSnapshot(new Uint8Array(binary));
 }
 
@@ -87,29 +151,35 @@ async function recoverQuarantine(
   const client = liveblocksServer();
   const canonicalId = canonicalRoomId(tripId);
   const quarantineId = quarantineRoomId(tripId);
-  const quarantine = await getRoomOrNull(quarantineId);
+  const quarantine = await timeRealtimeStep("lb.getRoom.quarantine", () =>
+    getRoomOrNull(quarantineId),
+  );
   if (!quarantine) return;
 
   // Read accesses first: it throws TRIP_NOT_FOUND when this database does not own the Trip, so a
   // shared Liveblocks project never loses another environment's room to this recovery.
   const permitted = await roomAccesses(transaction, tripId);
   const snapshot = await fetchRoomSnapshot(quarantineId);
-  const existing = await getRoomOrNull(canonicalId);
+  const existing = await timeRealtimeStep("lb.getRoom.canonical", () => getRoomOrNull(canonicalId));
   if (existing) {
     // A failed recreation may have left an incomplete canonical room. The
     // access-cleared quarantine remains the recovery source.
-    await client.deleteRoom(canonicalId);
+    await timeRealtimeStep("lb.deleteRoom.canonical", () => client.deleteRoom(canonicalId));
   }
-  await client.createRoom(
-    canonicalId,
-    {
-      defaultAccesses: [],
-      usersAccesses: permitted,
-      metadata: quarantine.metadata,
-    },
-    { idempotent: true },
+  await timeRealtimeStep("lb.createRoom", () =>
+    client.createRoom(
+      canonicalId,
+      {
+        defaultAccesses: [],
+        usersAccesses: permitted,
+        metadata: quarantine.metadata,
+      },
+      { idempotent: true },
+    ),
   );
-  await client.sendYjsBinaryUpdate(canonicalId, encodePlanDocument(snapshot));
+  await timeRealtimeStep("lb.sendYjs", () =>
+    client.sendYjsBinaryUpdate(canonicalId, encodePlanDocument(snapshot)),
+  );
   await applyRoomAccesses(canonicalId, permitted);
   if (JSON.stringify(await fetchRoomSnapshot(canonicalId)) !== JSON.stringify(snapshot)) {
     throw new AppError({
@@ -118,7 +188,7 @@ async function recoverQuarantine(
       status: 503,
     });
   }
-  await client.deleteRoom(quarantineId);
+  await timeRealtimeStep("lb.deleteRoom.quarantine", () => client.deleteRoom(quarantineId));
 }
 
 export async function ensureRoomUnderLock(
@@ -128,13 +198,15 @@ export async function ensureRoomUnderLock(
   const client = liveblocksServer();
   const roomId = canonicalRoomId(tripId);
   await recoverQuarantine(transaction, tripId);
-  const existing = await getRoomOrNull(roomId);
+  const existing = await timeRealtimeStep("lb.getRoom.canonical", () => getRoomOrNull(roomId));
   if (existing) {
     let snapshot: PlanDocumentSnapshot | undefined;
     try {
       snapshot = await fetchRoomSnapshot(roomId);
     } catch {
-      const binary = await client.getYjsDocumentAsBinaryUpdate(roomId);
+      const binary = await timeRealtimeStep("lb.getYjs", () =>
+        client.getYjsDocumentAsBinaryUpdate(roomId),
+      );
       const document = new Y.Doc();
       Y.applyUpdate(document, new Uint8Array(binary));
       if ([...document.getMap("root").keys()].length > 0) {
@@ -151,10 +223,12 @@ export async function ensureRoomUnderLock(
     }
   }
 
-  const trip = await transaction.trip.findUnique({
-    where: { id: tripId },
-    select: { startDate: true, endDate: true, yjsDocument: { select: { docState: true } } },
-  });
+  const trip = await timeRealtimeStep("db.yjsDocument.read", () =>
+    transaction.trip.findUnique({
+      where: { id: tripId },
+      select: { startDate: true, endDate: true, yjsDocument: { select: { docState: true } } },
+    }),
+  );
   if (!trip?.yjsDocument) {
     throw new AppError({
       code: "REALTIME_STATE_MISSING",
@@ -171,36 +245,75 @@ export async function ensureRoomUnderLock(
       };
   const permitted = await roomAccesses(transaction, tripId);
   if (!existing) {
-    await client.createRoom(
-      roomId,
-      { defaultAccesses: [], usersAccesses: permitted },
-      { idempotent: true },
+    await timeRealtimeStep("lb.createRoom", () =>
+      client.createRoom(
+        roomId,
+        { defaultAccesses: [], usersAccesses: permitted },
+        { idempotent: true },
+      ),
     );
   } else {
     await applyRoomAccesses(roomId, permitted);
   }
-  await client.sendYjsBinaryUpdate(roomId, encodePlanDocument(initial));
-  await transaction.yjsDocument.update({
-    where: { tripId },
-    data: { docState: Buffer.from(encodePlanDocument(initial)) },
-  });
+  await timeRealtimeStep("lb.sendYjs", () =>
+    client.sendYjsBinaryUpdate(roomId, encodePlanDocument(initial)),
+  );
+  await timeRealtimeStep("db.yjsDocument.write", () =>
+    transaction.yjsDocument.update({
+      where: { tripId },
+      data: { docState: Buffer.from(encodePlanDocument(initial)) },
+    }),
+  );
   return initial;
 }
 
+/** One line per realtime-auth request: path, fallback reason, step timings, error code. No IDs. */
+function logRealtimeAuth(fields: Record<string, unknown>): void {
+  console.info(JSON.stringify({ level: "info", event: "realtime_auth", ...fields }));
+}
+
 export async function authorizeRealtime(userId: string, tripId: string) {
-  // Repair any server-proven pending date operation before issuing fresh room
-  // credentials. A bare Yjs/SQL mismatch without intent fails closed.
-  const { syncItinerary } = await import("@/modules/planning/server/itinerary-sync-service");
-  await syncItinerary(tripId, userId);
-  // identifyUser issues identity only. Provider room ACLs remain authoritative
-  // if a permission cutover races immediately after the serialized sync.
-  const response = await liveblocksServer().identifyUser(userId);
-  if (response.status !== 200) {
-    throw new AppError({
-      code: "REALTIME_AUTH_FAILED",
-      message: "Realtime authorization failed.",
-      status: 503,
+  const steps: RealtimeStep[] = [];
+  const startedAt = performance.now();
+  let connect: { path: "fast" | "full"; reason?: string } | undefined;
+  try {
+    const body = await realtimeTimings.run(steps, async () => {
+      // Repair any server-proven pending date operation before issuing fresh room
+      // credentials. A bare Yjs/SQL mismatch without intent fails closed. WA-A5: the full
+      // sync runs only when a read-only check under the Trip lock finds something to repair.
+      const { prepareRealtimeConnect } =
+        await import("@/modules/planning/server/itinerary-sync-service");
+      connect = await prepareRealtimeConnect(tripId, userId);
+      // identifyUser issues identity only. Provider room ACLs remain authoritative
+      // if a permission cutover races immediately after the serialized sync.
+      const response = await timeRealtimeStep("lb.identifyUser", () =>
+        liveblocksServer().identifyUser(userId),
+      );
+      if (response.status !== 200) {
+        throw new AppError({
+          code: "REALTIME_AUTH_FAILED",
+          message: "Realtime authorization failed.",
+          status: 503,
+        });
+      }
+      return JSON.parse(response.body) as unknown;
     });
+    logRealtimeAuth({
+      outcome: "ok",
+      ...connect,
+      totalMs: Math.round(performance.now() - startedAt),
+      steps,
+    });
+    return body;
+  } catch (error) {
+    logRealtimeAuth({
+      outcome: "error",
+      code:
+        error instanceof AppError ? error.code : error instanceof Error ? error.name : "unknown",
+      ...connect,
+      totalMs: Math.round(performance.now() - startedAt),
+      steps,
+    });
+    throw error;
   }
-  return JSON.parse(response.body) as unknown;
 }
