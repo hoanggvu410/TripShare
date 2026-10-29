@@ -98,6 +98,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await page.getByLabel("Your name").fill("Linh");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(originalPassword);
+  await page.getByLabel("Confirm password", { exact: true }).fill(originalPassword);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 
@@ -138,6 +139,7 @@ test("registers, verifies, signs in, recovers password, and enforces account sta
   await page.getByLabel("Your name").fill("Linh Again");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(originalPassword);
+  await page.getByLabel("Confirm password", { exact: true }).fill(originalPassword);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(
     page.getByRole("dialog").getByText("This email can't be used to create an account."),
