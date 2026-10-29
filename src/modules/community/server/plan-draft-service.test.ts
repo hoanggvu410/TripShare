@@ -30,6 +30,7 @@ import {
   DRAFT_DEADLINE,
   GEOCODE_PACING,
   generatePlanDraft,
+  PHOTON_ERROR_STREAK_LIMIT,
   REGION_WITHOUT_EXTENT_FLOOR_KM,
 } from "@/modules/community/server/plan-draft-service";
 
@@ -420,31 +421,103 @@ describe("generatePlanDraft — Photon failing on stops (A-D9)", () => {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(18);
   });
 
-  it("still applies the 50% threshold: too many failed lookups is 502 AI_DRAFT_FAILED", async () => {
-    photonFailingOn("a q", "b q", "c q");
-    await expect(
-      generatePlanDraft(
-        "user-1",
-        REQUEST,
-        provider(
-          aiDraft([
-            ["a", "b"],
-            ["c", "d"],
-          ]),
-        ),
+  /** Destination → Đà Lạt; each stop query → "error" (Photon down), "none" (no match) or found. */
+  function photonScript(outcomes: Record<string, "error" | "none">) {
+    geocodeCandidates.mockImplementation(async (query: string, bias?: unknown) => {
+      if (!bias) return [candidate(CENTER, { name: "Đà Lạt", kind: "city" })];
+      if (outcomes[query] === "error") throw unavailable();
+      if (outcomes[query] === "none") return [];
+      return [candidate(north(1), { name: query })];
+    });
+  }
+
+  it("Photon outage: stops after 3 failures in a row, skips the rest and answers 503 fast", async () => {
+    expect(PHOTON_ERROR_STREAK_LIMIT).toBe(3);
+    photonFailingOn("a q", "b q", "c q", "d q", "e q", "f q", "g q", "h q");
+    const ai = provider(
+      aiDraft([
+        ["a", "b", "c", "d"],
+        ["e", "f", "g", "h"],
+      ]),
+    );
+    await expect(generatePlanDraft("user-1", REQUEST, ai)).rejects.toMatchObject({
+      code: "GEOCODING_UNAVAILABLE",
+      status: 503,
+      message: "Map search is unavailable, so too few places could be checked.",
+    });
+    // Destination + 3 failed stops; the 5 other stops never go through the pacer or Photon.
+    expect(geocodeCandidates.mock.calls.map(([query]) => query)).toEqual([
+      "Đà Lạt",
+      "a q",
+      "b q",
+      "c q",
+    ]);
+    expect(ai.generateJson).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(loggedLines()[0])).toMatchObject({
+      outcome: "GEOCODING_UNAVAILABLE",
+      proposedItems: 8,
+      keptItems: 0,
+      droppedNotFound: 8,
+      droppedPhotonError: 3,
+      skippedAfterPhotonErrors: 5,
+    });
+  });
+
+  it("a successful lookup resets the streak; mixed failures that leave ≥ 50% are 200", async () => {
+    photonFailingOn("a q", "b q", "d q", "e q");
+    const draft = await generatePlanDraft(
+      "user-1",
+      REQUEST,
+      provider(
+        aiDraft([
+          ["a", "b", "c", "d"],
+          ["e", "f", "g", "h"],
+        ]),
       ),
+    );
+    // Never 3 failures in a row: every stop is looked up once.
+    expect(geocodeCandidates).toHaveBeenCalledTimes(9);
+    expect(draft.dropped.map((stop) => stop.name)).toEqual(["a", "b", "d", "e"]);
+    expect(draft.snapshot.days.map((day) => day.items.length)).toEqual([1, 3]);
+    expect(JSON.parse(loggedLines()[0])).toMatchObject({
+      outcome: "OK",
+      keptItems: 4,
+      droppedPhotonError: 4,
+      skippedAfterPhotonErrors: 0,
+    });
+  });
+
+  it("unusable with at least one stop lost to Photon is 503 GEOCODING_UNAVAILABLE", async () => {
+    photonScript({ "a q": "error", "b q": "none", "c q": "none" });
+    await expect(
+      generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b", "c"], ["d"]]))),
+    ).rejects.toMatchObject({ code: "GEOCODING_UNAVAILABLE", status: 503 });
+    expect(geocodeCandidates).toHaveBeenCalledTimes(5);
+    expect(JSON.parse(loggedLines()[0])).toMatchObject({
+      outcome: "GEOCODING_UNAVAILABLE",
+      keptItems: 1,
+      droppedPhotonError: 1,
+    });
+  });
+
+  it("unusable without any Photon error stays 502 AI_DRAFT_FAILED", async () => {
+    photonScript({ "a q": "none", "b q": "none", "c q": "none" });
+    await expect(
+      generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b", "c"], ["d"]]))),
     ).rejects.toMatchObject({ code: "AI_DRAFT_FAILED", status: 502 });
     expect(JSON.parse(loggedLines()[0])).toMatchObject({
       outcome: "TOO_FEW_PLACES",
       keptItems: 1,
-      droppedPhotonError: 3,
+      droppedPhotonError: 0,
+      skippedAfterPhotonErrors: 0,
     });
   });
 
   it("the deadline still fails the draft with 503 while lookups keep failing", async () => {
     GEOCODE_PACING.intervalMs = 20;
     DRAFT_DEADLINE.ms = 50;
-    photonFailingOn("a q", "b q", "c q", "d q", "e q", "f q");
+    // Alternating, so the error streak never cuts the lookups short before the deadline.
+    photonFailingOn("a q", "c q", "e q");
     await expect(
       generatePlanDraft(
         "user-1",
@@ -775,6 +848,7 @@ describe("generatePlanDraft — logging", () => {
       droppedNotFound: 1,
       droppedTooFar: 0,
       droppedPhotonError: 0,
+      skippedAfterPhotonErrors: 0,
       emptyDays: 0,
       destinationHasExtent: false,
       destinationPicked: false,

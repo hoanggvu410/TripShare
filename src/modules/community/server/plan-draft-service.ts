@@ -64,6 +64,20 @@ function geocodingTooSlow(): AppError {
  * (plan 29 §10, E1 run 2: Hà Giang). Equal to the default ceiling, so such trips get 150 km.
  */
 export const REGION_WITHOUT_EXTENT_FLOOR_KM = 150;
+/**
+ * After this many Photon failures in a row on stops, the remaining stops are marked NOT_FOUND
+ * without calling Photon, so a Photon outage fails the draft fast instead of waiting for every
+ * stop's timeout. A successful lookup resets the streak.
+ */
+export const PHOTON_ERROR_STREAK_LIMIT = 3;
+
+function photonUnavailableForStops(): AppError {
+  return new AppError({
+    code: "GEOCODING_UNAVAILABLE",
+    message: "Map search is unavailable, so too few places could be checked.",
+    status: 503,
+  });
+}
 
 /** Runs one Photon call in its turn; see `photonPacer`. */
 type Paced = <T>(call: () => Promise<T>) => Promise<T>;
@@ -157,6 +171,10 @@ interface DraftProgress {
   calls: number;
   /** Stops dropped as NOT_FOUND because their Photon lookup failed (A-D9). */
   photonErrors: number;
+  /** Photon failures in a row on stops; reset by a successful lookup. */
+  photonErrorStreak: number;
+  /** Stops marked NOT_FOUND without a lookup after `PHOTON_ERROR_STREAK_LIMIT` failures. */
+  skippedAfterPhotonErrors: number;
 }
 
 async function generateNormalizedDraft(
@@ -206,7 +224,8 @@ function found(candidate: GeocodeCandidate): ItemGeocode {
  * the destination centre. Takes the first candidate inside the destination radius (plan 29 §10,
  * E1 run 2: the right "Đại Nội Huế" was third); with none inside, the first candidate, so
  * `buildPlanDraft` reports `TOO_FAR`. A Photon failure drops only this stop as `NOT_FOUND`
- * (A-D9); the deadline still fails the whole draft.
+ * (A-D9); after `PHOTON_ERROR_STREAK_LIMIT` failures in a row the stop is dropped without a
+ * lookup. The deadline still fails the whole draft.
  */
 async function geocodeItem(
   paced: Paced,
@@ -214,6 +233,10 @@ async function geocodeItem(
   chosen: ChosenDestination,
   progress: DraftProgress,
 ): Promise<ItemGeocode> {
+  if (progress.photonErrorStreak >= PHOTON_ERROR_STREAK_LIMIT) {
+    progress.skippedAfterPhotonErrors += 1;
+    return { status: "NOT_FOUND" };
+  }
   const { destination, radiusKm } = chosen;
   const near = { latitude: destination.latitude, longitude: destination.longitude };
   const candidates = await paced(() =>
@@ -224,8 +247,10 @@ async function geocodeItem(
   );
   if (candidates === null) {
     progress.photonErrors += 1;
+    progress.photonErrorStreak += 1;
     return { status: "NOT_FOUND" };
   }
+  progress.photonErrorStreak = 0;
   const match =
     candidates.find((candidate) => distanceKm(destination, candidate) <= radiusKm) ?? candidates[0];
   return match ? found(match) : { status: "NOT_FOUND" };
@@ -266,7 +291,12 @@ export async function generatePlanDraft(
   provider: AiProvider = getAiProvider(),
 ): Promise<PlanDraftDto> {
   const startedAt = Date.now();
-  const progress: DraftProgress = { calls: 0, photonErrors: 0 };
+  const progress: DraftProgress = {
+    calls: 0,
+    photonErrors: 0,
+    photonErrorStreak: 0,
+    skippedAfterPhotonErrors: 0,
+  };
   let logged = false;
 
   try {
@@ -286,9 +316,11 @@ export async function generatePlanDraft(
       radius: chosen.radius,
     });
     const usable = isPlanDraftUsable(result);
+    // Too few places because Photon failed is a map outage (503), not a bad AI draft (502).
+    const photonCaused = progress.photonErrors > 0;
     const dropped = result.draft.dropped;
     logDraft({
-      outcome: usable ? "OK" : "TOO_FEW_PLACES",
+      outcome: usable ? "OK" : photonCaused ? "GEOCODING_UNAVAILABLE" : "TOO_FEW_PLACES",
       calls: progress.calls,
       durationMs: Date.now() - startedAt,
       days: result.draft.durationDays,
@@ -298,12 +330,14 @@ export async function generatePlanDraft(
       droppedTooFar: dropped.filter((item) => item.reason === "TOO_FAR").length,
       // Included in droppedNotFound: stops whose Photon lookup failed (A-D9).
       droppedPhotonError: progress.photonErrors,
+      // Also included in droppedNotFound: stops not looked up after the error streak.
+      skippedAfterPhotonErrors: progress.skippedAfterPhotonErrors,
       emptyDays: result.draft.emptyDays.length,
       destinationHasExtent: destination.extent !== null,
       destinationPicked: input.destinationPlace !== undefined,
     });
     logged = true;
-    if (!usable) throw aiDraftFailedError();
+    if (!usable) throw photonCaused ? photonUnavailableForStops() : aiDraftFailedError();
     return result.draft;
   } catch (error) {
     if (!logged) {
@@ -312,6 +346,7 @@ export async function generatePlanDraft(
         calls: progress.calls,
         durationMs: Date.now() - startedAt,
         droppedPhotonError: progress.photonErrors,
+        skippedAfterPhotonErrors: progress.skippedAfterPhotonErrors,
       });
     }
     throw error;
