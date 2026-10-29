@@ -162,6 +162,20 @@ describe("Discover", () => {
     expect(screen.queryByRole("list", { name: "Suggested destinations" })).not.toBeInTheDocument();
   });
 
+  it("offers Plan with AI under the search only when the page enables it (wave A)", () => {
+    const { unmount } = render(<DiscoverHero query="" suggestions={["Đà Nẵng"]} />);
+    expect(screen.queryByRole("link", { name: "Plan with AI" })).not.toBeInTheDocument();
+    unmount();
+
+    render(<DiscoverHero query="" suggestions={["Đà Nẵng"]} planDraftEnabled />);
+    const link = screen.getByRole("link", { name: "Plan with AI" });
+    expect(link).toHaveAttribute("href", "/trips/new/draft");
+    // After the search box and the destination chips, so search stays the first action.
+    expect(
+      screen.getByRole("search").compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("removes one active filter while preserving the other query values", () => {
     render(<PublicPlanFilters query="temple lanes" destination="Kyoto, Japan" durationDays="4" />);
 

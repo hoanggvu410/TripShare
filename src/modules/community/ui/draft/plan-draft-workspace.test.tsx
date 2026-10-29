@@ -65,7 +65,12 @@ async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   fetchMock.mockReset();
   pushMock.mockReset();
-  vi.stubGlobal("fetch", fetchMock);
+  // Destination suggestions (wave A) answer empty here, so `fetchMock` sees only the draft API.
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+    String(input).startsWith("/api/v1/destinations/suggest")
+      ? Promise.resolve(jsonResponse({ results: [] }))
+      : fetchMock(input, init),
+  );
   window.sessionStorage.clear();
 });
 
@@ -118,7 +123,10 @@ describe("PlanDraftWorkspace", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(signal()?.aborted).toBe(true);
-    expect(screen.getByRole("status")).toHaveTextContent("Cancelled. Your answers are still here.");
+    expect(screen.getByText("Cancelled. Your answers are still here.")).toHaveAttribute(
+      "role",
+      "status",
+    );
     expect(screen.getByLabelText("Destination")).toHaveValue("Hội An");
     expect(screen.getByRole("checkbox", { name: "History" })).toBeChecked();
     expect(screen.queryByText("Usually takes under a minute")).not.toBeInTheDocument();

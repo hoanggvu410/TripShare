@@ -8,6 +8,7 @@ import {
   getTripTiming,
   HappeningNowCard,
   TripRow,
+  TripsPlanWithAiLink,
 } from "@/modules/trips/ui/directory/trip-directory";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripsForUser } from "@/modules/trips/server";
@@ -26,6 +27,7 @@ export default async function TripsPage() {
   const referenceDate = calendarDateInZone(new Date(), "Asia/Ho_Chi_Minh");
   const timingOf = (trip: (typeof trips)[number]) => getTripTiming(trip, referenceDate);
   const ongoing = trips.filter((trip) => timingOf(trip) === "ongoing");
+  const planDraftEnabled = isPlanDraftEnabled();
   const sections = [
     { key: "upcoming", label: "Upcoming", group: trips.filter((t) => timingOf(t) === "upcoming") },
     { key: "completed", label: "Past", group: trips.filter((t) => timingOf(t) === "completed") },
@@ -39,15 +41,19 @@ export default async function TripsPage() {
         user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-24">
-        <header className="pb-2 pt-6 sm:pt-8">
-          <h1 className="font-display text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] sm:text-[4.5rem]">
-            My Trips
-          </h1>
-          <p className="mt-2.5 text-[1.0625rem] text-secondary-foreground">
-            {trips.length
-              ? `${trips.length} ${trips.length === 1 ? "trip" : "trips"}${ongoing.length ? ` · ${ongoing.length === 1 ? "one" : ongoing.length} happening now` : ""}`
-              : "Nothing planned yet."}
-          </p>
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-2 pt-6 sm:pt-8">
+          <div>
+            <h1 className="font-display text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] sm:text-[4.5rem]">
+              My Trips
+            </h1>
+            <p className="mt-2.5 text-[1.0625rem] text-secondary-foreground">
+              {trips.length
+                ? `${trips.length} ${trips.length === 1 ? "trip" : "trips"}${ongoing.length ? ` · ${ongoing.length === 1 ? "one" : ongoing.length} happening now` : ""}`
+                : "Nothing planned yet."}
+            </p>
+          </div>
+          {/* Wave A: the empty state below has its own Plan with AI link. */}
+          {trips.length ? <TripsPlanWithAiLink planDraftEnabled={planDraftEnabled} /> : null}
         </header>
         {trips.length ? (
           <>
@@ -82,7 +88,7 @@ export default async function TripsPage() {
             )}
           </>
         ) : (
-          <EmptyTrips createHref="/trips/new" planDraftEnabled={isPlanDraftEnabled()} />
+          <EmptyTrips createHref="/trips/new" planDraftEnabled={planDraftEnabled} />
         )}
       </PageContainer>
     </>

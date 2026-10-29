@@ -5,6 +5,7 @@ import {
   EmptyTrips,
   formatTripDates,
   TripRow,
+  TripsPlanWithAiLink,
   type TripListItem,
 } from "@/modules/trips/ui/directory/trip-directory";
 import { coverImagePath } from "@/shared/covers/catalog";
@@ -89,6 +90,20 @@ describe("EmptyTrips", () => {
     unmount();
 
     render(<EmptyTrips createHref="/trips/new" planDraftEnabled />);
+    expect(screen.getByRole("link", { name: "Plan with AI" })).toHaveAttribute(
+      "href",
+      "/trips/new/draft",
+    );
+  });
+});
+
+describe("TripsPlanWithAiLink", () => {
+  it("links to the AI draft from the My Trips header only when the feature is enabled (wave A)", () => {
+    const { container, unmount } = render(<TripsPlanWithAiLink />);
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+
+    render(<TripsPlanWithAiLink planDraftEnabled />);
     expect(screen.getByRole("link", { name: "Plan with AI" })).toHaveAttribute(
       "href",
       "/trips/new/draft",
