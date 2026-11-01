@@ -1,5 +1,13 @@
 # Đợt B — Like, lượt xem, bình luận và số đếm cho plan công khai
 
+## TL;DR (đọc phần này trước; chi tiết ở các mục dưới)
+
+- Mục tiêu: plan công khai có like, lượt xem, bình luận; số clone và số bình luận hiển thị; sắp xếp theo like.
+- Dữ liệu: bảng mới `PublicPlanLike`, `PublicPlanView`, `PublicPlanComment`, `PublicPlanCommentReport`; cột `PublicPlan.likeCount/viewCount`; migration `20261103000000_public_plan_engagement`; chỉ mục `(status, likeCount desc, id desc)`.
+- API: `PUT/DELETE …/like`, `POST …/views`, bình luận GET/POST/DELETE/report; cursor v2 cho `sort=likes`; `COMMENT_MAX_LENGTH=1000`, `COMMENT_REPORT_HIDE_THRESHOLD=3`; rate limit bình luận 10/giờ, like 60/phút, báo cáo 20/ngày, view 120/giờ.
+- Quyết định đã khóa: giữ like của tài khoản đã xóa; **chờ user chốt B-D3 (nút Báo cáo)**.
+- Trạng thái: READY, chưa có Task Contract. Chạy sau khi Đợt A đóng. Thứ tự: O1 (schema, domain, rate limit, cursor) → B1 ∥ B2 → F1 ∥ F2 → V1 → O2.
+
 - Task family: WB (Đợt B sau góp ý người dùng thử, 2026-10-28). Chạy sau khi Đợt A đóng (WA-F2 xong, F1/F2 lên production).
 - Status: **READY 2026-11-01** — chờ user duyệt B-D3 (nút Báo cáo, §2). Các quyết định còn lại đã khóa hoặc là khuyến nghị user không phản đối. Chưa có Task Contract.
 - Owner: Orchestrator; `backend` / `frontend` agent theo Task Contract; `verifier` cuối đợt.

@@ -1,5 +1,14 @@
 # AI-01 — Bản nháp lịch trình bằng AI (plan draft)
 
+## TL;DR (đọc phần này trước; chi tiết ở các mục dưới)
+
+- Tính năng: người dùng nhập điểm đến, số ngày, sở thích → AI lập bản nháp lịch trình theo ngày → xem trên bản đồ → tạo Trip từ bản nháp.
+- Nhà cung cấp: lớp `AiProvider` kiểu OpenAI-compatible; mặc định Gemini `gemini-3.5-flash-lite` (free tier, D12 chỉ dùng free tier); `AI_PROVIDER` đổi được. Đầu ra `json_schema` + zod, thử lại 1 lần; `AI_SDK_MAX_RETRIES=0`.
+- Định vị địa điểm: Photon (geocoder công khai), từng điểm một, cách nhau 500 ms; hạn `DRAFT_DEADLINE` 270 s; 3 lần lỗi liên tiếp thì dừng.
+- Giới hạn: rate limit `planDraft*` (xem `src/shared/http/rate-limit.ts`); khóa người dùng bị chặn không tăng bộ đếm toàn cục.
+- Trạng thái: **xong và đã merge `main`** (V1 PASS, E1 lần 3 đạt). Kết quả từng task ở §10; việc còn mở ở "Còn mở sau AI-01".
+- Code: `src/modules/community/{domain/plan-draft.ts,server/{ai-client,plan-draft-service,plan-draft-prompt,plan-draft-trip-service}.ts}`, UI `community/ui/draft/`.
+
 - Task family: AI-01. User cho bắt đầu O1 ngày 2026-10-25, trước M9 R1, trên nhánh riêng `ai/ai-01` (worktree `D:/tripshare-worktrees/ai-01`, từ `main` @ `883b593`); merge vào `main` chỉ sau R1, vì M9 vẫn đang đóng băng tính năng.
 - Status: **FROZEN 2026-10-25** (user chốt plan). Lịch sử: DRAFT; sửa lần 1 cùng ngày (bỏ nhà cung cấp đắt tiền, chuyển sang lớp trừu tượng OpenAI-compatible); sửa lần 2 cùng ngày (chỉ free tier (D12), câu D9, biến `AI_PROVIDER`, D2 100/ngày toàn hệ thống, chốt 1 lần gọi lại). Task Contracts: `docs/agents/tasks/ai-01-contracts.md`.
 - **Tiến độ (2026-10-27): xong trên nhánh `ai/ai-01`** — O1, B1, B2, F1, E1 (lần 3 đạt), B2-R1, V1 **PASS**, O2 (docs). 2026-10-27: user đã thêm `AI_API_KEY` vào Vercel Production và quyết định merge vào `main` **trước** M9 R1 (khác kế hoạch ban đầu "sau R1"); R1 smoke kiểm cả AI-01. Còn lại: smoke AI-01 trên production (§9 O2). Chi tiết: §10.

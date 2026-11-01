@@ -15,6 +15,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/test/provider/**/*.provider.test.ts"],
+    // Real AI provider + geocoder calls; has its own config (vitest.ai-eval.config.mts).
+    exclude: ["src/test/provider/plan-draft-eval.provider.test.ts"],
     fileParallelism: false,
     sequence: { concurrent: false },
     testTimeout: 240_000,
