@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const { listDestinationSuggestions, listPublicPlans, resolveCurrentUser } = vi.hoisted(() => ({
@@ -15,6 +15,22 @@ vi.mock("next/navigation", () => ({
 }));
 
 import DiscoverPage from "@/app/discover/page";
+
+const engagement = { likeCount: 2, viewCount: 30, commentCount: 1, cloneCount: 0 };
+
+function planItem(id: string) {
+  return {
+    id,
+    title: `Plan ${id}`,
+    description: null,
+    destination: "Hue",
+    durationDays: 2,
+    author: { name: "Minh Le" },
+    publishedAt: "2026-10-05T09:30:00.000Z",
+    coverKey: null,
+    engagement,
+  };
+}
 
 describe("DiscoverPage", () => {
   it("rejects invalid query values without reading public plans", async () => {
@@ -42,6 +58,8 @@ describe("DiscoverPage", () => {
           durationDays: 4,
           author: { name: "Minh Le" },
           publishedAt: "2026-10-05T09:30:00.000Z",
+          coverKey: null,
+          engagement,
         },
       ],
       nextCursor: "opaque-cursor",
@@ -91,5 +109,64 @@ describe("DiscoverPage", () => {
       expect(link).toHaveAttribute("href", "/profile");
     }
     expect(screen.queryByRole("link", { name: /profile$/ })).not.toBeInTheDocument();
+  });
+
+  it("passes sort=likes to the service, labels the list and keeps the sort in links (Wave B)", async () => {
+    listPublicPlans.mockClear();
+    listPublicPlans.mockResolvedValueOnce({ items: [planItem("a")], nextCursor: "likes-cursor" });
+
+    render(
+      await DiscoverPage({
+        searchParams: Promise.resolve({ sort: "likes", destination: "Hue" }),
+      }),
+    );
+
+    expect(listPublicPlans).toHaveBeenCalledWith(expect.objectContaining({ sort: "likes" }));
+    expect(screen.getByRole("heading", { name: "Most liked itineraries" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(
+      "href",
+      "/discover?destination=Hue&sort=likes&cursor=likes-cursor",
+    );
+    const sortNav = screen.getByRole("navigation", { name: "Sort itineraries" });
+    expect(within(sortNav).getByRole("link", { name: "Most liked" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(sortNav).getByRole("link", { name: "Newest" })).toHaveAttribute(
+      "href",
+      "/discover?destination=Hue",
+    );
+    expect(within(sortNav).getByRole("link", { name: "Newest" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("never writes sort=newest into links", async () => {
+    listPublicPlans.mockResolvedValueOnce({ items: [planItem("a")], nextCursor: "c1" });
+
+    render(await DiscoverPage({ searchParams: Promise.resolve({ q: "beach" }) }));
+
+    expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(
+      "href",
+      "/discover?q=beach&cursor=c1",
+    );
+    const sortNav = screen.getByRole("navigation", { name: "Sort itineraries" });
+    expect(within(sortNav).getByRole("link", { name: "Most liked" })).toHaveAttribute(
+      "href",
+      "/discover?q=beach&sort=likes",
+    );
+    expect(within(sortNav).getByRole("link", { name: "Newest" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("treats an unknown sort as an invalid filter", async () => {
+    listPublicPlans.mockClear();
+
+    render(await DiscoverPage({ searchParams: Promise.resolve({ sort: "popular" }) }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Filters couldn't be applied");
+    expect(listPublicPlans).not.toHaveBeenCalled();
   });
 });

@@ -68,6 +68,7 @@ export default async function DiscoverPage({
     durationDays: raw.durationDays,
     cursor: raw.cursor,
     limit: raw.limit,
+    sort: raw.sort,
   });
   const filters = parsed.success ? parsed.data : null;
 
@@ -93,9 +94,25 @@ export default async function DiscoverPage({
           query: filters.q,
           destination: filters.destination,
           durationDays: filters.durationDays?.toString(),
+          sort: filters.sort,
           cursor: result.nextCursor,
         })
       : undefined;
+  const sortHrefs = filters
+    ? {
+        newest: buildDiscoverHref({
+          query: filters.q,
+          destination: filters.destination,
+          durationDays: filters.durationDays?.toString(),
+        }),
+        likes: buildDiscoverHref({
+          query: filters.q,
+          destination: filters.destination,
+          durationDays: filters.durationDays?.toString(),
+          sort: "likes" as const,
+        }),
+      }
+    : undefined;
 
   return (
     <>
@@ -127,6 +144,7 @@ export default async function DiscoverPage({
               query={filters.q ?? ""}
               destination={filters.destination ?? ""}
               durationDays={filters.durationDays?.toString() ?? ""}
+              sort={filters.sort}
             />
             <LatestPlansSection
               plans={result.items}
@@ -134,6 +152,8 @@ export default async function DiscoverPage({
               nextHref={nextHref}
               hasActiveFilters={Boolean(filters.q || filters.destination || filters.durationDays)}
               isAuthenticated={Boolean(user)}
+              sort={filters.sort}
+              sortHrefs={sortHrefs}
               className="mt-10"
             />
             <DiscoverCreatorCallout className="mt-12" />

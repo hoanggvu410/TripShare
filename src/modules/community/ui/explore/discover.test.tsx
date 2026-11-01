@@ -41,13 +41,14 @@ describe("Discover", () => {
     expect(screen.getByText(publicPlan.author.name, { selector: "p" })).toBeVisible();
     const shared = screen.getByText(/ago|Today|Yesterday|d{4}/, { selector: "time" });
     expect(shared).toHaveAttribute("dateTime", publicPlan.publishedAt);
-    expect(screen.queryByText(/views|verified/i)).not.toBeInTheDocument();
+    // Wave B: counts are real engagement now; only fabricated trust badges stay out.
+    expect(screen.queryByText(/verified/i)).not.toBeInTheDocument();
     expect(screen.getByTitle(publicPlan.author.name)).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("link", { name: publicPlan.title })).toHaveAttribute(
       "href",
       `/plans/${publicPlan.id}`,
     );
-    expect(screen.queryByText(/likes|clones|favorite/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/favorite/i)).not.toBeInTheDocument();
   });
 
   it("marks each card with a decorative destination cover and no initials", () => {
@@ -82,7 +83,7 @@ describe("Discover", () => {
     expect(image).toHaveAttribute("alt", "");
     expect(image).toHaveAttribute("loading", "lazy");
     expect(screen.getByRole("heading", { name: publicPlan.title })).toBeVisible();
-    expect(screen.queryByText(/likes|views|share this/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/share this/i)).not.toBeInTheDocument();
   });
 
   it("loads the covers of the first row (four cards) eagerly and the rest lazily", () => {
@@ -258,6 +259,89 @@ describe("Discover", () => {
     expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
       "href",
       "/discover",
+    );
+  });
+
+  it("shows the four engagement counts with exact screen-reader labels (Wave B)", () => {
+    render(
+      <PublicPlanCard
+        plan={{
+          ...publicPlan,
+          engagement: { likeCount: 1, viewCount: 1250, commentCount: 0, cloneCount: 15300 },
+        }}
+        referenceDate="2026-09-26T00:00:00.000Z"
+      />,
+    );
+
+    const stats = screen.getByRole("list", { name: "Engagement" });
+    const items = within(stats).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "1 like1",
+      "0 comments0",
+      "1250 views1.3K",
+      "15300 clones15.3K",
+    ]);
+  });
+
+  it("writes sort=likes only for Most liked and keeps filters in the sort links", () => {
+    expect(buildDiscoverHref({ sort: "likes" })).toBe("/discover?sort=likes");
+    expect(buildDiscoverHref({ sort: "newest" })).toBe("/discover");
+    expect(
+      buildDiscoverHref({
+        query: "temple",
+        destination: "Kyoto, Japan",
+        durationDays: "4",
+        sort: "likes",
+        cursor: "abc",
+      }),
+    ).toBe("/discover?q=temple&destination=Kyoto%2C+Japan&durationDays=4&sort=likes&cursor=abc");
+  });
+
+  it("renders the sort links and the matching heading", () => {
+    const sortHrefs = { newest: "/discover?q=a", likes: "/discover?q=a&sort=likes" } as const;
+    const { rerender } = render(
+      <LatestPlansSection
+        plans={[publicPlan]}
+        referenceDate="2026-09-26T00:00:00.000Z"
+        sortHrefs={sortHrefs}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Community itineraries" })).toBeVisible();
+    const nav = screen.getByRole("navigation", { name: "Sort itineraries" });
+    expect(within(nav).getByRole("link", { name: "Newest" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(nav).getByRole("link", { name: "Most liked" })).toHaveAttribute(
+      "href",
+      sortHrefs.likes,
+    );
+
+    rerender(
+      <LatestPlansSection
+        plans={[publicPlan]}
+        referenceDate="2026-09-26T00:00:00.000Z"
+        sort="likes"
+        sortHrefs={sortHrefs}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Most liked itineraries" })).toBeVisible();
+    expect(
+      within(screen.getByRole("navigation", { name: "Sort itineraries" })).getByRole("link", {
+        name: "Most liked",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("keeps the sort when removing a filter or clearing filters", () => {
+    render(<PublicPlanFilters query="temple" destination="Kyoto" durationDays="4" sort="likes" />);
+    expect(screen.getByRole("link", { name: "Remove destination filter Kyoto" })).toHaveAttribute(
+      "href",
+      "/discover?q=temple&durationDays=4&sort=likes",
+    );
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/discover?sort=likes",
     );
   });
 });

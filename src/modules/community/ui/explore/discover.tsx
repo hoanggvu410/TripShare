@@ -1,14 +1,30 @@
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, MapPin, Search, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  Compass,
+  Copy,
+  Eye,
+  Heart,
+  MapPin,
+  MessageCircle,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
 
 import { formatInstant } from "@/shared/format/date";
+import { plural } from "@/shared/format/plural";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { PlanCardMenu } from "@/modules/community/ui/explore/plan-card-menu";
-import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
+import type {
+  PublicPlanEngagementDto,
+  PublicPlanListItemDto,
+} from "@/modules/community/domain/dto";
+import { formatEngagementCount, type PublicPlanSort } from "@/modules/community/domain/engagement";
 import { cn } from "@/shared/utils";
 
 function formatPublishedContext(publishedAt: string, referenceDate: string) {
@@ -122,6 +138,8 @@ export interface DiscoverHrefInput {
   query?: string;
   destination?: string;
   durationDays?: string;
+  /** Only "likes" is written; "newest" is the default and stays out of URLs. */
+  sort?: PublicPlanSort;
   cursor?: string;
 }
 
@@ -129,12 +147,14 @@ export function buildDiscoverHref({
   query,
   destination,
   durationDays,
+  sort,
   cursor,
 }: DiscoverHrefInput = {}) {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (destination) params.set("destination", destination);
   if (durationDays) params.set("durationDays", durationDays);
+  if (sort === "likes") params.set("sort", "likes");
   if (cursor) params.set("cursor", cursor);
   const serialized = params.toString();
   return serialized ? `/discover?${serialized}` : "/discover";
@@ -144,12 +164,14 @@ export interface PublicPlanFiltersProps extends React.HTMLAttributes<HTMLElement
   query: string;
   destination: string;
   durationDays: string;
+  sort?: PublicPlanSort;
 }
 
 export function PublicPlanFilters({
   query,
   destination,
   durationDays,
+  sort,
   className,
   ...props
 }: PublicPlanFiltersProps) {
@@ -162,7 +184,7 @@ export function PublicPlanFilters({
           {destination ? (
             <Button asChild size="sm" variant="secondary">
               <Link
-                href={buildDiscoverHref({ query, durationDays })}
+                href={buildDiscoverHref({ query, durationDays, sort })}
                 aria-label={`Remove destination filter ${destination}`}
               >
                 {destination}
@@ -173,7 +195,7 @@ export function PublicPlanFilters({
           {durationDays ? (
             <Button asChild size="sm" variant="secondary">
               <Link
-                href={buildDiscoverHref({ query, destination })}
+                href={buildDiscoverHref({ query, destination, sort })}
                 aria-label={`Remove ${durationDays}-day filter`}
               >
                 {durationDays} {durationDays === "1" ? "day" : "days"}
@@ -182,11 +204,53 @@ export function PublicPlanFilters({
             </Button>
           ) : null}
           <Button asChild size="sm" variant="ghost">
-            <Link href="/discover">Clear filters</Link>
+            <Link href={buildDiscoverHref({ sort })}>Clear filters</Link>
           </Button>
         </div>
       </div>
     </section>
+  );
+}
+
+function CardStat({ icon, count, noun }: { icon: React.ReactNode; count: number; noun: string }) {
+  return (
+    <li className="inline-flex items-center gap-1">
+      {icon}
+      <span className="sr-only">{plural(count, noun)}</span>
+      <span aria-hidden="true" className="tabular-nums">
+        {formatEngagementCount(count)}
+      </span>
+    </li>
+  );
+}
+
+function CardEngagement({ engagement }: { engagement: PublicPlanEngagementDto }) {
+  return (
+    <ul
+      aria-label="Engagement"
+      className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 px-1.5 text-[0.8125rem] text-muted-foreground"
+    >
+      <CardStat
+        icon={<Heart aria-hidden="true" className="size-3.5" />}
+        count={engagement.likeCount}
+        noun="like"
+      />
+      <CardStat
+        icon={<MessageCircle aria-hidden="true" className="size-3.5" />}
+        count={engagement.commentCount}
+        noun="comment"
+      />
+      <CardStat
+        icon={<Eye aria-hidden="true" className="size-3.5" />}
+        count={engagement.viewCount}
+        noun="view"
+      />
+      <CardStat
+        icon={<Copy aria-hidden="true" className="size-3.5" />}
+        count={engagement.cloneCount}
+        noun="clone"
+      />
+    </ul>
   );
 }
 
@@ -258,6 +322,7 @@ export function PublicPlanCard({
           {plan.description}
         </p>
       ) : null}
+      <CardEngagement engagement={plan.engagement} />
       <div className="mt-auto flex items-center gap-2.5 px-1.5 pt-3.5">
         <Avatar name={plan.author.name} size="sm" aria-hidden="true" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{plan.author.name}</p>
@@ -279,6 +344,10 @@ export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElemen
   /** True when a search, destination or duration filter is applied. */
   hasActiveFilters?: boolean;
   isAuthenticated?: boolean;
+  /** Current ordering (Wave B); "newest" when omitted. */
+  sort?: PublicPlanSort;
+  /** Links for the two orderings, built from the current filters without a cursor. */
+  sortHrefs?: Record<PublicPlanSort, string>;
 }
 
 export function LatestPlansSection({
@@ -287,6 +356,8 @@ export function LatestPlansSection({
   nextHref,
   hasActiveFilters = false,
   isAuthenticated = false,
+  sort = "newest",
+  sortHrefs,
   className,
   ...props
 }: LatestPlansSectionProps) {
@@ -297,12 +368,35 @@ export function LatestPlansSection({
       aria-labelledby="latest-plans-heading"
       {...props}
     >
-      <h2
-        id="latest-plans-heading"
-        className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]"
-      >
-        Community itineraries
-      </h2>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <h2
+          id="latest-plans-heading"
+          className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]"
+        >
+          {sort === "likes" ? "Most liked itineraries" : "Community itineraries"}
+        </h2>
+        {sortHrefs ? (
+          <nav aria-label="Sort itineraries" className="flex items-center gap-2">
+            {(
+              [
+                ["newest", "Newest"],
+                ["likes", "Most liked"],
+              ] as const
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                asChild
+                size="sm"
+                variant={sort === value ? "primary" : "secondary"}
+              >
+                <Link href={sortHrefs[value]} aria-current={sort === value ? "page" : undefined}>
+                  {label}
+                </Link>
+              </Button>
+            ))}
+          </nav>
+        ) : null}
+      </div>
 
       {plans.length > 0 ? (
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">

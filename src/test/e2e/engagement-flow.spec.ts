@@ -180,5 +180,18 @@ test("a traveler likes and comments, the author deletes, and guests only read", 
   await expect(guestPage.getByText("Great food stops!")).toHaveCount(0);
   await expect(guestPage.getByRole("list", { name: "Itinerary stats" })).toContainText("2 views");
 
+  // Explore shows the counts on the card and can order by likes.
+  await guestPage.goto("/discover");
+  const card = guestPage.locator("article", { hasText: "Hue imperial weekend" });
+  await expect(card.getByRole("list", { name: "Engagement" })).toContainText("1 like");
+  await expect(card.getByRole("list", { name: "Engagement" })).toContainText("0 comments");
+  await guestPage
+    .getByRole("navigation", { name: "Sort itineraries" })
+    .getByRole("link", { name: "Most liked" })
+    .click();
+  await expect(guestPage).toHaveURL(/\/discover\?sort=likes$/);
+  await expect(guestPage.getByRole("heading", { name: "Most liked itineraries" })).toBeVisible();
+  await expect(guestPage.locator("article", { hasText: "Hue imperial weekend" })).toBeVisible();
+
   await Promise.all([authorContext.close(), fanContext.close(), guestContext.close()]);
 });
