@@ -7,19 +7,19 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 - M0–M8 complete. M9 (release): V1 PASS 2026-10-25; the app is live at `https://www.tripshare.tech` (Vercel sin1, Neon Singapore). No R1 closing record is written in plan 25: ask the user before declaring M9 closed.
 - UI-02 (Travel ticket theme), FEAT-01, AI-01 (Plan with AI): merged to `main`, deployed.
 - **Wave A** (`docs/plans/30`): A2–A5, F1 (auth popup/forms) and F2 (lock-free itinerary-sync hint and realtime connect) are on `origin/main` (user pushed 2026-11-01, `b4b8a58`). **Production not re-measured yet.**
-- **Wave B** (`docs/plans/31`, likes/views/comments for public plans): code complete, **V1 PASS**, fast-forwarded into local `main` (2026-11-02); the user reports `prisma migrate deploy` on Neon ended with "Database schema is up to date!" (not independently verified by the Orchestrator). **Not pushed, not deployed, no production smoke yet.** User decisions: no report button, comments soft-deleted.
+- **Wave B** (`docs/plans/31`, likes/views/comments for public plans): code complete, V1 PASS, Neon migration applied (user-reported), on `origin/main`; the user smoke-tested it on production on 2026-11-02 and reports everything fine. Follow-ups pushed (`ce8a559`): sort filter-icon menu, Create account one field per row with buttons at the bottom (frame 50rem; the form column scrolls under ~830px of window height), "Plan with AI" no longer keeps the draft (starts empty every visit), `scripts/seed-engagement.mjs`. **Sample engagement not seeded on production yet.** Not closed with `plan-closeout`.
 - Feature freeze rule from AGENTS.md no longer applies to Waves A/B: the user opened them explicitly. Wave D (photos) is cut; Wave C (minimal chat) undecided.
 
 ## Right now
 
-1. **Wave B release:** (a) done: migration applied to Neon by the user (backup branch made first); (b) done: `wave-b/wb` merged into `main`; (c) the user pushes `main` (Vercel deploys); (d) smoke steps B1–B4 in `docs/release-runbook.md`; then run `plan-closeout` for Wave B.
-2. Wave B evidence (2026-11-02): V1 verifier PASS, 0 Blocker/Major; gates typecheck, lint, format, unit 736/736, boundary 0 leaks, exceptions 1/1, build, integration 183/183 (15 files), E2E 16/16; 4 Minor findings fixed in `8622fed` (focused re-runs only: community unit 278/278, engagement integration 17/17, engagement E2E). Details: plan 31 §10.
+1. **Wave B:** run the engagement seed on production if wanted (`node scripts/seed-engagement.mjs --dry-run`, then `--confirm=<db>`; steps in `docs/release-runbook.md`), then `plan-closeout` for Wave B.
+2. Wave B evidence (2026-11-02): V1 PASS, 0 Blocker/Major; unit 738/738, integration 183/183 + seed 8/8 (before the follow-ups), E2E 16/16 before them; follow-ups re-run only `landing-flow`, `auth-flow`, `plan-draft`, `engagement-flow` (11/11), community and identity unit. Details: plan 31 §10.
 3. Wave A re-measure after the deploy: two browser contexts opening the same Plan; success = no `db.lock` step > ~200 ms in `realtime_auth`/`realtime_hint` logs, single user "Connected" ≤ ~3 s, no SSL-mode warning in logs. Then run `plan-closeout` for Wave A.
 
 ## User-owned actions
 
-- Push `main` (Wave B). The Orchestrator never pushes. Optionally delete the Neon backup branch once the smoke test passes.
-- Check the Vercel logs for the Wave A re-measure (item 3) and tell the Orchestrator the numbers.
+- Optionally delete the Neon backup branch (smoke test passed). Run the engagement seed on production when you want sample numbers. The Orchestrator may push `main` (allow rule in `.claude/settings.json`).
+- For the Wave A re-measure (item 3) send the Vercel log lines containing `realtime_auth` / `realtime_hint` (they carry `totalMs` and `steps`); plain request lists show no timing.
 - Change the test-account password (`hoangbi4102005`) after finishing manual tests.
 - Test Google sign-in on `https://www.tripshare.tech` only (OAuth redirect is registered for that host, not for per-deployment URLs).
 - Copy the local env files into any worktree that needs a database (the guard hook stops the Orchestrator reading them).
