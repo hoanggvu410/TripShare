@@ -40,29 +40,31 @@ enum PublicPlanStatus {
 }
 
 model User {
-  id               String              @id @default(cuid())
-  name             String?             @db.VarChar(80)
-  email            String              @unique @db.VarChar(254)
-  passwordHash     String?             @db.Text
-  emailVerified    DateTime?           @db.Timestamptz(3)
-  image            String?             @db.Text
-  status           UserStatus          @default(ACTIVE)
-  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
-  accounts         Account[]
-  authTokens       AuthToken[]
-  tripsCreated     Trip[]              @relation("TripCreator")
-  tripMemberships  TripMember[]
-  placesAdded      Place[]             @relation("PlaceAuthor")
-  comments         Comment[]
-  expensesPaid     Expense[]           @relation("ExpensePayer")
-  expensesCreated  Expense[]           @relation("ExpenseCreator")
-  expenseSplits    ExpenseSplit[]      @relation("ExpenseParticipant")
-  publicPlans      PublicPlan[]        @relation("PublicPlanAuthor")
-  sourceTrips      Trip[]              @relation("TripSourceAuthor")
-  paymentsSent     SettlementPayment[] @relation("SettlementPaymentFrom")
-  paymentsReceived SettlementPayment[] @relation("SettlementPaymentTo")
-  paymentsCreated  SettlementPayment[] @relation("SettlementPaymentCreator")
+  id                 String              @id @default(cuid())
+  name               String?             @db.VarChar(80)
+  email              String              @unique @db.VarChar(254)
+  passwordHash       String?             @db.Text
+  emailVerified      DateTime?           @db.Timestamptz(3)
+  image              String?             @db.Text
+  status             UserStatus          @default(ACTIVE)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  accounts           Account[]
+  authTokens         AuthToken[]
+  tripsCreated       Trip[]              @relation("TripCreator")
+  tripMemberships    TripMember[]
+  placesAdded        Place[]             @relation("PlaceAuthor")
+  comments           Comment[]
+  expensesPaid       Expense[]           @relation("ExpensePayer")
+  expensesCreated    Expense[]           @relation("ExpenseCreator")
+  expenseSplits      ExpenseSplit[]      @relation("ExpenseParticipant")
+  publicPlans        PublicPlan[]        @relation("PublicPlanAuthor")
+  sourceTrips        Trip[]              @relation("TripSourceAuthor")
+  paymentsSent       SettlementPayment[] @relation("SettlementPaymentFrom")
+  paymentsReceived   SettlementPayment[] @relation("SettlementPaymentTo")
+  paymentsCreated    SettlementPayment[] @relation("SettlementPaymentCreator")
+  publicPlanLikes    PublicPlanLike[]
+  publicPlanComments PublicPlanComment[] @relation("PublicPlanCommentAuthor")
 
   @@index([status])
 }
@@ -96,6 +98,7 @@ model Trip {
 
   @@index([createdBy])
   @@index([updatedAt, id])
+  @@index([sourcePublicPlanId])
 }
 
 model TripMember {
@@ -233,27 +236,72 @@ model SettlementPayment {
 }
 
 model PublicPlan {
-  id                 String           @id @default(cuid())
-  sourceTripId       String?          @unique
+  id                 String              @id @default(cuid())
+  sourceTripId       String?             @unique
   authorId           String
-  authorNameSnapshot String           @db.Text
-  title              String           @db.Text
-  description        String?          @db.Text
-  destination        String           @db.Text
+  authorNameSnapshot String              @db.Text
+  title              String              @db.Text
+  description        String?             @db.Text
+  destination        String              @db.Text
   durationDays       Int
-  status             PublicPlanStatus @default(PUBLISHED)
+  status             PublicPlanStatus    @default(PUBLISHED)
   snapshot           Json
-  coverKey           String?          @db.VarChar(64)
-  publishedAt        DateTime         @db.Timestamptz(3)
-  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
-  sourceTrip         Trip?            @relation("PublicPlanSourceTrip", fields: [sourceTripId], references: [id], onDelete: Restrict)
-  author             User             @relation("PublicPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-  derivedTrips       Trip[]           @relation("TripSourcePublicPlan")
+  coverKey           String?             @db.VarChar(64)
+  likeCount          Int                 @default(0)
+  viewCount          Int                 @default(0)
+  publishedAt        DateTime            @db.Timestamptz(3)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  sourceTrip         Trip?               @relation("PublicPlanSourceTrip", fields: [sourceTripId], references: [id], onDelete: Restrict)
+  author             User                @relation("PublicPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  derivedTrips       Trip[]              @relation("TripSourcePublicPlan")
+  likes              PublicPlanLike[]
+  views              PublicPlanView[]
+  comments           PublicPlanComment[]
 
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, likeCount(sort: Desc), id(sort: Desc)])
   @@index([status, durationDays, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([authorId, status])
+}
+
+model PublicPlanLike {
+  publicPlanId String
+  userId       String
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  publicPlan   PublicPlan @relation(fields: [publicPlanId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([publicPlanId, userId])
+  @@index([userId])
+}
+
+/// Dedupe rows for PublicPlan.viewCount (plan 31 B-D2). Rows older than 2 days are pruned.
+model PublicPlanView {
+  publicPlanId String
+  /// First 32 hex chars of sha256("u:" + userId) or sha256("g:" + ip + "|" + userAgent).
+  viewerKey    String     @db.Char(32)
+  /// UTC calendar day of the view.
+  day          DateTime   @db.Date
+  publicPlan   PublicPlan @relation(fields: [publicPlanId], references: [id], onDelete: Cascade)
+
+  @@id([publicPlanId, viewerKey, day])
+  @@index([day])
+}
+
+model PublicPlanComment {
+  id           String     @id @default(cuid())
+  publicPlanId String
+  authorId     String
+  content      String     @db.Text
+  /// Soft delete (plan 31 B-D10): never returned by the API once set.
+  deletedAt    DateTime?  @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  publicPlan   PublicPlan @relation(fields: [publicPlanId], references: [id], onDelete: Cascade)
+  author       User       @relation("PublicPlanCommentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([publicPlanId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([authorId])
 }
 
 model Account {

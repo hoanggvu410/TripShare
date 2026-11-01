@@ -54,6 +54,49 @@ export interface PublicPlanListItemDto {
   publishedAt: string;
   /** Catalog key; the UI falls back to the marble cover when it is unknown (M9-F5). */
   coverKey: string | null;
+  engagement: PublicPlanEngagementDto;
+}
+
+export interface PublicPlanEngagementDto {
+  likeCount: number;
+  viewCount: number;
+  /** Visible comments only: not deleted, author not BANNED (plan 31 B-D8). */
+  commentCount: number;
+  /** Trips that still exist and were cloned from this plan. */
+  cloneCount: number;
+}
+
+export interface PublicPlanLikeDto {
+  liked: boolean;
+  likeCount: number;
+}
+
+export interface PublicCommentAuthorDto {
+  name: string;
+  /** True for DELETED accounts; the name is then "Deleted user". */
+  deleted: boolean;
+  /** 16 hex chars of sha256("comment-author:" + userId); seeds the generated avatar. */
+  avatarSeed: string;
+}
+
+export interface PublicCommentDto {
+  id: string;
+  content: string;
+  createdAt: string;
+  author: PublicCommentAuthorDto;
+  /** Viewer wrote this comment. */
+  isMine: boolean;
+  /** Viewer wrote it or authored the plan. */
+  canDelete: boolean;
+}
+
+export interface PublicCommentListDto {
+  items: PublicCommentDto[];
+  nextCursor: string | null;
+}
+
+export interface CreatePublicCommentRequest {
+  content: string;
 }
 
 export interface PublicPlanListDto {
@@ -63,6 +106,8 @@ export interface PublicPlanListDto {
 
 export interface PublicPlanDetailDto extends PublicPlanListItemDto {
   snapshot: PublicPlanSnapshotV1;
+  /** null for signed-out viewers. */
+  likedByMe: boolean | null;
 }
 
 export interface ClonePublicPlanRequest {

@@ -29,6 +29,10 @@ export const RATE_LIMITS = {
   planDraftCreate: { name: "plan-draft-create-user", limit: 20, windowSeconds: 60 * 60 },
   // Wave A (plan 30 A-D8): destination suggestions while typing, per signed-in user.
   destinationSuggest: { name: "destination-suggest-user", limit: 60, windowSeconds: 60 },
+  // Wave B (plan 31 B-D6). Views: subject is the user id, or "ip:<address>" for guests.
+  publicPlanLike: { name: "public-plan-like-user", limit: 60, windowSeconds: 60 },
+  publicPlanComment: { name: "public-plan-comment-user", limit: 10, windowSeconds: 60 * 60 },
+  publicPlanView: { name: "public-plan-view", limit: 120, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 const CLEANUP_PROBABILITY = 0.01;

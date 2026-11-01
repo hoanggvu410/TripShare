@@ -53,6 +53,8 @@ const publicReadSelect = {
   authorNameSnapshot: true,
   publishedAt: true,
   coverKey: true,
+  likeCount: true,
+  viewCount: true,
 } satisfies Prisma.PublicPlanSelect;
 
 type PublicReadRow = Prisma.PublicPlanGetPayload<{ select: typeof publicReadSelect }>;
@@ -125,13 +127,21 @@ function toPublicListItem(publication: PublicReadRow): PublicPlanListItemDto {
     author: { name: publication.authorNameSnapshot },
     publishedAt: publication.publishedAt.toISOString(),
     coverKey: publication.coverKey,
+    // WB-B1 replaces this placeholder.
+    engagement: {
+      likeCount: publication.likeCount,
+      viewCount: publication.viewCount,
+      commentCount: 0,
+      cloneCount: 0,
+    },
   };
 }
 
 function toPublicDetail(publication: PublicDetailRow): PublicPlanDetailDto {
   const snapshot = publicPlanSnapshotV1Schema.safeParse(publication.snapshot);
   if (!snapshot.success) throw new Error("Stored PublicPlan snapshot is invalid.");
-  return { ...toPublicListItem(publication), snapshot: snapshot.data };
+  // WB-B1 replaces this placeholder (likedByMe).
+  return { ...toPublicListItem(publication), snapshot: snapshot.data, likedByMe: null };
 }
 
 async function lockTrip(transaction: Prisma.TransactionClient, tripId: string): Promise<void> {
@@ -355,7 +365,9 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
       p."durationDays",
       p."authorNameSnapshot",
       p."publishedAt",
-      p."coverKey"
+      p."coverKey",
+      p."likeCount",
+      p."viewCount"
     FROM "PublicPlan" AS p
     WHERE ${Prisma.join(conditions, " AND ")}
     ORDER BY p."publishedAt" DESC, p."id" DESC

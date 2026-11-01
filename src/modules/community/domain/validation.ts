@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+  PUBLIC_COMMENT_MAX_LENGTH,
+  PUBLIC_COMMENT_PAGE_MAX,
+  PUBLIC_COMMENT_PAGE_SIZE,
+  PUBLIC_PLAN_SORTS,
+} from "@/modules/community/domain/engagement";
 import { isCalendarDate } from "@/shared/calendar/calendar-date";
 
 const nullableTrimmedDescription = z
@@ -38,10 +44,28 @@ export const publicPlanListQuerySchema = z
     durationDays: positiveIntegerQuery.optional(),
     cursor: z.string().min(1).optional(),
     limit: positiveIntegerQuery.refine((value) => value <= 50).default(20),
+    sort: z.enum(PUBLIC_PLAN_SORTS).default("newest"),
   })
   .strict();
 
 export type PublicPlanListQueryInput = z.output<typeof publicPlanListQuerySchema>;
+
+export const createPublicCommentSchema = z
+  .object({ content: z.string().trim().min(1).max(PUBLIC_COMMENT_MAX_LENGTH) })
+  .strict();
+
+export type CreatePublicCommentInput = z.output<typeof createPublicCommentSchema>;
+
+export const publicCommentListQuerySchema = z
+  .object({
+    cursor: z.string().min(1).optional(),
+    limit: positiveIntegerQuery
+      .refine((value) => value <= PUBLIC_COMMENT_PAGE_MAX)
+      .default(PUBLIC_COMMENT_PAGE_SIZE),
+  })
+  .strict();
+
+export type PublicCommentListQueryInput = z.output<typeof publicCommentListQuerySchema>;
 
 const publicPlanSnapshotPlaceSchema = z
   .object({

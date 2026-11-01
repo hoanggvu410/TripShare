@@ -61,6 +61,7 @@ describe("DiscoverPage", () => {
       destination: "Kyoto, Japan",
       durationDays: 4,
       limit: 20,
+      sort: "newest",
     });
     expect(screen.getByRole("heading", { name: "Kyoto Cultural Escape" })).toBeVisible();
     expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(

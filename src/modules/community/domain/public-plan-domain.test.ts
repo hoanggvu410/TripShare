@@ -205,14 +205,16 @@ describe("M6 PublicPlan domain", () => {
 describe("M7 PublicPlan public-read domain", () => {
   it("normalizes list queries and enforces positive integer filters and limits", () => {
     expect(publicPlanListQuerySchema.parse({ q: "  lantern  ", destination: " Da Nang " })).toEqual(
-      { q: "lantern", destination: "Da Nang", limit: 20 },
+      { q: "lantern", destination: "Da Nang", limit: 20, sort: "newest" },
     );
     expect(publicPlanListQuerySchema.parse({ q: "   ", destination: " " })).toEqual({
       limit: 20,
+      sort: "newest",
     });
     expect(publicPlanListQuerySchema.parse({ durationDays: "3", limit: "50" })).toEqual({
       durationDays: 3,
       limit: 50,
+      sort: "newest",
     });
 
     for (const input of [
