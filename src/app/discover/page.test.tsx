@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 const { listDestinationSuggestions, listPublicPlans, resolveCurrentUser } = vi.hoisted(() => ({
@@ -127,17 +128,21 @@ describe("DiscoverPage", () => {
       "href",
       "/discover?destination=Hue&sort=likes&cursor=likes-cursor",
     );
-    const sortNav = screen.getByRole("navigation", { name: "Sort itineraries" });
-    expect(within(sortNav).getByRole("link", { name: "Most liked" })).toHaveAttribute(
-      "aria-current",
-      "page",
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sort itineraries, currently Most liked" }),
     );
-    expect(within(sortNav).getByRole("link", { name: "Newest" })).toHaveAttribute(
+    const menu = screen.getByRole("menu", { name: "Sort itineraries" });
+    expect(within(menu).getByRole("menuitemradio", { name: "Most liked" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(within(menu).getByRole("menuitemradio", { name: "Newest" })).toHaveAttribute(
       "href",
       "/discover?destination=Hue",
     );
-    expect(within(sortNav).getByRole("link", { name: "Newest" })).not.toHaveAttribute(
-      "aria-current",
+    expect(within(menu).getByRole("menuitemradio", { name: "Newest" })).toHaveAttribute(
+      "aria-checked",
+      "false",
     );
   });
 
@@ -150,14 +155,17 @@ describe("DiscoverPage", () => {
       "href",
       "/discover?q=beach&cursor=c1",
     );
-    const sortNav = screen.getByRole("navigation", { name: "Sort itineraries" });
-    expect(within(sortNav).getByRole("link", { name: "Most liked" })).toHaveAttribute(
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sort itineraries, currently Newest" }),
+    );
+    const menu = screen.getByRole("menu", { name: "Sort itineraries" });
+    expect(within(menu).getByRole("menuitemradio", { name: "Most liked" })).toHaveAttribute(
       "href",
       "/discover?q=beach&sort=likes",
     );
-    expect(within(sortNav).getByRole("link", { name: "Newest" })).toHaveAttribute(
-      "aria-current",
-      "page",
+    expect(within(menu).getByRole("menuitemradio", { name: "Newest" })).toHaveAttribute(
+      "aria-checked",
+      "true",
     );
   });
 

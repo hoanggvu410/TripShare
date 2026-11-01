@@ -20,6 +20,7 @@ import { Button, buttonVariants } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { PlanCardMenu } from "@/modules/community/ui/explore/plan-card-menu";
+import { SortMenu } from "@/modules/community/ui/explore/sort-menu";
 import type {
   PublicPlanEngagementDto,
   PublicPlanListItemDto,
@@ -375,22 +376,7 @@ export function LatestPlansSection({
         >
           {sort === "likes" ? "Most liked itineraries" : "Community itineraries"}
         </h2>
-        {sortHrefs ? (
-          <nav aria-label="Sort itineraries" className="flex items-center gap-2">
-            {(
-              [
-                ["newest", "Newest"],
-                ["likes", "Most liked"],
-              ] as const
-            ).map(([value, label]) => (
-              <Button key={value} asChild variant={sort === value ? "primary" : "secondary"}>
-                <Link href={sortHrefs[value]} aria-current={sort === value ? "page" : undefined}>
-                  {label}
-                </Link>
-              </Button>
-            ))}
-          </nav>
-        ) : null}
+        {sortHrefs ? <SortMenu sort={sort} hrefs={sortHrefs} /> : null}
       </div>
 
       {plans.length > 0 ? (

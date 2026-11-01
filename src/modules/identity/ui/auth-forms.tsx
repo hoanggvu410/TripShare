@@ -326,11 +326,11 @@ export function LoginForm({
   }
 
   return (
-    <div className="grid gap-4">
-      <form className="grid gap-3" onSubmit={onSubmit}>
-        {/* Same slots as create account (WA-F1): its first row is Your name | Email, its second
-            Password | Confirm password, so the buttons below sit at the same height in both. */}
-        <div className="grid gap-3">
+    <div className="grid gap-5">
+      <form className="grid gap-5" onSubmit={onSubmit}>
+        {/* The form flows naturally; the popup frame keeps its size (auth-shell), not the buttons
+            their position. */}
+        <div className="grid gap-5">
           <Field
             label="Email"
             name="email"
@@ -472,11 +472,11 @@ export function RegisterForm({
     }
   }
   return (
-    <div className="grid gap-4">
-      <form className="grid gap-3" onSubmit={onSubmit}>
+    <div className="grid gap-5">
+      <form className="grid gap-5" onSubmit={onSubmit}>
         {/* Two columns from sm up (WA-F1): Your name | Email, Password | Confirm password; one
-            column below. Sign-in keeps single-column rows in the same slots. */}
-        <div className="grid gap-3 sm:grid-cols-2">
+            column below. Rows and buttons follow the content with even spacing. */}
+        <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
           <Field
             label="Your name"
             name="name"

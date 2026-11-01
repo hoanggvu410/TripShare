@@ -185,10 +185,8 @@ test("a traveler likes and comments, the author deletes, and guests only read", 
   const card = guestPage.locator("article", { hasText: "Hue imperial weekend" });
   await expect(card.getByRole("list", { name: "Engagement" })).toContainText("1 like");
   await expect(card.getByRole("list", { name: "Engagement" })).toContainText("0 comments");
-  await guestPage
-    .getByRole("navigation", { name: "Sort itineraries" })
-    .getByRole("link", { name: "Most liked" })
-    .click();
+  await guestPage.getByRole("button", { name: "Sort itineraries, currently Newest" }).click();
+  await guestPage.getByRole("menuitemradio", { name: "Most liked" }).click();
   await expect(guestPage).toHaveURL(/\/discover\?sort=likes$/);
   await expect(guestPage.getByRole("heading", { name: "Most liked itineraries" })).toBeVisible();
   await expect(guestPage.locator("article", { hasText: "Hue imperial weekend" })).toBeVisible();

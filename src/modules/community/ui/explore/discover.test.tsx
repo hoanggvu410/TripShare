@@ -307,12 +307,17 @@ describe("Discover", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: "Community itineraries" })).toBeVisible();
-    const nav = screen.getByRole("navigation", { name: "Sort itineraries" });
-    expect(within(nav).getByRole("link", { name: "Newest" })).toHaveAttribute(
-      "aria-current",
-      "page",
+    // A filter button showing the current ordering; the options appear only when it is opened.
+    const button = screen.getByRole("button", { name: "Sort itineraries, currently Newest" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("menuitemradio")).not.toBeInTheDocument();
+    fireEvent.click(button);
+    const menu = screen.getByRole("menu", { name: "Sort itineraries" });
+    expect(within(menu).getByRole("menuitemradio", { name: "Newest" })).toHaveAttribute(
+      "aria-checked",
+      "true",
     );
-    expect(within(nav).getByRole("link", { name: "Most liked" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitemradio", { name: "Most liked" })).toHaveAttribute(
       "href",
       sortHrefs.likes,
     );
@@ -327,10 +332,8 @@ describe("Discover", () => {
     );
     expect(screen.getByRole("heading", { name: "Most liked itineraries" })).toBeVisible();
     expect(
-      within(screen.getByRole("navigation", { name: "Sort itineraries" })).getByRole("link", {
-        name: "Most liked",
-      }),
-    ).toHaveAttribute("aria-current", "page");
+      screen.getByRole("button", { name: "Sort itineraries, currently Most liked" }),
+    ).toBeVisible();
   });
 
   it("keeps the sort when removing a filter or clearing filters", () => {
