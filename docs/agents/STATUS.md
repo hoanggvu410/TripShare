@@ -36,7 +36,7 @@ verify-email waiting tab does not detect verification (plan 30 §7) · self-host
 
 | Worktree                        | Branch                | State                                             |
 | ------------------------------- | --------------------- | ------------------------------------------------- |
-| `D:/tripshare`                  | `main` @ `78cf780`    | clean, deployed                                   |
+| `D:/tripshare`                  | `main` @ `fc0a46a`    | clean; 10 commits ahead of `origin/main` (unpushed) |
 | `D:/tripshare-worktrees/wave-a` | `wa-f/integration`    | working branch; F1, F2, plan 31 merged            |
 | `wa-a4`                         | `wa-f1/auth-polish`   | merged into integration; removable                |
 | `wa-a5`                         | `wa-f2/sync-lock`     | merged into integration; removable                |
