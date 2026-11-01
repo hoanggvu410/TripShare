@@ -7,18 +7,18 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 - M0–M8 complete. M9 (release): V1 PASS 2026-10-25; the app is live at `https://www.tripshare.tech` (Vercel sin1, Neon Singapore). No R1 closing record is written in plan 25: ask the user before declaring M9 closed.
 - UI-02 (Travel ticket theme), FEAT-01, AI-01 (Plan with AI): merged to `main`, deployed.
 - **Wave A** (`docs/plans/30`): A2–A5, F1 (auth popup/forms) and F2 (lock-free itinerary-sync hint and realtime connect) are on `origin/main` (user pushed 2026-11-01, `b4b8a58`). **Production not re-measured yet.**
-- **Wave B** (`docs/plans/31`, likes/views/comments for public plans): code complete and **V1 PASS** on branch `wave-b/wb`; **not merged into `main`, migration not applied to Neon**. User decisions: no report button, comments soft-deleted.
+- **Wave B** (`docs/plans/31`, likes/views/comments for public plans): code complete, **V1 PASS**, fast-forwarded into local `main` (2026-11-02); the user reports `prisma migrate deploy` on Neon ended with "Database schema is up to date!" (not independently verified by the Orchestrator). **Not pushed, not deployed, no production smoke yet.** User decisions: no report button, comments soft-deleted.
 - Feature freeze rule from AGENTS.md no longer applies to Waves A/B: the user opened them explicitly. Wave D (photos) is cut; Wave C (minimal chat) undecided.
 
 ## Right now
 
-1. **Wave B release order (do not skip):** (a) the user agrees and runs `prisma migrate deploy` on Neon with `DATABASE_URL_UNPOOLED` (steps in `docs/release-runbook.md` §2; migration `20261103000000_public_plan_engagement` is additive); (b) the Orchestrator merges `wave-b/wb` into `main`; (c) the user pushes; (d) smoke steps B1–B4 in the runbook. Merging and pushing before (a) would make Explore fail (queries read `likeCount`).
+1. **Wave B release:** (a) done: migration applied to Neon by the user (backup branch made first); (b) done: `wave-b/wb` merged into `main`; (c) the user pushes `main` (Vercel deploys); (d) smoke steps B1–B4 in `docs/release-runbook.md`; then run `plan-closeout` for Wave B.
 2. Wave B evidence (2026-11-02): V1 verifier PASS, 0 Blocker/Major; gates typecheck, lint, format, unit 736/736, boundary 0 leaks, exceptions 1/1, build, integration 183/183 (15 files), E2E 16/16; 4 Minor findings fixed in `8622fed` (focused re-runs only: community unit 278/278, engagement integration 17/17, engagement E2E). Details: plan 31 §10.
 3. Wave A re-measure after the deploy: two browser contexts opening the same Plan; success = no `db.lock` step > ~200 ms in `realtime_auth`/`realtime_hint` logs, single user "Connected" ≤ ~3 s, no SSL-mode warning in logs. Then run `plan-closeout` for Wave A.
 
 ## User-owned actions
 
-- Decide when to migrate Neon for Wave B (see Right now 1) and run the commands; push `main` afterwards. The Orchestrator never pushes.
+- Push `main` (Wave B). The Orchestrator never pushes. Optionally delete the Neon backup branch once the smoke test passes.
 - Check the Vercel logs for the Wave A re-measure (item 3) and tell the Orchestrator the numbers.
 - Change the test-account password (`hoangbi4102005`) after finishing manual tests.
 - Test Google sign-in on `https://www.tripshare.tech` only (OAuth redirect is registered for that host, not for per-deployment URLs).
@@ -27,7 +27,6 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 
 ## Open decisions
 
-- When to migrate Neon and release Wave B.
 - Whether to add a fallback AI model: not until Gemini free quota is exhausted (then OpenRouter DeepSeek V4 Flash). Free tier only (D12).
 
 ## Backlog (not scheduled)
@@ -38,8 +37,8 @@ verify-email waiting tab does not detect verification (plan 30 §7) · self-host
 
 | Worktree                        | Branch                                   | State                                             |
 | ------------------------------- | ---------------------------------------- | ------------------------------------------------- |
-| `D:/tripshare`                  | `main` @ `b4b8a58`                       | equals `origin/main`                              |
-| `D:/tripshare-worktrees/wave-b` | `wave-b/wb`                              | Wave B, V1 PASS, awaiting migration and merge     |
+| `D:/tripshare`                  | `main` (Wave B merged, 9+ commits ahead) | ahead of `origin/main`, unpushed                  |
+| `D:/tripshare-worktrees/wave-b` | `wave-b/wb`                              | merged into `main`; removable                     |
 | `wave-a`, `wa-a4`, `wa-a5`      | `wa-f/integration`, `wa-f1/…`, `wa-f2/…` | merged into `main`; removable                     |
 | `wa-a2`, `wa-a3`, `b6`, `ai-01` | old agent/ai branches                    | merged earlier; removable with the user's consent |
 
