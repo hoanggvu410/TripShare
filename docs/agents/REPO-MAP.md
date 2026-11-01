@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 261125f -->
-Generated 2026-11-01 from `wave-b/wb` @ `261125f` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 3772309 -->
+Generated 2026-11-01 from `main` @ `3772309` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -47,7 +47,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ### community
 - domain/: cursor: encodePublicPlanCursor, decodePublicPlanCursor, encodePublicPlanLikesCursor, decodePublicPlanLikesCursor, encodePublicCommentCursor, +1 | destinations: FALLBACK_DESTINATIONS, DESTINATION_SUGGESTION_COUNT, mergeDestinationSuggestions | dto: 16 types | engagement: PUBLIC_COMMENT_MAX_LENGTH, PUBLIC_COMMENT_PAGE_SIZE, PUBLIC_COMMENT_PAGE_MAX, DELETED_USER_NAME, FALLBACK_USER_NAME, +5 | plan-draft: PLAN_DRAFT_MAX_DAYS, PLAN_DRAFT_MAX_ITEMS_PER_DAY, PLAN_DRAFT_NOTE_MAX, PLAN_DRAFT_MAX_PLACES, PLAN_DRAFT_MIN_KEPT_RATIO, +22 | projector: referencedPlaceIds, projectPublicPlanSnapshot | validation: publishPlanSchema, publicPlanListQuerySchema, createPublicCommentSchema, publicCommentListQuerySchema, publicPlanSnapshotV1Schema, +1
 - server/: ai-client: AiInvalidJsonError, aiDraftFailedError, aiUnavailableError, AI_MAX_OUTPUT_TOKENS, AI_REQUEST_TIMEOUT_MS, +6 | clone-plan-service: clonePublicPlan | plan-draft-prompt: PLAN_DRAFT_EXAMPLE_REQUEST, PLAN_DRAFT_EXAMPLE_RESPONSE, planDraftBudgetText, planDraftSystemPrompt, planDraftJsonSchema, +2 | plan-draft-service: getAiProvider, GEOCODE_PACING, DRAFT_DEADLINE, REGION_WITHOUT_EXTENT_FLOOR_KM, PHOTON_ERROR_STREAK_LIMIT, +1 | plan-draft-trip-service: createTripFromDraft | public-plan-comment-service: commentAvatarSeed, listPublicPlanComments, createPublicPlanComment, deletePublicPlanComment | public-plan-engagement-service: VIEW_PRUNE_PROBABILITY, setPublicPlanLike, publicPlanViewerKey, recordPublicPlanView, loadPublicPlanEngagement | public-plan-service: publishPlan, getTripPublication, unpublishPlan, listPublicPlans, listDestinationSuggestions, +1 | snapshot-trip: createTripFromSnapshot
-- ui/: detail/{clone-plan-dialog, plan-snapshot-view, public-plan-detail, public-plan-leaflet-map, public-plan-map} | draft/{create-trip-from-draft-dialog, plan-draft-api, plan-draft-form, plan-draft-options, plan-draft-preview, plan-draft-storage, plan-draft-waiting, plan-draft-workspace, plan-draft.fixture} | engagement/{comments-section, engagement-stats, like-button, view-tracker} | explore/{discover, plan-card-menu} | publication/{publication-management}
+- ui/: detail/{clone-plan-dialog, plan-snapshot-view, public-plan-detail, public-plan-leaflet-map, public-plan-map} | draft/{create-trip-from-draft-dialog, plan-draft-api, plan-draft-form, plan-draft-options, plan-draft-preview, plan-draft-waiting, plan-draft-workspace, plan-draft.fixture} | engagement/{comments-section, engagement-stats, like-button, view-tracker} | explore/{discover, plan-card-menu, sort-menu} | publication/{publication-management}
 - server.ts: * clone-plan-service, * plan-draft-service, * plan-draft-trip-service, * public-plan-comment-service, * public-plan-engagement-service, * public-plan-service
 
 ## Shared (src/shared)
@@ -115,8 +115,8 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 10, latest `20261103000000_public_plan_engagement`
 
 ## Tests
-- unit: 105 files colocated next to the code (`*.test.ts(x)`)
-- integration (src/test/integration): auth, clone-plan, date-change, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip
+- unit: 107 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): auth, clone-plan, date-change, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip
 - e2e (src/test/e2e): auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, plan-draft, plan-flow, publication-flow, trip-flow
 - provider (src/test/provider): liveblocks-m4-cutover, liveblocks-m4-spike, plan-draft-eval
 
@@ -135,7 +135,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 13-ui-ux-spec.md (44 KB) — TripShare — UI/UX Specification
 - TRIPSHARE-CODEX-HANDOFF.md (25 KB) — TripShare — Codex Handoff Context
 - auth-account-lifecycle-runbook.md (5 KB) — TripShare — M1 Account Lifecycle Runbook
-- release-runbook.md (9 KB) — Runbook release (M9-D1)
+- release-runbook.md (10 KB) — Runbook release (M9-D1)
 - security-origin-csrf-policy.md (2 KB) — TripShare — Origin and CSRF Policy Draft
 
 ## Plans (docs/plans; each starts with a TL;DR — read that first)
@@ -144,6 +144,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 15-m4-m8-implementation-plan (21 KB)
 - 16-m4-detailed-implementation-plan (47 KB)
 - 17-m5-detailed-implementation-plan (25 KB)
+- 18-auth-ux-01-implementation-plan (9 KB)
 - 18-m6-detailed-implementation-plan (13 KB)
 - 19-m7-detailed-implementation-plan (9 KB)
 - 20-m8-detailed-implementation-plan (11 KB)
@@ -157,4 +158,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 28-ui-02-travel-ticket-theme-plan (23 KB) — FROZEN 2026-10-23
 - 29-ai-01-plan-draft-plan (70 KB) — FROZEN 2026-10-25
 - 30-wave-a-ux-reliability-plan (20 KB) — FROZEN 2026-10-29
-- 31-wave-b-community-engagement-plan (61 KB) — FROZEN 2026-11-01
+- 31-wave-b-community-engagement-plan (62 KB) — FROZEN 2026-11-01
