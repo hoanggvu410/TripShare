@@ -33,3 +33,7 @@ O1→B1→B2→F1→F2 implemented sequentially on `wave-b/wb` by one agent; V1 
 ## 2026-11-02 — Wave B on production, follow-ups
 
 User pushed Wave B after applying the Neon migration (backup branch first) and smoke-tested it (reported fine). Follow-ups requested by the user and pushed (`ce8a559`): Explore sort as a filter-icon menu, Create account one field per row with the buttons pinned to the bottom of a taller fixed frame (`landing-flow` popup test now at 1280×900), Plan with AI no longer stores the draft, `seed-engagement.mjs` (real like/comment rows by unusable seed users + a view counter offset; idempotent; `--remove`). `.claude/settings.json` allows `git push origin main` (user request); the first push with it worked.
+
+## 2026-11-02 — Waves A and B closed
+
+Closed on the user's word ("smoke test ok"): Wave A without a numeric realtime measurement (no `realtime_auth` lines were sent), Wave B per plan 31 §10. Open: optional production engagement seed; worktree and branch cleanup needs the user's consent; full integration + E2E not repeated after the follow-ups.

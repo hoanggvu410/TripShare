@@ -5,7 +5,7 @@
 - Mục tiêu: sửa trang chậm, bản nháp AI báo "Map search is unavailable", thêm gợi ý điểm đến, khoảng ngân sách, lối vào Plan with AI (Explore / My Trips), form đăng nhập/đăng ký đồng nhất (+ Confirm password, Google ở đăng ký), kết nối realtime nhanh.
 - Quyết định: A-D1…A-D12 ở §2 (ngân sách thấp <500k, vừa 500k–2tr, cao >2tr VND/người/ngày; nước ngoài tự đổi thang; không dùng model dự phòng trả phí).
 - Task: A1 đo, O1 contracts, A2 gợi ý điểm đến + độ bền nháp AI (backend), A3 combobox (frontend), A4 form auth, A5 realtime connect nhanh, V1, O2; follow-up F1 (popup auth kích thước cố định) và F2 (hint đồng bộ không khóa) ở §10.
-- Trạng thái: A2–A5 đã merge và deploy (`main` @ `78cf780`); F1/F2 đã merge ở `wa-f/integration`, chờ user push. Đo lại production sau deploy (xem `docs/agents/STATUS.md`).
+- Trạng thái: **đã đóng 2026-11-02.** A2–A5, F1, F2 đều trên `origin/main` và đã deploy. Số đo realtime sau F2 **chưa đo bằng số** (log `realtime_auth`/`realtime_hint` chưa được gửi); user smoke test trên production và báo ổn, nên đóng theo xác nhận của user. Đo số sau này nếu cần (xem `docs/agents/STATUS.md`).
 - Hợp đồng: `docs/agents/tasks/wa-contracts.md`. Số liệu đo: §8 (A1), §9 (A5), §10 (sau deploy).
 
 - Task family: WA (Đợt A sau góp ý người dùng thử, 2026-10-28). Sau AI-01 (đã merge `main` @ `b3d94ec`, CI xanh).

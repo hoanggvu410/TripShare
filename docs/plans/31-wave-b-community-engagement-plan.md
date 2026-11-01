@@ -7,7 +7,7 @@
 - Xóa: tài khoản đã xóa mềm sẵn (`softDeleteUser`); bình luận xóa mềm (`deletedAt`); bỏ like xóa hàng; bình luận của người bị cấm ẩn khi đọc. Bảng đầy đủ ở B-D10.
 - API mới: `PUT/DELETE …/like`, `POST …/views`, `GET/POST …/comments`, `DELETE …/comments/:commentId`; list/detail thêm `engagement`, `likedByMe`, `sort`.
 - Thứ tự (tuần tự, một nhánh `wave-b/wb`): **O1 → B1 → B2 → F1 → F2 → V1 → O2**. Hợp đồng từng task: `docs/agents/tasks/wb-contracts.md`.
-- Trạng thái (2026-11-02): **code xong và V1 PASS trên nhánh `wave-b/wb` (HEAD `8622fed` + docs O2), chưa merge `main`.** Migration đã áp lên DB test, **chưa áp lên Neon production**. Thứ tự release: migrate Neon (user đồng ý) → merge `main` → user push → smoke §8.
+- Trạng thái: **đã đóng 2026-11-02.** Code xong, V1 PASS, migration đã áp lên Neon (user báo), đã push và smoke test trên production (user báo ổn). Việc sau đó: menu lọc sắp xếp, form Create account một cột, bỏ lưu bản nháp Plan with AI, script seed số liệu mẫu (`scripts/seed-engagement.mjs`, chưa chạy trên production). Xem §10.
 
 - Task family: WB (Đợt B sau góp ý người dùng thử, 2026-10-28).
 - Status: **FROZEN 2026-11-01** — user chốt plan (B-D3 bỏ nút Báo cáo; B-D5, B-D10 user chốt). Hợp đồng đóng băng: §4.1–§4.9; chỉ Orchestrator đổi.
@@ -723,6 +723,8 @@ Nhánh `wave-b/wb` (worktree `D:/tripshare-worktrees/wave-b`), từ `main` @ `b4
 
 Ảnh chụp 1440 và 390, sáng và tối (chế độ tối bật bằng `localStorage["tripshare-theme"]="dark"`), trang chi tiết và Explore: bố cục đúng, từ dài tự xuống dòng, không tràn. Cảnh báo hydration trong console khi chụp là do Playwright chèn `caret-color` vào ô nhập, không phải lỗi app.
 
-**Chưa kiểm:** migration trên Neon production; hành vi trên production; điều hướng bàn phím bằng trình duyệt thật (chỉ đọc code); chạy lại toàn bộ integration/E2E sau 4 sửa Minor (chỉ các file liên quan).
+**Sau V1 (2026-11-02):** user áp migration lên Neon (tạo branch backup trước), push và smoke test trên production: ổn. Thêm theo yêu cầu user: nút lọc dạng biểu tượng cho sắp xếp (thay hai nút), Create account mỗi ô một hàng với nút ở đáy khung, Plan with AI không lưu bản nháp, script seed số liệu mẫu có integration test 8/8.
+
+**Chưa kiểm khi viết V1 (một phần đã được user xác nhận sau đó):** migration trên Neon production; hành vi trên production; điều hướng bàn phím bằng trình duyệt thật (chỉ đọc code); chạy lại toàn bộ integration/E2E sau 4 sửa Minor (chỉ các file liên quan).
 
 **Còn mở:** chốt thời điểm migrate Neon; smoke §8; xóa tài khoản vẫn chỉ qua runbook (không có route người dùng); backlog xóa `name`/`image` khi xóa tài khoản.
