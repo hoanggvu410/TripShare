@@ -57,6 +57,8 @@ export function CommentsSection({
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = React.useState<PublicCommentDto | null>(null);
   const [deleting, setDeleting] = React.useState(false);
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  const focusHeadingOnClose = React.useRef(false);
   const textareaId = React.useId();
   const errorId = React.useId();
 
@@ -127,6 +129,7 @@ export function CommentsSection({
       }
       setItems((current) => current.filter((item) => item.id !== target.id));
       setCount((current) => Math.max(0, current - 1));
+      focusHeadingOnClose.current = true;
       setPendingDelete(null);
     } catch {
       toast.error("Couldn't delete the comment.");
@@ -138,6 +141,8 @@ export function CommentsSection({
   return (
     <section aria-labelledby="comments-heading" className="mt-14 max-w-3xl">
       <h2
+        ref={headingRef}
+        tabIndex={-1}
         id="comments-heading"
         className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em]"
       >
@@ -277,7 +282,15 @@ export function CommentsSection({
           if (!open && !deleting) setPendingDelete(null);
         }}
       >
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            // The Delete button that opened the dialog was removed with its comment.
+            if (!focusHeadingOnClose.current) return;
+            focusHeadingOnClose.current = false;
+            event.preventDefault();
+            headingRef.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Delete this comment?</DialogTitle>
             <DialogDescription>It will no longer be visible to anyone.</DialogDescription>

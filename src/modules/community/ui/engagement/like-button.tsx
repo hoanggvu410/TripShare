@@ -91,7 +91,7 @@ export function LikeButton({
       variant="secondary"
       size="lg"
       aria-pressed={liked}
-      aria-label={`${liked ? "Unlike" : "Like"} this itinerary, ${plural(count, "like")}`}
+      aria-label={`Like this itinerary, ${plural(count, "like")}`}
       onClick={toggle}
       className="w-full sm:w-auto"
     >

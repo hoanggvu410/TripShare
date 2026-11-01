@@ -383,12 +383,7 @@ export function LatestPlansSection({
                 ["likes", "Most liked"],
               ] as const
             ).map(([value, label]) => (
-              <Button
-                key={value}
-                asChild
-                size="sm"
-                variant={sort === value ? "primary" : "secondary"}
-              >
+              <Button key={value} asChild variant={sort === value ? "primary" : "secondary"}>
                 <Link href={sortHrefs[value]} aria-current={sort === value ? "page" : undefined}>
                   {label}
                 </Link>
@@ -476,7 +471,7 @@ export function DiscoverCreatorCallout({
           Have an itinerary worth sharing?
         </h2>
         <p className="mt-2 max-w-2xl text-secondary-foreground">
-          Publish the plan from any trip. Expenses, members and comments stay private.
+          Publish the plan from any trip. Expenses, members and trip comments stay private.
         </p>
       </div>
       <Button asChild size="lg">

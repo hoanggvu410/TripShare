@@ -139,7 +139,7 @@ test("a traveler likes and comments, the author deletes, and guests only read", 
   const likeButton = fanPage.getByRole("button", { name: /Like this itinerary, 0 likes/ });
   await likeButton.click();
   await expect(
-    fanPage.getByRole("button", { name: "Unlike this itinerary, 1 like" }),
+    fanPage.getByRole("button", { name: "Like this itinerary, 1 like" }),
   ).toHaveAttribute("aria-pressed", "true");
   await fanPage.getByRole("textbox", { name: "Add a comment" }).fill("Great food stops!");
   await fanPage.getByRole("button", { name: "Post comment" }).click();
@@ -150,7 +150,7 @@ test("a traveler likes and comments, the author deletes, and guests only read", 
   // The guest's and the traveler's visits each counted once (different viewers).
   await fanPage.reload();
   await expect(
-    fanPage.getByRole("button", { name: "Unlike this itinerary, 1 like" }),
+    fanPage.getByRole("button", { name: "Like this itinerary, 1 like" }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(
     fanPage.getByRole("list", { name: "Comments" }).getByText("Great food stops!"),

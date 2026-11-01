@@ -52,13 +52,13 @@ describe("LikeButton", () => {
     await userEvent.click(button);
 
     // Optimistic state while the request is still pending.
-    expect(screen.getByRole("button", { name: "Unlike this itinerary, 4 likes" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Like this itinerary, 4 likes" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     resolve(jsonResponse({ liked: true, likeCount: 9 }));
     expect(
-      await screen.findByRole("button", { name: "Unlike this itinerary, 9 likes" }),
+      await screen.findByRole("button", { name: "Like this itinerary, 9 likes" }),
     ).toBeVisible();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -71,7 +71,7 @@ describe("LikeButton", () => {
     fetchMock.mockResolvedValue(jsonResponse({ liked: false, likeCount: 2 }));
     render(<LikeButton {...props} initialLiked />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Unlike this itinerary, 3 likes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Like this itinerary, 3 likes" }));
 
     expect(
       await screen.findByRole("button", { name: "Like this itinerary, 2 likes" }),
@@ -121,7 +121,7 @@ describe("LikeButton", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     resolve(jsonResponse({ liked: true, likeCount: 4 }));
-    await screen.findByRole("button", { name: "Unlike this itinerary, 4 likes" });
+    await screen.findByRole("button", { name: "Like this itinerary, 4 likes" });
   });
 
   it("shows a compact count for large numbers", () => {

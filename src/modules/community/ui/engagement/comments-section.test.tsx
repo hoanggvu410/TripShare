@@ -176,6 +176,8 @@ describe("CommentsSection", () => {
 
     await waitFor(() => expect(screen.queryByText("Comment mine")).not.toBeInTheDocument());
     expect(screen.getByRole("heading", { name: /Comments/ })).toHaveTextContent("(0)");
+    // The Delete button is gone with its comment; focus moves to the heading, not to <body>.
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Comments/ })).toHaveFocus());
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/public-plans/plan-1/comments/mine", {
       method: "DELETE",
     });

@@ -24,6 +24,7 @@ import { banUser, softDeleteUser } from "@/modules/identity/server";
 import {
   getPublicPlan,
   listPublicPlans,
+  publishPlan,
   recordPublicPlanView,
   setPublicPlanLike,
   unpublishPlan,
@@ -40,6 +41,28 @@ const snapshot = {
 };
 const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36";
 const origin = new URL(getAuthEnvironment().APP_URL).origin;
+
+// The real republish path (upsert on the same row). The plan fixture's Yjs document is empty,
+// so give the Trip a one-day document first; the provider sync is stubbed out.
+async function republish(userId: string, tripId: string) {
+  await prisma.yjsDocument.update({
+    where: { tripId },
+    data: {
+      docState: Buffer.from(
+        encodePlanDocument({
+          schemaVersion: 1,
+          days: [{ id: "day-1", dayIndex: 1, date: "2026-06-10", notes: null, items: [] }],
+        }),
+      ),
+    },
+  });
+  await publishPlan(
+    userId,
+    tripId,
+    { title: "A plan", description: null, destination: "Da Nang" },
+    { sync: async (id) => ({ tripId: id, dayCount: 1 }) },
+  );
+}
 
 async function clearTables() {
   await prisma.rateLimitBucket.deleteMany();
@@ -256,13 +279,11 @@ describe("WB-B1 like route", () => {
     await unpublishPlan(author.id, trip.id);
     signedInAs(author.id);
     expect((await putLike(target.id)).status).toBe(404);
-    // publishPlan upserts the same row (covered in public-plan.integration.test.ts); here the
-    // status flip alone proves the counters live on that row.
-    await prisma.publicPlan.update({
-      where: { id: target.id },
-      data: { status: PublicPlanStatus.PUBLISHED },
-    });
+    await republish(author.id, trip.id);
     expect(await counters(target.id)).toMatchObject({ likeCount: 2, viewCount: 5 });
+    expect((await prisma.publicPlan.findUniqueOrThrow({ where: { id: target.id } })).status).toBe(
+      PublicPlanStatus.PUBLISHED,
+    );
   });
 });
 
