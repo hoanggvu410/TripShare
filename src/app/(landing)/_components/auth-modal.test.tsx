@@ -24,6 +24,32 @@ describe("AuthModal", () => {
     expect(screen.getByRole("form", { name: "Sign in form" })).toBeInTheDocument();
   });
 
+  it("keeps the description for assistive tech only: no visible subtitle", () => {
+    render(
+      <AuthModal title="Create account" description="Create a TripShare account.">
+        <p>Form</p>
+      </AuthModal>,
+    );
+    const description = screen.getByText("Create a TripShare account.");
+    expect(description).toHaveClass("sr-only");
+    expect(screen.getByRole("dialog", { name: "Create account" })).toHaveAccessibleDescription(
+      "Create a TripShare account.",
+    );
+  });
+
+  it("does not scroll the dialog: the fixed frame holds the photo and only the form scrolls", () => {
+    render(
+      <AuthModal title="Welcome back" description="Sign in to continue.">
+        <p>Form</p>
+      </AuthModal>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Welcome back" });
+    expect(dialog).not.toHaveClass("overflow-y-auto");
+    expect(dialog.className).not.toContain("max-h-");
+    // The ticket inside has an explicit height, the same for sign-in and create account.
+    expect(dialog.firstElementChild?.className).toContain("h-[min(");
+  });
+
   it.each([
     [
       "the close button",

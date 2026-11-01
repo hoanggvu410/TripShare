@@ -18,20 +18,22 @@ interface AuthTicketProps {
   /** "recovery" swaps the stub for the lost-ticket desk (forgot and reset password). */
   stub?: AuthStub;
   /**
-   * "account" is the Sign in / Create account pair (A-D11): tighter spacing, and one frame height
-   * for both so switching between them never resizes the popup.
+   * "account" is the Sign in / Create account pair (A-D11, WA-F1): one fixed frame for both, so
+   * switching between them never resizes the popup or the photo.
    */
   size?: "default" | "account";
   className?: string;
 }
 
 /**
- * The pair's shared frame height, set by the taller create-account form (name, email, password,
- * Confirm password, Google): 787px at 640px wide and up, 770px at 390px (measured 2026-10-29), so
- * 50rem holds it and sign-in gets the same frame. Never taller than the popup's room
- * (`100dvh - 2rem`): on a screen shorter than that only the taller form scrolls.
+ * The pair's one fixed frame (WA-F1): an explicit height, not a minimum, so the photo column can
+ * never follow the form's height. Create account is the taller form (measured 2026-11-01): about
+ * 510px of content at 640px wide and up (two-column fields), about 690px below that (stacked), plus
+ * room for one inline status or error line. The frame is never taller than the popup's room
+ * (`100dvh - 2rem`); on a screen shorter than the form only the form column scrolls, never the photo.
  */
-const ACCOUNT_FRAME_HEIGHT = "min-h-[min(50rem,calc(100dvh-2rem))]";
+const ACCOUNT_FRAME =
+  "h-[min(48rem,calc(100dvh-2rem))] sm:h-[min(40rem,calc(100dvh-2rem))] grid-rows-[minmax(0,1fr)]";
 
 type AuthStub = "boarding" | "recovery";
 
@@ -89,12 +91,18 @@ export function AuthTicket({
     <div
       className={cn(
         "grid w-full overflow-hidden rounded-[1.75rem] bg-surface shadow-elevated lg:grid-cols-[26.25rem_minmax(0,1fr)]",
-        account && ACCOUNT_FRAME_HEIGHT,
+        account && ACCOUNT_FRAME,
         className,
       )}
     >
       {/* The stub: Hội An at night under a neutral scrim, so the white copy always reads. */}
-      <aside className="relative hidden min-h-[40rem] flex-col justify-between gap-10 overflow-hidden bg-board p-9 text-board-foreground lg:flex">
+      <aside
+        className={cn(
+          "relative hidden flex-col justify-between gap-10 overflow-hidden bg-board p-9 text-board-foreground lg:flex",
+          // The pair's photo fills the fixed frame; the other pages keep their own minimum.
+          account ? "min-h-0" : "min-h-[40rem]",
+        )}
+      >
         <Image
           src={art.image}
           alt={art.alt}
@@ -136,8 +144,9 @@ export function AuthTicket({
           ))}
         </span>
       </aside>
-      {/* Content stays top-aligned, so the tabs and heading do not move between the pair. */}
-      <div className={cn("p-6 sm:px-12", account ? "sm:py-9" : "sm:py-11")}>
+      {/* Content stays top-aligned, so the tabs and heading do not move between the pair. In the
+          fixed frame this column is the only thing that may scroll (a screen too short for it). */}
+      <div className={cn("p-6 sm:px-12", account ? "min-h-0 overflow-y-auto sm:py-8" : "sm:py-11")}>
         {showBrand ? <Brand href="/" className="mb-8" /> : null}
         {switcher}
         <header className="pr-10">

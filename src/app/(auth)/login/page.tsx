@@ -35,7 +35,7 @@ export default async function LoginPage({
         callbackUrl={safeCallback}
         closeHref="/"
         title="Welcome back"
-        description="Sign in to pick up where your group left off."
+        description="Sign in to your TripShare account."
       >
         <LoginForm
           redirectTo={safeCallback}

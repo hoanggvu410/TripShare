@@ -3,12 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import {
-  AuthSwitcher,
-  AuthTicket,
-  authDescriptionClassName,
-  authHeadingClassName,
-} from "@/modules/identity/ui/auth-shell";
+import { AuthSwitcher, AuthTicket, authHeadingClassName } from "@/modules/identity/ui/auth-shell";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 
 interface AuthModalProps {
@@ -86,7 +81,9 @@ export function AuthModal({
       }}
     >
       <DialogContent
-        className="block max-h-[calc(100dvh-2rem)] max-w-[65rem] overflow-y-auto border-0 bg-transparent p-0 shadow-none"
+        // The ticket has its own fixed frame (and a form column that scrolls only on a screen too
+        // short for it), so the dialog itself never scrolls and never carries the photo with it.
+        className="block max-w-[65rem] border-0 bg-transparent p-0 shadow-none"
         // Runs before Radix moves focus into the popup, so the opener still has it.
         onOpenAutoFocus={rememberOpener}
       >
@@ -95,9 +92,8 @@ export function AuthModal({
           switcher={mode ? <AuthSwitcher mode={mode} callbackUrl={callbackUrl} replace /> : null}
           heading={<DialogTitle className={authHeadingClassName}>{title}</DialogTitle>}
           description={
-            <DialogDescription className={authDescriptionClassName}>
-              {description}
-            </DialogDescription>
+            // Not shown (WA-F1: the heading is enough), but Radix wants a description.
+            <DialogDescription className="sr-only">{description}</DialogDescription>
           }
           footer={footer}
         >
