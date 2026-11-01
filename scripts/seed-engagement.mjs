@@ -153,7 +153,8 @@ export async function seedEngagement(
     await client.query("BEGIN");
   }
   try {
-    if (!dryRun) await ensureTravelers(client);
+    // No plan to seed means no travelers to create either.
+    if (!dryRun && plans.length > 0) await ensureTravelers(client);
     for (const plan of plans) {
       const already = await client.query(
         `SELECT 1 FROM "PublicPlanLike" WHERE "publicPlanId" = $1 AND "userId" LIKE $2
