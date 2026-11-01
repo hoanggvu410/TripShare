@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { syncItinerary } from "@/modules/planning/server";
+import { syncItineraryHint } from "@/modules/planning/server";
 
 // M9-B6: this route waits on the Liveblocks API inside a database transaction (permission
 // cutover, room lock or itinerary sync); one plan-mode change has taken 30-40 s. 300 s is the
@@ -21,7 +21,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tri
       parseJsonBody(request, emptyHint),
     ]);
     void body;
-    return NextResponse.json(await syncItinerary(tripId, user.id));
+    // WA-F2: answers without the Trip lock when there is nothing to persist or repair.
+    return NextResponse.json(await syncItineraryHint(tripId, user.id));
   } catch (error) {
     return errorResponse(error);
   }

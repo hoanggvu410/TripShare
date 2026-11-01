@@ -21,15 +21,26 @@ import {
   quarantineRoomId,
 } from "@/modules/collaboration/server/liveblocks";
 
-interface RealtimeStep {
+export interface RealtimeStep {
   step: string;
   ms: number;
   failed?: true;
 }
 
-// WA-A5: per-request step timings for POST /realtime-auth. Only authorizeRealtime opens a store;
-// every other caller of the timed helpers (webhook sync, date change, cutovers) runs untimed.
+// WA-A5: per-request step timings for POST /realtime-auth. WA-F2: the itinerary-sync hint and the
+// webhook open a store too. Every other caller of the timed helpers (date change, cutovers) runs
+// untimed.
 const realtimeTimings = new AsyncLocalStorage<RealtimeStep[]>();
+
+/** Runs `run` with `steps` collecting its timeRealtimeStep entries. */
+export function withRealtimeTimings<T>(steps: RealtimeStep[], run: () => Promise<T>): Promise<T> {
+  return realtimeTimings.run(steps, run);
+}
+
+/** One metadata-only JSON line per realtime request. Callers must never pass IDs or content. */
+export function logRealtimeEvent(event: string, fields: Record<string, unknown>): void {
+  console.info(JSON.stringify({ level: "info", event, ...fields }));
+}
 
 /** Times one database or Liveblocks step of realtime-auth. `step` is a fixed label, never data. */
 export async function timeRealtimeStep<T>(step: string, run: () => Promise<T>): Promise<T> {
@@ -147,14 +158,11 @@ export async function fetchRoomSnapshot(roomId: string): Promise<PlanDocumentSna
 async function recoverQuarantine(
   transaction: Prisma.TransactionClient,
   tripId: string,
+  quarantine: NonNullable<Awaited<ReturnType<typeof getRoomOrNull>>>,
 ): Promise<void> {
   const client = liveblocksServer();
   const canonicalId = canonicalRoomId(tripId);
   const quarantineId = quarantineRoomId(tripId);
-  const quarantine = await timeRealtimeStep("lb.getRoom.quarantine", () =>
-    getRoomOrNull(quarantineId),
-  );
-  if (!quarantine) return;
 
   // Read accesses first: it throws TRIP_NOT_FOUND when this database does not own the Trip, so a
   // shared Liveblocks project never loses another environment's room to this recovery.
@@ -197,12 +205,35 @@ export async function ensureRoomUnderLock(
 ): Promise<PlanDocumentSnapshot> {
   const client = liveblocksServer();
   const roomId = canonicalRoomId(tripId);
-  await recoverQuarantine(transaction, tripId);
-  const existing = await timeRealtimeStep("lb.getRoom.canonical", () => getRoomOrNull(roomId));
+  // WA-F2: the quarantine room, the canonical room and the canonical Yjs state are independent
+  // reads, so issue them together. Under the Trip lock nothing renames or recreates the rooms
+  // meanwhile. The canonical reads are used only when there is no quarantine to recover; after a
+  // recovery they are read again, exactly as before. Settled results keep every error where the
+  // sequential code threw it.
+  const [quarantineRead, canonicalRead, yjsRead] = await Promise.allSettled([
+    timeRealtimeStep("lb.getRoom.quarantine", () => getRoomOrNull(quarantineRoomId(tripId))),
+    timeRealtimeStep("lb.getRoom.canonical", () => getRoomOrNull(roomId)),
+    timeRealtimeStep("lb.getYjs", () => client.getYjsDocumentAsBinaryUpdate(roomId)),
+  ]);
+  if (quarantineRead.status === "rejected") throw quarantineRead.reason;
+  const recovered = quarantineRead.value !== null;
+  if (quarantineRead.value) await recoverQuarantine(transaction, tripId, quarantineRead.value);
+  let existing;
+  if (recovered) {
+    existing = await timeRealtimeStep("lb.getRoom.canonical", () => getRoomOrNull(roomId));
+  } else {
+    if (canonicalRead.status === "rejected") throw canonicalRead.reason;
+    existing = canonicalRead.value;
+  }
   if (existing) {
     let snapshot: PlanDocumentSnapshot | undefined;
     try {
-      snapshot = await fetchRoomSnapshot(roomId);
+      if (recovered) {
+        snapshot = await fetchRoomSnapshot(roomId);
+      } else {
+        if (yjsRead.status === "rejected") throw yjsRead.reason;
+        snapshot = decodePlanSnapshot(new Uint8Array(yjsRead.value));
+      }
     } catch {
       const binary = await timeRealtimeStep("lb.getYjs", () =>
         client.getYjsDocumentAsBinaryUpdate(roomId),
@@ -269,7 +300,7 @@ export async function ensureRoomUnderLock(
 
 /** One line per realtime-auth request: path, fallback reason, step timings, error code. No IDs. */
 function logRealtimeAuth(fields: Record<string, unknown>): void {
-  console.info(JSON.stringify({ level: "info", event: "realtime_auth", ...fields }));
+  logRealtimeEvent("realtime_auth", fields);
 }
 
 export async function authorizeRealtime(userId: string, tripId: string) {
