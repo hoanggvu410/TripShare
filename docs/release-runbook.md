@@ -70,7 +70,20 @@ Kiểm thêm webhook Liveblocks: sau bước 5, dashboard Liveblocks có lần g
 | B1 | Tài khoản A đã publish một plan; tài khoản B mở `/plans/<id>` | Thấy Like, "N views · N clones", mục Comments; mở lại cùng ngày không tăng lượt xem của B |
 | B2 | B bấm Like rồi bình luận | Nút thành "Liked" (số tăng 1); bình luận hiện đầu danh sách; tải lại vẫn còn |
 | B3 | A xóa bình luận của B | Bình luận biến mất; B không còn thấy; `/discover` đếm bình luận giảm |
-| B4 | `/discover` ở cửa sổ ẩn danh, bấm "Most liked" | Thẻ có số like/bình luận/xem/clone; plan có like xếp trước |
+| B4 | `/discover` ở cửa sổ ẩn danh, bấm biểu tượng bộ lọc → "Most liked" | Thẻ có số like/bình luận/xem/clone; plan có like xếp trước |
+
+**Số liệu mẫu ban đầu (tùy chọn, user chạy)** — để Explore không trống. Là dữ liệu thật: like và bình luận là hàng thật do các tài khoản mẫu (`seed-traveler-NN@tripshare.invalid`, không đăng nhập được) tạo; `viewCount` là bộ đếm; người thật thích hoặc bình luận thì cộng thêm vào đó. Chạy từ máy user với `DATABASE_URL` trỏ production:
+
+```powershell
+node scripts/seed-engagement.mjs --dry-run
+node scripts/seed-engagement.mjs --confirm=<tên database>
+# chỉ plan của một tác giả:
+node scripts/seed-engagement.mjs --confirm=<tên database> --author-email=<email>
+# gỡ like và bình luận mẫu (lượt xem mẫu vẫn còn):
+node scripts/seed-engagement.mjs --confirm=<tên database> --remove
+```
+
+Plan đã có dữ liệu mẫu được bỏ qua, nên chạy lại không nhân đôi.
 
 ## 4. Rollback
 

@@ -1127,9 +1127,10 @@ Create trip dialog (after the Clone dialog): Trip name (default: draft title), D
 Currency (VND / USD / EUR / JPY, as on Create Trip). `POST /api/v1/plan-drafts/trips`, then redirect
 to `/trips/[id]/plan`. 400 / 401 / 403 / 429 stay in the dialog as an alert.
 
-Storage (D5): the request and the latest draft live in page state and `sessionStorage`
-(`tripshare-plan-draft`, every access in try/catch) so a reload keeps the draft; the key is cleared
-when the Trip is created. The draft is sent only to `POST /api/v1/plan-drafts/trips`.
+Storage (D5, changed 2026-11-02 by the user): the request and the latest draft live in page state
+only. Nothing is stored: leaving the page, reloading it or opening "Plan with AI" again starts with
+an empty form. (Earlier versions kept them in `sessionStorage` under `tripshare-plan-draft`; that
+key is ignored now.) The draft is sent only to `POST /api/v1/plan-drafts/trips`.
 
 ---
 

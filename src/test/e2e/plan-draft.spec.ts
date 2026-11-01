@@ -1,4 +1,4 @@
-// AI-01 F1: draft a trip with AI, review it, keep it across a reload and create a Trip from it.
+// AI-01 F1: draft a trip with AI, review it and create a Trip from it; the draft is never kept.
 // `POST /api/v1/plan-drafts` is answered by `page.route` with a fixed PlanDraftDto, so CI never
 // calls an AI provider or the geocoder. The Trip is created through the real
 // `POST /api/v1/plan-drafts/trips` route (AI-01 B1). The page needs `isPlanDraftEnabled()`, so the
@@ -259,9 +259,6 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
   await expect(page.getByText("Removed 1 place we couldn't find on the map")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Day 2" })).toBeVisible();
 
-  // D5: the draft is not stored on the server; a reload restores it from sessionStorage.
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: draft.title })).toBeVisible();
   expect(draftRequests).toHaveLength(1);
 
   await page.getByRole("button", { name: "Create trip" }).click();
@@ -293,9 +290,6 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
   });
 
   await expect(page).toHaveURL(`/trips/${trip.id}/plan`);
-  expect(await page.evaluate(() => window.sessionStorage.getItem("tripshare-plan-draft"))).toBe(
-    null,
-  );
   await expect(page.getByRole("status").getByText("Connected", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -319,6 +313,11 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
   expect(places.map((place) => place.name).sort()).toEqual(
     ["Bánh mì Phượng", "Biển An Bàng", "Chùa Cầu"].sort(),
   );
+
+  // Nothing is kept: opening Plan with AI again shows an empty form, not the earlier draft.
+  await page.goto("/trips/new/draft");
+  await expect(page.getByLabel("Destination")).toHaveValue("");
+  await expect(page.getByRole("heading", { level: 1, name: draft.title })).toHaveCount(0);
 
   await context.close();
 });

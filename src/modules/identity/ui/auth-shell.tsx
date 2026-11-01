@@ -27,13 +27,13 @@ interface AuthTicketProps {
 
 /**
  * The pair's one fixed frame (WA-F1): an explicit height, not a minimum, so the photo column can
- * never follow the form's height. Create account is the taller form (measured 2026-11-01): about
- * 510px of content at 640px wide and up (two-column fields), about 690px below that (stacked), plus
- * room for one inline status or error line. The frame is never taller than the popup's room
- * (`100dvh - 2rem`); on a screen shorter than the form only the form column scrolls, never the photo.
+ * never follow the form's height. Create account is the taller form: one field per row (four
+ * rows, measured 2026-11-02 at about 715px of content with the paddings), plus room for one inline
+ * status or error line; its buttons sit at the bottom of the frame. The frame is never taller than
+ * the popup's room (`100dvh - 2rem`); on a screen shorter than the form (under about 830px) only
+ * the form column scrolls, never the photo.
  */
-const ACCOUNT_FRAME =
-  "h-[min(48rem,calc(100dvh-2rem))] sm:h-[min(40rem,calc(100dvh-2rem))] grid-rows-[minmax(0,1fr)]";
+const ACCOUNT_FRAME = "h-[min(50rem,calc(100dvh-2rem))] grid-rows-[minmax(0,1fr)]";
 
 type AuthStub = "boarding" | "recovery";
 
@@ -146,7 +146,12 @@ export function AuthTicket({
       </aside>
       {/* Content stays top-aligned, so the tabs and heading do not move between the pair. In the
           fixed frame this column is the only thing that may scroll (a screen too short for it). */}
-      <div className={cn("p-6 sm:px-12", account ? "min-h-0 overflow-y-auto sm:py-8" : "sm:py-11")}>
+      <div
+        className={cn(
+          "p-6 sm:px-12",
+          account ? "flex min-h-0 flex-col overflow-y-auto sm:py-8" : "sm:py-11",
+        )}
+      >
         {showBrand ? <Brand href="/" className="mb-8" /> : null}
         {switcher}
         <header className="pr-10">
@@ -157,7 +162,7 @@ export function AuthTicket({
             description
           )}
         </header>
-        <div className={account ? "mt-6" : "mt-8"}>{children}</div>
+        <div className={account ? "mt-6 flex flex-1 flex-col" : "mt-8"}>{children}</div>
         {footer ? <footer className="mt-7 border-t border-border pt-6">{footer}</footer> : null}
       </div>
     </div>
@@ -209,7 +214,7 @@ export function AuthSwitcher({
   return (
     <nav
       aria-label="Account"
-      className="mb-5 inline-flex gap-1 rounded-control bg-surface-muted p-1"
+      className="mb-5 inline-flex gap-1 self-start rounded-control bg-surface-muted p-1"
     >
       {item("login", "Sign in")}
       {item("register", "Create account")}

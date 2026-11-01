@@ -20,7 +20,6 @@ describe("AuthTicket", () => {
     const classes = frame.className.split(" ");
     // An explicit height (not a minimum): the form's height can never change the frame.
     expect(classes.some((name) => name.startsWith("h-[min("))).toBe(true);
-    expect(classes.some((name) => name.startsWith("sm:h-[min("))).toBe(true);
     expect(classes.filter((name) => name.includes("min-h-[")).length).toBe(0);
     expect(frame).toHaveClass("grid-rows-[minmax(0,1fr)]");
 
@@ -33,6 +32,8 @@ describe("AuthTicket", () => {
       "min-h-0",
       "overflow-y-auto",
     );
+    // The form area fills the column, so a form can keep its buttons at the bottom of the frame.
+    expect(screen.getByRole("form", { name: "Form" }).parentElement).toHaveClass("flex-1");
   });
 
   it("keeps the photo column's own minimum on the other auth pages", () => {

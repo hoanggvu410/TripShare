@@ -472,11 +472,11 @@ export function RegisterForm({
     }
   }
   return (
-    <div className="grid gap-5">
-      <form className="grid gap-5" onSubmit={onSubmit}>
-        {/* Two columns from sm up (WA-F1): Your name | Email, Password | Confirm password; one
-            column below. Rows and buttons follow the content with even spacing. */}
-        <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+    <div className="flex flex-1 flex-col gap-5">
+      <form className="flex flex-1 flex-col gap-5" onSubmit={onSubmit}>
+        {/* One field per row. The fields stay at the top; the buttons below sit at the bottom of
+            the frame (the form fills the room the fields leave). */}
+        <div className="grid gap-5">
           <Field
             label="Your name"
             name="name"
@@ -546,7 +546,7 @@ export function RegisterForm({
             </Button>
           </div>
         ) : null}
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" size="lg" disabled={pending} className="mt-auto">
           {pending ? <LoadingLabel>Creating account…</LoadingLabel> : "Create account"}
         </Button>
       </form>

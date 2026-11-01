@@ -11,11 +11,6 @@ import {
   requestPlanDraft,
 } from "@/modules/community/ui/draft/plan-draft-api";
 import {
-  loadStoredPlanDraft,
-  PLAN_DRAFT_STORAGE_KEY,
-  storePlanDraft,
-} from "@/modules/community/ui/draft/plan-draft-storage";
-import {
   planDraftFixture,
   planDraftRequestFixture,
 } from "@/modules/community/ui/draft/plan-draft.fixture";
@@ -167,46 +162,5 @@ describe("plan draft API adapter", () => {
     expect(isPlanDraftDto(planDraftFixture)).toBe(true);
     expect(isPlanDraftDto({ ...planDraftFixture, dropped: [{ reason: "OTHER" }] })).toBe(false);
     expect(isPlanDraftDto(null)).toBe(false);
-  });
-});
-
-describe("plan draft storage", () => {
-  it("round-trips the request and draft through sessionStorage", () => {
-    storePlanDraft({ request: planDraftRequestFixture, draft: planDraftFixture });
-    expect(loadStoredPlanDraft()).toEqual({
-      request: planDraftRequestFixture,
-      draft: planDraftFixture,
-    });
-  });
-
-  it("drops invalid or tampered values", () => {
-    window.sessionStorage.setItem(PLAN_DRAFT_STORAGE_KEY, "{not json");
-    expect(loadStoredPlanDraft()).toBeNull();
-
-    window.sessionStorage.setItem(
-      PLAN_DRAFT_STORAGE_KEY,
-      JSON.stringify({ request: { ...planDraftRequestFixture, days: 9 }, draft: null }),
-    );
-    expect(loadStoredPlanDraft()).toBeNull();
-
-    window.sessionStorage.setItem(
-      PLAN_DRAFT_STORAGE_KEY,
-      JSON.stringify({ request: planDraftRequestFixture, draft: { title: "broken" } }),
-    );
-    expect(loadStoredPlanDraft()).toEqual({ request: planDraftRequestFixture, draft: null });
-  });
-
-  it("never throws when storage is unavailable", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("denied");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("quota");
-    });
-
-    expect(() =>
-      storePlanDraft({ request: planDraftRequestFixture, draft: planDraftFixture }),
-    ).not.toThrow();
-    expect(loadStoredPlanDraft()).toBeNull();
   });
 });

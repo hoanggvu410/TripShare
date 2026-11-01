@@ -262,13 +262,13 @@ describe("auth forms", () => {
     expect(replace).toHaveBeenCalledWith("/login?verified=1&callbackUrl=%2Ftrips%2Fkyoto");
   });
 
-  it("keeps the two forms on the same skeleton: Forgot password? shares the Password label line", () => {
+  it("lays both forms out one field per row; Forgot password? shares the Password label line", () => {
     const { unmount } = render(<LoginForm redirectTo="/trips" googleEnabled />);
     const forgot = screen.getByRole("link", { name: "Forgot password?" });
     const passwordLabel = screen.getByText("Password", { selector: "label" });
     // The link sits on the label's own row, so it adds no row that register does not have.
     expect(forgot.parentElement).toBe(passwordLabel.parentElement);
-    // Sign-in is two single-width rows (Email, Password), then the status slot, then the buttons.
+    // Sign-in is two single-width rows (Email, Password), then the buttons.
     const fields = screen.getByLabelText("Email").closest("div.grid");
     expect(fields).not.toHaveClass("sm:grid-cols-2");
     expect(fields?.children).toHaveLength(2);
@@ -276,8 +276,9 @@ describe("auth forms", () => {
 
     render(<RegisterForm redirectTo="/trips" googleEnabled />);
     const registerFields = screen.getByLabelText("Your name").closest("div.grid");
-    // Four fields in two columns from sm up: Your name | Email, then Password | Confirm password.
-    expect(registerFields).toHaveClass("sm:grid-cols-2");
+    // Four fields, one per row, at every width (no two-column grid).
+    expect(registerFields).not.toHaveClass("sm:grid-cols-2");
+    expect(registerFields?.children).toHaveLength(4);
     expect(Array.from(registerFields?.querySelectorAll("input") ?? []).map((i) => i.name)).toEqual([
       "name",
       "email",

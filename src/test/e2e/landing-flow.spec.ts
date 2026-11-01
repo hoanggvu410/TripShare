@@ -108,8 +108,10 @@ async function measureFrame(page: Page): Promise<FrameMeasurement> {
   });
 }
 
+// Create account has one field per row, so it needs about 830px of window height to fit the
+// frame without scrolling the form column; the tall viewport is what a normal laptop offers.
 for (const viewport of [
-  { width: 1280, height: 680 },
+  { width: 1280, height: 900 },
   { width: 390, height: 844 },
 ]) {
   test(`sign-in and create account share one frame, without scrolling, at ${viewport.width}×${viewport.height}`, async ({

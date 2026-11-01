@@ -14,11 +14,6 @@ import {
   type PlanDraftFormNotice,
 } from "@/modules/community/ui/draft/plan-draft-form";
 import { PlanDraftPreview } from "@/modules/community/ui/draft/plan-draft-preview";
-import {
-  clearStoredPlanDraft,
-  loadStoredPlanDraft,
-  storePlanDraft,
-} from "@/modules/community/ui/draft/plan-draft-storage";
 import { PlanDraftWaiting } from "@/modules/community/ui/draft/plan-draft-waiting";
 import { Button } from "@/shared/ui/button";
 
@@ -80,7 +75,8 @@ function FailedPanel({
 
 /**
  * The /trips/new/draft flow (plan 29 §4, §6.4): request form → waiting (cancellable) → preview →
- * create trip. The request and the latest draft live in page state and in sessionStorage only.
+ * create trip. The request and the latest draft live in page state only: leaving the page, or
+ * opening "Plan with AI" again, starts with an empty form (nothing is stored).
  */
 export function PlanDraftWorkspace() {
   const [view, setView] = React.useState<View>({ phase: "form" });
@@ -88,23 +84,11 @@ export function PlanDraftWorkspace() {
   const [draft, setDraft] = React.useState<PlanDraftDto | null>(null);
   // False until the first user-driven phase change, so the first render never steals focus.
   const [moved, setMoved] = React.useState(false);
-  // Remounts the form when a stored request is restored after hydration.
-  const [formKey, setFormKey] = React.useState(0);
   const [draftKey, setDraftKey] = React.useState(0);
   const controllerRef = React.useRef<AbortController | null>(null);
 
-  React.useEffect(() => {
-    // sessionStorage exists only in the browser, so the restore runs after hydration.
-    const stored = loadStoredPlanDraft();
-    if (stored) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRequest(stored.request);
-      setDraft(stored.draft);
-      setFormKey((key) => key + 1);
-      if (stored.draft) setView({ phase: "preview" });
-    }
-    return () => controllerRef.current?.abort();
-  }, []);
+  // Leaving the page cancels a request that is still running.
+  React.useEffect(() => () => controllerRef.current?.abort(), []);
 
   async function generate(next: PlanDraftRequest) {
     controllerRef.current?.abort();
@@ -114,14 +98,12 @@ export function PlanDraftWorkspace() {
     setRequest(next);
     setMoved(true);
     setView({ phase: "waiting", returnTo: view.phase === "preview" && draft ? "preview" : "form" });
-    storePlanDraft({ request: next, draft });
 
     try {
       const result = await requestPlanDraft(next, controller.signal);
       if (controller.signal.aborted) return;
       setDraft(result);
       setDraftKey((key) => key + 1);
-      storePlanDraft({ request: next, draft: result });
       setView({ phase: "preview" });
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -179,7 +161,6 @@ export function PlanDraftWorkspace() {
           autoFocus={moved}
           onRegenerate={() => request && void generate(request)}
           onEditRequest={editRequest}
-          onCreated={clearStoredPlanDraft}
         />
       ) : null;
     case "failed":
@@ -195,7 +176,6 @@ export function PlanDraftWorkspace() {
     default:
       return (
         <PlanDraftForm
-          key={formKey}
           initialRequest={request}
           destinationError={view.destinationError}
           notice={view.notice}

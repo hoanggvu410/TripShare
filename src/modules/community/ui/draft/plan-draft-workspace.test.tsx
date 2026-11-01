@@ -2,10 +2,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  loadStoredPlanDraft,
-  PLAN_DRAFT_STORAGE_KEY,
-} from "@/modules/community/ui/draft/plan-draft-storage";
 import { PlanDraftWorkspace } from "@/modules/community/ui/draft/plan-draft-workspace";
 import {
   planDraftFixture,
@@ -80,7 +76,7 @@ afterEach(() => {
 });
 
 describe("PlanDraftWorkspace", () => {
-  it("waits with a skeleton, then shows the preview and keeps it for a reload", async () => {
+  it("waits with a skeleton, then shows the preview", async () => {
     const user = userEvent.setup();
     let resolveRequest!: (response: Response) => void;
     fetchMock.mockImplementationOnce(
@@ -108,10 +104,8 @@ describe("PlanDraftWorkspace", () => {
     const title = await screen.findByRole("heading", { level: 1, name: planDraftFixture.title });
     expect(title).toHaveFocus();
     expect(screen.getByText("Removed 2 places we couldn't find on the map")).toBeVisible();
-    expect(loadStoredPlanDraft()).toEqual({
-      request: JSON.parse(expectedBody),
-      draft: planDraftFixture,
-    });
+    // Nothing is stored: a new visit starts empty (see the last test).
+    expect(window.sessionStorage.length).toBe(0);
   });
 
   it("cancels with the AbortController and keeps the answers", async () => {
@@ -211,77 +205,83 @@ describe("PlanDraftWorkspace", () => {
     ).toBeVisible();
   });
 
-  it("restores a stored draft after a reload, edits the request and goes back to it", async () => {
+  it("edits the request from the preview and goes back to the draft", async () => {
     const user = userEvent.setup();
-    window.sessionStorage.setItem(
-      PLAN_DRAFT_STORAGE_KEY,
-      JSON.stringify({ request: planDraftRequestFixture, draft: planDraftFixture }),
-    );
+    fetchMock.mockResolvedValueOnce(jsonResponse(planDraftFixture));
     render(<PlanDraftWorkspace />);
-
-    const title = await screen.findByRole("heading", { level: 1, name: planDraftFixture.title });
-    expect(title).not.toHaveFocus();
+    await fillAndSubmit(user);
+    await screen.findByRole("heading", { level: 1, name: planDraftFixture.title });
 
     await user.click(screen.getByRole("button", { name: "Edit request" }));
     expect(screen.getByLabelText("Destination")).toHaveValue("Hội An");
-    expect(screen.getByRole("checkbox", { name: "Beaches" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "History" })).toBeChecked();
 
     await user.click(screen.getByRole("button", { name: "Back to your draft" }));
     expect(screen.getByRole("heading", { level: 1, name: planDraftFixture.title })).toHaveFocus();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("returns to the draft when a regeneration is cancelled", async () => {
     const user = userEvent.setup();
-    window.sessionStorage.setItem(
-      PLAN_DRAFT_STORAGE_KEY,
-      JSON.stringify({ request: planDraftRequestFixture, draft: planDraftFixture }),
-    );
-    const signal = pendingUntilAborted();
+    fetchMock.mockResolvedValueOnce(jsonResponse(planDraftFixture));
     render(<PlanDraftWorkspace />);
+    await fillAndSubmit(user);
+    await screen.findByRole("heading", { level: 1, name: planDraftFixture.title });
 
-    await user.click(await screen.findByRole("button", { name: "Generate again" }));
+    const signal = pendingUntilAborted();
+    await user.click(screen.getByRole("button", { name: "Generate again" }));
     expect(screen.getByText("Usually takes under a minute")).toBeVisible();
-    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual(planDraftRequestFixture);
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual(
+      JSON.parse(expectedBody),
+    );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(signal()?.aborted).toBe(true);
     expect(screen.getByRole("heading", { level: 1, name: planDraftFixture.title })).toBeVisible();
   });
 
-  it("works without sessionStorage", async () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("denied");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("denied");
-    });
-    const user = userEvent.setup();
-    fetchMock.mockResolvedValueOnce(jsonResponse(planDraftFixture));
-    render(<PlanDraftWorkspace />);
-
-    await fillAndSubmit(user);
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: planDraftFixture.title }),
-    ).toBeVisible();
-  });
-
-  it("clears the stored draft once the Trip is created", async () => {
-    const user = userEvent.setup();
+  it("always starts with an empty form, even when an earlier draft was stored", async () => {
+    // Older versions kept the draft in sessionStorage; it is ignored now.
     window.sessionStorage.setItem(
-      PLAN_DRAFT_STORAGE_KEY,
+      "tripshare-plan-draft",
       JSON.stringify({ request: planDraftRequestFixture, draft: planDraftFixture }),
     );
+    render(<PlanDraftWorkspace />);
+
+    expect(screen.getByLabelText("Destination")).toHaveValue("");
+    expect(
+      screen.queryByRole("heading", { level: 1, name: planDraftFixture.title }),
+    ).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("starts over on every visit: a second mount shows an empty form after a draft", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(jsonResponse(planDraftFixture));
+    const first = render(<PlanDraftWorkspace />);
+    await fillAndSubmit(user);
+    await screen.findByRole("heading", { level: 1, name: planDraftFixture.title });
+    first.unmount();
+
+    render(<PlanDraftWorkspace />);
+    expect(screen.getByLabelText("Destination")).toHaveValue("");
+    expect(
+      screen.queryByRole("heading", { level: 1, name: planDraftFixture.title }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("creates the Trip from the draft", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(jsonResponse(planDraftFixture));
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: "trip-7" }, 201));
     render(<PlanDraftWorkspace />);
+    await fillAndSubmit(user);
 
     await user.click(await screen.findByRole("button", { name: "Create trip" }));
     await user.type(screen.getByLabelText("Departure date"), "2027-03-14");
     await user.click(screen.getByRole("button", { name: "Create private trip" }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/trips/trip-7/plan"));
-    expect(window.sessionStorage.getItem(PLAN_DRAFT_STORAGE_KEY)).toBeNull();
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/plan-drafts/trips");
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/v1/plan-drafts/trips");
   });
 });
