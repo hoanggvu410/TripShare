@@ -79,7 +79,8 @@ function Field({
   const id = props.id ?? generatedId;
   const errorId = `${id}-error`;
   return (
-    <label htmlFor={id} className="grid gap-2 text-sm font-semibold">
+    // content-start: in a two-column row a neighbour's error line must not stretch this field.
+    <label htmlFor={id} className="grid content-start gap-2 text-sm font-semibold">
       <span>{label}</span>
       <Input
         {...props}
@@ -100,12 +101,16 @@ function PasswordField({
   label,
   error,
   hint,
+  labelAction,
   toggleName = "password",
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   error?: string;
+  /** Read by assistive tech through aria-describedby; it takes no row of its own. */
   hint?: string;
+  /** Sits at the end of the label line (sign-in's "Forgot password?"), so it adds no row. */
+  labelAction?: React.ReactNode;
   /** Completes "Show …" / "Hide …" on the visibility toggle. */
   toggleName?: string;
 }) {
@@ -118,8 +123,11 @@ function PasswordField({
     [hint ? hintId : undefined, error ? errorId : undefined].filter(Boolean).join(" ") ||
     props["aria-describedby"];
   return (
-    <div className="grid gap-2 text-sm font-semibold">
-      <label htmlFor={id}>{label}</label>
+    <div className="grid content-start gap-2 text-sm font-semibold">
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={id}>{label}</label>
+        {labelAction}
+      </div>
       <span className="relative block">
         <Input
           {...props}
@@ -143,7 +151,7 @@ function PasswordField({
         </button>
       </span>
       {hint ? (
-        <span id={hintId} className="text-xs font-normal leading-5 text-muted-foreground">
+        <span id={hintId} className="sr-only">
           {hint}
         </span>
       ) : null}
@@ -319,35 +327,40 @@ export function LoginForm({
 
   return (
     <div className="grid gap-4">
-      {noticeMessage ? <FormStatus message={noticeMessage} /> : null}
       <form className="grid gap-3" onSubmit={onSubmit}>
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          maxLength={254}
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <PasswordField
-          label="Password"
-          name="password"
-          autoComplete="current-password"
-          maxLength={128}
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <div className="flex justify-end">
-          <Link
-            href="/forgot-password"
-            className="text-sm font-semibold text-primary hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Forgot password?
-          </Link>
+        {/* Same slots as create account (WA-F1): its first row is Your name | Email, its second
+            Password | Confirm password, so the buttons below sit at the same height in both. */}
+        <div className="grid gap-3">
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <PasswordField
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            maxLength={128}
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            labelAction={
+              <Link
+                href="/forgot-password"
+                className="rounded-sm text-sm font-semibold text-primary hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Forgot password?
+              </Link>
+            }
+          />
         </div>
+        {/* One status line at a time: an error replaces the notice, so the form fits its frame. */}
+        {noticeMessage && !error ? <FormStatus message={noticeMessage} /> : null}
         <FormStatus error={error} />
         {unverified ? (
           <Button asChild variant="secondary">
@@ -461,53 +474,59 @@ export function RegisterForm({
   return (
     <div className="grid gap-4">
       <form className="grid gap-3" onSubmit={onSubmit}>
-        <Field
-          label="Your name"
-          name="name"
-          autoComplete="name"
-          maxLength={80}
-          required
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          maxLength={254}
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <PasswordField
-          label="Password"
-          name="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={128}
-          required
-          hint="12–128 characters."
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <PasswordField
-          id={confirmId}
-          label="Confirm password"
-          // Distinct from "Show password", and not containing "Confirm password", so a label
-          // lookup for the field never also finds its toggle.
-          toggleName="password confirmation"
-          name="confirmPassword"
-          autoComplete="new-password"
-          maxLength={128}
-          required
-          error={confirmError}
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-          onBlur={() => {
-            if (confirmPassword) setConfirmChecked(true);
-          }}
-        />
+        {/* Two columns from sm up (WA-F1): Your name | Email, Password | Confirm password; one
+            column below. Sign-in keeps single-column rows in the same slots. */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field
+            label="Your name"
+            name="name"
+            autoComplete="name"
+            maxLength={80}
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <PasswordField
+            label="Password"
+            name="password"
+            autoComplete="new-password"
+            minLength={12}
+            maxLength={128}
+            required
+            // The length rule is the placeholder and the described-by text, not a row of its own.
+            placeholder="12–128 characters"
+            hint="12–128 characters."
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <PasswordField
+            id={confirmId}
+            label="Confirm password"
+            // Distinct from "Show password", and not containing "Confirm password", so a label
+            // lookup for the field never also finds its toggle.
+            toggleName="password confirmation"
+            name="confirmPassword"
+            autoComplete="new-password"
+            maxLength={128}
+            required
+            error={confirmError}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            onBlur={() => {
+              if (confirmPassword) setConfirmChecked(true);
+            }}
+          />
+        </div>
         <FormStatus error={error} />
         {duplicate ? (
           <div className="grid gap-2 sm:grid-cols-3">

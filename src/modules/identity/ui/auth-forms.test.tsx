@@ -262,6 +262,55 @@ describe("auth forms", () => {
     expect(replace).toHaveBeenCalledWith("/login?verified=1&callbackUrl=%2Ftrips%2Fkyoto");
   });
 
+  it("keeps the two forms on the same skeleton: Forgot password? shares the Password label line", () => {
+    const { unmount } = render(<LoginForm redirectTo="/trips" googleEnabled />);
+    const forgot = screen.getByRole("link", { name: "Forgot password?" });
+    const passwordLabel = screen.getByText("Password", { selector: "label" });
+    // The link sits on the label's own row, so it adds no row that register does not have.
+    expect(forgot.parentElement).toBe(passwordLabel.parentElement);
+    // Sign-in is two single-width rows (Email, Password), then the status slot, then the buttons.
+    const fields = screen.getByLabelText("Email").closest("div.grid");
+    expect(fields).not.toHaveClass("sm:grid-cols-2");
+    expect(fields?.children).toHaveLength(2);
+    unmount();
+
+    render(<RegisterForm redirectTo="/trips" googleEnabled />);
+    const registerFields = screen.getByLabelText("Your name").closest("div.grid");
+    // Four fields in two columns from sm up: Your name | Email, then Password | Confirm password.
+    expect(registerFields).toHaveClass("sm:grid-cols-2");
+    expect(Array.from(registerFields?.querySelectorAll("input") ?? []).map((i) => i.name)).toEqual([
+      "name",
+      "email",
+      "password",
+      "confirmPassword",
+    ]);
+    expect(screen.queryByRole("link", { name: "Forgot password?" })).not.toBeInTheDocument();
+  });
+
+  it("puts the password length rule in the placeholder and the description, not in a row", () => {
+    render(<RegisterForm redirectTo="/trips" googleEnabled={false} />);
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("placeholder", "12–128 characters");
+    expect(password).toHaveAccessibleDescription("12–128 characters.");
+    // The description text is for assistive tech only; it takes no visible row.
+    expect(screen.getByText("12–128 characters.")).toHaveClass("sr-only");
+  });
+
+  it("shows the verified notice until an error takes its place", async () => {
+    const user = userEvent.setup();
+    signIn.mockResolvedValue({ ok: true, error: "CredentialsSignin", code: "CredentialsSignin" });
+    render(<LoginForm redirectTo="/trips" googleEnabled={false} notice="email-verified" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Email verified. Sign in to continue.");
+
+    await user.type(screen.getByLabelText("Email"), "linh@example.com");
+    await user.type(screen.getByLabelText("Password"), "wrong-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // One status line at a time, so the form still fits its fixed frame.
+    expect(await screen.findByRole("alert")).toHaveTextContent("Email or password is incorrect.");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("shows wrong-credential feedback inline and as a toast while clearing the password", async () => {
     const user = userEvent.setup();
     // Auth.js v5 may report a credentials failure with ok=true plus an error code.

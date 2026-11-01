@@ -19,8 +19,8 @@ export default async function RegisterModal({
     <AuthModal
       mode="register"
       callbackUrl={safeCallback}
-      title="Plan your next trip"
-      description="Make an account, then send the link to your group."
+      title="Create account"
+      description="Create a TripShare account."
     >
       <RegisterForm
         redirectTo={safeCallback}

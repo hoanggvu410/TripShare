@@ -29,7 +29,7 @@ export default async function LoginModal({
       mode="login"
       callbackUrl={safeCallback}
       title="Welcome back"
-      description="Sign in to pick up where your group left off."
+      description="Sign in to your TripShare account."
     >
       <LoginForm
         redirectTo={safeCallback}
