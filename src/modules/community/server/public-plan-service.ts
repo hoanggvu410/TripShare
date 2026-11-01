@@ -2,13 +2,19 @@ import "server-only";
 
 import { Prisma, PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
 import { decodePlanSnapshot } from "@/modules/collaboration/domain/yjs-document";
-import { decodePublicPlanCursor, encodePublicPlanCursor } from "@/modules/community/domain/cursor";
+import {
+  decodePublicPlanCursor,
+  decodePublicPlanLikesCursor,
+  encodePublicPlanCursor,
+  encodePublicPlanLikesCursor,
+} from "@/modules/community/domain/cursor";
 import {
   DESTINATION_SUGGESTION_COUNT,
   mergeDestinationSuggestions,
 } from "@/modules/community/domain/destinations";
 import type {
   PublicPlanDetailDto,
+  PublicPlanEngagementDto,
   PublicPlanListDto,
   PublicPlanListItemDto,
   PublicPlanManagementDto,
@@ -26,6 +32,7 @@ import {
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { syncItinerary } from "@/modules/planning/server";
+import { loadPublicPlanEngagement } from "@/modules/community/server/public-plan-engagement-service";
 
 const publicPlanSelect = {
   id: true,
@@ -117,7 +124,10 @@ function toManagementDto(publication: PublicPlanRow): PublicPlanManagementDto {
   };
 }
 
-function toPublicListItem(publication: PublicReadRow): PublicPlanListItemDto {
+function toPublicListItem(
+  publication: PublicReadRow,
+  engagement: PublicPlanEngagementDto,
+): PublicPlanListItemDto {
   return {
     id: publication.id,
     title: publication.title,
@@ -127,21 +137,18 @@ function toPublicListItem(publication: PublicReadRow): PublicPlanListItemDto {
     author: { name: publication.authorNameSnapshot },
     publishedAt: publication.publishedAt.toISOString(),
     coverKey: publication.coverKey,
-    // WB-B1 replaces this placeholder.
-    engagement: {
-      likeCount: publication.likeCount,
-      viewCount: publication.viewCount,
-      commentCount: 0,
-      cloneCount: 0,
-    },
+    engagement,
   };
 }
 
-function toPublicDetail(publication: PublicDetailRow): PublicPlanDetailDto {
+function toPublicDetail(
+  publication: PublicDetailRow,
+  engagement: PublicPlanEngagementDto,
+  likedByMe: boolean | null,
+): PublicPlanDetailDto {
   const snapshot = publicPlanSnapshotV1Schema.safeParse(publication.snapshot);
   if (!snapshot.success) throw new Error("Stored PublicPlan snapshot is invalid.");
-  // WB-B1 replaces this placeholder (likedByMe).
-  return { ...toPublicListItem(publication), snapshot: snapshot.data, likedByMe: null };
+  return { ...toPublicListItem(publication, engagement), snapshot: snapshot.data, likedByMe };
 }
 
 async function lockTrip(transaction: Prisma.TransactionClient, tripId: string): Promise<void> {
@@ -330,7 +337,10 @@ export async function unpublishPlan(userId: string, tripId: string): Promise<voi
 }
 
 export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<PublicPlanListDto> {
-  const cursor = input.cursor ? decodePublicPlanCursor(input.cursor) : null;
+  // Plan 31 B-D7: each sort has its own cursor kind; the wrong kind is INVALID_CURSOR.
+  const byLikes = input.sort === "likes";
+  const cursor = input.cursor && !byLikes ? decodePublicPlanCursor(input.cursor) : null;
+  const likesCursor = input.cursor && byLikes ? decodePublicPlanLikesCursor(input.cursor) : null;
   const conditions: Prisma.Sql[] = [Prisma.sql`p."status" = 'PUBLISHED'::"PublicPlanStatus"`];
 
   if (input.q) {
@@ -355,6 +365,17 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
       )
     `);
   }
+  if (likesCursor) {
+    conditions.push(Prisma.sql`
+      (
+        p."likeCount" < ${likesCursor.likeCount}
+        OR (p."likeCount" = ${likesCursor.likeCount} AND p."id" < ${likesCursor.id})
+      )
+    `);
+  }
+  const orderBy = byLikes
+    ? Prisma.sql`p."likeCount" DESC, p."id" DESC`
+    : Prisma.sql`p."publishedAt" DESC, p."id" DESC`;
 
   const rows = await prisma.$queryRaw<PublicReadRow[]>(Prisma.sql`
     SELECT
@@ -370,18 +391,21 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
       p."viewCount"
     FROM "PublicPlan" AS p
     WHERE ${Prisma.join(conditions, " AND ")}
-    ORDER BY p."publishedAt" DESC, p."id" DESC
+    ORDER BY ${orderBy}
     LIMIT ${input.limit + 1}
   `);
 
   const hasMore = rows.length > input.limit;
   const page = rows.slice(0, input.limit);
   const last = page.at(-1);
+  const engagement = await loadPublicPlanEngagement(page);
   return {
-    items: page.map(toPublicListItem),
+    items: page.map((row) => toPublicListItem(row, engagement.get(row.id)!)),
     nextCursor:
       hasMore && last
-        ? encodePublicPlanCursor({ publishedAt: last.publishedAt, id: last.id })
+        ? byLikes
+          ? encodePublicPlanLikesCursor({ likeCount: last.likeCount, id: last.id })
+          : encodePublicPlanCursor({ publishedAt: last.publishedAt, id: last.id })
         : null,
   };
 }
@@ -402,11 +426,27 @@ export async function listDestinationSuggestions(): Promise<string[]> {
   return mergeDestinationSuggestions(rows.map((row) => row.destination));
 }
 
-export async function getPublicPlan(publicPlanId: string): Promise<PublicPlanDetailDto> {
+export async function getPublicPlan(
+  publicPlanId: string,
+  viewerUserId: string | null = null,
+): Promise<PublicPlanDetailDto> {
   const publication = await prisma.publicPlan.findFirst({
     where: { id: publicPlanId, status: PublicPlanStatus.PUBLISHED },
     select: { ...publicReadSelect, snapshot: true },
   });
   if (!publication) throw publicPlanNotFound();
-  return toPublicDetail(publication);
+  const [engagement, like] = await Promise.all([
+    loadPublicPlanEngagement([publication]),
+    viewerUserId
+      ? prisma.publicPlanLike.findUnique({
+          where: { publicPlanId_userId: { publicPlanId, userId: viewerUserId } },
+          select: { userId: true },
+        })
+      : null,
+  ]);
+  return toPublicDetail(
+    publication,
+    engagement.get(publication.id)!,
+    viewerUserId ? like !== null : null,
+  );
 }

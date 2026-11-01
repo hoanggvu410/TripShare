@@ -13,6 +13,7 @@ export async function GET(request: Request) {
       durationDays: searchParams.get("durationDays") ?? undefined,
       cursor: searchParams.get("cursor") ?? undefined,
       limit: searchParams.get("limit") ?? undefined,
+      sort: searchParams.get("sort") ?? undefined,
     });
     return NextResponse.json(await listPublicPlans(input));
   } catch (error) {

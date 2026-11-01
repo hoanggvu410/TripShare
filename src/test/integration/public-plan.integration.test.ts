@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The detail route resolves the optional viewer (likedByMe) through the NextAuth session.
+vi.mock("@/auth", () => ({ auth: vi.fn(async () => null) }));
 vi.mock("@/modules/collaboration/server/liveblocks", () => ({
   canonicalRoomId: (tripId: string) => `trip:${tripId}`,
   quarantineRoomId: (tripId: string) => `trip:${tripId}:quarantine`,
