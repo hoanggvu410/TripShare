@@ -37,3 +37,7 @@ User pushed Wave B after applying the Neon migration (backup branch first) and s
 ## 2026-11-02 — Waves A and B closed
 
 Closed on the user's word ("smoke test ok"): Wave A without a numeric realtime measurement (no `realtime_auth` lines were sent), Wave B per plan 31 §10. Open: optional production engagement seed; worktree and branch cleanup needs the user's consent; full integration + E2E not repeated after the follow-ups.
+
+## 2026-11-02 — Wave C planned (plan 32)
+
+User chose an AI assistant (not member chat): travel Q&A + TripShare how-to + place cards on Explore and My Trips, streaming, not stored, free-tier limits 15/h, 50/day, 150/day global. Then added levels 1+2: read one picked trip (server-attached context, no tool calling) and "Add to trip" via the existing places route. Plan 32 READY with contracts; Appendix A awaits the user's review.
