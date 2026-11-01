@@ -7,7 +7,11 @@ import { LocalTime } from "@/shared/format/local-time";
 import { Avatar } from "@/shared/ui/avatar";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { getCover } from "@/shared/covers/catalog";
-import type { PublicPlanDetailDto } from "@/modules/community/domain/dto";
+import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
+import { CommentsSection } from "@/modules/community/ui/engagement/comments-section";
+import { EngagementStats } from "@/modules/community/ui/engagement/engagement-stats";
+import { LikeButton } from "@/modules/community/ui/engagement/like-button";
+import { ViewTracker } from "@/modules/community/ui/engagement/view-tracker";
 
 // Kept here for existing callers and tests; the component lives with the shared snapshot view.
 export { TripNotes } from "@/modules/community/ui/detail/plan-snapshot-view";
@@ -15,6 +19,10 @@ export { TripNotes } from "@/modules/community/ui/detail/plan-snapshot-view";
 export interface PublicPlanDetailProps {
   plan: PublicPlanDetailDto;
   isAuthenticated: boolean;
+  /** First page of comments, loaded on the server (Wave B). */
+  comments: PublicCommentListDto;
+  /** null for signed-out viewers. */
+  viewer: { name: string } | null;
 }
 
 function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
@@ -33,12 +41,19 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
   );
 }
 
-export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProps) {
+export function PublicPlanDetail({
+  plan,
+  isAuthenticated,
+  comments,
+  viewer,
+}: PublicPlanDetailProps) {
   const cover = getCover(plan.coverKey);
+  const signInHref = `/login?callbackUrl=${encodeURIComponent(`/plans/${encodeURIComponent(plan.id)}`)}`;
   const stopCount = plan.snapshot.days.reduce((total, day) => total + day.items.length, 0);
 
   return (
     <article className="pb-16">
+      <ViewTracker publicPlanId={plan.id} />
       <Link
         href="/discover"
         className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -78,6 +93,15 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
               durationDays={plan.durationDays}
               isAuthenticated={isAuthenticated}
             />
+            <LikeButton
+              publicPlanId={plan.id}
+              initialLiked={plan.likedByMe}
+              initialCount={plan.engagement.likeCount}
+              signInHref={signInHref}
+            />
+          </div>
+          <div className="mt-5">
+            <EngagementStats engagement={plan.engagement} />
           </div>
           <div className="mt-7 border-t border-border pt-5">
             <PublishedBy plan={plan} />
@@ -104,6 +128,14 @@ export function PublicPlanDetail({ plan, isAuthenticated }: PublicPlanDetailProp
       </header>
 
       <PlanSnapshotView snapshot={plan.snapshot} />
+
+      <CommentsSection
+        publicPlanId={plan.id}
+        initialPage={comments}
+        initialCount={plan.engagement.commentCount}
+        viewer={viewer}
+        signInHref={signInHref}
+      />
     </article>
   );
 }

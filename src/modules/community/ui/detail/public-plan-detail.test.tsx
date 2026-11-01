@@ -1,8 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PublicPlanDetail, TripNotes } from "@/modules/community/ui/detail/public-plan-detail";
-import type { PublicPlanDetailDto } from "@/modules/community/domain/dto";
+import {
+  PublicPlanDetail,
+  TripNotes,
+  type PublicPlanDetailProps,
+} from "@/modules/community/ui/detail/public-plan-detail";
+import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
 import { coverImagePath, getCover } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
 
@@ -60,11 +64,17 @@ const plan: PublicPlanDetailDto = {
   },
 };
 
+const noComments: PublicCommentListDto = { items: [], nextCursor: null };
+
+function Detail(
+  props: Pick<PublicPlanDetailProps, "plan" | "isAuthenticated"> & Partial<PublicPlanDetailProps>,
+) {
+  return <PublicPlanDetail comments={noComments} viewer={null} {...props} />;
+}
+
 describe("PublicPlanDetail", () => {
   it("shows a 1600 banner with the catalog alt text on top of the header", () => {
-    render(
-      <PublicPlanDetail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />,
-    );
+    render(<Detail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />);
 
     const header = screen.getByRole("banner");
     const banner = header.querySelector("[data-cover-key]") as HTMLElement;
@@ -76,9 +86,7 @@ describe("PublicPlanDetail", () => {
   });
 
   it("keeps the banner frame with the marble when the cover file fails to load", () => {
-    render(
-      <PublicPlanDetail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />,
-    );
+    render(<Detail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />);
     const banner = screen.getByRole("banner").querySelector("[data-cover-key]") as HTMLElement;
     const frameClasses = banner.className;
 
@@ -94,9 +102,7 @@ describe("PublicPlanDetail", () => {
 
   it("keeps the plain header when the plan has no cover or an unknown key", () => {
     for (const coverKey of [null, "retired-cover"]) {
-      const { unmount } = render(
-        <PublicPlanDetail plan={{ ...plan, coverKey }} isAuthenticated={false} />,
-      );
+      const { unmount } = render(<Detail plan={{ ...plan, coverKey }} isAuthenticated={false} />);
       const header = screen.getByRole("banner");
       expect(header.querySelector("[data-cover-state]")).toBeNull();
       expect(within(header).queryByRole("img")).not.toBeInTheDocument();
@@ -105,7 +111,7 @@ describe("PublicPlanDetail", () => {
   });
 
   it("renders allowlisted metadata and a relative-day itinerary", () => {
-    render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
+    render(<Detail plan={plan} isAuthenticated={false} />);
 
     expect(screen.getByRole("heading", { name: plan.title })).toBeVisible();
     expect(screen.getByText(plan.destination)).toBeVisible();
@@ -119,7 +125,7 @@ describe("PublicPlanDetail", () => {
   });
 
   it("renders a read-only map without the OpenStreetMap iframe and linked snapshot places", () => {
-    const { container } = render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
+    const { container } = render(<Detail plan={plan} isAuthenticated={false} />);
 
     expect(container.querySelector("iframe")).toBeNull();
     const mappedPlaces = screen.getByRole("list", { name: "Places on the map" });
@@ -130,21 +136,26 @@ describe("PublicPlanDetail", () => {
   });
 
   it("offers anonymous readers a safe login boundary without private workspace controls", () => {
-    render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
+    render(<Detail plan={plan} isAuthenticated={false} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Use this itinerary" })).toHaveAttribute(
       "href",
       "/login?callbackUrl=%2Fplans%2Fpublic-plan-1",
     );
-    expect(
-      screen.queryByText(/expense|member|comment|realtime|liveblocks/i),
-    ).not.toBeInTheDocument();
+    // Wave B: public comments are shown, but guests only get a sign-in prompt and a Like link.
+    expect(screen.queryByText(/expense|member|realtime|liveblocks/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Sign in to like this itinerary/ })).toHaveAttribute(
+      "href",
+      "/login?callbackUrl=%2Fplans%2Fpublic-plan-1",
+    );
+    expect(screen.getByRole("link", { name: "Sign in to comment" })).toBeVisible();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
   it("handles a valid snapshot without mapped places", () => {
     render(
-      <PublicPlanDetail
+      <Detail
         plan={{
           ...plan,
           durationDays: 1,
@@ -180,11 +191,11 @@ describe("PublicPlanDetail", () => {
   });
 
   it("renders the Trip notes section only when the snapshot has notes", () => {
-    const { unmount } = render(<PublicPlanDetail plan={plan} isAuthenticated={false} />);
+    const { unmount } = render(<Detail plan={plan} isAuthenticated={false} />);
     expect(screen.queryByRole("heading", { name: "Trip notes" })).not.toBeInTheDocument();
     unmount();
     render(
-      <PublicPlanDetail
+      <Detail
         plan={{ ...plan, snapshot: { ...plan.snapshot, notes: "Pack light" } }}
         isAuthenticated={false}
       />,
