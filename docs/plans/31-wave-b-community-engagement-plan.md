@@ -7,10 +7,10 @@
 - Xóa: tài khoản đã xóa mềm sẵn (`softDeleteUser`); bình luận xóa mềm (`deletedAt`); bỏ like xóa hàng; bình luận của người bị cấm ẩn khi đọc. Bảng đầy đủ ở B-D10.
 - API mới: `PUT/DELETE …/like`, `POST …/views`, `GET/POST …/comments`, `DELETE …/comments/:commentId`; list/detail thêm `engagement`, `likedByMe`, `sort`.
 - Thứ tự (tuần tự, một nhánh `wave-b/wb`): **O1 → B1 → B2 → F1 → F2 → V1 → O2**. Hợp đồng từng task: `docs/agents/tasks/wb-contracts.md`.
-- Trạng thái: **READY 2026-11-01**, chờ user chốt plan. Bắt đầu sau khi Đợt A lên `main`.
+- Trạng thái: **FROZEN 2026-11-01** (user chốt). Bắt đầu sau khi Đợt A lên `main`.
 
 - Task family: WB (Đợt B sau góp ý người dùng thử, 2026-10-28).
-- Status: **READY 2026-11-01** — mọi quyết định đã có (B-D3 bỏ nút Báo cáo; B-D5, B-D10 user chốt). Chờ user nói "chốt" để chuyển FROZEN.
+- Status: **FROZEN 2026-11-01** — user chốt plan (B-D3 bỏ nút Báo cáo; B-D5, B-D10 user chốt). Hợp đồng đóng băng: §4.1–§4.9; chỉ Orchestrator đổi.
 - Owner: Orchestrator. Người thực hiện dự kiến: Sonnet 5 (high) theo từng Task Contract, tuần tự.
 - Nhãn: **[Đã xác minh trong repo]** (đọc từ `wa-f/integration` @ `e1c3fe6`, code giống `main` @ `78cf780` + F1/F2), **[Khuyến nghị]**, **[Quyết định user]**.
 - Ước lượng: O1 1 ngày; B1 1,5 ngày; B2 1 ngày; F1 2 ngày; F2 1 ngày; V1 + O2 1 ngày. Khoảng **1,5 tuần**.

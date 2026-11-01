@@ -17,7 +17,7 @@ This file governs AI-assisted development in this repository. It is a developmen
 Live state (milestones, branches, open decisions, user-owned actions) is in **`docs/agents/STATUS.md`**. Read it first; do not rebuild it from `docs/plans/`. Each plan in `docs/plans/` starts with a TL;DR: read that before the rest. Code navigation: `docs/agents/REPO-MAP.md` (generated; run `node scripts/repo-map.mjs --check` before trusting it).
 
 - M0–M8 are complete. M9 (release) is tracked in `docs/plans/25-m9-release-plan.md`.
-- Frozen plans after M9 work: UI-02 (28), AI-01 (29), Wave A (30), Wave B (31, ready). The user opens feature work explicitly per plan; absent a frozen plan the feature freeze stands.
+- Frozen plans after M9 work: UI-02 (28), AI-01 (29), Wave A (30), Wave B (31). The user opens feature work explicitly per plan; absent a frozen plan the feature freeze stands.
 - The M6 DAG in `docs/agents/orchestrator.md` remains a worked orchestration example; it does not authorize implementation.
 - At the end of every plan, wave or merged task group the Orchestrator runs the `plan-closeout` skill (regenerates the repo map, updates the plan TL;DR, rewrites STATUS, appends LOG, refreshes memory). Task Contracts start from `docs/agents/tasks/_template.md`; handoffs are ≤ 40 lines plus a table, long evidence goes to `docs/plans/wa-drafts/`.
 
