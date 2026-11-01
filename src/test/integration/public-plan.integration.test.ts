@@ -882,6 +882,7 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
           author: { name: "Public Author" },
           publishedAt: publishedAt.toISOString(),
           coverKey: null,
+          engagement: { likeCount: 0, viewCount: 0, commentCount: 0, cloneCount: 0 },
         },
       ],
       nextCursor: null,
@@ -929,6 +930,7 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
         "description",
         "destination",
         "durationDays",
+        "engagement",
         "id",
         "publishedAt",
         "title",
@@ -1013,6 +1015,8 @@ describe("M7 PostgreSQL public PublicPlan reads", () => {
       author: { name: "Public Author" },
       publishedAt: publishedAt.toISOString(),
       coverKey: null,
+      engagement: { likeCount: 0, viewCount: 0, commentCount: 0, cloneCount: 0 },
+      likedByMe: null,
       snapshot: publicSnapshot,
     });
 
