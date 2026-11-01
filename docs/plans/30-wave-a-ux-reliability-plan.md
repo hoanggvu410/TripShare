@@ -149,3 +149,15 @@ Kết luận:
 ## 9. Bổ sung sau A1 — A5 (chờ user duyệt)
 
 **A5 — realtime-auth nhanh (backend, collaboration/planning):** đo từng bước trong `realtime-auth` trên production (log thời gian từng lời gọi Liveblocks và DB, không log nội dung); thêm đường nhanh: chỉ chạy `syncItinerary` khi DB có thao tác ngày đang chờ (pending date intent), còn lại chỉ `identifyUser`; giữ nguyên bảo đảm đúng đắn của M4/M6 (không có thao tác chờ thì Yjs và DB đã khớp theo thiết kế). Mục tiêu: "Connected" < 2 s khi ấm. Rủi ro: đụng phần đồng bộ realtime (lõi M4) → bắt buộc integration + E2E realtime + provider test Liveblocks. Ước lượng 1–2 ngày.
+
+## 10. Sau khi Wave A lên production (2026-11-01) — đo lại và việc tiếp theo
+
+Bản `78cf780` lên `www.tripshare.tech` (Vercel Ready, Production, Current). Đo trên production bằng tài khoản thử của user (Playwright, tạo 1 trip thử rồi xóa) và log Vercel `realtime_auth` do user cung cấp.
+
+- "Connected" khi mở Plan: trước Wave A 6,6–12,5 s; sau Wave A 2,8–4,2 s khi không có tranh chấp khóa, 5,4–9,2 s khi các lần mở nối tiếp nhau.
+- Log `realtime_auth`: đường nhanh hoạt động (`path: "fast"`, `connect.check` ~0,7 s, `identifyUser` 25–478 ms; tổng 1.226 ms khi không chờ khóa). Nhưng ở 3/4 lần mở nối tiếp, `db.lock` chờ **2.504–3.684 ms** (lần còn lại 15 ms).
+- Nguyên nhân: `SyncHintController` (client) gọi ngay `POST /api/v1/trips/:id/itinerary-sync` mỗi khi Plan kết nối xong; route này chạy `syncItinerary` **đầy đủ** (đo được ~4–5 s) và giữ khóa advisory của trip. Mọi `realtime-auth` hoặc đồng bộ khác của cùng trip phải chờ khóa. Với nhóm nhiều người cùng mở Plan, các lần chờ cộng dồn.
+- Cảnh báo log `SECURITY WARNING: The SSL modes 'prefer', 'require', 'verify-ca'…` từ `pg`: chỉ là cảnh báo; việc cần làm phía user là đặt `sslmode=verify-full` trong `DATABASE_URL` (Vercel) — giữ nguyên hành vi hiện tại, tránh đổi nghĩa khi `pg` v9 ra.
+- Lỗi Google `redirect_uri_mismatch` do mở bản deploy qua URL riêng của deployment (bị Vercel Authentication khóa), không phải domain chính đã đăng ký với Google; dùng `https://www.tripshare.tech`.
+
+Việc tiếp theo (user yêu cầu 2026-11-01): **WA-F1** (form đăng nhập/đăng ký đồng nhất hơn, gọn, không cuộn) và **WA-F2** (bỏ tranh chấp khóa do đồng bộ định kỳ). Contract: `docs/agents/tasks/wa-contracts.md`.

@@ -65,6 +65,39 @@ Shared header for every contract below:
 - Stop conditions (extra): the fast path would weaken a documented realtime guarantee (`docs/07-realtime-sync.md`) — stop and report.
 - Acceptance: on production (Orchestrator, user's test account) Plan "Connected" < 2 s warm.
 
+## Follow-up after Wave A deploy (2026-11-01, plan 30 §10)
+
+Baseline: `main` @ `78cf780` plus the commit that adds this section. Same shared header as above (forbidden files, no new dependency, no `.env*` access, explicit staging, `Co-Authored-By` trailer from the commit hook text, handoff template). Branches `wa-f1/auth-polish` and `wa-f2/sync-lock`, merge order F2 → F1, no file overlap.
+
+### WA-F1 — Sign-in / create-account popup: one stable frame, no scrolling (frontend)
+
+- Role: FRONTEND. Exclusive owner of `src/modules/identity/**` and the auth pages in this task.
+- User request (2026-11-01): the two forms must look like the same card. The left photo must not change size or position when switching. Create account is longer than sign-in and scrolls; rearrange it so everything shows without a scrollbar. Switching should change only a few fields. Shorten copy: drop "Plan your next trip / Make an account, then send the link to your group." and use **"Create account"** as the heading; drop "Sign in to pick up where your group left off." (sign-in keeps the heading "Welcome back").
+- Root cause found: `AuthTicket` (`src/modules/identity/ui/auth-shell.tsx`) gives the left photo column `min-h-[40rem]` (640 px) and the frame `min-h-[min(50rem,…)]`, while `AuthModal` (`src/app/(landing)/_components/auth-modal.tsx`) has `max-h-[calc(100dvh-2rem)] overflow-y-auto`. On a laptop-height viewport the whole card (photo included) scrolls and the photo follows the content height.
+- Allowed files: `src/modules/identity/ui/{auth-forms,auth-shell}.tsx` (+ tests), `src/app/(landing)/_components/auth-modal.tsx` (+ test), `src/app/(landing)/@modal/(.)login/page.tsx`, `src/app/(landing)/@modal/(.)register/page.tsx`, `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, `src/test/e2e/landing-flow.spec.ts`, and any other `src/test/e2e/*.spec.ts` only where a test asserts a text this task removes. New `docs/plans/wa-drafts/f1-docs.md`.
+- Required behaviour:
+  1. **Fixed frame:** one explicit frame height for both modes (not `min-h`), e.g. `h-[min(36rem,calc(100dvh-2rem))]`, and the left photo column `min-h-0` filling the frame with `object-cover` — identical box, crop and text position in both modes and at every state (errors, loading). The photo never scrolls or resizes.
+  2. **Same skeleton:** tabs, heading and the first field row at the same y in both modes; the primary button and "Continue with Google" at the same y too. Create account uses two-column rows from `sm` up (`Your name | Email`, `Password | Confirm password`), sign-in keeps single full-width rows in the same slots; the password-length hint goes into the field's placeholder or `aria-describedby` text without taking its own row; the "Forgot password?" link of sign-in sits where register has nothing that moves the layout.
+  3. **Copy:** headings "Welcome back" and "Create account"; no visible subtitle. Keep a screen-reader-only description so Radix `Dialog` does not warn about a missing description.
+  4. **No scrolling:** no scrollbar in the popup (or on the full `/login`, `/register` pages) at 1280×680, 1366×657, 1440×900, 1920×950, 390×844, light and dark. Below the height where it cannot fit, the form column (not the photo) may scroll.
+  5. Everything from A-D11/A-D12 stays: Google button on both, Confirm password with its client check, the server schema.
+- Required tests: component tests for the new structure and copy; a Playwright check in `landing-flow.spec.ts` that, at 1280×680 and 390×844, sign-in and create-account have identical popup box size, identical photo box size, no vertical scrollbar (`scrollHeight <= clientHeight` on the dialog and the form column) — run only that spec yourself (`corepack pnpm exec playwright test src/test/e2e/landing-flow.spec.ts`; the worktree needs env files, otherwise write and typecheck it and say so), plus the measurements table (viewport × mode → frame size, photo size, scrolls?) in the handoff.
+- Stop conditions: the form cannot fit 1280×680 without removing a field; a shared primitive or theme token must change.
+
+### WA-F2 — Stop the routine sync from blocking Plan connects (backend, realtime)
+
+- Role: BACKEND. Exclusive owner of `src/modules/planning/server/itinerary-sync-service.ts`, `src/modules/collaboration/server/realtime-service.ts`, `src/app/api/v1/trips/[tripId]/itinerary-sync/route.ts` and `src/app/api/v1/liveblocks/webhook/route.ts` in this task.
+- Evidence (plan 30 §10): `SyncHintController` (`src/modules/planning/ui/sync-hint-controller.tsx`) POSTs `/itinerary-sync` right after every Plan connect; that route runs the full `syncItinerary` (~4–5 s measured on production), holding the per-Trip advisory lock, so the next `realtime-auth` of the same Trip waited 2.5–3.7 s in `db.lock`. A group opening Plan together serializes.
+- Objective: a Plan connect and a routine hint must not wait on, or hold, the advisory lock unless there is real work to do.
+- Required changes:
+  1. **Lock-free "nothing to persist" shortcut for the hint** (`POST /itinerary-sync`, and the webhook for no-op events): keep the plan-access check for the caller (`requirePlanAccess`, no lock), then run the same read-only evidence as `connectFallbackReason` without taking the lock (quarantine, room, Yjs state, pending/forged date intent, ACL, Yjs calendar vs SQL, stored snapshot == current Yjs). No reason found → respond 200 as a successful sync without taking the lock; any reason or a failed check → the unchanged full `syncItinerary` (same lock, retries). The webhook has no caller user: same shortcut without the access check.
+  2. **Shorter lock hold in the full sync:** in `syncOnce`, run independent Liveblocks reads in parallel (quarantine/canonical room reads, Yjs read, date-intent read) where that cannot change behaviour; keep every write ordered as now.
+  3. **Observability:** one metadata-only log line per hint (`realtime_hint`: path `fast|full`, reason, totalMs, steps), like `realtime_auth`; no ids or content.
+  4. Keep every guarantee in `docs/07-realtime-sync.md` and plan 30 A5: pending date repair, quarantine recovery, missing-room creation, ACL repair, fail-closed calendar mismatch, forged intent rejection. The dynamic `import("@/modules/planning…")` count stays 1 in each of `collaboration` and `trips`.
+- Required tests: integration — hint with nothing to do takes no advisory lock and writes nothing to Liveblocks; hint with each reason (pending intent, ACL drift, stale read model, missing room, quarantine) falls back to the full sync and repairs; while a (mocked-slow) full sync holds the lock, a concurrent `realtime-auth` for a Trip that needs no repair is not blocked on the shortcut path of the hint; webhook no-op event answers 204 without the lock; the existing realtime/date-change/permission-cutover tests unchanged and green. Run `test:integration`, `test:provider:liveblocks` and `playwright test src/test/e2e/plan-flow.spec.ts` (this worktree has env files; confirm with `node scripts/check-test-db.mjs`; port 3000 free).
+- Acceptance (Orchestrator, production, user's test account after deploy): two browser contexts opening the same Trip's Plan within a second reach "Connected" without `db.lock` waits above ~200 ms in the logs; single-user "Connected" ≤ ~3 s.
+- Stop conditions: the shortcut would skip a repair that the full sync does today.
+
 ## WA-V1 — Verification
 
 - Role: VERIFIER, read-only. Review `82ae465..wave-a/wa` against these contracts and plan 30; gates full, integration, E2E; realtime guarantees; auth form behaviour; no user content in logs.
