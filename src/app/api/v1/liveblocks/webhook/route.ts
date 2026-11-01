@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { AppError } from "@/shared/http/errors";
 import { errorResponse } from "@/shared/http/route";
-import { syncItinerary } from "@/modules/planning/server";
+import { syncItineraryHint } from "@/modules/planning/server";
 
 // M9-B6: this route waits on the Liveblocks API inside a database transaction (permission
 // cutover, room lock or itinerary sync); one plan-mode change has taken 30-40 s. 300 s is the
@@ -46,7 +46,8 @@ export async function POST(request: Request) {
     const roomId = event.data.roomId;
     if (!/^trip:[^:]+$/.test(roomId)) return ignored();
     try {
-      await syncItinerary(roomId.slice(5));
+      // WA-F2: a no-op event is answered 204 without the Trip lock; real work runs the full sync.
+      await syncItineraryHint(roomId.slice(5));
     } catch (error) {
       if (error instanceof AppError && error.code === "TRIP_NOT_FOUND") return ignored();
       throw error;

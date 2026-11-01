@@ -159,8 +159,8 @@ describe("WA-A5 fast realtime connect", () => {
       const steps = (log.steps as Array<{ step: string; ms: number }>).map((entry) => entry.step);
       expect(steps).toEqual(
         expect.arrayContaining([
-          "db.lock",
           "db.access",
+          "db.snapshot",
           "lb.getRoom.quarantine",
           "lb.getRoom.canonical",
           "lb.getYjs",
@@ -169,6 +169,8 @@ describe("WA-A5 fast realtime connect", () => {
         ]),
       );
       expect(steps.some((step) => step.startsWith("sync."))).toBe(false);
+      // WA-F2: the fast path takes no advisory lock.
+      expect(steps).not.toContain("db.lock");
       // Metadata only: no user or Trip identifiers in the line.
       expect(JSON.stringify(log)).not.toContain(trip.id);
       expect(JSON.stringify(log)).not.toContain(owner.id);
