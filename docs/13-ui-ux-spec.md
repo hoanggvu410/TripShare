@@ -468,9 +468,11 @@ Members
 ## Community
 
 ```text
-Public Plan Detail
+Public Plan Detail (Like, views/clones, comments)
 Clone flow
 ```
+
+Public Plan Detail (Đợt B): nút **Like** cạnh "Use this itinerary" (khách: liên kết đăng nhập; đã đăng nhập: nút bật/tắt `aria-pressed`, cập nhật lạc quan và hoàn tác khi lỗi), dòng "N views · N clones", và mục **Comments** dưới lịch trình (ô nhập 1000 ký tự kèm dòng "Comments are public. Don't share personal information.", danh sách mới nhất trước với "Load more comments", nút xóa có xác nhận cho người viết và tác giả plan, tên "Deleted user" in nghiêng). Explore: thẻ hiện like/bình luận/xem/clone và có nút sắp xếp "Newest" / "Most liked".
 
 ## Creation
 

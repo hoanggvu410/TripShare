@@ -854,6 +854,15 @@ New private Trip
 - Public read chỉ truy cập public-safe snapshot; không cấp quyền vào Trip nguồn, Expense, member list, private Comment hoặc Liveblocks room.
 - Anonymous public reader không được mutate hoặc clone cho tới khi đăng nhập.
 
+## Like, lượt xem và bình luận (Đợt B, `docs/plans/31`)
+
+- Like, bỏ like, đăng và xóa bình luận yêu cầu authenticated `ACTIVE` user và same-origin; `DELETED`/`BANNED` nhận `403 ACCOUNT_DISABLED`. Tác giả plan được like plan của mình.
+- Chỉ plan `PUBLISHED` nhận like, lượt xem, bình luận; plan ẩn hoặc không tồn tại trả `404 PUBLIC_PLAN_NOT_FOUND` như mọi route public.
+- Đọc bình luận và số đếm là public. Tên tác giả bình luận là công khai; không lộ userId, email, ảnh. Tài khoản `DELETED` hiện "Deleted user", tài khoản `BANNED` bị ẩn bình luận khi đọc (like vẫn tính).
+- Xóa bình luận: tác giả bình luận hoặc **tác giả plan** (xóa mềm). Không có sửa, trả lời hay báo cáo.
+- `POST …/views` public, luôn `204`; không đếm tác giả, bot hoặc vượt giới hạn.
+- `likedByMe`, `isMine`, `canDelete` chỉ cho chính người xem; không có API liệt kê ai đã like.
+
 ## Clone
 
 - Clone yêu cầu authenticated `ACTIVE` user.
@@ -868,6 +877,10 @@ New private Trip
 | Read publication management state, kể cả `UNPUBLISHED` | Authenticated `ACTIVE` OWNER của Trip nguồn |
 | Publish/republish/unpublish source Trip | Authenticated `ACTIVE` OWNER của Trip nguồn |
 | Clone `PUBLISHED` PublicPlan | Authenticated `ACTIVE` user |
+| Like/unlike `PUBLISHED` PublicPlan | Authenticated `ACTIVE` user |
+| Read comments, counts | Public |
+| Post comment on `PUBLISHED` PublicPlan | Authenticated `ACTIVE` user |
+| Delete (soft) a comment | Authenticated `ACTIVE` comment author or plan author |
 | Access source private Trip | Private Trip permission hiện có; public read không cấp thêm quyền |
 
 Khi Trip nguồn bị hard delete, cùng transaction phải unpublish publication và null `sourceTripId`. Khi author chuyển sang `DELETED` hoặc `BANNED`, account-lifecycle operation phải unpublish mọi publication của author. Các clone đã tạo trước đó giữ nguyên.

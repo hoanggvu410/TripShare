@@ -635,6 +635,12 @@ apply denied
 
 # 14. Community tests
 
+## Engagement (Đợt B)
+
+- Integration (`src/test/integration/public-plan-engagement.integration.test.ts`, `public-plan-comment.integration.test.ts`): ma trận quyền và lỗi cho like/views/comments (khách, ACTIVE, DELETED/BANNED, plan ẩn, sai origin); like đồng thời (20 người) giữ `likeCount` = số hàng; `updatedAt` không đổi; like của tài khoản đã xóa/bị cấm còn; lượt xem dedupe theo ngày, bỏ tác giả/bot, luôn 204, vượt giới hạn không đếm; `sort=likes` keyset ổn định và cursor khác loại bị từ chối; `engagement` đếm đúng (bỏ bình luận đã xóa và của BANNED); bình luận xóa mềm giữ hàng và nội dung; CHECK DB độc lập với service.
+- Component: `like-button`, `view-tracker` (Strict Mode chỉ gửi một request), `comments-section`, `discover` (số đếm, link sắp xếp).
+- E2E `src/test/e2e/engagement-flow.spec.ts`: khách đọc, người dùng like và bình luận, tác giả xóa, số đếm trên Explore.
+
 ## Physical schema và publish
 
 Integration/API tests với PostgreSQL thật phải verify:

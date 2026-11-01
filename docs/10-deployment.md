@@ -139,6 +139,8 @@ Các route chờ Liveblocks trong một transaction (đổi plan mode, đổi ng
 
 Schema changes dùng Prisma migration.
 
+Đợt B thêm migration `20261103000000_public_plan_engagement` (chỉ thêm bảng/cột/index/CHECK; `ADD COLUMN … DEFAULT 0` không viết lại bảng). Áp lên production **trước** khi deploy code mới; rollback code không cần rollback migration. Chạy bằng `DATABASE_URL_UNPOOLED` theo `docs/release-runbook.md`, chỉ khi user đồng ý.
+
 Flow:
 
 ```text

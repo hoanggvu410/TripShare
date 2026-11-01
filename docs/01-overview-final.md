@@ -4,7 +4,7 @@
 
 TripShare là một web app kết hợp lập kế hoạch chuyến đi cộng tác, quản lý chi phí nhóm và thư viện kế hoạch du lịch cộng đồng. Một nhóm có thể cùng xây dựng Plan riêng tư theo thời gian thực, tính toán chia tiền, sau đó OWNER xuất bản một snapshot an toàn để người khác khám phá và clone thành Trip riêng.
 
-TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉnh có thể tái sử dụng, không phải công cụ đánh giá địa điểm hay mạng xã hội kiểu Facebook. v1 không có follow, feed, likes, public comments hoặc chat.
+TripShare tập trung vào **Community Travel Plans**: kế hoạch hoàn chỉnh có thể tái sử dụng, không phải công cụ đánh giá địa điểm hay mạng xã hội kiểu Facebook. Không có follow, feed hoặc chat. Từ Đợt B (`docs/plans/31-wave-b-community-engagement-plan.md`) plan công khai có like, lượt xem và bình luận công khai (không reply, không sửa, không báo cáo).
 
 ## 2. Vấn đề đang giải quyết
 
@@ -111,7 +111,7 @@ Thay cho route optimization (v1 Stretch cũ, bỏ theo quyết định của use
 | Tính năng | Lý do tạm gác |
 |---|---|
 | Archive, Notifications, global Search, Weather, Packing List, Budget và Trip Readiness | Là roadmap sau v1; cần contract/schema/provider riêng và không chặn luồng Core + Community |
-| Mạng xã hội đầy đủ: follow, DM/chat, notification feed, likes, public comments, social graph | Community v1 chỉ tập trung Publish, Explore và Clone kế hoạch |
+| Mạng xã hội đầy đủ: follow, DM/chat, notification feed, social graph, báo cáo/kiểm duyệt bình luận, reply lồng nhau | Community tập trung Publish, Explore, Clone, và (Đợt B) like, lượt xem, bình luận công khai trên plan |
 | Upload ảnh (avatar, ảnh bìa riêng) | v1 chỉ có ảnh bìa tuyển sẵn (M9-F5); upload cần storage và kiểm duyệt riêng, quyết định sau |
 | Tích hợp đặt vé/booking | Phụ thuộc đối tác bên thứ ba, không phải vấn đề cốt lõi đang giải quyết |
 | AI ngoài bản nháp lịch trình: chatbot hỏi đáp, AI đọc hoặc sửa Trip đã có (gợi ý trong Plan đang mở), RAG/embedding | AI-01 chỉ lập bản nháp cho một Trip mới từ yêu cầu có cấu trúc; các phần này cần dữ liệu riêng tư hoặc hạ tầng retrieval riêng, xem xét sau khi lõi sản phẩm ổn định |

@@ -63,6 +63,15 @@ Làm trên `https://www.tripshare.tech` với tài khoản thật; ghi ngày, ng
 
 Kiểm thêm webhook Liveblocks: sau bước 5, dashboard Liveblocks có lần gửi mới với mã 2xx.
 
+**Đợt B (like, lượt xem, bình luận)** — migration `20261103000000_public_plan_engagement` phải được áp **trước** khi code deploy (bước 2 ở trên: `migrate status` phải liệt kê nó là pending, `migrate deploy` rồi `migrate status` phải "up to date"). Smoke thêm:
+
+| # | Bước | Đạt khi |
+| --- | --- | --- |
+| B1 | Tài khoản A đã publish một plan; tài khoản B mở `/plans/<id>` | Thấy Like, "N views · N clones", mục Comments; mở lại cùng ngày không tăng lượt xem của B |
+| B2 | B bấm Like rồi bình luận | Nút thành "Liked" (số tăng 1); bình luận hiện đầu danh sách; tải lại vẫn còn |
+| B3 | A xóa bình luận của B | Bình luận biến mất; B không còn thấy; `/discover` đếm bình luận giảm |
+| B4 | `/discover` ở cửa sổ ẩn danh, bấm "Most liked" | Thẻ có số like/bình luận/xem/clone; plan có like xếp trước |
+
 ## 4. Rollback
 
 - **App lỗi, schema không đổi:** Vercel → Deployments → bản trước → **Promote to Production** (hoặc Instant Rollback). Kiểm `/api/health`.

@@ -1318,7 +1318,21 @@ M9-F5: sau khi khóa Trip (`FOR UPDATE`), publish đọc `Trip.coverKey` và ghi
 
 `listDestinationSuggestions()` (M9-F7) trả tối đa 4 điểm đến để gợi ý dưới ô tìm Explore: nhóm PublicPlan `PUBLISHED` theo `lower(destination)` (lấy cách viết của bản publish mới nhất), sắp theo số plan giảm dần rồi thời điểm publish mới nhất; nếu thiếu thì bù bằng danh sách cố định `Đà Nẵng`, `Hội An`, `Tokyo`, `Paris` (`src/modules/community/domain/destinations.ts`), bỏ trùng không phân biệt hoa thường. Chỉ đọc, không có route riêng; trang `/discover` gọi trực tiếp.
 
+`listPublicPlans()` nhận `sort` (`newest` mặc định | `likes`, Đợt B): `likes` sắp `(likeCount DESC, id DESC)` với cursor `v: 2`; mỗi trang gắn `engagement` từ `loadPublicPlanEngagement()`. `getPublicPlan(id, viewerUserId?)` trả thêm `engagement` và `likedByMe`.
+
 `getPublicPlan()` chỉ trả persisted `PUBLISHED` metadata/snapshot. Plan ẩn và không tồn tại đều thành `PUBLIC_PLAN_NOT_FOUND`; không join Trip nguồn hoặc Liveblocks room.
+
+---
+
+# 19b. publicPlanEngagementService và publicPlanCommentService (Đợt B)
+
+`community/server/public-plan-engagement-service.ts`:
+
+- `setPublicPlanLike(userId, publicPlanId, liked)`: một transaction. Khóa `User` (`FOR SHARE`, yêu cầu `ACTIVE`) **rồi** `PublicPlan` (`FOR UPDATE`, yêu cầu `PUBLISHED`); chèn (`ON CONFLICT DO NOTHING`) hoặc xóa hàng `PublicPlanLike`; nếu hàng đổi thì `likeCount ± 1` bằng SQL thô (không dùng `prisma.publicPlan.update` để `updatedAt` không đổi). Idempotent.
+- `recordPublicPlanView(...)`: bỏ qua bot/User-Agent rỗng; `viewerKey` = sha256 rút gọn của `u:<userId>` hoặc `g:<ip>|<ua>`; một câu SQL (CTE) chỉ cộng `viewCount` khi chèn được hàng `PublicPlanView` mới và người xem không phải tác giả; 1% lượt gọi xóa hàng `day < hôm nay − 1`.
+- `loadPublicPlanEngagement(rows)`: hai truy vấn gom nhóm chạy song song cho `commentCount` (bỏ bình luận đã xóa và của `BANNED`) và `cloneCount` (`Trip.sourcePublicPlanId`).
+
+`community/server/public-plan-comment-service.ts`: `listPublicPlanComments` (public, keyset mới nhất trước, ẩn đã xóa và `BANNED`), `createPublicPlanComment` (khóa `User` rồi `PublicPlan` `FOR SHARE`), `deletePublicPlanComment` (khóa hàng bình luận `FOR UPDATE`; tác giả bình luận hoặc tác giả plan; đặt `deletedAt`, không đổi `content`). Thứ tự khóa luôn `User` → `PublicPlan` → `PublicPlanComment`, khớp `withAccountPermissionCutover` (ban/xóa tài khoản).
 
 ---
 

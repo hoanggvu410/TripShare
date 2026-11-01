@@ -7,7 +7,7 @@
 - Xóa: tài khoản đã xóa mềm sẵn (`softDeleteUser`); bình luận xóa mềm (`deletedAt`); bỏ like xóa hàng; bình luận của người bị cấm ẩn khi đọc. Bảng đầy đủ ở B-D10.
 - API mới: `PUT/DELETE …/like`, `POST …/views`, `GET/POST …/comments`, `DELETE …/comments/:commentId`; list/detail thêm `engagement`, `likedByMe`, `sort`.
 - Thứ tự (tuần tự, một nhánh `wave-b/wb`): **O1 → B1 → B2 → F1 → F2 → V1 → O2**. Hợp đồng từng task: `docs/agents/tasks/wb-contracts.md`.
-- Trạng thái: **FROZEN 2026-11-01** (user chốt). Bắt đầu sau khi Đợt A lên `main`.
+- Trạng thái (2026-11-02): **code xong và V1 PASS trên nhánh `wave-b/wb` (HEAD `8622fed` + docs O2), chưa merge `main`.** Migration đã áp lên DB test, **chưa áp lên Neon production**. Thứ tự release: migrate Neon (user đồng ý) → merge `main` → user push → smoke §8.
 
 - Task family: WB (Đợt B sau góp ý người dùng thử, 2026-10-28).
 - Status: **FROZEN 2026-11-01** — user chốt plan (B-D3 bỏ nút Báo cáo; B-D5, B-D10 user chốt). Hợp đồng đóng băng: §4.1–§4.9; chỉ Orchestrator đổi.
@@ -709,4 +709,20 @@ Lệnh chung: `corepack pnpm typecheck`, `corepack pnpm lint`, `corepack pnpm fo
 
 ## 10. Kết quả thực hiện
 
-Chưa bắt đầu.
+Nhánh `wave-b/wb` (worktree `D:/tripshare-worktrees/wave-b`), từ `main` @ `b4b8a58`. Thực hiện tuần tự bởi một agent (Sonnet 5.5), V1 do agent `verifier` độc lập.
+
+| Task | Commit | Kết quả (lệnh đã chạy) |
+|---|---|---|
+| O1 | `b89a336`, `68db759` | Migration SQL viết tay từ §4.2 (lệnh `prisma migrate diff` không in gì khi chạy không có env; sau đó `migrate diff` từ DB đã deploy sang `schema.prisma` với `--exit-code` trả 0 = không lệch). Trên schema tạm trong `tripshare_test`: (a) DB trống áp 10/10; (b) 9 migration cũ + dữ liệu, rồi áp migration mới: 10/10, hàng cũ còn, `likeCount = viewCount = 0`; 5 ràng buộc CHECK từ chối đúng (`likeCount`/`viewCount` âm, nội dung rỗng/trắng/1001 ký tự), 1000 ký tự được nhận. Áp lên `tripshare_test` (`migrate status`: up to date). `corepack pnpm build` pass. Unit 710/710 |
+| B1 | `8b3d568` | `public-plan-engagement.integration.test.ts` 17/17; `public-plan.integration` 20/20, `clone-plan.integration` pass |
+| B2 | `f797955` | `public-plan-comment.integration.test.ts` 15/15 |
+| F1 | `b47446d` | Unit `community/ui` 121/121 khi đó; E2E `engagement-flow`, `community-flow`, `publication-flow` pass |
+| F2 | `57860e3` | Unit 736/736 toàn repo; E2E `engagement-flow` (có phần Explore) pass |
+| V1 | báo cáo của `verifier` | **PASS**, 0 Blocker, 0 Major, 4 Minor. Gate: typecheck, lint, format, unit 736/736, boundary 51 file 0 leak, ngoại lệ import 1/1, `git diff --check`, `build`, integration 15 file 183/183 (lần đầu 1 file `date-change` timeout 60 s do gọi Liveblocks thật, chạy lại riêng 11/11 và cả suite 183/183), E2E 16/16 |
+| Sửa 4 Minor | `8622fed` | Focus về tiêu đề sau khi xóa bình luận (+ test); nhãn nút Like cố định "Like this itinerary, N likes" và `aria-pressed` mang trạng thái (**lệch có chủ đích so với §4.10**, theo đề xuất của verifier); đổi câu CTA Explore thành "…trip comments stay private" và nút sắp xếp cao 44 px; test republish dùng `publishPlan` thật. Sau đó: unit community 278/278, integration engagement 17/17, E2E `engagement-flow` pass |
+
+Ảnh chụp 1440 và 390, sáng và tối (chế độ tối bật bằng `localStorage["tripshare-theme"]="dark"`), trang chi tiết và Explore: bố cục đúng, từ dài tự xuống dòng, không tràn. Cảnh báo hydration trong console khi chụp là do Playwright chèn `caret-color` vào ô nhập, không phải lỗi app.
+
+**Chưa kiểm:** migration trên Neon production; hành vi trên production; điều hướng bàn phím bằng trình duyệt thật (chỉ đọc code); chạy lại toàn bộ integration/E2E sau 4 sửa Minor (chỉ các file liên quan).
+
+**Còn mở:** chốt thời điểm migrate Neon; smoke §8; xóa tài khoản vẫn chỉ qua runbook (không có route người dùng); backlog xóa `name`/`image` khi xóa tài khoản.

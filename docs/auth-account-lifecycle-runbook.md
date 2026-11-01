@@ -54,6 +54,27 @@ Postconditions:
 - re-registration always produces a new User ID and never restores old memberships/history;
 - stale JWTs for the deleted User are blocked by the current-User status check.
 
+## Effect on likes and public comments (Wave B)
+
+Neither transition touches `PublicPlanLike` or `PublicPlanComment`; the effect is applied when reading:
+
+- Likes of `BANNED` and `DELETED` accounts stay in `PublicPlan.likeCount` (plan 31 B-D5).
+- Comments of a `DELETED` account stay visible under the name **"Deleted user"**.
+- Comments of a `BANNED` account are hidden while the account is banned and reappear if the status returns to `ACTIVE`; nothing is rewritten.
+- The plans the account authored are already unpublished by the transaction, so likes, views and comments on them disappear from the public site with them and return if the plan is published again.
+
+## Moderating a public comment by hand (Wave B)
+
+There is no report button and no admin UI. The plan author and the comment author can delete a comment in the app. For anything else, soft-delete it in the database (same effect as the in-app delete; the row and text are kept for review):
+
+```sql
+UPDATE "PublicPlanComment" SET "deletedAt" = now() WHERE "id" = '<commentId>' AND "deletedAt" IS NULL;
+-- restore a wrongly hidden comment:
+UPDATE "PublicPlanComment" SET "deletedAt" = NULL WHERE "id" = '<commentId>';
+```
+
+Identify the comment by its `id` (and `publicPlanId`) first; never run these statements without a `WHERE` on `id`. `likeCount` and `viewCount` must never be edited by hand: `likeCount` always equals the number of `PublicPlanLike` rows of the plan.
+
 ## Failure handling
 
 Both functions use a single database transaction. If any write fails, including publication unpublish, the whole transition rolls back. Do not manually complete only the remaining statements. Investigate the failure, verify the current row/token/account/publication state, then retry the complete function.

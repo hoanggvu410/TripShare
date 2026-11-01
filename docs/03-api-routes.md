@@ -1402,13 +1402,14 @@ Explore các public plan đang `PUBLISHED`.
 q?             PostgreSQL full-text token search trên title, destination, description
 destination?   case-insensitive exact destination filter
 durationDays?  positive integer, exact duration filter
-cursor?        opaque cursor do response trước trả về
+sort?          `newest` (mặc định) hoặc `likes`; giá trị khác trả `400 VALIDATION_ERROR`
+cursor?        opaque cursor do response trước trả về; phải đi cùng `sort` đã tạo ra nó
 limit?         mặc định 20, tối đa 50
 ```
 
 `durationDays <= 0`, `limit <= 0` hoặc `limit > 50` trả `400` theo error shape chung.
 
-V1 chỉ có sort `latest`, luôn theo `(publishedAt DESC, id DESC)`. Cursor encode cặp `(publishedAt, id)` nhưng client phải coi cursor là opaque. Trang kế tiếp dùng keyset predicate:
+`sort=newest` (mặc định) theo `(publishedAt DESC, id DESC)`; `sort=likes` (Đợt B) theo `(likeCount DESC, id DESC)` với cursor riêng (`v: 2`). Cursor của sort này dùng cho sort kia trả `400 INVALID_CURSOR`. Khi like đổi giữa hai trang, một plan có thể lặp hoặc lệch một chỗ. Cursor encode cặp `(publishedAt, id)` nhưng client phải coi cursor là opaque. Trang kế tiếp dùng keyset predicate:
 
 ```text
 publishedAt < cursor.publishedAt
@@ -1428,7 +1429,8 @@ OR (publishedAt = cursor.publishedAt AND id < cursor.id)
       "durationDays": 3,
       "author": { "name": "An Nguyen" },
       "publishedAt": "2026-05-04T09:30:00.000Z",
-      "coverKey": "coral-sea"
+      "coverKey": "coral-sea",
+      "engagement": { "likeCount": 12, "viewCount": 340, "commentCount": 3, "cloneCount": 5 }
     }
   ],
   "nextCursor": "opaque_cursor_or_null"
@@ -1439,6 +1441,8 @@ List item không chứa `snapshot`; có `coverKey` (key catalog hoặc `null`, M
 
 Client phải bỏ cursor và tải lại từ trang đầu khi đổi `q` hoặc filter. Republish có thể đưa một plan lên trước cursor hiện tại; client refresh Explore để thấy thứ tự mới.
 
+`engagement.commentCount` chỉ tính bình luận đang hiển thị; `cloneCount` đếm Trip clone còn tồn tại; cả hai tính khi đọc.
+
 ---
 
 ## `GET /api/v1/public-plans/:publicPlanId`
@@ -1447,7 +1451,55 @@ Client phải bỏ cursor và tải lại từ trang đầu khi đổi `q` hoặ
 
 **Permission:** public; không cần authentication hoặc Trip membership.
 
-**Response:** `200 OK`, dùng public representation đầy đủ ở đầu mục 11. Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN_NOT_FOUND`; không expose hidden status. Route không query hoặc expose private Trip, members, expenses, comments hay Liveblocks room state.
+**Response:** `200 OK`, dùng public representation đầy đủ ở đầu mục 11, thêm `engagement` (như list) và `likedByMe` (`true`/`false` khi đã đăng nhập, `null` với khách). Plan không tồn tại hoặc đang `UNPUBLISHED` đều trả `404 PUBLIC_PLAN_NOT_FOUND`; không expose hidden status. Route không query hoặc expose private Trip, members, expenses, comments hay Liveblocks room state.
+
+---
+
+## Like, lượt xem và bình luận của public plan (Đợt B)
+
+Mọi route ghi: same-origin (`403 INVALID_ORIGIN`); plan không tồn tại hoặc `UNPUBLISHED` trả `404 PUBLIC_PLAN_NOT_FOUND`. Giới hạn tốc độ dùng `RateLimitBucket` (`429 RATE_LIMITED` kèm `Retry-After`). Mọi transaction khóa `User` trước `PublicPlan`.
+
+### `PUT` / `DELETE /api/v1/public-plans/:publicPlanId/like`
+
+**Permission:** user `ACTIVE` (`401 AUTH_REQUIRED`, `403 ACCOUNT_DISABLED`). Tác giả được like plan của mình. Idempotent. Giới hạn 60 yêu cầu/phút/người.
+
+**Response `200`:** `{ "liked": true, "likeCount": 13 }` (`liked: false` cho DELETE). `likeCount` đổi trong cùng transaction với hàng like; `PublicPlan.updatedAt` không đổi.
+
+### `POST /api/v1/public-plans/:publicPlanId/views`
+
+**Permission:** public (khách và người đăng nhập), same-origin. **Luôn `204` không body**, dù lượt xem có được tính hay không (không cho dò plan ẩn, bot, giới hạn). Tính 1 lượt/người/plan/ngày UTC; không tính tác giả, User-Agent rỗng hoặc của bot; vượt 120 lượt/giờ (người đăng nhập theo user, khách theo IP) thì không đếm.
+
+### `GET /api/v1/public-plans/:publicPlanId/comments?cursor=&limit=`
+
+**Permission:** public. `limit` mặc định 20, tối đa 50 (`400 VALIDATION_ERROR`); cursor sai `400 INVALID_CURSOR`. Mới nhất trước, keyset `(createdAt, id)`. Ẩn bình luận đã xóa và của tác giả `BANNED`.
+
+```json
+{
+  "items": [
+    {
+      "id": "cmt_1",
+      "content": "Go early to beat the heat!",
+      "createdAt": "2026-11-03T08:00:00.000Z",
+      "author": { "name": "Lan", "deleted": false, "avatarSeed": "9f2c4a7e1b3d5806" },
+      "isMine": false,
+      "canDelete": false
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+`author.name` là **"Deleted user"** (`deleted: true`) với tài khoản `DELETED`, "Traveler" khi tên rỗng. `avatarSeed` là băm một chiều của userId. `isMine`/`canDelete` tính theo người xem (`canDelete`: là tác giả bình luận hoặc tác giả plan). Không trả userId, email, ảnh.
+
+### `POST /api/v1/public-plans/:publicPlanId/comments`
+
+**Permission:** user `ACTIVE`; 10 bình luận/giờ/người. **Request:** `{ "content": "…" }` strict, trim, 1–1000 ký tự, văn bản thuần (`400 VALIDATION_ERROR` / `INVALID_JSON`). **Response `201`:** một `PublicCommentDto` như trên (`isMine` và `canDelete` là `true`).
+
+### `DELETE /api/v1/public-plans/:publicPlanId/comments/:commentId`
+
+**Permission:** user `ACTIVE` là tác giả bình luận **hoặc** tác giả plan; người khác `403 FORBIDDEN`. Bình luận không thuộc plan này hoặc không tồn tại: `404 COMMENT_NOT_FOUND`. **Xóa mềm** (`deletedAt`), idempotent, `204`.
+
+Không có route sửa, trả lời hay báo cáo bình luận plan công khai.
 
 ---
 
@@ -1673,6 +1725,12 @@ Trip được tạo atomically giống clone (Trip `planMode = EDIT`, OWNER Trip
 | GET    | `/api/v1/public-plans`                     | Public                                                   |
 | GET    | `/api/v1/public-plans/:publicPlanId`       | Public                                                   |
 | POST   | `/api/v1/public-plans/:publicPlanId/clone` | Authenticated ACTIVE user                                |
+| PUT    | `/api/v1/public-plans/:publicPlanId/like`  | Authenticated ACTIVE user; same-origin                   |
+| DELETE | `/api/v1/public-plans/:publicPlanId/like`  | Authenticated ACTIVE user; same-origin                   |
+| POST   | `/api/v1/public-plans/:publicPlanId/views` | Public; same-origin; luôn `204`                          |
+| GET    | `/api/v1/public-plans/:publicPlanId/comments` | Public                                                |
+| POST   | `/api/v1/public-plans/:publicPlanId/comments` | Authenticated ACTIVE user; same-origin                |
+| DELETE | `/api/v1/public-plans/:publicPlanId/comments/:commentId` | ACTIVE comment author or plan author; soft delete |
 | POST   | `/api/v1/plan-drafts`                      | Authenticated ACTIVE user; same-origin; cần `AI_API_KEY` |
 | POST   | `/api/v1/plan-drafts/trips`                | Authenticated ACTIVE user; same-origin                   |
 
@@ -1700,7 +1758,7 @@ Không có:
 PATCH /comments/:commentId
 ```
 
-Comment chỉ create/delete.
+Comment chỉ create/delete. Điều này áp dụng cả cho bình luận trên plan công khai (Đợt B); không có route báo cáo.
 
 ### Không có settlement persistence
 

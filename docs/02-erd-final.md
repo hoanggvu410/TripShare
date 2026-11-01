@@ -311,6 +311,8 @@ Một chuyến đi cụ thể — đơn vị gốc mà mọi dữ liệu khác (
 | sourcePublicPlanId | String? | **FK → PublicPlan.id**, optional, `onDelete: Restrict` | lineage của Trip clone; null với Trip được tạo trực tiếp |
 | sourceAuthorId | String? | **FK → User.id**, optional, `onDelete: Restrict` | tác giả gốc tại thời điểm clone; không cấp quyền vào nguồn |
 | sourceAuthorNameSnapshot | String? | optional | tên attribution cố định tại thời điểm clone |
+| likeCount | Int | mặc định 0, **Check >= 0** | Đợt B: luôn bằng số hàng `PublicPlanLike` của plan; chỉ đổi trong transaction like/unlike |
+| viewCount | Int | mặc định 0, **Check >= 0** | Đợt B: số lượt xem đã dedupe theo (người xem, ngày UTC); không tính lại được |
 | coverKey | String? | `VARCHAR(64)`, optional, **không CHECK** | M9-F5: key ảnh bìa trong catalog `src/shared/covers/catalog.ts`; chỉ OWNER đổi qua `PUT /cover`; `NULL` = marble. Server chỉ ghi key có trong catalog; key đã bị bỏ khỏi catalog vẫn được đọc lại và UI fallback marble |
 | createdAt | DateTime | | |
 | updatedAt | DateTime | | |
@@ -487,6 +489,47 @@ CHECK (
 
 `onDelete: Restrict` buộc service thực hiện lifecycle operation đã định nghĩa thay vì vô tình cascade/xóa liên kết nguồn. JSON shape và các invariant tham chiếu bên trong snapshot vẫn do service validate.
 
+## Engagement của PublicPlan (Đợt B, migration `20261103000000_public_plan_engagement`)
+
+Migration chỉ thêm. `commentCount` và `cloneCount` **không có cột**: tính khi đọc (xem `docs/plans/31`, B-D8).
+
+### PublicPlanLike
+
+| Field | Type | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| publicPlanId | String | **PK (cùng userId)**, FK → PublicPlan.id, `onDelete: Cascade` | |
+| userId | String | **PK**, FK → User.id, `onDelete: Restrict` | tài khoản `DELETED`/`BANNED` vẫn giữ like |
+| createdAt | Timestamptz(3) | mặc định now | |
+
+Index `(userId)`. Bỏ like = xóa hàng (công tắc bật/tắt).
+
+### PublicPlanView
+
+Chỉ để chống đếm trùng `PublicPlan.viewCount`.
+
+| Field | Type | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| publicPlanId | String | **PK**, FK → PublicPlan.id, `onDelete: Cascade` | |
+| viewerKey | Char(32) | **PK** | 32 hex đầu của sha256(`u:`+userId) hoặc sha256(`g:`+IP+`|`+User-Agent); không lưu IP/UA thô |
+| day | Date | **PK** | ngày UTC của lượt xem |
+
+Index `(day)`. Xóa cứng hàng cũ hơn hôm qua (xác suất 1% mỗi lượt xem được ghi); `viewCount` giữ nguyên.
+
+### PublicPlanComment
+
+| Field | Type | Ràng buộc | Ghi chú |
+|---|---|---|---|
+| id | String | **PK** | cuid |
+| publicPlanId | String | FK → PublicPlan.id, `onDelete: Cascade` | |
+| authorId | String | FK → User.id, `onDelete: Restrict` | |
+| content | Text | **Check** `char_length BETWEEN 1 AND 1000 AND btrim(content) <> ''` | văn bản thuần |
+| deletedAt | Timestamptz(3)? | | **xóa mềm**: không bao giờ trả qua API; nội dung giữ để tra soát |
+| createdAt | Timestamptz(3) | mặc định now | |
+
+Index `(publicPlanId, createdAt DESC, id DESC)` và `(authorId)`. Khi đọc, ẩn bình luận có `deletedAt` và bình luận của tác giả `BANNED` (không sửa dữ liệu; gỡ cấm thì hiện lại); tác giả `DELETED` hiện tên "Deleted user".
+
+Index mới khác: `PublicPlan(status, likeCount DESC, id DESC)` cho "Most liked"; `Trip(sourcePublicPlanId)` cho `cloneCount`.
+
 ## RateLimitBucket (M9-B2)
 
 | Field | Type | Ràng buộc | Mô tả |
@@ -547,7 +590,7 @@ Google OAuth identity lưu trong `Account`. Email verification/password reset d�
 Publish đọc authoritative Plan state hiện tại, tạo public-safe JSON snapshot và lưu metadata quan hệ. Private edit không tự cập nhật publication; republish giữ ID, thay metadata/snapshot và cập nhật `publishedAt`. Unpublish đổi `status`, không xóa row.
 
 **12. Public dates và clone lineage không phụ thuộc lịch hoặc ID riêng tư của nguồn.**
-Snapshot dùng relative `Day 1…N`, snapshot-local place keys và optional local time `HH:mm`. Clone nhận `startDate`, tạo toàn bộ ID/YjsDocument mới và lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot` để attribution. Likes, public comments, upload media và AI/vector infrastructure không thuộc v1 (ảnh bìa tuyển sẵn của M9-F5 xem quyết định 14).
+Snapshot dùng relative `Day 1…N`, snapshot-local place keys và optional local time `HH:mm`. Clone nhận `startDate`, tạo toàn bộ ID/YjsDocument mới và lưu `sourcePublicPlanId`, `sourceAuthorId`, `sourceAuthorNameSnapshot` để attribution. Upload media và AI/vector infrastructure không thuộc v1 (ảnh bìa tuyển sẵn của M9-F5 xem quyết định 14). Like, lượt xem và bình luận công khai do Đợt B thêm (xem mục "Engagement của PublicPlan").
 
 **13. D-M4-03 — Place tombstone/soft delete.** Migration M4 bổ sung nullable `Place.archivedAt`; migrations 001–003 không sửa. Normal DELETE chỉ đặt `archivedAt = now()` sau khi xác nhận authoritative Yjs hiện không tham chiếu Place; nếu đang tham chiếu, trả `409 PLACE_IN_USE` và client gỡ tham chiếu qua Yjs trước. DELETE không mutate Yjs. Place đã archive không xuất hiện trong catalog/list/detail bình thường, không thể PATCH/chọn cho item mới/restore trong v1; ID không tái sử dụng, tạo lại địa điểm thực tế phải có ID mới. Comment và User relation lịch sử vẫn được giữ. Tham chiếu Yjs về Place đã archive cùng Trip là tombstone hợp lệ, khác với ID không tồn tại hoặc thuộc Trip khác (cả hai invalid); materialized itinerary có thể giữ FK tới row archive để render trạng thái an toàn “Removed place”, không hồi sinh Place. Trip deletion vẫn physical cascade cả active và archived Place sau khi xóa itinerary projection.
 
@@ -591,3 +634,4 @@ v1 **không tối ưu theo giờ mở cửa, time window hoặc thời lượng 
 - B-tree index trên `(status, durationDays, publishedAt DESC, id DESC)` — hỗ trợ duration filter khi không có destination
 - expression index GIN trên `to_tsvector('simple', title || ' ' || destination || ' ' || coalesce(description, ''))` — text search bằng `plainto_tsquery('simple', q)`; tạo bằng SQL migration
 - `PublicPlan(authorId, status)` — unpublish toàn bộ publication khi author chuyển sang `DELETED`/`BANNED`
+- `PublicPlan(status, likeCount DESC, id DESC)` — Explore `sort=likes` (Đợt B); `Trip(sourcePublicPlanId)` — đếm clone
