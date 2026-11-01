@@ -1,0 +1,156 @@
+# TripShare repo map
+
+<!-- repo-map commit: dc76a19 -->
+Generated 2026-11-01 from `wa-f/integration` @ `dc76a19` by `node scripts/repo-map.mjs` (do not edit by hand).
+
+**Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
+Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
+
+## Rules in one glance
+- Module rank (a module may import only lower ones): collaboration < identity < trips < expenses, planning < community; expenses and planning never import each other. `shared/` never imports modules.
+- From outside a module import only `@/modules/<m>/server` (server code) or `@/modules/identity/session` (src/app only); `domain/` and `ui/` are imported by path.
+- Commands: `corepack pnpm typecheck|lint|format:check|test:unit|test:integration|test:e2e|build`; gates skill: `gates`. Env files are never read; use `.env.example`.
+
+## Modules (src/modules/<m>/{domain,server,ui})
+Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
+
+### collaboration
+- domain/: yjs-document: PLAN_SCHEMA_VERSION, createEmptyPlanDocument, encodePlanDocument, decodePlanDocument, decodePlanSnapshot
+- server/: liveblocks: liveblocksServer, canonicalRoomId, quarantineRoomId, getRoomOrNull | permission-cutover-service: withPermissionCutover, withAccountPermissionCutover, withTripDeletionCutover | realtime-lock: lockTripRealtime | realtime-service: withRealtimeTimings, logRealtimeEvent, timeRealtimeStep, roomAccesses, roomAccessesMatch, +3
+- server.ts: * liveblocks, * permission-cutover-service, * realtime-lock, * realtime-service
+
+### identity
+- domain/: constants: AUTH_TOKEN_BYTES, EMAIL_VERIFICATION_TTL_MS, PASSWORD_RESET_TTL_MS, AUTH_TOKEN_ISSUE_COOLDOWN_MS, JWT_MAX_AGE_SECONDS, +1 | redirect: getSafeAuthRedirect | validation: registerSchema, emailOnlySchema, resendVerificationSchema, tokenOnlySchema, resetPasswordSchema, +2
+- server/: adapter: tripShareAdapter | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | password: hashPassword, verifyPassword, performDummyPasswordVerification | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken
+- ui/: {account-controls, auth-forms, auth-shell, auth-toast-bridge, notifications}
+- server.ts: * adapter, * auth-service, * email-service, * password, * token
+- session.ts: * current-user, * request-auth
+
+### trips
+- domain/: permissions: canPerformTripAction | validation: createTripSchema, updateTripSchema, updatePlanModeSchema, acceptInviteSchema, updateTripCoverSchema
+- server/: invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
+- ui/: directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, member-actions} | {summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs}
+- server.ts: * invite-token, * member-service, * trip-currency-guard, * trip-service
+
+### expenses
+- domain/: dto: 3 types | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema
+- server/: expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, getSettlement
+- ui/: {category-icon, expense-dashboard, expense-item, settle-up}
+- server.ts: * expense-service, * settlement-payment-service, getSettlement
+
+### planning
+- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +5
+- server/: comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | place-search-service: PLACE_SEARCH_LIMIT, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, searchPlaces, +8 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | plan-access: requirePlanAccess | plan-materialization: materializePlan
+- ui/: {collaborative-plan-workspace, destination-combobox, itinerary-item, place-map-loader, place-map, place-search, plan-place-workspace, realtime-plan-boundary, sync-hint-controller}
+- server.ts: * comment-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service
+
+### community
+- domain/: cursor: encodePublicPlanCursor, decodePublicPlanCursor | destinations: FALLBACK_DESTINATIONS, DESTINATION_SUGGESTION_COUNT, mergeDestinationSuggestions | dto: 10 types | plan-draft: PLAN_DRAFT_MAX_DAYS, PLAN_DRAFT_MAX_ITEMS_PER_DAY, PLAN_DRAFT_NOTE_MAX, PLAN_DRAFT_MAX_PLACES, PLAN_DRAFT_MIN_KEPT_RATIO, +22 | projector: referencedPlaceIds, projectPublicPlanSnapshot | validation: publishPlanSchema, publicPlanListQuerySchema, publicPlanSnapshotV1Schema, clonePublicPlanSchema
+- server/: ai-client: AiInvalidJsonError, aiDraftFailedError, aiUnavailableError, AI_MAX_OUTPUT_TOKENS, AI_REQUEST_TIMEOUT_MS, +6 | clone-plan-service: clonePublicPlan | plan-draft-prompt: PLAN_DRAFT_EXAMPLE_REQUEST, PLAN_DRAFT_EXAMPLE_RESPONSE, planDraftBudgetText, planDraftSystemPrompt, planDraftJsonSchema, +2 | plan-draft-service: getAiProvider, GEOCODE_PACING, DRAFT_DEADLINE, REGION_WITHOUT_EXTENT_FLOOR_KM, PHOTON_ERROR_STREAK_LIMIT, +1 | plan-draft-trip-service: createTripFromDraft | public-plan-service: publishPlan, getTripPublication, unpublishPlan, listPublicPlans, listDestinationSuggestions, +1 | snapshot-trip: createTripFromSnapshot
+- ui/: detail/{clone-plan-dialog, plan-snapshot-view, public-plan-detail, public-plan-leaflet-map, public-plan-map} | draft/{create-trip-from-draft-dialog, plan-draft-api, plan-draft-form, plan-draft-options, plan-draft-preview, plan-draft-storage, plan-draft-waiting, plan-draft-workspace, plan-draft.fixture} | explore/{discover, plan-card-menu} | publication/{publication-management}
+- server.ts: * clone-plan-service, * plan-draft-service, * plan-draft-trip-service, * public-plan-service
+
+## Shared (src/shared)
+- calendar/: calendar-date: parseCalendarDate, serializeCalendarDate, isCalendarDate
+- covers/: catalog: COVER_GROUPS, COVERS, COVER_KEYS, isCoverKey, getCover, +1
+- db/: index: prisma
+- env/: core: EnvironmentValidationError, parseEnvironment | public: parsePublicEnvironment, publicEnvironment | schema: serverEnvironmentSchema, authEnvironmentSchema, DEFAULT_GEOCODING_BASE_URL, geocodingEnvironmentSchema, AI_PROVIDERS, +6 | server: getServerEnvironment, getAuthEnvironment, getGeocodingEnvironment, getAiEnvironment, isPlanDraftEnabled
+- format/: date: formatCalendarDate, formatCalendarRange, calendarDateInZone, formatInstant | local-time: LocalTime | plural: plural
+- http/: errors: AppError, serializeHttpError | log: logUnexpectedError | origin: isAllowedMutationOrigin | rate-limit: RATE_LIMITS, rateLimitingEnabled, clientIp, rateLimitKey, consumeRateLimit, +2 | route: DEFAULT_MAX_JSON_BODY_BYTES, parseJsonBody, errorResponse
+- layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar | page-container: PageContainer
+- money/: format-money: formatAmount, currencyLabel, formatMoney, currencyFractionDigits
+- observability/: sentry-options: stripQuery, scrubEvent, sentryOptions
+- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
+- utils: cn, getInitials
+
+## API routes (src/app/api, `METHOD path → imported module services`)
+- ? /api/auth/[...nextauth]
+- GET /api/health
+- POST /api/v1/auth/forgot-password → requestPasswordReset
+- POST /api/v1/auth/register → registerWithEmail
+- POST /api/v1/auth/resend-verification → resendVerification
+- POST /api/v1/auth/reset-password → resetPassword
+- POST /api/v1/auth/verify-email → verifyEmail
+- GET /api/v1/destinations/suggest → suggestDestinations
+- POST /api/v1/invites/accept → acceptTripInvite
+- POST /api/v1/liveblocks/webhook → syncItineraryHint
+- POST /api/v1/plan-drafts → generatePlanDraft, getAiProvider
+- POST /api/v1/plan-drafts/trips → createTripFromDraft
+- POST /api/v1/public-plans/[publicPlanId]/clone → clonePublicPlan
+- GET /api/v1/public-plans/[publicPlanId] → getPublicPlan
+- GET /api/v1/public-plans → listPublicPlans
+- PUT /api/v1/trips/[tripId]/cover → updateTripCover
+- GET/PATCH/DELETE /api/v1/trips/[tripId]/expenses/[expenseId] → deleteExpense, getExpense, updateExpense
+- GET/POST /api/v1/trips/[tripId]/expenses → createExpense, listExpenses
+- POST /api/v1/trips/[tripId]/invites → issueTripInvite
+- POST /api/v1/trips/[tripId]/itinerary-sync → syncItineraryHint
+- GET /api/v1/trips/[tripId]/itinerary → getMaterializedItinerary
+- POST /api/v1/trips/[tripId]/leave → leaveTrip
+- DELETE /api/v1/trips/[tripId]/members/[userId] → removeTripMember
+- GET /api/v1/trips/[tripId]/members → listTripMembers
+- GET /api/v1/trips/[tripId]/place-search → searchPlaces
+- DELETE /api/v1/trips/[tripId]/places/[placeId]/comments/[commentId] → deleteComment
+- GET/POST /api/v1/trips/[tripId]/places/[placeId]/comments → createComment, listComments
+- GET/PATCH/DELETE /api/v1/trips/[tripId]/places/[placeId] → deletePlace, getPlace, updatePlace
+- GET/POST /api/v1/trips/[tripId]/places → createPlace, listPlaces
+- PATCH /api/v1/trips/[tripId]/plan-mode → updateTripPlanMode
+- GET/POST/DELETE /api/v1/trips/[tripId]/publication → getTripPublication, publishPlan, unpublishPlan
+- POST /api/v1/trips/[tripId]/realtime-auth → authorizeRealtime
+- GET/PATCH/DELETE /api/v1/trips/[tripId] → deleteTrip, getTripForUser, updateTrip
+- DELETE /api/v1/trips/[tripId]/settlement/payments/[paymentId] → deleteSettlementPayment
+- POST /api/v1/trips/[tripId]/settlement/payments → createSettlementPayment
+- GET /api/v1/trips/[tripId]/settlement → getSettlement
+- GET/POST /api/v1/trips → createTrip, listTripsForUser
+
+## Pages (src/app, page.tsx)
+/(auth)/forgot-password · /(auth)/login · /(auth)/register · /(auth)/reset-password · /(auth)/verify-email · /(landing)/@modal/(.)login · /(landing)/@modal/(.)register · /(landing) · /discover · /invites/accept · /plans/[publicPlanId] · /profile · /trips/[tripId]/(overview) · /trips/[tripId]/expenses · /trips/[tripId]/members · /trips/[tripId]/plan · /trips/new/draft · /trips/new · /trips · /ui-kit
+
+## Database (prisma/)
+- Models (15): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, Account, AuthToken, RateLimitBucket
+- Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus
+- Migrations: 9, latest `20261022000000_rate_limit`
+
+## Tests
+- unit: 98 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): auth, clone-plan, date-change, expense, itinerary-hint, plan-draft-trip, plan, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip
+- e2e (src/test/e2e): auth-flow, community-flow, expense-flow, landing-flow, plan-draft, plan-flow, publication-flow, trip-flow
+- provider (src/test/provider): liveblocks-m4-cutover, liveblocks-m4-spike, plan-draft-eval
+
+## Docs (source of truth; read a section, not the file: `rg -n "^#{1,2} " docs/<file>`)
+- 01-overview-final.md (19 KB) — TripShare — Product Overview
+- 02-erd-final.md (36 KB) — TripShare — Data Model (ERD)
+- 03-api-routes.md (73 KB) — TripShare — API Routes
+- 04-auth-permissions.md (30 KB) — TripShare — Authentication & Permissions
+- 05-services.md (50 KB) — TripShare — Service Layer
+- 06-debt-simplification-revised.md (17 KB) — TripShare — Debt Simplification
+- 07-realtime-sync.md (12 KB) — TripShare — Realtime Sync
+- 08-route-optimization.md (8 KB) — TripShare — Route Optimization
+- 09-testing-strategy.md (22 KB) — TripShare — Testing Strategy
+- 10-deployment.md (21 KB) — TripShare — Deployment
+- 11-community-decisions.md (14 KB) — TripShare — Community Decisions
+- 13-ui-ux-spec.md (43 KB) — TripShare — UI/UX Specification
+- TRIPSHARE-CODEX-HANDOFF.md (25 KB) — TripShare — Codex Handoff Context
+- auth-account-lifecycle-runbook.md (3 KB) — TripShare — M1 Account Lifecycle Runbook
+- release-runbook.md (8 KB) — Runbook release (M9-D1)
+- security-origin-csrf-policy.md (2 KB) — TripShare — Origin and CSRF Policy Draft
+
+## Plans (docs/plans; each starts with a TL;DR — read that first)
+- 12-implementation-plan (31 KB)
+- 14-m0-m3-implementation-plan (48 KB)
+- 15-m4-m8-implementation-plan (21 KB)
+- 16-m4-detailed-implementation-plan (47 KB)
+- 17-m5-detailed-implementation-plan (25 KB)
+- 18-m6-detailed-implementation-plan (13 KB)
+- 19-m7-detailed-implementation-plan (9 KB)
+- 20-m8-detailed-implementation-plan (11 KB)
+- 21-ref-01-modular-monolith-plan (25 KB) — R9 PASS WITH NOTES (2026-10-17)
+- 22-ui-01-consistency-plan (18 KB) — P0–P2 implemented, 2026-10-18.
+- 23-feat-01-pre-release-plan (12 KB) — FROZEN 2026-10-18
+- 24-feat-01-detailed-implementation-plan (31 KB)
+- 25-m9-release-plan (43 KB) — FROZEN 2026-10-22
+- 26-m9-trip-covers-plan (14 KB) — FROZEN 2026-10-20
+- 27-m9-explore-notes-polish-plan (8 KB) — FROZEN 2026-10-22
+- 28-ui-02-travel-ticket-theme-plan (23 KB) — FROZEN 2026-10-23
+- 29-ai-01-plan-draft-plan (70 KB) — FROZEN 2026-10-25
+- 30-wave-a-ux-reliability-plan (20 KB) — FROZEN 2026-10-29
+- 31-wave-b-community-engagement-plan (23 KB) — READY 2026-11-01
