@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AssistantLauncher } from "@/modules/community/ui/assistant/assistant-launcher";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { calendarDateInZone } from "@/shared/format/date";
 import { PageContainer } from "@/shared/layout/page-container";
@@ -91,6 +92,12 @@ export default async function TripsPage() {
           <EmptyTrips createHref="/trips/new" planDraftEnabled={planDraftEnabled} />
         )}
       </PageContainer>
+      {planDraftEnabled ? (
+        <AssistantLauncher
+          signedIn
+          signInHref={`/login?callbackUrl=${encodeURIComponent("/trips")}`}
+        />
+      ) : null}
     </>
   );
 }
