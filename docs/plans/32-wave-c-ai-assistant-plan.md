@@ -10,10 +10,10 @@
 - Hạ tầng dùng lại AI-01: `AiProvider` (Gemini free tier, OpenAI-compatible) thêm `streamChat`; Photon qua `geocodeCandidates`; dữ liệu Trip qua `getTripForUser`, `listPlaces`, `getMaterializedItinerary` (đã kiểm quyền). **Không thêm dependency, không migration, không tool calling** (lý do ở C-D14).
 - Hạn mức: 15 tin/giờ, 50 tin/ngày mỗi người; trần chung 150 tin/ngày cho trợ lý (tách riêng quota của Plan with AI). Không có model trả phí dự phòng. Đọc Trip không tốn thêm lần gọi AI.
 - Thứ tự (tuần tự, nhánh `wave-c/wc`): **O1 → B1 → B2 → F1 → F2 → E1 → V1 → O2**. Hợp đồng: `docs/agents/tasks/wc-contracts.md`.
-- Trạng thái: **READY 2026-11-02**, chờ user duyệt nội dung hướng dẫn (Phụ lục A) và chốt plan.
+- Trạng thái: **FROZEN 2026-11-02** (user chốt, gồm Phụ lục A). Đang thực hiện trên nhánh `wave-c/wc`.
 
 - Task family: WC / AI-02. Sau Đợt B (đã đóng 2026-11-02).
-- Status: **READY 2026-11-02** — mọi quyết định đã có (§2, user chốt 2026-11-02). User cần duyệt Phụ lục A (nội dung hướng dẫn TripShare đưa cho AI) trước khi chốt.
+- Status: **FROZEN 2026-11-02** — user chốt plan và Phụ lục A. Hợp đồng đóng băng: §2, §4.1–§4.4b, Phụ lục A; chỉ Orchestrator đổi.
 - Owner: Orchestrator. Người thực hiện dự kiến: Sonnet 5 (high), tuần tự theo `docs/agents/tasks/wc-contracts.md`.
 - Nhãn: **[Đã xác minh trong repo]** (đọc từ `main` @ `4154d49`), **[Khuyến nghị]**, **[Quyết định user]**.
 - Ước lượng: O1 0,5 ngày; B1 1,5 ngày; B2 1 ngày; F1 1,5 ngày; F2 1 ngày; E1 0,5 ngày; V1 + O2 0,5–1 ngày. Khoảng **7–8 ngày**.

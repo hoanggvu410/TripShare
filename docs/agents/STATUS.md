@@ -8,12 +8,12 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 - UI-02 (Travel ticket theme), FEAT-01, AI-01 (Plan with AI): merged to `main`, deployed.
 - **Wave A** (`docs/plans/30`): closed 2026-11-02. A2–A5, F1 and F2 are on `origin/main` and deployed. Realtime timing after F2 was **not measured numerically**; the user smoke-tested production and reports it fine.
 - **Wave B** (`docs/plans/31`): closed 2026-11-02. On `origin/main`, Neon migration applied (user-reported), smoke-tested on production (user-reported fine). Follow-ups pushed: sort filter-icon menu, Create account one field per row, Plan with AI keeps no draft, `scripts/seed-engagement.mjs`.
-- **Wave C** (`docs/plans/32`, AI assistant on Explore and My Trips: travel Q&A, TripShare how-to, place cards; reads one picked trip and offers "Add to trip"): plan READY 2026-11-02 + contracts `docs/agents/tasks/wc-contracts.md`. No code yet. Implementer: Sonnet 5 high, sequential O1 → B1 → B2 → F1 → F2 → E1 → V1 → O2 on `wave-c/wc`.
+- **Wave C** (`docs/plans/32`, AI assistant on Explore and My Trips: travel Q&A, TripShare how-to, place cards; reads one picked trip and offers "Add to trip"): plan FROZEN 2026-11-02 + contracts `docs/agents/tasks/wc-contracts.md`. In progress on `wave-c/wc` (worktree `D:/tripshare-worktrees/wave-c`). Implementer: Sonnet 5 high, sequential O1 → B1 → B2 → F1 → F2 → E1 → V1 → O2 on `wave-c/wc`.
 - Feature freeze rule from AGENTS.md does not apply to Waves A–C: the user opened them explicitly. Wave D (photos) is cut.
 
 ## Right now
 
-1. Wave C: the user reviews plan 32 Appendix A (the TripShare guide given to the AI) and freezes the plan; then O1 starts in a new worktree `D:/tripshare-worktrees/wave-c` (user copies env files). Optional meanwhile: run the engagement seed on production (see `docs/release-runbook.md`).
+1. Wave C implementation in progress (task order in plan 32 §6); see `git log wave-c/wc`. Optional meanwhile: run the engagement seed on production (see `docs/release-runbook.md`).
 2. Last verification evidence: Wave B V1 PASS (plan 31 §10); follow-ups re-ran `landing-flow`, `auth-flow`, `plan-draft`, `engagement-flow` E2E (11/11), unit 738/738 and seed integration 8/8. A full integration + E2E run has not been repeated since the follow-ups.
 
 ## User-owned actions
