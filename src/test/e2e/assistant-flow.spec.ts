@@ -145,3 +145,65 @@ test("a guest is sent to sign in; a traveler asks the assistant on Explore and M
 
   await context.close();
 });
+
+test("a traveler picks a trip and adds a suggested place to it", async ({ browser }) => {
+  // Never below the CI default (120 s in playwright.config.ts).
+  test.setTimeout(240_000);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const requests: Array<{ tripId?: string }> = [];
+  await stubAssistant(page, (body) => requests.push(body as { tripId?: string }));
+  await registerVerifyAndLogin(page, "WC Planner", "wc-planner@example.com");
+
+  await page.getByRole("link", { name: "New Trip" }).first().click();
+  await page.getByLabel("Trip name").fill("Hoi An Weekend");
+  await page.getByLabel("Destination").fill("Hoi An");
+  await page.getByLabel("Start date").fill("2026-12-12");
+  await page.getByLabel("End date").fill("2026-12-14");
+  await page.getByRole("button", { name: "Create trip" }).click();
+  await expect(page.getByRole("heading", { name: "Hoi An Weekend" }).first()).toBeVisible();
+  const tripId = new URL(page.url()).pathname.split("/")[2];
+
+  await page.goto("/trips");
+  await page.getByRole("button", { name: "Ask TripShare" }).click();
+  const dialog = page.getByRole("dialog", { name: "TripShare assistant" });
+  await dialog.getByRole("combobox", { name: "Trip" }).selectOption(tripId);
+  await expect(
+    dialog.getByText("The assistant will read this trip's places, days and notes."),
+  ).toBeVisible();
+
+  await dialog.getByRole("textbox", { name: "Message" }).fill("Where should we eat?");
+  await dialog.getByRole("textbox", { name: "Message" }).press("Enter");
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0].tripId).toBe(tripId);
+
+  const add = dialog.getByRole("button", { name: "Add Chợ Hội An to Hoi An Weekend" });
+  const [added] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === `/api/v1/trips/${tripId}/places` &&
+        response.request().method() === "POST",
+    ),
+    add.click(),
+  ]);
+  expect(added.status()).toBe(201);
+  await expect(dialog.getByText("Added", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Open plan" })).toHaveAttribute(
+    "href",
+    `/trips/${tripId}/plan`,
+  );
+
+  const places = (await (
+    await page.request.get(`/api/v1/trips/${tripId}/places`)
+  ).json()) as Array<{
+    name: string;
+  }>;
+  expect(places.map((place) => place.name)).toEqual(["Chợ Hội An"]);
+
+  // Changing the trip starts a new conversation.
+  await dialog.getByRole("combobox", { name: "Trip" }).selectOption("");
+  await expect(dialog.getByText("Try cao lầu, then visit Chợ Hội An.")).toHaveCount(0);
+  await expect(dialog.getByRole("list", { name: "Suggested questions" })).toBeVisible();
+
+  await context.close();
+});

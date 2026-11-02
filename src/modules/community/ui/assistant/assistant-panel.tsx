@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ExternalLink, MapPin, RotateCcw, SendHorizontal, Square } from "lucide-react";
+import { RotateCcw, SendHorizontal, Square } from "lucide-react";
 
 import {
   ASSISTANT_HISTORY_MAX_MESSAGES,
@@ -16,6 +16,12 @@ import {
   AssistantApiError,
   streamAssistantReply,
 } from "@/modules/community/ui/assistant/assistant-api";
+import { AssistantPlaceCard } from "@/modules/community/ui/assistant/assistant-place-card";
+import {
+  AssistantTripPicker,
+  type AssistantPickerTrip,
+} from "@/modules/community/ui/assistant/assistant-trip-picker";
+import { canWritePlan } from "@/modules/planning/domain/permissions";
 import { Button } from "@/shared/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { cn } from "@/shared/utils";
@@ -78,30 +84,6 @@ function payloadFor(history: ChatMessage[]): AssistantMessage[] {
     .map(({ role, content }) => ({ role, content: content.trim() }));
 }
 
-function PlaceCard({ place }: { place: AssistantPlaceDto }) {
-  return (
-    <li className="flex items-start gap-3 rounded-control bg-surface-muted p-3">
-      <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-stamp" />
-      <div className="min-w-0 flex-1">
-        <p className="font-bold leading-snug">{place.name}</p>
-        {place.address ? (
-          <p className="text-[0.8125rem] leading-snug text-muted-foreground">{place.address}</p>
-        ) : null}
-        <a
-          href={place.mapUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open ${place.name} on the map`}
-          className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-sm text-[0.8125rem] font-bold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Open map
-          <ExternalLink aria-hidden="true" className="size-3" />
-        </a>
-      </div>
-    </li>
-  );
-}
-
 function TypingDots() {
   return (
     <span role="status" aria-label="Assistant is typing" className="inline-flex gap-1 py-1">
@@ -132,6 +114,9 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [draft, setDraft] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [trips, setTrips] = React.useState<AssistantPickerTrip[] | null>(null);
+  const [tripsFailed, setTripsFailed] = React.useState(false);
+  const [tripId, setTripId] = React.useState("");
   const abortRef = React.useRef<AbortController | null>(null);
   const idRef = React.useRef(0);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -140,6 +125,35 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
 
   // Closing the panel (or leaving the page) cancels a running request; nothing is kept (C-D4).
   React.useEffect(() => () => abortRef.current?.abort(), []);
+
+  // The user's trips, once per time the panel opens (plan 32 §4.5, F2).
+  React.useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/v1/trips", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        const body: unknown = await response.json();
+        if (!Array.isArray(body)) throw new Error("unexpected body");
+        setTrips(
+          body
+            .filter(
+              (item): item is AssistantPickerTrip =>
+                typeof item?.id === "string" && typeof item?.name === "string",
+            )
+            .map((item) => ({
+              id: item.id,
+              name: item.name,
+              destination: item.destination,
+              role: item.role,
+              planMode: item.planMode,
+            })),
+        );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setTripsFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
 
   React.useEffect(() => {
     const list = listRef.current;
@@ -181,6 +195,7 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
         payloadFor(history),
         (event) => apply(assistantId, event),
         controller.signal,
+        tripId || null,
       );
       update(assistantId, (message) =>
         message.status === "streaming" ? { ...message, status: "done" } : message,
@@ -226,11 +241,26 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
     setBusy(false);
   }
 
+  function pickTrip(next: string) {
+    // A different trip is a different conversation (C-D16).
+    newChat();
+    setTripId(next);
+  }
+
   function onScroll() {
     const list = listRef.current;
     if (!list) return;
     stickRef.current = list.scrollHeight - list.scrollTop - list.clientHeight <= STICK_TO_BOTTOM_PX;
   }
+
+  const selected = trips?.find((trip) => trip.id === tripId) ?? null;
+  const pickedTrip = selected
+    ? {
+        id: selected.id,
+        name: selected.name,
+        canEdit: canWritePlan(selected.role, selected.planMode),
+      }
+    : null;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -245,6 +275,13 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
             New chat
           </Button>
         </div>
+        <AssistantTripPicker
+          trips={trips}
+          loadFailed={tripsFailed}
+          value={tripId}
+          onChange={pickTrip}
+          className="pt-1"
+        />
       </SheetHeader>
 
       <div
@@ -292,7 +329,11 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
               {message.places.length > 0 ? (
                 <ul aria-label="Places mentioned" className="w-full max-w-[92%] space-y-2">
                   {message.places.map((place) => (
-                    <PlaceCard key={`${place.latitude},${place.longitude}`} place={place} />
+                    <AssistantPlaceCard
+                      key={`${place.latitude},${place.longitude}`}
+                      place={place}
+                      trip={pickedTrip}
+                    />
                   ))}
                 </ul>
               ) : null}

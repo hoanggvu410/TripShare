@@ -58,9 +58,23 @@ async function openPanel(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole("dialog", { name: "TripShare assistant" });
 }
 
+// The trip list the panel loads on open (F2); `fetchMock` sees only the other requests.
+let trips: unknown = [];
+const tripsRequests = vi.fn();
+
 beforeEach(() => {
   fetchMock.mockReset();
-  vi.stubGlobal("fetch", fetchMock);
+  tripsRequests.mockReset();
+  trips = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === "/api/v1/trips") {
+      tripsRequests();
+      return Promise.resolve(
+        trips instanceof Response ? trips : new Response(JSON.stringify(trips), { status: 200 }),
+      );
+    }
+    return fetchMock(input, init);
+  });
 });
 
 afterEach(() => {
@@ -328,6 +342,137 @@ describe("AssistantPanel errors", () => {
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Something went wrong. Try again.",
+    );
+  });
+});
+
+describe("AssistantPanel with a trip", () => {
+  const TRIPS = [
+    { id: "t1", name: "Hội An weekend", destination: "Hội An", role: "OWNER", planMode: "EDIT" },
+    { id: "t2", name: "Sa Pa", destination: "Lào Cai", role: "MEMBER", planMode: "VIEW" },
+  ];
+  const PLACE = {
+    name: "Chợ Hội An",
+    address: "Trần Phú",
+    latitude: 15.88,
+    longitude: 108.33,
+    category: "market",
+    mapUrl: "https://www.openstreetmap.org/?mlat=15.88&mlon=108.33#map=17/15.88/108.33",
+  };
+
+  it("loads the trips once per opening and starts with no trip", async () => {
+    trips = TRIPS;
+    const user = userEvent.setup();
+    const dialog = await openPanel(user);
+
+    const select = await within(dialog).findByRole("combobox", { name: "Trip" });
+    expect(select).toHaveValue("");
+    expect(tripsRequests).toHaveBeenCalledTimes(1);
+
+    await user.click(within(dialog).getByRole("button", { name: "Close panel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Ask TripShare" }));
+    await screen.findByRole("combobox", { name: "Trip" });
+    expect(tripsRequests).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps chatting when the trip list fails", async () => {
+    trips = new Response("{}", { status: 500 });
+    fetchMock.mockResolvedValue(
+      ndjsonResponse({ type: "delta", text: "Hello!" }, { type: "done" }),
+    );
+    const user = userEvent.setup();
+    const dialog = await openPanel(user);
+
+    expect(await within(dialog).findByText("Couldn't load your trips.")).toBeVisible();
+    await user.type(within(dialog).getByRole("textbox", { name: "Message" }), "Hi{Enter}");
+    expect(await within(dialog).findByText("Hello!")).toBeVisible();
+    expect(sentMessages()).toEqual([{ role: "user", content: "Hi" }]);
+  });
+
+  it("sends the picked trip's id and clears the conversation when the trip changes", async () => {
+    trips = TRIPS;
+    fetchMock.mockResolvedValue(
+      ndjsonResponse({ type: "delta", text: "Answer" }, { type: "done" }),
+    );
+    const user = userEvent.setup();
+    const dialog = await openPanel(user);
+    const select = await within(dialog).findByRole("combobox", { name: "Trip" });
+
+    await user.selectOptions(select, "t1");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Message" }),
+      "Review my plan{Enter}",
+    );
+    await within(dialog).findByText("Answer");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      tripId: "t1",
+      messages: [{ role: "user", content: "Review my plan" }],
+    });
+
+    await user.selectOptions(select, "t2");
+
+    expect(within(dialog).queryByText("Answer")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("list", { name: "Suggested questions" })).toBeVisible();
+    await user.type(within(dialog).getByRole("textbox", { name: "Message" }), "Again{Enter}");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).tripId).toBe("t2");
+
+    await user.selectOptions(select, "");
+    await user.type(within(dialog).getByRole("textbox", { name: "Message" }), "General{Enter}");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).not.toHaveProperty("tripId");
+  });
+
+  it("offers Add to trip for an editable trip, and a view-only note for the other", async () => {
+    trips = TRIPS;
+    fetchMock.mockImplementation(async () =>
+      ndjsonResponse(
+        { type: "delta", text: "See it." },
+        { type: "places", places: [PLACE] },
+        { type: "done" },
+      ),
+    );
+    const user = userEvent.setup();
+    const dialog = await openPanel(user);
+    const select = await within(dialog).findByRole("combobox", { name: "Trip" });
+
+    await user.selectOptions(select, "t1");
+    await user.type(within(dialog).getByRole("textbox", { name: "Message" }), "Where?{Enter}");
+    expect(
+      await within(dialog).findByRole("button", { name: "Add Chợ Hội An to Hội An weekend" }),
+    ).toBeVisible();
+
+    await user.selectOptions(select, "t2");
+    await user.type(within(dialog).getByRole("textbox", { name: "Message" }), "Where?{Enter}");
+    expect(
+      await within(dialog).findByText("View-only: ask the trip owner to add it."),
+    ).toBeVisible();
+  });
+
+  it("adds a place to the picked trip and shows Added", async () => {
+    trips = TRIPS;
+    fetchMock.mockImplementation(async (input) =>
+      String(input).endsWith("/places")
+        ? new Response("{}", { status: 201 })
+        : ndjsonResponse(
+            { type: "delta", text: "See it." },
+            { type: "places", places: [PLACE] },
+            { type: "done" },
+          ),
+    );
+    const user = userEvent.setup();
+    const dialog = await openPanel(user);
+    await user.selectOptions(await within(dialog).findByRole("combobox", { name: "Trip" }), "t1");
+    await user.type(within(dialog).getByRole("textbox", { name: "Message" }), "Where?{Enter}");
+
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Add Chợ Hội An to Hội An weekend" }),
+    );
+
+    expect(await within(dialog).findByText("Added")).toBeVisible();
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/v1/trips/t1/places")).toBe(
+      true,
     );
   });
 });

@@ -1,0 +1,74 @@
+"use client";
+
+import * as React from "react";
+
+import { cn } from "@/shared/utils";
+
+/** A trip as the panel needs it: what `GET /api/v1/trips` returns, reduced. */
+export interface AssistantPickerTrip {
+  id: string;
+  name: string;
+  destination: string;
+  role: "OWNER" | "MEMBER";
+  planMode: "EDIT" | "VIEW";
+}
+
+export interface AssistantTripPickerProps {
+  /** null while loading; an empty list hides the picker. */
+  trips: AssistantPickerTrip[] | null;
+  loadFailed: boolean;
+  value: string;
+  onChange: (tripId: string) => void;
+  disabled?: boolean;
+  className?: string;
+}
+
+/** "No trip" or one of the user's trips: the one the assistant may read (plan 32 C-D3, C-D16). */
+export function AssistantTripPicker({
+  trips,
+  loadFailed,
+  value,
+  onChange,
+  disabled,
+  className,
+}: AssistantTripPickerProps) {
+  const selectId = React.useId();
+  const noteId = React.useId();
+
+  if (loadFailed) {
+    return (
+      <p className={cn("text-[0.8125rem] text-muted-foreground", className)}>
+        Couldn&apos;t load your trips.
+      </p>
+    );
+  }
+  if (!trips || trips.length === 0) return null;
+
+  return (
+    <div className={className}>
+      <label htmlFor={selectId} className="text-[0.8125rem] font-bold">
+        Trip
+      </label>
+      <select
+        id={selectId}
+        value={value}
+        disabled={disabled}
+        aria-describedby={value ? noteId : undefined}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 block min-h-11 w-full rounded-control border-[1.5px] border-border bg-surface px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <option value="">No trip (general questions)</option>
+        {trips.map((trip) => (
+          <option key={trip.id} value={trip.id}>
+            {trip.name} · {trip.destination}
+          </option>
+        ))}
+      </select>
+      {value ? (
+        <p id={noteId} className="mt-1 text-xs leading-5 text-muted-foreground">
+          The assistant will read this trip&apos;s places, days and notes.
+        </p>
+      ) : null}
+    </div>
+  );
+}
