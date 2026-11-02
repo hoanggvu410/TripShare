@@ -147,7 +147,7 @@ function provider(
     if (reply instanceof Error) generateJson.mockRejectedValueOnce(reply);
     else generateJson.mockResolvedValueOnce(reply);
   }
-  return { generateJson };
+  return { generateJson, streamChat: vi.fn() };
 }
 
 let consoleSpies: Array<{ mock: { calls: unknown[][] } }>;

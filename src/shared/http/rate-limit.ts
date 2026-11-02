@@ -33,6 +33,11 @@ export const RATE_LIMITS = {
   publicPlanLike: { name: "public-plan-like-user", limit: 60, windowSeconds: 60 },
   publicPlanComment: { name: "public-plan-comment-user", limit: 10, windowSeconds: 60 * 60 },
   publicPlanView: { name: "public-plan-view", limit: 120, windowSeconds: 60 * 60 },
+  // Wave C (plan 32 C-D5). Day windows start at 00:00 UTC.
+  assistantHour: { name: "assistant-user-hour", limit: 15, windowSeconds: 60 * 60 },
+  assistantDay: { name: "assistant-user-day", limit: 50, windowSeconds: 24 * 60 * 60 },
+  /** Subject "global": keeps the assistant inside its share of the free-tier quota. */
+  assistantGlobalDay: { name: "assistant-global-day", limit: 150, windowSeconds: 24 * 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 const CLEANUP_PROBABILITY = 0.01;

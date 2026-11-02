@@ -18,7 +18,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/test/provider/plan-draft-eval.provider.test.ts"],
+    include: ["src/test/provider/*-eval.provider.test.ts"],
     fileParallelism: false,
     testTimeout: 60 * 60_000,
   },

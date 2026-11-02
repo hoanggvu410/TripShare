@@ -25,6 +25,22 @@ export interface AiProvider {
    * configuration) propagate unchanged and become a logged 500.
    */
   generateJson(system: string, userJson: string, schema: AiJsonSchema): Promise<unknown>;
+  /**
+   * Starts a streamed chat completion (Wave C, plan 32 §4.3). Resolves once the provider accepted
+   * the request (HTTP headers received), so 429/5xx/connection failures reject here with AppError
+   * 503 AI_UNAVAILABLE, before anything is sent to the browser. The returned iterable yields text
+   * chunks; it throws AppError 503 AI_UNAVAILABLE if the stream breaks midway, and stops early
+   * when `signal` aborts. Output is limited to `maxOutputTokens`.
+   */
+  streamChat(
+    messages: AiChatMessage[],
+    options: { maxOutputTokens: number; signal?: AbortSignal },
+  ): Promise<AsyncIterable<string>>;
+}
+
+export interface AiChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
 }
 
 /** The reply could not be read as one JSON object. `issue` is safe to send back to the model. */
@@ -280,6 +296,11 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
       } catch {
         throw new AiInvalidJsonError("(root): the reply was not one valid JSON object.");
       }
+    },
+
+    // WC-B1 replaces this placeholder.
+    async streamChat() {
+      throw new Error("streamChat: implemented in WC-B1");
     },
   };
 }
