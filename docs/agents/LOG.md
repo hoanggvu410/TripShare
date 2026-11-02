@@ -41,3 +41,7 @@ Closed on the user's word ("smoke test ok"): Wave A without a numeric realtime m
 ## 2026-11-02 — Wave C planned (plan 32)
 
 User chose an AI assistant (not member chat): travel Q&A + TripShare how-to + place cards on Explore and My Trips, streaming, not stored, free-tier limits 15/h, 50/day, 150/day global. Then added levels 1+2: read one picked trip (server-attached context, no tool calling) and "Add to trip" via the existing places route. Plan 32 READY with contracts; Appendix A awaits the user's review.
+
+## 2026-11-02 — Wave C closed (AI assistant)
+
+Implemented O1→F2 on `wave-c/wc`, E1 with the real provider (user consent, 3 runs), docs O2, merged and pushed `6aa5346`. Evidence: unit 824/824, integration 201/201 (+ `assistant-route` 10/10 after the fix), build, 10 E2E specs, V1 static review. E1 found and fixed wrong place cards (Photon nearest-thing) and an empty-reply bubble. User decision: accept 45% card match (option a). Not measured: streaming on Vercel (smoke C1–C5 pending). Verifier runs were cut off twice by blue screens; the Orchestrator ran the rest per spec.
