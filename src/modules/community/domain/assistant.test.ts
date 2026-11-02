@@ -6,6 +6,7 @@ import {
   distanceMeters,
   extractPlaceMentions,
   normalizePlaceName,
+  placeNamesMatch,
   openStreetMapUrl,
   renderAssistantText,
 } from "@/modules/community/domain/assistant";
@@ -110,5 +111,21 @@ describe("map helpers", () => {
     const moved = distanceMeters(point, { latitude: 16.0687, longitude: 108.223 });
     expect(moved).toBeGreaterThan(99);
     expect(moved).toBeLessThan(101);
+  });
+
+  it("matches a geocoder result only when its name says the same place", () => {
+    expect(placeNamesMatch("Chợ Hàn", "Chợ Hàn")).toBe(true);
+    expect(placeNamesMatch("Chợ Hàn", "Chợ Hàn Đà Nẵng")).toBe(true);
+    expect(placeNamesMatch("Chợ đêm Hội An", "Chợ Đêm")).toBe(true);
+    expect(placeNamesMatch("Fansipan", "Fansipan Cable Car")).toBe(true);
+    expect(placeNamesMatch("Bánh mì Phượng", "Bánh mì Hội An")).toBe(false);
+    expect(placeNamesMatch("Hội An Ancient Town", "Hội quán Phước An")).toBe(false);
+    expect(placeNamesMatch("Fansipan", "Nhà hàng Sa Pa Sky")).toBe(false);
+    expect(placeNamesMatch("Fansipan", "Đường Fansipan")).toBe(false);
+    expect(placeNamesMatch("My Khe", "Bãi biển Mỹ Khê")).toBe(true);
+    expect(placeNamesMatch("Hội An Ancient Town", "Thom's Bakery - Hoi An Ancient Town")).toBe(
+      false,
+    );
+    expect(placeNamesMatch("", "Chợ Hàn")).toBe(false);
   });
 });

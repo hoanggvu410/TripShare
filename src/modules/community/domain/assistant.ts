@@ -148,6 +148,67 @@ export function normalizePlaceName(name: string): string {
     .trim();
 }
 
+/**
+ * A geocoder result is the place the assistant named only when its name says so: after
+ * normalisation, the words of the shorter name are the first words of the other (so "Chợ Hàn"
+ * matches "Chợ Hàn Đà Nẵng", but "Bánh mì Phượng" does not match "Bánh mì Hội An", nor "Fansipan"
+ * "Đường Fansipan"); a leading word that only gives the kind of place (Bãi biển, Chùa, Hồ…) is
+ * ignored, so "Mỹ Khê" matches "Bãi biển Mỹ Khê". Photon always returns the nearest thing, which is otherwise shown as a card
+ * for a different place.
+ */
+/** Leading words that only say what kind of place it is (normalised, so "Bãi biển" is "bai bien"). */
+const PLACE_TYPE_PREFIXES = [
+  ["bai", "bien"],
+  ["nha", "hang"],
+  ["nha", "tho"],
+  ["bao", "tang"],
+  ["ca", "phe"],
+  ["bai"],
+  ["chua"],
+  ["den"],
+  ["dinh"],
+  ["ho"],
+  ["cho"],
+  ["nui"],
+  ["dao"],
+  ["quan"],
+  ["cau"],
+  ["pho"],
+  ["cafe"],
+  ["beach"],
+  ["temple"],
+  ["lake"],
+  ["mount"],
+  ["market"],
+  ["museum"],
+];
+
+function withoutPlaceType(words: string[]): string[] {
+  const prefix = PLACE_TYPE_PREFIXES.find(
+    (type) => words.length > type.length && type.every((word, index) => words[index] === word),
+  );
+  return prefix ? words.slice(prefix.length) : words;
+}
+
+function startsWithAll(long: string[], short: string[]): boolean {
+  return short.length > 0 && short.length <= long.length && short.every((w, i) => long[i] === w);
+}
+
+export function placeNamesMatch(mention: string, candidate: string): boolean {
+  const words = (name: string) =>
+    normalizePlaceName(name)
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .split(" ")
+      .filter(Boolean);
+  const a = words(mention);
+  const b = words(candidate);
+  if (a.length === 0 || b.length === 0) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return (
+    startsWithAll(long, short) || startsWithAll(withoutPlaceType(long), withoutPlaceType(short))
+  );
+}
+
 /** Great-circle distance in metres (haversine). */
 export function distanceMeters(
   a: { latitude: number; longitude: number },

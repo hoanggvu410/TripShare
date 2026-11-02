@@ -6,6 +6,7 @@ import {
   extractPlaceMentions,
   normalizePlaceName,
   openStreetMapUrl,
+  placeNamesMatch,
   type AssistantChatRequest,
   type AssistantPlaceDto,
   type AssistantStreamEvent,
@@ -71,9 +72,11 @@ async function findPlaces(
     if (signal?.aborted || now().getTime() >= deadline) break;
     if (index > 0) await sleep(interval);
     try {
-      const [candidate] = await geocode(
+      const candidates = await geocode(
         mention.area ? `${mention.name}, ${mention.area}` : mention.name,
       );
+      // Photon returns the nearest thing even when it is another place: keep only a name match.
+      const candidate = candidates.find((item) => placeNamesMatch(mention.name, item.name));
       if (!candidate) continue;
       const key = `${candidate.latitude.toFixed(4)},${candidate.longitude.toFixed(4)}`;
       if (seen.has(key)) continue;
@@ -123,7 +126,7 @@ export async function startAssistantReply(
 
   return (async function* (): AsyncGenerator<AssistantStreamEvent> {
     let full = "";
-    let outcome: "done" | "error" | "aborted" = "done";
+    let outcome: "done" | "error" | "aborted" | "empty" = "done";
     let mentions = 0;
     let placesFound = 0;
     try {
@@ -143,6 +146,16 @@ export async function startAssistantReply(
       }
       if (signal?.aborted) {
         outcome = "aborted";
+        return;
+      }
+      if (full.trim().length === 0) {
+        // The provider ended the stream without text (for example a content filter).
+        outcome = "empty";
+        yield {
+          type: "error",
+          code: "AI_UNAVAILABLE",
+          message: "The assistant could not answer that. Try rephrasing your question.",
+        };
         return;
       }
       const found = await findPlaces(full, dependencies, signal);

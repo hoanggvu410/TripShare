@@ -165,7 +165,7 @@ describe("startAssistantReply", () => {
 
   it("dedupes places at the same spot and looks up at most five", async () => {
     const { provider } = providerStreaming("[[A]] [[B]] [[C]] [[D]] [[E]] [[F]] [[G]]");
-    const geocode = vi.fn(async () => [candidate("Same spot", 16.0678, 108.223)]);
+    const geocode = vi.fn(async (query: string) => [candidate(query, 16.0678, 108.223)]);
 
     const events = await collect(
       await startAssistantReply(REQUEST, { provider, geocode, geocodeIntervalMs: 0 }),
@@ -173,7 +173,26 @@ describe("startAssistantReply", () => {
 
     expect(geocode).toHaveBeenCalledTimes(5);
     expect(events.find((event) => event.type === "places")).toMatchObject({
-      places: [{ name: "Same spot" }],
+      places: [{ name: "A" }],
+    });
+  });
+
+  it("keeps the matching result, and drops a nearest-thing result for another place", async () => {
+    const { provider } = providerStreaming("[[Bánh mì Phượng|Hội An]] [[Chợ Hội An|Hội An]]");
+    const geocode = vi
+      .fn()
+      .mockResolvedValueOnce([candidate("Bánh mì Hội An", 15.88, 108.33)])
+      .mockResolvedValueOnce([
+        candidate("Hội quán Phước An", 15.87, 108.32),
+        candidate("Chợ Hội An", 15.879, 108.331),
+      ]);
+
+    const events = await collect(
+      await startAssistantReply(REQUEST, { provider, geocode, geocodeIntervalMs: 0 }),
+    );
+
+    expect(events.find((event) => event.type === "places")).toMatchObject({
+      places: [{ name: "Chợ Hội An" }],
     });
   });
 
@@ -195,6 +214,15 @@ describe("startAssistantReply", () => {
     );
 
     expect(geocode).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports an error instead of an empty answer when the provider sends no text", async () => {
+    const { provider } = providerStreaming("", "  ");
+
+    const events = await collect(await startAssistantReply(REQUEST, { provider }));
+
+    expect(events.at(-1)).toMatchObject({ type: "error", code: "AI_UNAVAILABLE" });
+    expect(events.some((event) => event.type === "done")).toBe(false);
   });
 
   it("turns a failure mid-stream into one error event and ends", async () => {
