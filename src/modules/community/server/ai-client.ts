@@ -92,6 +92,8 @@ export interface ProviderOptions {
 export const AI_MAX_OUTPUT_TOKENS = 8_000;
 /** Per call; two calls plus Photon stay inside the route's `maxDuration` (300 s). */
 export const AI_REQUEST_TIMEOUT_MS = 90_000;
+/** Wave C (plan 32 §4.3): one streamed chat call; the route's `maxDuration` is 120 s. */
+export const ASSISTANT_REQUEST_TIMEOUT_MS = 60_000;
 /**
  * No SDK retries: with one, a call could take 2 × 90 s and the service's JSON retry doubles that
  * (360 s > maxDuration 300 s); a retried 429 also spends free-tier RPM. 429/5xx/timeouts answer
@@ -298,9 +300,85 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
       }
     },
 
-    // WC-B1 replaces this placeholder.
-    async streamChat() {
-      throw new Error("streamChat: implemented in WC-B1");
+    async streamChat(messages, { maxOutputTokens, signal }) {
+      const startedAt = Date.now();
+      const body: OpenAI.ChatCompletionCreateParamsStreaming = {
+        model: config.model,
+        messages,
+        stream: true,
+        ...options.requestParams(maxOutputTokens),
+      };
+
+      let attempts = 0;
+      const open = async (): Promise<AsyncIterable<OpenAI.ChatCompletionChunk>> => {
+        attempts += 1;
+        const attemptStartedAt = Date.now();
+        try {
+          return await client.chat.completions.create(body, {
+            timeout: ASSISTANT_REQUEST_TIMEOUT_MS,
+            signal,
+          });
+        } catch (error) {
+          // The caller gave up (Stop, closed panel): nothing to retry or report.
+          if (signal?.aborted || !isProviderUnavailable(error)) throw error;
+          const failedAfterMs = Date.now() - attemptStartedAt;
+          const retrying =
+            attempts === 1 &&
+            isServerError(error) &&
+            failedAfterMs <= AI_SERVER_ERROR_RETRY.maxFailedAfterMs;
+          logLine("warn", {
+            event: "ai_provider_unavailable",
+            provider: config.provider,
+            model: config.model,
+            attempt: attempts,
+            durationMs: failedAfterMs,
+            error: error instanceof Error ? error.name : typeof error,
+            status: error instanceof APIError ? (error.status ?? null) : null,
+            retrying,
+          });
+          if (!retrying) throw aiUnavailableError();
+          await new Promise((resolve) => setTimeout(resolve, AI_SERVER_ERROR_RETRY.delayMs));
+          return open();
+        }
+      };
+      const stream = await open();
+
+      return (async function* () {
+        let finishReason: string | null = null;
+        let characters = 0;
+        try {
+          for await (const chunk of stream) {
+            const choice = chunk.choices[0];
+            const text = choice?.delta?.content;
+            if (text) {
+              characters += text.length;
+              yield text;
+            }
+            if (choice?.finish_reason) finishReason = choice.finish_reason;
+            if (finishReason === "content_filter") break;
+          }
+        } catch (error) {
+          if (signal?.aborted) return;
+          logLine("warn", {
+            event: "ai_stream_broken",
+            provider: config.provider,
+            model: config.model,
+            error: error instanceof Error ? error.name : typeof error,
+          });
+          throw aiUnavailableError();
+        } finally {
+          // Metadata only: never the conversation or the reply.
+          logLine("info", {
+            event: "ai_stream",
+            provider: config.provider,
+            model: config.model,
+            attempts,
+            durationMs: Date.now() - startedAt,
+            finishReason,
+            characters,
+          });
+        }
+      })();
     },
   };
 }
