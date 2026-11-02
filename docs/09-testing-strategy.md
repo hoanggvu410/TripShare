@@ -721,6 +721,13 @@ clone lỗi ở một bước → rollback toàn bộ Trip/member/Place/itinerar
 editing clone không mutate PublicPlan hoặc source Trip
 ```
 
+## Trợ lý AI (Wave C)
+
+- Unit: `assistant.test.ts` (schema, marker, `placeNamesMatch`, khoảng cách), `ai-client.test.ts` (`streamChat`: `stream: true`, chunk rỗng, 429/5xx, lỗi giữa chừng, abort, log không có nội dung), `assistant-prompt.test.ts`, `assistant-service.test.ts` (thứ tự sự kiện, dedupe, ngân sách, trả lời rỗng → `error`, `alreadyInTrip`), `assistant-trip-context.test.ts`; component test trong `community/ui/assistant/`.
+- Integration `assistant-route.integration.test.ts` (PostgreSQL, fake provider): quyền, validate, 413, 503, NDJSON, hạn mức, `tripId` lạ → 403/404 không gọi AI và không đếm hạn mức, chi phí và email không lọt vào prompt.
+- E2E `assistant-flow.spec.ts`: stream giả bằng `page.route` (không gọi AI thật); khách → đăng nhập; chọn Trip, "Add to {Trip}" gọi route thật.
+- E1 (chạy tay, `vitest.ai-eval.config.mts`, `assistant-eval.provider.test.ts`, 15 câu, gọi AI và Photon thật, cần user đồng ý vì tiêu quota): kết quả ở `docs/plans/wc-drafts/e1-results.md`.
+
 ## Bản nháp AI (AI-01)
 
 CI không gọi nhà cung cấp AI hay Photon thật.

@@ -34,6 +34,7 @@ import {
   AI_MAX_OUTPUT_TOKENS,
   AI_REQUEST_TIMEOUT_MS,
   AI_SERVER_ERROR_RETRY,
+  ASSISTANT_REQUEST_TIMEOUT_MS,
   AiInvalidJsonError,
   createOpenAiCompatibleProvider,
   getAiProvider,
@@ -414,6 +415,165 @@ describe("reply handling", () => {
       for (const secret of ["system-secret", "user-secret-note", "reply-text", "test-key"]) {
         expect(line).not.toContain(secret);
       }
+    }
+  });
+});
+
+function chunk(text: string | null, finish: string | null = null) {
+  return {
+    id: "c1",
+    object: "chat.completion.chunk",
+    created: 0,
+    model: "m",
+    choices: [{ index: 0, finish_reason: finish, delta: text === null ? {} : { content: text } }],
+  };
+}
+
+async function* chunks(...items: Array<ReturnType<typeof chunk> | Error>) {
+  for (const item of items) {
+    if (item instanceof Error) throw item;
+    yield item;
+  }
+}
+
+async function collect(iterable: AsyncIterable<string>): Promise<string[]> {
+  const parts: string[] = [];
+  for await (const part of iterable) parts.push(part);
+  return parts;
+}
+
+const CHAT = [
+  { role: "system" as const, content: "system-secret" },
+  { role: "user" as const, content: "user-secret" },
+];
+
+describe("streamChat (plan 32 §4.3)", () => {
+  it("streams with the provider's own output parameters and yields the text chunks", async () => {
+    create.mockResolvedValueOnce(chunks(chunk("Hel"), chunk(""), chunk(null), chunk("lo", "stop")));
+    const controller = new AbortController();
+
+    const stream = await provider().streamChat(CHAT, {
+      maxOutputTokens: 1200,
+      signal: controller.signal,
+    });
+
+    expect(await collect(stream)).toEqual(["Hel", "lo"]);
+    expect(lastBody()).toMatchObject({
+      model: "test-model",
+      stream: true,
+      messages: CHAT,
+      max_tokens: 1200,
+      temperature: 0.4,
+      reasoning_effort: "low",
+    });
+    expect(lastBody()).not.toHaveProperty("response_format");
+    expect(create.mock.calls.at(-1)?.[1]).toEqual({
+      timeout: ASSISTANT_REQUEST_TIMEOUT_MS,
+      signal: controller.signal,
+    });
+    expect(ASSISTANT_REQUEST_TIMEOUT_MS).toBe(60_000);
+  });
+
+  it("rate limit, connection failure and timeout reject before any text, as 503", async () => {
+    const failures = [
+      new RateLimitError(429, undefined, "quota", new Headers()),
+      new APIConnectionError({ message: "socket hang up" }),
+      new APIConnectionTimeoutError(),
+    ];
+    for (const failure of failures) {
+      create.mockReset();
+      create.mockRejectedValueOnce(failure);
+      await expect(provider().streamChat(CHAT, { maxOutputTokens: 100 })).rejects.toMatchObject({
+        code: "AI_UNAVAILABLE",
+        status: 503,
+      });
+      expect(create).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("retries a fast 5xx once; a second 5xx is 503", async () => {
+    AI_SERVER_ERROR_RETRY.delayMs = 0;
+    create
+      .mockRejectedValueOnce(new InternalServerError(503, undefined, "overloaded", new Headers()))
+      .mockResolvedValueOnce(chunks(chunk("ok", "stop")));
+    expect(await collect(await provider().streamChat(CHAT, { maxOutputTokens: 100 }))).toEqual([
+      "ok",
+    ]);
+    expect(create).toHaveBeenCalledTimes(2);
+
+    create.mockReset();
+    create.mockRejectedValue(new InternalServerError(503, undefined, "overloaded", new Headers()));
+    await expect(provider().streamChat(CHAT, { maxOutputTokens: 100 })).rejects.toMatchObject({
+      code: "AI_UNAVAILABLE",
+    });
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("other errors (bad key) propagate unchanged", async () => {
+    create.mockRejectedValueOnce(new AuthenticationError(401, undefined, "bad key", new Headers()));
+    await expect(provider().streamChat(CHAT, { maxOutputTokens: 100 })).rejects.toBeInstanceOf(
+      AuthenticationError,
+    );
+  });
+
+  it("a stream that breaks midway throws 503 after the chunks already delivered", async () => {
+    create.mockResolvedValueOnce(chunks(chunk("a"), chunk("b"), new Error("connection reset")));
+    const seen: string[] = [];
+    const run = async () => {
+      for await (const part of await provider().streamChat(CHAT, { maxOutputTokens: 100 })) {
+        seen.push(part);
+      }
+    };
+    await expect(run()).rejects.toMatchObject({ code: "AI_UNAVAILABLE", status: 503 });
+    expect(seen).toEqual(["a", "b"]);
+  });
+
+  it("stops quietly when the caller aborts", async () => {
+    const controller = new AbortController();
+    async function* aborted() {
+      yield chunk("partial");
+      controller.abort();
+      throw new Error("The operation was aborted.");
+    }
+    create.mockResolvedValueOnce(aborted());
+
+    const stream = await provider().streamChat(CHAT, {
+      maxOutputTokens: 100,
+      signal: controller.signal,
+    });
+
+    expect(await collect(stream)).toEqual(["partial"]);
+  });
+
+  it("stops at a content filter", async () => {
+    create.mockResolvedValueOnce(
+      chunks(chunk("fine"), chunk("", "content_filter"), chunk("never")),
+    );
+    expect(await collect(await provider().streamChat(CHAT, { maxOutputTokens: 100 }))).toEqual([
+      "fine",
+    ]);
+  });
+
+  it("logs metadata only, never the conversation or the reply", async () => {
+    create.mockResolvedValueOnce(chunks(chunk("reply-secret", "stop")));
+    await collect(await provider().streamChat(CHAT, { maxOutputTokens: 100 }));
+
+    const lines = logs.flatMap((spy) => spy.mock.calls.map((call) => String(call[0])));
+    const stream = lines.map((line) => JSON.parse(line)).find((log) => log.event === "ai_stream");
+    expect(stream).toEqual({
+      level: "info",
+      event: "ai_stream",
+      provider: "gemini",
+      model: "test-model",
+      attempts: 1,
+      durationMs: expect.any(Number),
+      finishReason: "stop",
+      characters: "reply-secret".length,
+    });
+    for (const line of lines) {
+      expect(line).not.toContain("system-secret");
+      expect(line).not.toContain("user-secret");
+      expect(line).not.toContain("reply-secret");
     }
   });
 });

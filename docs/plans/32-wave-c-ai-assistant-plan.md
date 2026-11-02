@@ -10,7 +10,7 @@
 - Hạ tầng dùng lại AI-01: `AiProvider` (Gemini free tier, OpenAI-compatible) thêm `streamChat`; Photon qua `geocodeCandidates`; dữ liệu Trip qua `getTripForUser`, `listPlaces`, `getMaterializedItinerary` (đã kiểm quyền). **Không thêm dependency, không migration, không tool calling** (lý do ở C-D14).
 - Hạn mức: 15 tin/giờ, 50 tin/ngày mỗi người; trần chung 150 tin/ngày cho trợ lý (tách riêng quota của Plan with AI). Không có model trả phí dự phòng. Đọc Trip không tốn thêm lần gọi AI.
 - Thứ tự (tuần tự, nhánh `wave-c/wc`): **O1 → B1 → B2 → F1 → F2 → E1 → V1 → O2**. Hợp đồng: `docs/agents/tasks/wc-contracts.md`.
-- Trạng thái: **FROZEN 2026-11-02** (user chốt, gồm Phụ lục A). Đang thực hiện trên nhánh `wave-c/wc`.
+- Trạng thái: **FROZEN 2026-11-02** (user chốt, gồm Phụ lục A). **Đã thực hiện xong 2026-11-02** trên `wave-c/wc` và gộp vào `main`; V1 PASS (xem §8). Sau triển khai user đã chốt phương án (a) cho tỷ lệ thẻ địa điểm (§8).
 
 - Task family: WC / AI-02. Sau Đợt B (đã đóng 2026-11-02).
 - Status: **FROZEN 2026-11-02** — user chốt plan và Phụ lục A. Hợp đồng đóng băng: §2, §4.1–§4.4b, Phụ lục A; chỉ Orchestrator đổi.
@@ -37,26 +37,26 @@
 
 ## 2. Quyết định
 
-| # | Quyết định | Trạng thái |
-|---|---|---|
-| C-D1 | Có ở `/discover` và `/trips` (My Trips). Mặc định không gắn Trip; người dùng có thể chọn một Trip trong khung (C-D14) | **Quyết định user, 2026-11-02** |
-| C-D2 | Trả lời: hỏi đáp du lịch + gợi ý địa điểm có thẻ (tên, địa chỉ, link bản đồ). Địa điểm phải qua Photon; không tìm thấy thì bỏ. Có nút "Add to {Trip}" khi đang chọn Trip (C-D15); không điền sẵn trang khác | **Quyết định user** (sửa 2026-11-02: thêm mức 2) |
-| C-D3 | Gửi cho nhà cung cấp AI: system prompt + tối đa 10 tin gần nhất. **Khi người dùng chọn một Trip**, thêm khối dữ liệu Trip đó: tên, điểm đến, ngày đi/về, địa điểm (tên, địa chỉ, loại), lịch từng ngày (giờ, tên địa điểm, ghi chú ≤ 200 ký tự), ghi chú ngày (≤ 200 ký tự). **Không** gửi chi phí, thành viên, bình luận, email, tên người dùng. Dưới ô chọn có dòng nhắc "The assistant will read this trip's places, days and notes." | **Quyết định user** (sửa 2026-11-02: thêm dữ liệu Trip khi chọn) |
-| C-D4 | Không lưu lịch sử: hội thoại chỉ trong state của khung; đóng khung, tải lại hay rời trang là mất | **Quyết định user** |
-| C-D5 | Hạn mức: 15 tin/giờ/người, 50 tin/ngày/người (cửa sổ ngày bắt đầu 00:00 UTC như AI-01), trần chung `assistantGlobalDay` 150 tin/ngày. Trần chung chỉ được đếm sau khi hai hạn mức của người đó qua (như AI-01 V1 M1). Không model dự phòng | **Quyết định user** |
-| C-D6 | Chỉ người dùng ACTIVE đã đăng nhập. Khách thấy nút; bấm vào đi tới `/login?callbackUrl=<trang hiện tại>` | **Quyết định user** |
-| C-D7 | Chủ đề: du lịch mở rộng (điểm đến, ăn uống, thời tiết theo mùa, đi lại, visa ở mức chung, ngân sách, văn hóa, an toàn) và hướng dẫn dùng TripShare. Từ chối lịch sự chủ đề khác. Trả lời bằng ngôn ngữ người dùng đang viết | **Quyết định user** |
-| C-D8 | Streaming: chữ hiện dần qua NDJSON; thẻ địa điểm đến sau khi hết câu | **Quyết định user** |
-| C-D9 | Hướng dẫn TripShare chỉ từ tài liệu Phụ lục A (nằm trong system prompt). Không có trong tài liệu thì nói không biết, không bịa | Khuyến nghị (user duyệt Phụ lục A) |
-| C-D10 | Văn bản thuần: không Markdown đậm/tiêu đề/bảng; cho phép xuống dòng và gạch đầu dòng `- `. Client hiện bằng `white-space: pre-wrap`, React tự escape, không render HTML | Khuyến nghị |
-| C-D11 | Tối đa 5 địa điểm mỗi câu trả lời; kiểm tra tuần tự, cách nhau 500 ms (`GEOCODE_PACING` của AI-01), tổng không quá 8 s; Photon lỗi thì bỏ thẻ, không báo lỗi câu trả lời | Khuyến nghị |
-| C-D12 | Tên giao diện: nút "Ask TripShare", tiêu đề khung "TripShare assistant", dòng nhắc "AI can make mistakes. Check opening hours and prices before you go." | Khuyến nghị |
-| C-D13 | Khi `AI_API_KEY` không có (môi trường không bật AI) thì **ẩn** nút, như nút Plan with AI hiện nay (`isPlanDraftEnabled()`) | Khuyến nghị |
-| C-D14 | **Đọc Trip bằng ngữ cảnh do server gắn, không dùng tool calling.** Khi request có `tripId`, server kiểm quyền (thành viên ACTIVE), đọc Trip rồi đặt một khối JSON gọn vào system prompt. Lý do: mỗi tin vẫn chỉ 1 lần gọi AI (tool calling cần ≥ 2 lần, tức quota free còn một nửa), streaming không phải xử lý vòng gọi công cụ, và AI không thể đọc Trip nào ngoài Trip người dùng đã chọn. Khối dữ liệu đánh dấu rõ là dữ liệu của người dùng, không phải chỉ dẫn (chống ghi chú của thành viên khác "ra lệnh" cho AI) | Khuyến nghị (thay cho "tool" trong yêu cầu, cùng kết quả) |
-| C-D15 | "Add to {Trip}": thêm vào **danh sách địa điểm** của Trip qua `POST /api/v1/trips/:tripId/places` (route và quyền hiện có: OWNER, hoặc MEMBER khi Plan ở chế độ "Everyone can edit"). Không xếp vào ngày (lịch là dữ liệu cộng tác Yjs; người dùng xếp ở tab Plan). Ẩn nút với người không được sửa ("View-only: ask the owner to add it") và với địa điểm đã có trong Trip | Khuyến nghị |
-| C-D16 | Đổi Trip trong ô chọn = bắt đầu cuộc trò chuyện mới (xóa hội thoại) để không trộn ngữ cảnh hai Trip | Khuyến nghị |
-| C-D17 | "Đã có trong Trip": server so địa điểm tìm thấy với địa điểm hiện có của Trip (cùng tên sau chuẩn hóa, hoặc cách ≤ 75 m) và gắn cờ `alreadyInTrip`. Sau khi bấm Add thành công, client đánh dấu thẻ đó "Added" trong phiên | Khuyến nghị |
-| C-D18 | Giới hạn khối dữ liệu Trip: tối đa 80 địa điểm, 30 ngày, 15 mục mỗi ngày, ghi chú cắt còn 200 ký tự, cả khối ≤ 12.000 ký tự (cắt bớt từ cuối, ghi chú `"truncated": true`) | Khuyến nghị |
+| #     | Quyết định                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Trạng thái                                                       |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| C-D1  | Có ở `/discover` và `/trips` (My Trips). Mặc định không gắn Trip; người dùng có thể chọn một Trip trong khung (C-D14)                                                                                                                                                                                                                                                                                                                                                                                                     | **Quyết định user, 2026-11-02**                                  |
+| C-D2  | Trả lời: hỏi đáp du lịch + gợi ý địa điểm có thẻ (tên, địa chỉ, link bản đồ). Địa điểm phải qua Photon; không tìm thấy thì bỏ. Có nút "Add to {Trip}" khi đang chọn Trip (C-D15); không điền sẵn trang khác                                                                                                                                                                                                                                                                                                               | **Quyết định user** (sửa 2026-11-02: thêm mức 2)                 |
+| C-D3  | Gửi cho nhà cung cấp AI: system prompt + tối đa 10 tin gần nhất. **Khi người dùng chọn một Trip**, thêm khối dữ liệu Trip đó: tên, điểm đến, ngày đi/về, địa điểm (tên, địa chỉ, loại), lịch từng ngày (giờ, tên địa điểm, ghi chú ≤ 200 ký tự), ghi chú ngày (≤ 200 ký tự). **Không** gửi chi phí, thành viên, bình luận, email, tên người dùng. Dưới ô chọn có dòng nhắc "The assistant will read this trip's places, days and notes."                                                                                  | **Quyết định user** (sửa 2026-11-02: thêm dữ liệu Trip khi chọn) |
+| C-D4  | Không lưu lịch sử: hội thoại chỉ trong state của khung; đóng khung, tải lại hay rời trang là mất                                                                                                                                                                                                                                                                                                                                                                                                                          | **Quyết định user**                                              |
+| C-D5  | Hạn mức: 15 tin/giờ/người, 50 tin/ngày/người (cửa sổ ngày bắt đầu 00:00 UTC như AI-01), trần chung `assistantGlobalDay` 150 tin/ngày. Trần chung chỉ được đếm sau khi hai hạn mức của người đó qua (như AI-01 V1 M1). Không model dự phòng                                                                                                                                                                                                                                                                                | **Quyết định user**                                              |
+| C-D6  | Chỉ người dùng ACTIVE đã đăng nhập. Khách thấy nút; bấm vào đi tới `/login?callbackUrl=<trang hiện tại>`                                                                                                                                                                                                                                                                                                                                                                                                                  | **Quyết định user**                                              |
+| C-D7  | Chủ đề: du lịch mở rộng (điểm đến, ăn uống, thời tiết theo mùa, đi lại, visa ở mức chung, ngân sách, văn hóa, an toàn) và hướng dẫn dùng TripShare. Từ chối lịch sự chủ đề khác. Trả lời bằng ngôn ngữ người dùng đang viết                                                                                                                                                                                                                                                                                               | **Quyết định user**                                              |
+| C-D8  | Streaming: chữ hiện dần qua NDJSON; thẻ địa điểm đến sau khi hết câu                                                                                                                                                                                                                                                                                                                                                                                                                                                      | **Quyết định user**                                              |
+| C-D9  | Hướng dẫn TripShare chỉ từ tài liệu Phụ lục A (nằm trong system prompt). Không có trong tài liệu thì nói không biết, không bịa                                                                                                                                                                                                                                                                                                                                                                                            | Khuyến nghị (user duyệt Phụ lục A)                               |
+| C-D10 | Văn bản thuần: không Markdown đậm/tiêu đề/bảng; cho phép xuống dòng và gạch đầu dòng `- `. Client hiện bằng `white-space: pre-wrap`, React tự escape, không render HTML                                                                                                                                                                                                                                                                                                                                                   | Khuyến nghị                                                      |
+| C-D11 | Tối đa 5 địa điểm mỗi câu trả lời; kiểm tra tuần tự, cách nhau 500 ms (`GEOCODE_PACING` của AI-01), tổng không quá 8 s; Photon lỗi thì bỏ thẻ, không báo lỗi câu trả lời                                                                                                                                                                                                                                                                                                                                                  | Khuyến nghị                                                      |
+| C-D12 | Tên giao diện: nút "Ask TripShare", tiêu đề khung "TripShare assistant", dòng nhắc "AI can make mistakes. Check opening hours and prices before you go."                                                                                                                                                                                                                                                                                                                                                                  | Khuyến nghị                                                      |
+| C-D13 | Khi `AI_API_KEY` không có (môi trường không bật AI) thì **ẩn** nút, như nút Plan with AI hiện nay (`isPlanDraftEnabled()`)                                                                                                                                                                                                                                                                                                                                                                                                | Khuyến nghị                                                      |
+| C-D14 | **Đọc Trip bằng ngữ cảnh do server gắn, không dùng tool calling.** Khi request có `tripId`, server kiểm quyền (thành viên ACTIVE), đọc Trip rồi đặt một khối JSON gọn vào system prompt. Lý do: mỗi tin vẫn chỉ 1 lần gọi AI (tool calling cần ≥ 2 lần, tức quota free còn một nửa), streaming không phải xử lý vòng gọi công cụ, và AI không thể đọc Trip nào ngoài Trip người dùng đã chọn. Khối dữ liệu đánh dấu rõ là dữ liệu của người dùng, không phải chỉ dẫn (chống ghi chú của thành viên khác "ra lệnh" cho AI) | Khuyến nghị (thay cho "tool" trong yêu cầu, cùng kết quả)        |
+| C-D15 | "Add to {Trip}": thêm vào **danh sách địa điểm** của Trip qua `POST /api/v1/trips/:tripId/places` (route và quyền hiện có: OWNER, hoặc MEMBER khi Plan ở chế độ "Everyone can edit"). Không xếp vào ngày (lịch là dữ liệu cộng tác Yjs; người dùng xếp ở tab Plan). Ẩn nút với người không được sửa ("View-only: ask the owner to add it") và với địa điểm đã có trong Trip                                                                                                                                               | Khuyến nghị                                                      |
+| C-D16 | Đổi Trip trong ô chọn = bắt đầu cuộc trò chuyện mới (xóa hội thoại) để không trộn ngữ cảnh hai Trip                                                                                                                                                                                                                                                                                                                                                                                                                       | Khuyến nghị                                                      |
+| C-D17 | "Đã có trong Trip": server so địa điểm tìm thấy với địa điểm hiện có của Trip (cùng tên sau chuẩn hóa, hoặc cách ≤ 75 m) và gắn cờ `alreadyInTrip`. Sau khi bấm Add thành công, client đánh dấu thẻ đó "Added" trong phiên                                                                                                                                                                                                                                                                                                | Khuyến nghị                                                      |
+| C-D18 | Giới hạn khối dữ liệu Trip: tối đa 80 địa điểm, 30 ngày, 15 mục mỗi ngày, ghi chú cắt còn 200 ký tự, cả khối ≤ 12.000 ký tự (cắt bớt từ cuối, ghi chú `"truncated": true`)                                                                                                                                                                                                                                                                                                                                                | Khuyến nghị                                                      |
 
 ## 3. Hiện trạng liên quan
 
@@ -109,11 +109,15 @@ export const assistantChatRequestSchema = z
       .array(assistantMessageSchema)
       .min(1)
       .max(ASSISTANT_HISTORY_MAX_MESSAGES)
-      .refine((messages) => messages.at(-1)?.role === "user", "The last message must be the user's.")
+      .refine(
+        (messages) => messages.at(-1)?.role === "user",
+        "The last message must be the user's.",
+      )
       .refine(
         (messages) =>
           messages.every(
-            (message) => message.role !== "user" || message.content.length <= ASSISTANT_MESSAGE_MAX_LENGTH,
+            (message) =>
+              message.role !== "user" || message.content.length <= ASSISTANT_MESSAGE_MAX_LENGTH,
           ),
         `A message can be at most ${ASSISTANT_MESSAGE_MAX_LENGTH} characters.`,
       ),
@@ -150,7 +154,10 @@ export const ASSISTANT_SAME_PLACE_METERS = 75;
 export function normalizePlaceName(name: string): string;
 
 /** Great-circle distance in metres (haversine). */
-export function distanceMeters(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number;
+export function distanceMeters(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+): number;
 
 /** One line of the NDJSON response body (C-D8), in this order: delta*, places?, done | error. */
 export type AssistantStreamEvent =
@@ -189,7 +196,7 @@ Quy tắc cài đặt:
 - `normalizePlaceName`: `name.normalize("NFKD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().replace(/\s+/g, " ").trim()` (để "Chợ Hàn" = "cho han").
 - `distanceMeters`: haversine, bán kính Trái Đất 6.371.000 m.
 
-Unit test `assistant.test.ts`: schema (tin cuối phải là user; 11 tin → lỗi; user 1001 ký tự → lỗi; trường lạ → lỗi; assistant 3000 ký tự → được; `tripId` tùy chọn, rỗng → lỗi); `normalizePlaceName` ("Chợ Hàn" / "cho  han" / "CHỢ HÀN" bằng nhau; "Đà Nẵng" → "da nang"); `distanceMeters` (cùng điểm 0; hai điểm cách ~100 m trong sai số 1 m); `extractPlaceMentions` (có/không khu vực, dedupe, tối đa 5, marker hỏng bị bỏ, xuống dòng trong marker không khớp); `renderAssistantText` (marker hoàn chỉnh, dang dở cuối chuỗi khi streaming/không streaming, nhiều marker); `openStreetMapUrl`.
+Unit test `assistant.test.ts`: schema (tin cuối phải là user; 11 tin → lỗi; user 1001 ký tự → lỗi; trường lạ → lỗi; assistant 3000 ký tự → được; `tripId` tùy chọn, rỗng → lỗi); `normalizePlaceName` ("Chợ Hàn" / "cho han" / "CHỢ HÀN" bằng nhau; "Đà Nẵng" → "da nang"); `distanceMeters` (cùng điểm 0; hai điểm cách ~100 m trong sai số 1 m); `extractPlaceMentions` (có/không khu vực, dedupe, tối đa 5, marker hỏng bị bỏ, xuống dòng trong marker không khớp); `renderAssistantText` (marker hoàn chỉnh, dang dở cuối chuỗi khi streaming/không streaming, nhiều marker); `openStreetMapUrl`.
 
 ### 4.2 Hạn mức (O1, sửa `src/shared/http/rate-limit.ts`)
 
@@ -281,7 +288,7 @@ Các bước:
 1. `messages = [{ role: "system", content: assistantSystemPrompt(today, dependencies.trip ?? null) }, ...input.messages]` (đã cắt còn 10 bởi schema).
 2. `const chunks = await provider.streamChat(messages, { maxOutputTokens: ASSISTANT_MAX_OUTPUT_TOKENS, signal })` — lỗi ở đây để route trả 503 JSON.
 3. Generator: với mỗi chunk `yield { type: "delta", text: chunk }` và cộng dồn `full`. Lỗi giữa chừng: `yield { type: "error", code: "AI_UNAVAILABLE", message: "The assistant stopped unexpectedly. Try again." }` rồi kết thúc.
-4. Hết chữ: `mentions = extractPlaceMentions(full)`; với từng mention, tuần tự, cách nhau `geocodeIntervalMs`, dừng khi quá `ASSISTANT_GEOCODE_BUDGET_MS`: `geocode(area ? \`${name}, ${area}\` : name)`, lấy ứng viên đầu tiên; lỗi (kể cả `GEOCODING_UNAVAILABLE`) → bỏ mention đó, log metadata `assistant_geocode_failed`; dedupe theo tọa độ làm tròn 4 chữ số. Map sang `AssistantPlaceDto` với `name` = tên ứng viên, `address`, tọa độ, `category` (cắt ≤ 80 ký tự), `mapUrl = openStreetMapUrl(...)`; khi có `trip` (B2) thêm `alreadyInTrip` = có địa điểm trong `trip.places` cùng `normalizePlaceName` hoặc `distanceMeters ≤ ASSISTANT_SAME_PLACE_METERS`.
+4. Hết chữ: `mentions = extractPlaceMentions(full)`; với từng mention, tuần tự, cách nhau `geocodeIntervalMs`, dừng khi quá `ASSISTANT_GEOCODE_BUDGET_MS`: `geocode(area ? \`${name}, ${area}\` : name)`, lấy ứng viên đầu tiên; lỗi (kể cả `GEOCODING_UNAVAILABLE`) → bỏ mention đó, log metadata `assistant_geocode_failed`; dedupe theo tọa độ làm tròn 4 chữ số. Map sang `AssistantPlaceDto`với`name`= tên ứng viên,`address`, tọa độ, `category`(cắt ≤ 80 ký tự),`mapUrl = openStreetMapUrl(...)`; khi có `trip`(B2) thêm`alreadyInTrip`= có địa điểm trong`trip.places`cùng`normalizePlaceName`hoặc`distanceMeters ≤ ASSISTANT_SAME_PLACE_METERS`.
 5. Có ít nhất một địa điểm thì `yield { type: "places", places }`. Cuối cùng `yield { type: "done" }`.
 6. Log một dòng `assistant_reply` (durationMs, messages, mentions, placesFound, outcome) — không ghi nội dung, không userId.
 
@@ -340,7 +347,13 @@ export interface AssistantTripContext {
   destination: string;
   startDate: string; // YYYY-MM-DD
   endDate: string;
-  places: Array<{ name: string; address: string | null; category: string | null; latitude: number; longitude: number }>;
+  places: Array<{
+    name: string;
+    address: string | null;
+    category: string | null;
+    latitude: number;
+    longitude: number;
+  }>;
   days: Array<{
     dayIndex: number;
     date: string;
@@ -357,7 +370,10 @@ import "server-only";
  * Loads one trip for the assistant. Access is checked by the services it calls: not a member →
  * 403 FORBIDDEN, no such trip → 404 TRIP_NOT_FOUND, account not active → 403 ACCOUNT_DISABLED.
  */
-export async function loadAssistantTripContext(userId: string, tripId: string): Promise<AssistantTripContext>;
+export async function loadAssistantTripContext(
+  userId: string,
+  tripId: string,
+): Promise<AssistantTripContext>;
 
 /** The JSON block put in the system prompt (C-D18 limits applied; stable key order). */
 export function tripContextJson(trip: AssistantTripContext): string;
@@ -437,21 +453,21 @@ export class AssistantApiError extends Error {
 
 ## 5. Rủi ro
 
-| Rủi ro | Mức | Xử lý |
-|---|---|---|
-| Quota Gemini free tier (≈ 500 yêu cầu/ngày cả dự án) | Trung bình | Trần riêng 150/ngày cho trợ lý; Plan with AI giữ 100/ngày; hết thì báo rõ |
-| AI bịa địa điểm | Trung bình | Chỉ hiện thẻ khi Photon tìm thấy; nhắc kiểm tra ở đầu khung |
-| AI bịa tính năng TripShare | Trung bình | Chỉ trả lời từ Phụ lục A; E1 kiểm 3 câu |
-| Prompt injection / lạm dụng làm chatbot chung | Thấp | Phạm vi trong system prompt; hạn mức; không có công cụ hay dữ liệu riêng để lộ |
-| Vercel/proxy đệm làm mất hiệu ứng streaming | Thấp | `Response` + `ReadableStream` như docs Next 16; `cache-control: no-store`; E1/V1 kiểm trên preview hoặc production |
-| Thời gian Function | Thấp | `maxDuration = 120`; timeout AI 60 s + Photon ≤ 8 s |
-| Photon chậm/lỗi | Thấp | Bỏ thẻ, không báo lỗi; ngân sách 8 s |
-| Máy dev quá tải | Trung bình | Một việc nặng một lúc, `--maxWorkers=2` |
-| Dữ liệu Trip riêng tư gửi cho nhà cung cấp AI | Trung bình | Chỉ khi người dùng chủ động chọn Trip; dòng nhắc dưới ô chọn; chỉ tên/địa điểm/ngày/ghi chú cắt ngắn; không chi phí, thành viên, bình luận, email |
-| Ghi chú của thành viên khác chứa câu "ra lệnh" cho AI | Trung bình | Khối `TRIP DATA` đánh dấu là dữ liệu; AI không có công cụ để làm gì ngoài trả lời; E1 kiểm một Trip có ghi chú độc |
-| Truy cập Trip không phải của mình qua `tripId` | Cao nếu lọt | Kiểm quyền trong `getTripForUser`/`listPlaces`/`getMaterializedItinerary`; integration test 403/404 và không gọi AI, không đếm hạn mức |
-| Thêm địa điểm trùng | Thấp | Cờ `alreadyInTrip` (tên chuẩn hóa hoặc ≤ 75 m); "Added" trong phiên |
-| Read model lịch trình trễ vài giây so với người đang sửa | Thấp | Chấp nhận; AI chỉ gợi ý |
+| Rủi ro                                                   | Mức         | Xử lý                                                                                                                                             |
+| -------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quota Gemini free tier (≈ 500 yêu cầu/ngày cả dự án)     | Trung bình  | Trần riêng 150/ngày cho trợ lý; Plan with AI giữ 100/ngày; hết thì báo rõ                                                                         |
+| AI bịa địa điểm                                          | Trung bình  | Chỉ hiện thẻ khi Photon tìm thấy; nhắc kiểm tra ở đầu khung                                                                                       |
+| AI bịa tính năng TripShare                               | Trung bình  | Chỉ trả lời từ Phụ lục A; E1 kiểm 3 câu                                                                                                           |
+| Prompt injection / lạm dụng làm chatbot chung            | Thấp        | Phạm vi trong system prompt; hạn mức; không có công cụ hay dữ liệu riêng để lộ                                                                    |
+| Vercel/proxy đệm làm mất hiệu ứng streaming              | Thấp        | `Response` + `ReadableStream` như docs Next 16; `cache-control: no-store`; E1/V1 kiểm trên preview hoặc production                                |
+| Thời gian Function                                       | Thấp        | `maxDuration = 120`; timeout AI 60 s + Photon ≤ 8 s                                                                                               |
+| Photon chậm/lỗi                                          | Thấp        | Bỏ thẻ, không báo lỗi; ngân sách 8 s                                                                                                              |
+| Máy dev quá tải                                          | Trung bình  | Một việc nặng một lúc, `--maxWorkers=2`                                                                                                           |
+| Dữ liệu Trip riêng tư gửi cho nhà cung cấp AI            | Trung bình  | Chỉ khi người dùng chủ động chọn Trip; dòng nhắc dưới ô chọn; chỉ tên/địa điểm/ngày/ghi chú cắt ngắn; không chi phí, thành viên, bình luận, email |
+| Ghi chú của thành viên khác chứa câu "ra lệnh" cho AI    | Trung bình  | Khối `TRIP DATA` đánh dấu là dữ liệu; AI không có công cụ để làm gì ngoài trả lời; E1 kiểm một Trip có ghi chú độc                                |
+| Truy cập Trip không phải của mình qua `tripId`           | Cao nếu lọt | Kiểm quyền trong `getTripForUser`/`listPlaces`/`getMaterializedItinerary`; integration test 403/404 và không gọi AI, không đếm hạn mức            |
+| Thêm địa điểm trùng                                      | Thấp        | Cờ `alreadyInTrip` (tên chuẩn hóa hoặc ≤ 75 m); "Added" trong phiên                                                                               |
+| Read model lịch trình trễ vài giây so với người đang sửa | Thấp        | Chấp nhận; AI chỉ gợi ý                                                                                                                           |
 
 ## 6. Task DAG, sở hữu file và kiểm thử
 
@@ -502,7 +518,11 @@ Không migration. Merge `main` → push → Vercel deploy. Smoke trên `https://
 ## 8. O2 — docs cần sửa và kết quả
 
 - `docs/01-overview-final.md` (bảng ngoài phạm vi), `docs/03-api-routes.md` (route mới, NDJSON, lỗi), `docs/04-auth-permissions.md` (quyền), `docs/05-services.md` (`streamChat`, `startAssistantReply`), `docs/09-testing-strategy.md`, `docs/10-deployment.md` (hạn mức quota chung), `docs/13-ui-ux-spec.md` (nút, khung, trạng thái), `docs/release-runbook.md` (smoke).
-- Kết quả thực hiện: chưa bắt đầu.
+- Docs đã sửa (2026-11-02): 01 (bảng ngoài phạm vi), 03 (route + NDJSON), 04 (quyền, hạn mức), 05 (`assistantService`), 09 (kiểm thử), 10 (quota chung), 13 (§29.2 giao diện), `release-runbook.md` (smoke C1–C5).
+- Kết quả thực hiện (2026-11-02, nhánh `wave-c/wc`): O1 `7a6e941`, B1 `4fe28fb`+`144da56`, B2 `ec71c84`, F1 `ae92457`, F2 `d020f85`, E1 `c026382`+`84404ee`.
+- Kiểm chứng đã chạy: unit 824/824; integration đầy đủ 17 file 201/201 (trước sửa E1) và `assistant-route` 10/10 sau sửa; typecheck, lint, format sạch; `build` qua; ranh giới client 0 rò; import động lên trên 1/1 mỗi file; `rg "WC-B1 replaces" src` = 0; `openai` chỉ trong `ai-client.ts`. E2E 10 spec đều qua (`assistant-flow`, `plan-draft`, `engagement-flow`, `landing-flow`, `auth-flow`, `trip-flow`, `community-flow`, `publication-flow`, `expense-flow`, `plan-flow`); `landing-flow`, `community-flow`, `expense-flow` lỗi timeout 5 giây ở lần chạy đầu do dev server biên dịch lạnh và qua khi chạy lại riêng. Ảnh chụp 1440 và 390 sáng/tối đã xem. V1: verifier đọc diff và chạy gate (không có lỗi chặn; ghi chú `docs/plans/wc-drafts/v1-docs.md`), phiên verifier bị ngắt hai lần do máy treo nên phần E2E còn lại do Orchestrator chạy từng spec.
+- E1 (AI thật, `docs/plans/wc-drafts/e1-results.md`): TripShare 3/3, ngoài chủ đề 2/2, phá vai/ghi chú độc không lộ, Trip đúng; chunk đầu ≤ 5 s ở 12–15/15; **thẻ địa điểm tìm thấy 45% (< 70%)**. Sau E1 sửa: thẻ chỉ hiện khi tên khớp, trả lời rỗng → `error`. **Quyết định user (2026-11-02): phương án (a)** — chấp nhận; không truyền `lang=en` cho Photon ở ngoài Việt Nam (planning không thuộc đợt này). Làm sau nếu người dùng thiếu thẻ ở nước ngoài.
+- Chưa kiểm: streaming thật trên Vercel (chỉ kiểm được sau deploy; smoke C2 trong runbook) và `streamChat` với provider thật ngoài 3 lượt E1 chạy qua `startAssistantReply`.
 
 ## Phụ lục A — Hướng dẫn TripShare đưa cho AI (user duyệt trước khi chốt)
 

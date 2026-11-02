@@ -9,6 +9,7 @@ import {
   LatestPlansSection,
   PublicPlanFilters,
 } from "@/modules/community/ui/explore/discover";
+import { AssistantLauncher } from "@/modules/community/ui/assistant/assistant-launcher";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Button } from "@/shared/ui/button";
@@ -160,6 +161,13 @@ export default async function DiscoverPage({
           </>
         )}
       </PageContainer>
+      {/* Wave C: the assistant is part of the AI features, so it follows the same switch. */}
+      {isPlanDraftEnabled() ? (
+        <AssistantLauncher
+          signedIn={Boolean(user)}
+          signInHref={`/login?callbackUrl=${encodeURIComponent("/discover")}`}
+        />
+      ) : null}
     </>
   );
 }

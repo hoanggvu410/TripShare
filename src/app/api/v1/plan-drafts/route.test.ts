@@ -34,7 +34,7 @@ const BODY = {
   budget: "moderate",
   group: "friends",
 };
-const PROVIDER = { generateJson: vi.fn() };
+const PROVIDER = { generateJson: vi.fn(), streamChat: vi.fn() };
 const DRAFT = { title: "Draft", destination: "Đà Lạt", durationDays: 2 };
 
 function post(body: unknown = BODY, origin: string | null = ORIGIN): Request {

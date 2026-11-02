@@ -1,6 +1,8 @@
 // Public API of the module. Only files imported from outside the module are re-exported.
 import "server-only";
 
+export * from "./server/assistant-service";
+export * from "./server/assistant-trip-context";
 export * from "./server/clone-plan-service";
 export * from "./server/plan-draft-service";
 export * from "./server/plan-draft-trip-service";

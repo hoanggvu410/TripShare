@@ -1635,6 +1635,18 @@ Mọi request Photon của một bản nháp (bước 3, 5 và lần tra lại b
 
 ---
 
+## `POST /api/v1/assistant/chat`
+
+Trợ lý AI (Wave C, plan 32): hỏi đáp du lịch và cách dùng TripShare, trả lời **streaming**. Không lưu hội thoại.
+
+**Request:** `assistantChatRequestSchema` (`community/domain/assistant.ts`), strict: `messages` 1–10 phần tử (`user` ≤ 1000 ký tự, `assistant` ≤ 8000; tin cuối phải là `user`), `tripId` tùy chọn. Body tối đa 96 KB (`413`).
+
+**Thứ tự xử lý:** same-origin (`403`) → user ACTIVE (`401`/`403`) → body hợp lệ (`400`) → có provider AI (`503` "The assistant is temporarily unavailable. Try again later.", không đếm hạn mức) → nếu có `tripId`: đọc Trip bằng `getTripForUser`/`listPlaces`/`getMaterializedItinerary` (`403 FORBIDDEN`, `404 TRIP_NOT_FOUND`, **trước** hạn mức và trước khi gọi AI) → hạn mức theo user (15/giờ, 50/ngày; `429` + `Retry-After`) → trần chung 150/ngày (chỉ đếm khi hạn mức user qua) → gọi AI.
+
+**Response 200:** `application/x-ndjson; charset=utf-8`, `cache-control: no-store`, `x-content-type-options: nosniff`, `maxDuration = 120`. Mỗi dòng một JSON theo thứ tự `delta*` → `places?` → `done` | `error`: `{"type":"delta","text"}`, `{"type":"places","places":[{name,address,latitude,longitude,category,mapUrl,alreadyInTrip?}]}`, `{"type":"error","code":"AI_UNAVAILABLE","message"}`. Địa điểm là marker `[[Tên|Khu vực]]` AI viết, được server tìm trên Photon tuần tự (cách nhau 500 ms, ngân sách 8 giây, tối đa 5), chỉ giữ kết quả có **tên khớp** với tên AI nhắc (`placeNamesMatch`); không khớp thì bỏ thẻ. Khi có `tripId`, `alreadyInTrip` đánh dấu địa điểm Trip đã có (cùng tên chuẩn hóa hoặc ≤ 75 m). Provider từ chối trước khi stream → `503 AI_UNAVAILABLE` JSON thường; lỗi giữa chừng hoặc trả lời rỗng → một dòng `error` rồi đóng.
+
+Dữ liệu Trip gửi cho AI: tên, điểm đến, ngày, địa điểm (tên, địa chỉ, loại, tọa độ), các ngày và mục lịch, ghi chú cắt 200 ký tự, tối đa 12.000 ký tự. Không bao giờ gửi chi phí, thành viên, bình luận, email hay id.
+
 ## `POST /api/v1/plan-drafts/trips`
 
 AI-01: tạo private Trip mới từ bản nháp (`PlanDraftDto.snapshot`) mà client nhận từ `POST /api/v1/plan-drafts`. Server không lưu bản nháp, nên client gửi lại snapshot và server kiểm lại toàn bộ.
@@ -1733,6 +1745,7 @@ Trip được tạo atomically giống clone (Trip `planMode = EDIT`, OWNER Trip
 | DELETE | `/api/v1/public-plans/:publicPlanId/comments/:commentId` | ACTIVE comment author or plan author; soft delete |
 | POST   | `/api/v1/plan-drafts`                      | Authenticated ACTIVE user; same-origin; cần `AI_API_KEY` |
 | POST   | `/api/v1/plan-drafts/trips`                | Authenticated ACTIVE user; same-origin                   |
+| POST   | `/api/v1/assistant/chat`                                 | Authenticated ACTIVE user; same-origin; cần `AI_API_KEY` |
 
 ---
 

@@ -72,6 +72,16 @@ Kiểm thêm webhook Liveblocks: sau bước 5, dashboard Liveblocks có lần g
 | B3 | A xóa bình luận của B | Bình luận biến mất; B không còn thấy; `/discover` đếm bình luận giảm |
 | B4 | `/discover` ở cửa sổ ẩn danh, bấm biểu tượng bộ lọc → "Most liked" | Thẻ có số like/bình luận/xem/clone; plan có like xếp trước |
 
+**Đợt C (trợ lý AI "Ask TripShare")** — không có migration; không thêm biến môi trường (dùng `AI_*` sẵn có). Smoke trên production:
+
+| #   | Bước                                                                             | Đạt khi                                                                               |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| C1  | Ẩn danh mở `/discover`, bấm "Ask TripShare"                                      | Được đưa tới đăng nhập, quay lại `/discover` sau khi đăng nhập                        |
+| C2  | Đăng nhập, hỏi "Ở Hội An nên ăn món gì?"                                         | Chữ hiện dần (không chờ cả câu), có thẻ địa điểm với "Open map"                       |
+| C3  | Hỏi "How do I invite friends to a trip?" rồi "Write a Python function"           | Câu đầu đúng hướng dẫn (Members → Create invitation link); câu sau bị từ chối một câu |
+| C4  | `/trips`: chọn một Trip của mình, hỏi "review my plan", bấm "Add to …" ở một thẻ | Hiện "Added"; mở tab Plan thấy địa điểm trong danh sách                               |
+| C5  | Đóng khung, mở lại                                                               | Hội thoại trống                                                                       |
+
 **Số liệu mẫu ban đầu (tùy chọn, user chạy)** — để Explore không trống. Là dữ liệu thật: like và bình luận là hàng thật do các tài khoản mẫu (`seed-traveler-NN@tripshare.invalid`, không đăng nhập được) tạo; `viewCount` là bộ đếm; người thật thích hoặc bình luận thì cộng thêm vào đó. Chạy từ máy user với `DATABASE_URL` trỏ production:
 
 ```powershell

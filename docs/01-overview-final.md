@@ -104,7 +104,7 @@ Thay cho route optimization (v1 Stretch cũ, bỏ theo quyết định của use
 - Semantic search trên dữ liệu `PublicPlan` công khai
 - Chatbot hỏi đáp và gợi ý Plan/Place dựa trên dữ liệu cộng đồng (RAG), kèm citation tới nguồn công khai
 - Không cho AI truy cập tùy ý vào Trip riêng tư
-- Ngoài một model provider cho bản nháp AI-01, chưa triển khai chatbot, embedding, vector store hay RAG
+- Ngoài một model provider cho AI-01 và trợ lý Wave C (hỏi đáp du lịch, hướng dẫn TripShare), chưa triển khai embedding, vector store hay RAG; trợ lý không có công cụ và không sửa Trip
 
 ### Ngoài phạm vi v1
 
@@ -114,7 +114,7 @@ Thay cho route optimization (v1 Stretch cũ, bỏ theo quyết định của use
 | Mạng xã hội đầy đủ: follow, DM/chat, notification feed, social graph, báo cáo/kiểm duyệt bình luận, reply lồng nhau | Community tập trung Publish, Explore, Clone, và (Đợt B) like, lượt xem, bình luận công khai trên plan |
 | Upload ảnh (avatar, ảnh bìa riêng) | v1 chỉ có ảnh bìa tuyển sẵn (M9-F5); upload cần storage và kiểm duyệt riêng, quyết định sau |
 | Tích hợp đặt vé/booking | Phụ thuộc đối tác bên thứ ba, không phải vấn đề cốt lõi đang giải quyết |
-| AI ngoài bản nháp lịch trình: chatbot hỏi đáp, AI đọc hoặc sửa Trip đã có (gợi ý trong Plan đang mở), RAG/embedding | AI-01 chỉ lập bản nháp cho một Trip mới từ yêu cầu có cấu trúc; các phần này cần dữ liệu riêng tư hoặc hạ tầng retrieval riêng, xem xét sau khi lõi sản phẩm ổn định |
+| AI tự sửa Trip đã có (tool calling), lưu lịch sử chat, RAG/embedding | Đợt C chỉ thêm trợ lý hỏi đáp ("Ask TripShare" ở Explore và My Trips, plan 32): đọc một Trip người dùng chọn, gợi ý địa điểm, người dùng bấm "Add to {Trip}"; AI không tự ghi gì và không lưu hội thoại. Phần còn lại cần hạ tầng riêng, xem xét sau |
 | Ứng dụng di động native | Web responsive đã đáp ứng use case chính (dùng trên điện thoại qua trình duyệt); native app cần chi phí duy trì riêng biệt |
 | Offline-first (dùng được khi mất mạng) | Đã cân nhắc, nhưng cần cơ chế đồng bộ và giải quyết xung đột offline riêng cho Plan và Expense, vượt ngân sách hiện tại; web responsive khi có mạng đáp ứng use case chính |
 | Đa tiền tệ | Giả định ban đầu: nhóm dùng chung một loại tiền tệ; mở rộng khi có nhu cầu thực tế từ người dùng đi nước ngoài |

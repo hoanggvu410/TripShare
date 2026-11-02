@@ -1134,6 +1134,16 @@ key is ignored now.) The draft is sent only to `POST /api/v1/plan-drafts/trips`.
 
 ---
 
+# 29.2 Ask TripShare (assistant, Wave C)
+
+Entry: a floating "Ask TripShare" button at the bottom right of `/discover` and `/trips` (shown only when AI is configured). A guest taps it and is sent to sign-in with `callbackUrl` back to the page. A signed-in user opens a right-side sheet (full width at 390 px) titled "TripShare assistant".
+
+Panel, top to bottom: the line "AI can make mistakes. Check opening hours and prices before you go."; "New chat"; a "Trip" select ("No trip (general questions)" or one of the user's trips, with the note "The assistant will read this trip's places, days and notes."; changing it starts a new chat); the conversation (suggested questions when empty); a message box (Enter sends, Shift+Enter newline, Enter during IME composition does not send) with Send, which becomes Stop while the reply streams.
+
+Reply: text appears as it streams; then place cards (name, address, "Open map" to OpenStreetMap). With a picked trip each card shows "Add to {trip}" (adds to the place list only, not scheduled), then "Added" + "Open plan"; "Already in this trip" when it has it; "View-only: ask the trip owner to add it." when the user cannot edit. Errors (429 with minutes, 503, stopped reply) show inline with Retry. Closing the panel or reloading clears everything: nothing is stored in the browser or on the server.
+
+---
+
 # 30. Small edit flows
 
 Use drawer/dialog for:
