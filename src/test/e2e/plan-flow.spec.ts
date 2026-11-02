@@ -270,14 +270,32 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await memberPage.getByRole("button", { name: "Post comment" }).click();
   await expect(memberPage.getByText("Best before sunrise")).toBeVisible();
 
-  const placesResponse = await ownerPage.request.get(`/api/v1/trips/${tripId}/places`);
-  const [place] = (await placesResponse.json()) as Array<{ id: string }>;
-  const comments = await ownerPage.request.get(
-    `/api/v1/trips/${tripId}/places/${place.id}/comments`,
-  );
-  const [comment] = (await comments.json()) as Array<{ id: string; placeId: string }>;
+  // Poll, and say what the API returned when it fails: a bare "undefined" hides the cause.
+  let seen = "no response";
+  let comment: { id: string; placeId: string } | undefined;
+  await expect
+    .poll(
+      async () => {
+        const placesResponse = await ownerPage.request.get(`/api/v1/trips/${tripId}/places`);
+        const places = (await placesResponse.json()) as Array<{ id: string }>;
+        const found: Array<{ id: string; placeId: string }> = [];
+        for (const place of places) {
+          const response = await ownerPage.request.get(
+            `/api/v1/trips/${tripId}/places/${place.id}/comments`,
+          );
+          const list = (await response.json()) as Array<{ id: string; placeId: string }>;
+          seen = `places=${places.length} status=${response.status()} comments=${JSON.stringify(list)}`;
+          found.push(...list);
+        }
+        comment = found[0];
+        // The last value is what a failure prints.
+        return found.length > 0 ? "found" : seen;
+      },
+      { timeout: 20_000 },
+    )
+    .toBe("found");
   const deniedDelete = await ownerPage.request.delete(
-    `/api/v1/trips/${tripId}/places/${comment.placeId}/comments/${comment.id}`,
+    `/api/v1/trips/${tripId}/places/${comment!.placeId}/comments/${comment!.id}`,
     { headers: { origin: "http://localhost:3000" } },
   );
   expect(deniedDelete.status()).toBe(403);
