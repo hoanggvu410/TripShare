@@ -15,7 +15,12 @@ import {
 import type { GeocodeCandidate } from "@/modules/planning/server";
 
 // The real Photon client reads the environment when imported; every test injects its own geocode.
-vi.mock("@/modules/planning/server", () => ({ geocodeCandidates: vi.fn() }));
+vi.mock("@/modules/planning/server", () => ({
+  geocodeCandidates: vi.fn(),
+  listPlaces: vi.fn(),
+  getMaterializedItinerary: vi.fn(),
+}));
+vi.mock("@/modules/trips/server", () => ({ getTripForUser: vi.fn() }));
 
 const REQUEST: AssistantChatRequest = {
   messages: [{ role: "user", content: "What should I eat in Da Nang?" }],
@@ -241,6 +246,69 @@ describe("startAssistantReply", () => {
       expect(line).not.toContain("Chợ Hàn");
       expect(line).not.toContain("What should I eat");
     }
+  });
+});
+
+describe("alreadyInTrip", () => {
+  const trip = {
+    tripId: "t1",
+    name: "Trip",
+    destination: "Đà Nẵng",
+    startDate: "2026-12-01",
+    endDate: "2026-12-02",
+    places: [
+      { name: "Chợ Hàn", address: null, category: null, latitude: 16.0678, longitude: 108.223 },
+    ],
+    days: [],
+    truncated: false,
+  };
+
+  async function placesFor(text: string, found: GeocodeCandidate[], withTrip: boolean) {
+    const { provider, streamChat } = providerStreaming(text);
+    const geocode = vi.fn().mockResolvedValueOnce(found);
+    const events = await collect(
+      await startAssistantReply(REQUEST, {
+        provider,
+        geocode,
+        geocodeIntervalMs: 0,
+        trip: withTrip ? trip : null,
+      }),
+    );
+    const places = events.find((event) => event.type === "places");
+    return {
+      places: places && places.type === "places" ? places.places : [],
+      system: (streamChat.mock.calls[0] as unknown as [Array<{ content: string }>])[0][0].content,
+    };
+  }
+
+  it("flags a place with the same normalised name", async () => {
+    const { places } = await placesFor("[[cho han]]", [candidate("CHỢ HÀN", 17, 109)], true);
+    expect(places[0].alreadyInTrip).toBe(true);
+  });
+
+  it("flags a place within 75 m, not one 80 m away", async () => {
+    // 0.00067 degrees of latitude is about 74 m, 0.00072 about 80 m.
+    const near = await placesFor(
+      "[[Cafe]]",
+      [candidate("Cafe Nhỏ", 16.0678 + 0.00067, 108.223)],
+      true,
+    );
+    expect(near.places[0].alreadyInTrip).toBe(true);
+    const far = await placesFor(
+      "[[Cafe]]",
+      [candidate("Cafe Nhỏ", 16.0678 + 0.00072, 108.223)],
+      true,
+    );
+    expect(far.places[0].alreadyInTrip).toBe(false);
+  });
+
+  it("has no flag without a trip, and the prompt only has trip data with one", async () => {
+    const without = await placesFor("[[Cafe]]", [candidate("Cafe", 16.1, 108.1)], false);
+    expect(without.places[0]).not.toHaveProperty("alreadyInTrip");
+    expect(without.system).not.toContain("TRIP DATA");
+    const withTrip = await placesFor("[[Cafe]]", [candidate("Cafe", 16.1, 108.1)], true);
+    expect(withTrip.system).toContain("TRIP DATA");
+    expect(withTrip.system).toContain("Chợ Hàn");
   });
 });
 

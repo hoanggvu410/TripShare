@@ -3,7 +3,12 @@ import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { AppError } from "@/shared/http/errors";
 import { enforceRateLimits, RATE_LIMITS } from "@/shared/http/rate-limit";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { getAiProvider, startAssistantReply, toNdjsonStream } from "@/modules/community/server";
+import {
+  getAiProvider,
+  loadAssistantTripContext,
+  startAssistantReply,
+  toNdjsonStream,
+} from "@/modules/community/server";
 
 // Wave C (plan 32 §4.4): one streamed AI call (60 s timeout) plus at most 8 s of Photon lookups.
 export const maxDuration = 120;
@@ -35,6 +40,8 @@ export async function POST(request: Request) {
     } catch (error) {
       throw assistantUnavailable(error);
     }
+    // The picked trip: access is checked here, so 403/404 cost no AI call and no quota.
+    const trip = input.tripId ? await loadAssistantTripContext(user.id, input.tripId) : null;
     // One count per message before any upstream call (plan C-D5). The global day limit is counted
     // only after the user's own limits pass, so one user's blocked requests cannot use it up.
     await enforceRateLimits([
@@ -44,7 +51,7 @@ export async function POST(request: Request) {
     await enforceRateLimits([{ rule: RATE_LIMITS.assistantGlobalDay, subject: "global" }]);
     let events;
     try {
-      events = await startAssistantReply(input, { provider }, request.signal);
+      events = await startAssistantReply(input, { provider, trip }, request.signal);
     } catch (error) {
       throw assistantUnavailable(error);
     }

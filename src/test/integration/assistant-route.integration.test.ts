@@ -93,6 +93,10 @@ async function bucketCount(prefix: string) {
 
 async function clearTables() {
   await prisma.rateLimitBucket.deleteMany();
+  await prisma.expense.deleteMany();
+  await prisma.place.deleteMany();
+  await prisma.itinerary.deleteMany();
+  await prisma.trip.deleteMany();
   await prisma.user.deleteMany();
 }
 
@@ -282,5 +286,142 @@ describe("POST /api/v1/assistant/chat limits", () => {
     // 15 passes counted globally; the two blocked requests did not use the shared quota.
     expect(await bucketCount("assistant-global-day:")).toBe(RATE_LIMITS.assistantHour.limit);
     expect(await bucketCount("assistant-user-hour:")).toBe(RATE_LIMITS.assistantHour.limit + 2);
+  });
+});
+
+describe("POST /api/v1/assistant/chat with a picked trip", () => {
+  async function tripFixture(planMode: "EDIT" | "VIEW" = "EDIT") {
+    const owner = await user();
+    const member = await user();
+    const outsider = await user();
+    const trip = await prisma.trip.create({
+      data: {
+        name: "Hội An weekend",
+        description: "PRIVATE-DESCRIPTION",
+        destination: "Hội An",
+        startDate: new Date("2026-12-01T00:00:00.000Z"),
+        endDate: new Date("2026-12-03T00:00:00.000Z"),
+        planMode,
+        createdBy: owner.id,
+        members: {
+          create: [
+            { userId: owner.id, role: "OWNER" },
+            { userId: member.id, role: "MEMBER" },
+          ],
+        },
+      },
+    });
+    await prisma.place.create({
+      data: {
+        tripId: trip.id,
+        name: "Chợ Hội An",
+        address: "Trần Phú",
+        latitude: 15.88,
+        longitude: 108.33,
+        category: "market",
+        addedBy: owner.id,
+      },
+    });
+    await prisma.expense.create({
+      data: {
+        tripId: trip.id,
+        paidBy: owner.id,
+        createdBy: owner.id,
+        amount: 100,
+        description: "SECRET-EXPENSE",
+        splitType: "EQUAL",
+        expenseDate: new Date("2026-12-01T00:00:00.000Z"),
+      },
+    });
+    return { owner, member, outsider, trip };
+  }
+
+  it("answers 403 or 404 before any AI call and without counting a limit", async () => {
+    vi.stubEnv("RATE_LIMIT_DISABLED", "");
+    const { provider, streamChat } = fakeProvider("Hi");
+    getAiProvider.mockReturnValue(provider);
+    const { outsider, trip } = await tripFixture();
+
+    signedInAs(outsider.id);
+    const foreign = await post({ ...ask(), tripId: trip.id });
+    expect(foreign.status).toBe(403);
+    expect((await foreign.json()).error.code).toBe("FORBIDDEN");
+
+    const missing = await post({ ...ask(), tripId: "no-such-trip" });
+    expect(missing.status).toBe(404);
+    expect((await missing.json()).error.code).toBe("TRIP_NOT_FOUND");
+
+    expect(streamChat).not.toHaveBeenCalled();
+    expect(await bucketCount("assistant-")).toBe(0);
+  });
+
+  it("gives a member the trip's places in the prompt but nothing private", async () => {
+    const { provider, streamChat } = fakeProvider("Sure.");
+    getAiProvider.mockReturnValue(provider);
+    const { owner, member, trip } = await tripFixture();
+    signedInAs(member.id);
+
+    const response = await post({ ...ask("Review my plan"), tripId: trip.id });
+
+    expect(response.status).toBe(200);
+    await events(response);
+    const [messages] = streamChat.mock.calls[0] as unknown as [
+      Array<{ role: string; content: string }>,
+    ];
+    const sent = JSON.stringify(messages);
+    expect(sent).toContain("TRIP DATA");
+    expect(sent).toContain("Chợ Hội An");
+    expect(sent).toContain("Hội An weekend");
+    for (const secret of [
+      "SECRET-EXPENSE",
+      "PRIVATE-DESCRIPTION",
+      owner.email,
+      member.email,
+      owner.id,
+      trip.id,
+    ]) {
+      expect(sent).not.toContain(secret);
+    }
+  });
+
+  it("lets a member read a View-only trip", async () => {
+    const { provider } = fakeProvider("Sure.");
+    getAiProvider.mockReturnValue(provider);
+    const { member, trip } = await tripFixture("VIEW");
+    signedInAs(member.id);
+
+    expect((await post({ ...ask(), tripId: trip.id })).status).toBe(200);
+  });
+
+  it("marks places the trip already has", async () => {
+    const { provider } = fakeProvider("Go to [[Chợ Hội An|Hội An]] and [[Cafe Lạ|Hội An]].");
+    getAiProvider.mockReturnValue(provider);
+    const candidate = (name: string, latitude: number) => ({
+      name,
+      address: null,
+      latitude,
+      longitude: 108.33,
+      category: null,
+      countryCode: "VN",
+      state: null,
+      country: "Vietnam",
+      extent: null,
+      kind: "other",
+    });
+    geocode
+      .mockResolvedValueOnce([candidate("Chợ Hội An", 15.88)])
+      .mockResolvedValueOnce([candidate("Cafe Lạ", 15.9)]);
+    const { member, trip } = await tripFixture();
+    signedInAs(member.id);
+
+    const received = await events(await post({ ...ask(), tripId: trip.id }));
+
+    const places = received.find((event) => event.type === "places");
+    expect(places).toMatchObject({
+      places: [
+        { name: "Chợ Hội An", alreadyInTrip: true },
+        { name: "Cafe Lạ", alreadyInTrip: false },
+      ],
+    });
   });
 });

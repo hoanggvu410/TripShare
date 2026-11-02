@@ -1,7 +1,10 @@
 import "server-only";
 
 import {
+  ASSISTANT_SAME_PLACE_METERS,
+  distanceMeters,
   extractPlaceMentions,
+  normalizePlaceName,
   openStreetMapUrl,
   type AssistantChatRequest,
   type AssistantPlaceDto,
@@ -37,6 +40,20 @@ function sleep(ms: number): Promise<void> {
   return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
 
+/** The trip already has this place: same normalised name, or within ASSISTANT_SAME_PLACE_METERS (C-D17). */
+function isInTrip(
+  trip: AssistantTripContext,
+  name: string,
+  point: { latitude: number; longitude: number },
+): boolean {
+  const normalised = normalizePlaceName(name);
+  return trip.places.some(
+    (place) =>
+      normalizePlaceName(place.name) === normalised ||
+      distanceMeters(place, point) <= ASSISTANT_SAME_PLACE_METERS,
+  );
+}
+
 async function findPlaces(
   text: string,
   dependencies: AssistantDependencies,
@@ -68,6 +85,9 @@ async function findPlaces(
         longitude: candidate.longitude,
         category: candidate.category ? candidate.category.slice(0, 80) : null,
         mapUrl: openStreetMapUrl(candidate.latitude, candidate.longitude),
+        ...(dependencies.trip
+          ? { alreadyInTrip: isInTrip(dependencies.trip, candidate.name, candidate) }
+          : {}),
       });
     } catch {
       // A failed lookup only drops this card (C-D11).
