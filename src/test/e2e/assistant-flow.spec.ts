@@ -138,9 +138,16 @@ test("a guest is sent to sign in; a traveler asks the assistant on Explore and M
   await expect(page.getByRole("dialog", { name: "TripShare assistant" })).toBeVisible();
   await expect(page.getByText("Try cao lầu, then visit Chợ Hội An.")).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "TripShare assistant" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Ask TripShare" })).toBeFocused();
+
+  // The window floats: the page underneath stays usable while the chat is open.
+  await page.getByRole("button", { name: "Ask TripShare" }).click();
+  await expect(page.getByRole("dialog", { name: "TripShare assistant" })).toBeVisible();
+  await page.getByRole("link", { name: "My Trips" }).first().click();
+  await expect(page).toHaveURL(/\/trips$/);
 
   // My Trips has it too.
-  await page.goto("/trips");
   await expect(page.getByRole("button", { name: "Ask TripShare" })).toBeVisible();
 
   await context.close();

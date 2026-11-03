@@ -46,26 +46,28 @@ export function AssistantTripPicker({
 
   return (
     <div className={className}>
-      <label htmlFor={selectId} className="text-[0.8125rem] font-bold">
-        Trip
-      </label>
-      <select
-        id={selectId}
-        value={value}
-        disabled={disabled}
-        aria-describedby={value ? noteId : undefined}
-        onChange={(event) => onChange(event.target.value)}
-        className="mt-1 block min-h-11 w-full rounded-control border-[1.5px] border-border bg-surface px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <option value="">No trip (general questions)</option>
-        {trips.map((trip) => (
-          <option key={trip.id} value={trip.id}>
-            {trip.name} · {trip.destination}
-          </option>
-        ))}
-      </select>
+      <div className="flex items-center gap-2">
+        <label htmlFor={selectId} className="shrink-0 text-[0.8125rem] font-bold">
+          Trip
+        </label>
+        <select
+          id={selectId}
+          value={value}
+          disabled={disabled}
+          aria-describedby={value ? noteId : undefined}
+          onChange={(event) => onChange(event.target.value)}
+          className="block min-h-9 min-w-0 flex-1 rounded-control border-[1.5px] border-border bg-surface px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">No trip (general questions)</option>
+          {trips.map((trip) => (
+            <option key={trip.id} value={trip.id}>
+              {trip.name} · {trip.destination}
+            </option>
+          ))}
+        </select>
+      </div>
       {value ? (
-        <p id={noteId} className="mt-1 text-xs leading-5 text-muted-foreground">
+        <p id={noteId} className="mt-1 text-[0.6875rem] leading-4 text-muted-foreground">
           The assistant will read this trip&apos;s places, days and notes.
         </p>
       ) : null}

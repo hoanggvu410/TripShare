@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { RotateCcw, SendHorizontal, Square } from "lucide-react";
+import { RotateCcw, SendHorizontal, Square, X } from "lucide-react";
 
 import {
   ASSISTANT_HISTORY_MAX_MESSAGES,
@@ -22,8 +22,8 @@ import {
   type AssistantPickerTrip,
 } from "@/modules/community/ui/assistant/assistant-trip-picker";
 import { canWritePlan } from "@/modules/planning/domain/permissions";
+import { BrandMark } from "@/shared/layout/brand-mark";
 import { Button } from "@/shared/ui/button";
-import { SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 import { cn } from "@/shared/utils";
 
 type ChatStatus = "streaming" | "done" | "error" | "stopped";
@@ -42,6 +42,8 @@ interface ChatMessage {
 export interface AssistantPanelProps {
   /** Where "Sign in again" leads when the session has ended. */
   signInHref: string;
+  /** Closes the chat window (the launcher unmounts the panel). */
+  onClose: () => void;
 }
 
 const SUGGESTIONS = [
@@ -110,7 +112,7 @@ function AssistantBubble({ message }: { message: ChatMessage }) {
   );
 }
 
-export function AssistantPanel({ signInHref }: AssistantPanelProps) {
+export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [draft, setDraft] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -122,6 +124,12 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
   const listRef = React.useRef<HTMLDivElement>(null);
   const stickRef = React.useRef(true);
   const inputId = React.useId();
+  const inputRef = React.useRef<HTMLTextAreaElement>(null);
+
+  // Ready to type as soon as the window opens.
+  React.useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
 
   // Closing the panel (or leaving the page) cancels a running request; nothing is kept (C-D4).
   React.useEffect(() => () => abortRef.current?.abort(), []);
@@ -264,15 +272,36 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <SheetHeader className="border-b border-border px-5 pb-4 pt-5">
-        <SheetTitle className="text-xl">TripShare assistant</SheetTitle>
-        <SheetDescription className="text-[0.8125rem] leading-5 text-muted-foreground">
-          AI can make mistakes. Check opening hours and prices before you go.
-        </SheetDescription>
-        <div>
-          <Button type="button" variant="ghost" size="sm" onClick={newChat} className="-ml-3">
+      <header className="border-b border-border">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <span
+            aria-hidden="true"
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-muted ring-1 ring-border"
+          >
+            <BrandMark className="h-5 w-auto" />
+          </span>
+          <h2 className="min-w-0 flex-1 truncate text-base font-extrabold leading-tight">
+            TripShare assistant
+          </h2>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={newChat}
+            aria-label="New chat"
+            title="New chat"
+          >
             <RotateCcw aria-hidden="true" />
-            New chat
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label="Close panel"
+            title="Close"
+          >
+            <X aria-hidden="true" />
           </Button>
         </div>
         <AssistantTripPicker
@@ -280,9 +309,9 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
           loadFailed={tripsFailed}
           value={tripId}
           onChange={pickTrip}
-          className="pt-1"
+          className="border-t border-border bg-surface-muted/50 px-4 py-2"
         />
-      </SheetHeader>
+      </header>
 
       <div
         ref={listRef}
@@ -291,7 +320,7 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
         aria-label="Conversation"
         aria-live="polite"
         aria-relevant="additions"
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4"
       >
         {messages.length === 0 ? (
           <div className="space-y-3">
@@ -371,7 +400,7 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
           event.preventDefault();
           send(draft);
         }}
-        className="border-t border-border px-5 pb-5 pt-3"
+        className="border-t border-border px-3 pb-3 pt-3"
       >
         <label htmlFor={inputId} className="sr-only">
           Message
@@ -379,7 +408,8 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
         <div className="flex items-end gap-2">
           <textarea
             id={inputId}
-            rows={2}
+            ref={inputRef}
+            rows={1}
             value={draft}
             maxLength={ASSISTANT_MESSAGE_MAX_LENGTH}
             onChange={(event) => setDraft(event.target.value)}
@@ -390,11 +420,18 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
                 send(draft);
               }
             }}
-            placeholder="Ask anything about travel or TripShare"
-            className="block max-h-40 min-h-12 flex-1 resize-none rounded-control border-[1.5px] border-border bg-surface px-3 py-2.5 text-base leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            placeholder="Ask about travel or TripShare"
+            className="block max-h-32 min-h-11 flex-1 resize-none rounded-[1.375rem] border-[1.5px] border-border bg-surface-muted px-4 py-2.5 text-base leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           {busy ? (
-            <Button type="button" variant="secondary" size="icon" onClick={stop} aria-label="Stop">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              onClick={stop}
+              aria-label="Stop"
+              className="rounded-full"
+            >
               <Square aria-hidden="true" className="fill-current" />
             </Button>
           ) : (
@@ -402,6 +439,7 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
               type="submit"
               size="icon"
               aria-label="Send"
+              className="rounded-full"
               disabled={draft.trim().length === 0}
             >
               <SendHorizontal aria-hidden="true" />
@@ -416,6 +454,9 @@ export function AssistantPanel({ signInHref }: AssistantPanelProps) {
           aria-live={draft.length >= COUNTER_WARNING_FROM ? "polite" : "off"}
         >
           {draft.length}/{ASSISTANT_MESSAGE_MAX_LENGTH}
+        </p>
+        <p className="mt-2 text-center text-[0.6875rem] leading-4 text-muted-foreground">
+          AI can make mistakes. Check opening hours and prices before you go.
         </p>
       </form>
     </div>
