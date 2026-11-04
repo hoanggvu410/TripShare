@@ -7,6 +7,7 @@ import { LocalTime } from "@/shared/format/local-time";
 import { Avatar } from "@/shared/ui/avatar";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { getCover } from "@/shared/covers/catalog";
+import { PhotoStack } from "@/shared/ui/photo-stack";
 import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
 import { CommentsSection } from "@/modules/community/ui/engagement/comments-section";
 import { EngagementStats } from "@/modules/community/ui/engagement/engagement-stats";
@@ -107,9 +108,19 @@ export function PublicPlanDetail({
             <PublishedBy plan={plan} />
           </div>
         </div>
-        {/* M9-F5: a postcard only when the plan has a catalog cover; without one the header
-            stays text only. A missing photo file falls back to the marble inside the frame. */}
-        {cover ? (
+        {/* Wave D: the traveler's photos as a pile of prints; the first is the cover. Without
+            photos, M9-F5: a postcard only when the plan has a catalog cover; without one the
+            header stays text only. A missing photo file falls back to the marble in the frame. */}
+        {plan.photos.length > 0 ? (
+          <PhotoStack
+            photos={plan.photos}
+            label={`Photos of ${plan.title}`}
+            destination={plan.destination}
+            size="hero"
+            loading="eager"
+            className="order-first px-1 pb-2 lg:order-none lg:rotate-2"
+          />
+        ) : cover ? (
           <figure className="order-first bg-surface p-3.5 pb-4 shadow-card lg:order-none lg:rotate-2">
             <TripCover
               coverKey={plan.coverKey}

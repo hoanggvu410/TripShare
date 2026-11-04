@@ -132,6 +132,7 @@ export function TripOverviewBento({
         >
           <TripCover
             coverKey={trip.coverKey}
+            photo={trip.coverPhoto}
             destination={trip.destination}
             size={800}
             sizes="112px"

@@ -112,6 +112,39 @@ describe("PublicPlanDetail", () => {
     }
   });
 
+  it("shows the traveler's photos as a flip-through stack instead of the catalog cover", () => {
+    const photos = [
+      { url: "https://photos.test/1.webp", width: 1600, height: 1200, caption: "Fushimi at dawn" },
+      { url: "https://photos.test/2.webp", width: 1600, height: 1200, caption: null },
+    ];
+    const { container } = render(
+      <Detail
+        plan={{ ...plan, coverKey: "mountain-temple", photos, coverPhoto: photos[0]! }}
+        isAuthenticated={false}
+      />,
+    );
+
+    const stack = screen.getByRole("button", { name: "Photo 1 of 2. Show next photo" });
+    expect(stack.querySelector("img")?.getAttribute("src")).toContain("1.webp");
+    expect(screen.getByText("Fushimi at dawn", { selector: "span:not(.sr-only)" })).toBeVisible();
+    expect(container.querySelector("[data-cover-key]")).toBeNull();
+
+    fireEvent.click(stack);
+    expect(screen.getByRole("button", { name: "Photo 2 of 2. Show next photo" })).toBeVisible();
+  });
+
+  it("shows one photo as a single print, without the stack button", () => {
+    const photo = { url: "https://photos.test/1.webp", width: 1600, height: 1200, caption: null };
+    render(
+      <Detail plan={{ ...plan, photos: [photo], coverPhoto: photo }} isAuthenticated={false} />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Show next photo/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Photos of Four quiet days in Kyoto" }),
+    ).toBeInTheDocument();
+  });
+
   it("renders allowlisted metadata and a relative-day itinerary", () => {
     render(<Detail plan={plan} isAuthenticated={false} />);
 

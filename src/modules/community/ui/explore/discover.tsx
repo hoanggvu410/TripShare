@@ -289,6 +289,7 @@ export function PublicPlanCard({
         <div className="transition-[transform,filter] duration-300 ease-out group-hover:scale-[1.04] group-hover:brightness-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
           <TripCover
             coverKey={plan.coverKey}
+            photo={plan.coverPhoto}
             destination={plan.destination}
             size={800}
             loading={coverLoading}
