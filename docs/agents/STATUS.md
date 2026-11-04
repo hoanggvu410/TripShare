@@ -7,18 +7,19 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 - M0–M8 complete. M9 (release): V1 PASS 2026-10-25; the app is live at `https://www.tripshare.tech` (Vercel sin1, Neon Singapore). No R1 closing record is written in plan 25: ask the user before declaring M9 closed.
 - UI-02 (Travel ticket theme), FEAT-01, AI-01 (Plan with AI): merged to `main`, deployed.
 - **Wave A** (`docs/plans/30`) and **Wave B** (`docs/plans/31`): closed 2026-11-02, on `origin/main`, deployed, smoke-tested by the user. Realtime timing after Wave A was not measured numerically.
-- **Wave C** (`docs/plans/32`, "Ask TripShare" assistant on Explore and My Trips: streaming travel and TripShare Q&A, place cards, optional trip context, "Add to {Trip}"): merged to `main` and **pushed** (`6aa5346`, 2026-11-02). No migration. **Not smoke-tested on production yet**; streaming through Vercel has never been observed (runbook §3, steps C1–C5).
-- Feature freeze rule from AGENTS.md does not apply to Waves A–C: the user opened them explicitly. Wave D (photos) is cut.
+- **Wave C** (`docs/plans/32`, "Ask TripShare" assistant): **closed 2026-11-04**. On `origin/main` (`6aa5346`), smoke-tested on production by the user (user-reported fine). Follow-ups pushed: `c8bad73` (plan-flow E2E polls for the comment and prints what the API returned), `722f007` (round TripShare-mark button, Messenger-style non-modal chat window; CI green, user-reported).
+- **Wave D** (`docs/plans/33`, trip photos: up to 10 per Trip, flip-through polaroid stack, first photo is the cover, public on publish, Vercel Blob): plan **DRAFT 2026-11-04**, contracts `docs/agents/tasks/wd-contracts.md`. Not started.
+- Feature freeze rule from AGENTS.md does not apply to Waves A–D: the user opened them explicitly.
 
 ## Right now
 
-1. Run the Wave C smoke on `https://www.tripshare.tech` (docs/release-runbook.md, C1–C5) once Vercel has deployed `6aa5346`. Check that text appears progressively, not all at once.
-2. Wave C evidence: unit 824/824, integration 17 files 201/201 (run before the last E1 fix; `assistant-route` re-run 10/10 after it), `build`, 10 E2E specs pass (3 failed once on a 5 s cold-compile timeout and passed alone), typecheck/lint/format clean, client boundary 0 leaks. Real-AI eval E1: TripShare 3/3, off-topic 2/2, no prompt leak, but place cards found for only 45% of mentioned places (criterion 70%): user chose option (a), accept (plan 32 §8). Verifier sessions were cut off twice by machine crashes; V1 is the verifier's static review and gates plus the Orchestrator's per-spec E2E (`docs/plans/wc-drafts/v1-docs.md`).
+1. The user reviews plan 33 and confirms the decisions marked [Cần duyệt] (D-D8 delete takes effect at once, additions wait for republish; D-D9 public Blob store with random URLs; D-D13 optional 80-char caption). Then the plan is FROZEN and O1 starts on `wave-d/wd`.
+2. Before Wave D merges, the user creates a Vercel Blob store and applies the `TripPhoto` migration on Neon (plan 33 §7).
 3. Optional: run the engagement seed on production (`docs/release-runbook.md`).
 
 ## User-owned actions
 
-- Smoke-test Wave C on production (above). Optionally delete the Neon backup branch from Wave B. Run the engagement seed when you want sample numbers.
+- Plan 33 review (above). Later: Vercel Blob store (public, connected to Production/Preview/Development), Neon backup branch + migration. Optionally delete the Neon backup branch from Wave B. Run the engagement seed when you want sample numbers.
 - The Orchestrator may push `main` (allow rule in `.claude/settings.json`); each push deploys production.
 - Change the test-account password (`hoangbi4102005`) after finishing manual tests.
 - Test Google sign-in on `https://www.tripshare.tech` only (OAuth redirect is registered for that host).
@@ -36,12 +37,12 @@ verify-email waiting tab does not detect verification (plan 30 §7) · self-host
 
 ## Worktrees and branches
 
-| Worktree                        | Branch                                   | State                                                     |
-| ------------------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| `D:/tripshare`                  | `main`                                   | equals `origin/main` (`6aa5346`) before this closeout's commit |
-| `D:/tripshare-worktrees/wave-c` | `wave-c/wc`                              | merged into `main`; removable                             |
-| `wave-b`, `wave-a`, `wa-a4`, `wa-a5` | `wb-f4/…`, `wa-f/integration`, `wa-f1/…`, `wa-f2/…` | merged into `main`; removable                |
-| `wa-a2`, `wa-a3`, `b6`, `ai-01` | old agent/ai branches                    | merged earlier; removable with the user's consent         |
+| Worktree                             | Branch                                              | State                                                          |
+| ------------------------------------ | --------------------------------------------------- | -------------------------------------------------------------- |
+| `D:/tripshare`                       | `main`                                              | equals `origin/main` (`6aa5346`) before this closeout's commit |
+| `D:/tripshare-worktrees/wave-c`      | `wave-c/wc`                                         | merged into `main`; removable                                  |
+| `wave-b`, `wave-a`, `wa-a4`, `wa-a5` | `wb-f4/…`, `wa-f/integration`, `wa-f1/…`, `wa-f2/…` | merged into `main`; removable                                  |
+| `wa-a2`, `wa-a3`, `b6`, `ai-01`      | old agent/ai branches                               | merged earlier; removable with the user's consent              |
 
 ## Working rules that cost time when forgotten
 

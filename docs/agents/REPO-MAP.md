@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 6aa5346 -->
-Generated 2026-11-02 from `main` @ `6aa5346` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 722f007 -->
+Generated 2026-11-04 from `main` @ `722f007` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -161,3 +161,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 30-wave-a-ux-reliability-plan (20 KB) — FROZEN 2026-10-29
 - 31-wave-b-community-engagement-plan (62 KB) — FROZEN 2026-11-01
 - 32-wave-c-ai-assistant-plan (65 KB) — FROZEN 2026-11-02
+- 33-wave-d-trip-photos-plan (36 KB)
