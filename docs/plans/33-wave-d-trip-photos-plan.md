@@ -216,7 +216,7 @@ deleteTripPhoto(userId, tripId, photoId, deps?): Promise<void>                //
 
 `uploadTripPhoto`, theo thứ tự:
 
-1. Quyền: thành viên ACTIVE, OWNER (`requireMembership(…, true)`): người ngoài `404 TRIP_NOT_FOUND`, MEMBER `403 FORBIDDEN` (cùng quy ước route khác của Trip).
+1. Quyền: thành viên ACTIVE, OWNER (`requireMembership(…, true)`): người không phải thành viên và MEMBER đều `403 FORBIDDEN`, Trip không tồn tại `404 TRIP_NOT_FOUND` (cùng quy ước `requireMembership` của các route Trip khác; sửa 2026-11-05: bản đầu của plan ghi nhầm người ngoài là 404).
 2. Kho có (`getPhotoStorage()`), không thì `503 PHOTO_STORAGE_UNAVAILABLE`.
 3. `contentType` ∈ `TRIP_PHOTO_CONTENT_TYPES` (không thì 415); `sniffImageType(bytes) === contentType` và `!hasImageMetadata(...)` và kích thước hợp lệ (không thì `400 PHOTO_INVALID`).
 4. Số ảnh hiện có < 10 (`409 PHOTO_LIMIT_REACHED`); tổng `sizeBytes` toàn bảng + file mới ≤ 900 MB (`503 PHOTO_STORAGE_FULL`).
@@ -328,7 +328,7 @@ Một nhánh `wave-d/wd`, worktree `D:/tripshare-worktrees/wave-d` (user chép c
 
 - Unit `photo-storage.test.ts`: driver local ghi/đọc/xóa trong thư mục tạm, chặn `..`; driver blob gọi `put` với `access: "public"`, `addRandomSuffix: true`, `contentType` (mock `@vercel/blob`), lỗi SDK → `PHOTO_STORAGE_UNAVAILABLE`.
 - Unit `route.test.ts` cho `readLimitedBytes` (đúng cỡ, 413).
-- Integration `src/test/integration/trip-photo.integration.test.ts` (DB thật, kho memory): OWNER upload 201 (dòng đúng `position`, `sizeBytes`); MEMBER 403, người ngoài 404, khách 401, sai origin 403; 415 loại lạ; 400 byte giả/EXIF/kích thước 0 hoặc 5000; 413 > 1,5 MB; 409 ảnh thứ 11; 503 khi không có kho (không đếm hạn mức); 503 `PHOTO_STORAGE_FULL` khi vượt trần (dùng sizeBytes giả); hạn mức 20/giờ (bật `RATE_LIMIT_DISABLED=""`), global chỉ đếm khi user qua; reorder đúng và 409 khi tập id sai; PATCH caption (trim, `""` → null, 81 ký tự → 400); DELETE dồn `position` và gọi `storage.delete`; xóa Trip gọi `storage.delete` với mọi key; lỗi `storage.delete` không làm hỏng request.
+- Integration `src/test/integration/trip-photo.integration.test.ts` (DB thật, kho memory): OWNER upload 201 (dòng đúng `position`, `sizeBytes`); MEMBER và người không phải thành viên 403, Trip không tồn tại 404, khách 401, sai origin 403; 415 loại lạ; 400 byte giả/EXIF/kích thước 0 hoặc 5000; 413 > 1,5 MB; 409 ảnh thứ 11; 503 khi không có kho (không đếm hạn mức); 503 `PHOTO_STORAGE_FULL` khi vượt trần (dùng sizeBytes giả); hạn mức 20/giờ (bật `RATE_LIMIT_DISABLED=""`), global chỉ đếm khi user qua; reorder đúng và 409 khi tập id sai; PATCH caption (trim, `""` → null, 81 ký tự → 400); DELETE dồn `position` và gọi `storage.delete`; xóa Trip gọi `storage.delete` với mọi key; lỗi `storage.delete` không làm hỏng request.
 - Unit script: so khớp mồ côi (thuần).
 
 **B2 — test:**

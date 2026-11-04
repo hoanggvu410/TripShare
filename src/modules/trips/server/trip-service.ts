@@ -17,6 +17,8 @@ import type {
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { assertTripCurrencyChangeAllowed } from "@/modules/trips/server/trip-currency-guard";
+import { requireActiveActor, requireMembership } from "@/modules/trips/server/trip-access";
+import { deleteStoredFiles } from "@/modules/trips/server/trip-photo-service";
 import { withPermissionCutover, withTripDeletionCutover } from "@/modules/collaboration/server";
 
 const tripProjection = {
@@ -63,57 +65,6 @@ function tripAttribution(trip: ProjectedTrip) {
     authorName: trip.sourceAuthorNameSnapshot,
     publicLinkAvailable: trip.sourcePublicPlan?.status === PublicPlanStatus.PUBLISHED,
   };
-}
-
-async function requireActiveActor(transaction: Prisma.TransactionClient, userId: string) {
-  const user = await transaction.user.findUnique({
-    where: { id: userId },
-    select: { status: true },
-  });
-  if (!user)
-    throw new AppError({
-      code: "AUTH_REQUIRED",
-      message: "Authentication is required.",
-      status: 401,
-    });
-  if (user.status !== UserStatus.ACTIVE) {
-    throw new AppError({
-      code: "ACCOUNT_DISABLED",
-      message: "This account is not active.",
-      status: 403,
-    });
-  }
-}
-
-async function requireMembership(
-  transaction: Prisma.TransactionClient,
-  userId: string,
-  tripId: string,
-  ownerOnly = false,
-) {
-  await requireActiveActor(transaction, userId);
-  const membership = await transaction.tripMember.findUnique({
-    where: { tripId_userId: { tripId, userId } },
-    select: { role: true },
-  });
-  if (!membership) {
-    const exists = await transaction.trip.count({ where: { id: tripId } });
-    if (!exists)
-      throw new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 });
-    throw new AppError({
-      code: "FORBIDDEN",
-      message: "You do not have access to this trip.",
-      status: 403,
-    });
-  }
-  if (ownerOnly && membership.role !== TripRole.OWNER) {
-    throw new AppError({
-      code: "FORBIDDEN",
-      message: "Trip owner access is required.",
-      status: 403,
-    });
-  }
-  return membership;
 }
 
 export async function createTrip(userId: string, input: ParsedCreateTripInput) {
@@ -244,6 +195,7 @@ export async function updateTripPlanMode(userId: string, tripId: string, mode: P
 }
 
 export async function deleteTrip(userId: string, tripId: string): Promise<void> {
+  let photoKeys: string[] = [];
   await withTripDeletionCutover(
     tripId,
     async (transaction) => {
@@ -257,7 +209,12 @@ export async function deleteTrip(userId: string, tripId: string): Promise<void> 
       // Delete the relational itinerary projection first so Place's Restrict FK
       // remains a safety layer without preventing deletion of the whole Trip graph.
       await transaction.itinerary.deleteMany({ where: { tripId } });
+      // Wave D: the photo rows go with the Trip (cascade); their files are deleted after the commit.
+      photoKeys = (
+        await transaction.tripPhoto.findMany({ where: { tripId }, select: { storageKey: true } })
+      ).map((photo) => photo.storageKey);
       await transaction.trip.delete({ where: { id: tripId } });
     },
   );
+  await deleteStoredFiles(photoKeys);
 }

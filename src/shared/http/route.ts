@@ -43,6 +43,11 @@ async function readLimitedBody(request: Request, maxBytes: number): Promise<Uint
   return body;
 }
 
+/** For routes whose body is a file (Wave D photos): the raw bytes, at most `maxBytes` (else 413). */
+export async function readLimitedBytes(request: Request, maxBytes: number): Promise<Uint8Array> {
+  return readLimitedBody(request, maxBytes);
+}
+
 export async function parseJsonBody<TSchema extends ZodType>(
   request: Request,
   schema: TSchema,
