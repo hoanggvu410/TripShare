@@ -8,13 +8,13 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 - UI-02 (Travel ticket theme), FEAT-01, AI-01 (Plan with AI): merged to `main`, deployed.
 - **Wave A** (`docs/plans/30`) and **Wave B** (`docs/plans/31`): closed 2026-11-02, on `origin/main`, deployed, smoke-tested by the user. Realtime timing after Wave A was not measured numerically.
 - **Wave C** (`docs/plans/32`, "Ask TripShare" assistant): **closed 2026-11-04**. On `origin/main` (`6aa5346`), smoke-tested on production by the user (user-reported fine). Follow-ups pushed: `c8bad73` (plan-flow E2E polls for the comment and prints what the API returned), `722f007` (round TripShare-mark button, Messenger-style non-modal chat window; CI green, user-reported).
-- **Wave D** (`docs/plans/33`, trip photos: up to 10 per Trip, flip-through polaroid stack, first photo is the cover, public on publish, Vercel Blob): plan **DRAFT 2026-11-04**, contracts `docs/agents/tasks/wd-contracts.md`. Not started.
+- **Wave D** (`docs/plans/33`, trip photos: up to 10 per Trip, flip-through polaroid stack, first photo is the cover, public on publish, Vercel Blob): plan **FROZEN 2026-11-04**, contracts `docs/agents/tasks/wd-contracts.md`. Not started.
 - Feature freeze rule from AGENTS.md does not apply to Waves A–D: the user opened them explicitly.
 
 ## Right now
 
-1. The user reviews plan 33 and confirms the decisions marked [Cần duyệt] (D-D8 delete takes effect at once, additions wait for republish; D-D9 public Blob store with random URLs; D-D13 optional 80-char caption). Then the plan is FROZEN and O1 starts on `wave-d/wd`.
-2. Before Wave D merges, the user creates a Vercel Blob store and applies the `TripPhoto` migration on Neon (plan 33 §7).
+1. Plan 33 is FROZEN (user approved D-D8, D-D13 and the simple public store for D-D9 on 2026-11-04). Next: Sonnet 5 implements O1 → B1 → B2 → F1 → F2 → E1 → V1 → O2 on `wave-d/wd` in `D:/tripshare-worktrees/wave-d`; the user copies `.env.local` and `.env.test.local` there.
+2. Before Wave D merges, the user creates a Vercel Blob store in **Singapore (sin1)** (the region cannot be changed later) and applies the `TripPhoto` migration on Neon (plan 33 §7).
 3. Optional: run the engagement seed on production (`docs/release-runbook.md`).
 
 ## User-owned actions
