@@ -10,7 +10,7 @@
 - Hạn mức tự đặt để không chạm trần Hobby (vượt trần thì Blob bị khóa 30 ngày): 10 ảnh/Trip, ≤ 1,5 MB/ảnh, 20 ảnh/giờ và 40/ngày mỗi người, **60 ảnh/ngày toàn hệ thống**, tổng dung lượng ≤ 900 MB.
 - Thay đổi hạ tầng: **1 dependency mới** (`@vercel/blob`, user đã chọn), **1 migration** (user áp lên Neon), 1 biến môi trường (`BLOB_READ_WRITE_TOKEN`, Vercel tự thêm khi nối store). Không gọi AI.
 - Thứ tự (tuần tự, nhánh `wave-d/wd`): **O1 → B1 → B2 → F1 → F2 → E1 → V1 → O2**. Hợp đồng: `docs/agents/tasks/wd-contracts.md`.
-- Trạng thái: **FROZEN 2026-11-04**: user đồng ý D-D8 và D-D13, và chọn cách đơn giản nhất cho D-D9 (store public, không thêm bảo mật). Hợp đồng đóng băng: §2, §4.1–§4.4; chỉ Orchestrator đổi.
+- Trạng thái: **FROZEN 2026-11-04; đã thực hiện xong 2026-11-05** (xem §8): user đồng ý D-D8 và D-D13, và chọn cách đơn giản nhất cho D-D9 (store public, không thêm bảo mật). Hợp đồng đóng băng: §2, §4.1–§4.4; chỉ Orchestrator đổi.
 
 - Task family: WD / PHOTO-01. Sau Đợt C (đóng 2026-11-04).
 - Owner: Orchestrator. Người thực hiện dự kiến: Sonnet 5 (high), tuần tự theo `docs/agents/tasks/wd-contracts.md`.
@@ -77,7 +77,7 @@ model TripPhoto {
   id                String   @id @default(cuid())
   tripId            String
   uploadedBy        String
-  /** Blob pathname, e.g. "trips/<tripId>/<photoId>-<suffix>.webp"; the key for del(). */
+  /** Blob pathname, e.g. "trips/<photoId>-<suffix>.webp"; the key for del(). */
   storageKey        String   @db.Text
   url               String   @db.Text
   contentType       String   @db.VarChar(32)
@@ -197,7 +197,7 @@ export function getPhotoStorage(): PhotoStorage | null; // null = feature off (D
 export function isPhotoStorageEnabled(): boolean;
 ```
 
-- **blob**: `@vercel/blob` (`put` với `access: "public"`, `addRandomSuffix: true`, `contentType`, `cacheControlMaxAge: 31_536_000`; `del`; `list`). Pathname `trips/<tripId>/<photoId>.<webp|jpg>` (+ hậu tố ngẫu nhiên do SDK thêm). Lỗi SDK → `PHOTO_STORAGE_UNAVAILABLE`. `@vercel/blob` **chỉ được import trong file này**.
+- **blob**: `@vercel/blob` (`put` với `access: "public"`, `addRandomSuffix: true`, `contentType`, `cacheControlMaxAge: 31_536_000`; `del`; `list`). Pathname `trips/<photoId>.<webp|jpg>` (không chứa tripId: URL công khai không lộ mã Trip riêng tư; sửa sau V1) (+ hậu tố ngẫu nhiên do SDK thêm). Lỗi SDK → `PHOTO_STORAGE_UNAVAILABLE`. `@vercel/blob` **chỉ được import trong file này**.
 - **local** (dev/E2E): ghi vào `.tripshare/photos/<pathname>-<random>.<ext>`, URL `/api/v1/dev-photos/<pathname…>`. Route `GET /api/v1/dev-photos/[...key]` trả file với `content-type` đúng và `cache-control: no-store`; **404 khi `NODE_ENV=production` hoặc driver không phải `local`**; chặn `..` và ký tự lạ (chỉ `[A-Za-z0-9/_.-]`).
 - Test dùng `createMemoryPhotoStorage()` (xuất từ cùng file, chỉ dùng trong test) hoặc mock `getPhotoStorage`.
 
@@ -355,4 +355,9 @@ Một nhánh `wave-d/wd`, worktree `D:/tripshare-worktrees/wave-d` (user chép c
 ## 8. O2 — docs cần sửa và kết quả
 
 - `docs/01-overview-final.md` (tính năng + bảng ngoài phạm vi), `docs/02-erd-final.md` (`TripPhoto`), `docs/03-api-routes.md` (5 route + dev-photos), `docs/04-auth-permissions.md` (quyền, hạn mức, D-D9), `docs/05-services.md`, `docs/09-testing-strategy.md`, `docs/10-deployment.md` (Blob store, env, hạn mức Hobby), `docs/11-community-decisions.md` (ảnh trên plan công khai, D-D6/D-D8, clone không mang ảnh), `docs/13-ui-ux-spec.md` (PhotoStack, ô Photos, hộp thoại), `docs/release-runbook.md` (bước user, smoke, script mồ côi, xóa ảnh vi phạm), `docs/auth-account-lifecycle-runbook.md` (ảnh khi BANNED/DELETED).
-- Kết quả thực hiện: chưa bắt đầu.
+- Kết quả thực hiện (2026-11-05, nhánh `wave-d/wd`): O1 `b4a58d7`, B1 `1b97cab`, B2 `e0fa78a`, F1 `4712696`, F2 `94a9015`, E1 `70854b5`, docs `b13509d`, sửa sau V1 `91bccdc`.
+- Kiểm chứng: unit 938/938; integration đầy đủ 20 file 247/247 (chạy sau bản sửa V1); typecheck, lint, format sạch; ranh giới client 0 rò (59 mục); import động lên trên 1/1 mỗi file; `rg "WD-B1 replaces" src` = 0; `@vercel/blob` chỉ trong `photo-storage.ts` (script `photo-orphans.mjs` cũng dùng, vì không thuộc `src`). E2E: `trip-photos-flow` qua hai lần riêng sau bản sửa (cùng các lần trước đó), `assistant-flow`, `auth-flow`, `community-flow`, `engagement-flow`, `expense-flow`, `landing-flow`, `plan-draft`, `plan-flow`, `publication-flow`, `trip-flow` qua (verifier chạy từng spec; vài spec lỗi lần đầu do dev server lạnh rồi qua khi chạy riêng). Ảnh chụp 1440 và 390, sáng và tối, đã xem.
+- V1 (`docs/plans/wd-drafts/v1-docs.md`): verifier khuyến nghị FAIL vì một lỗi chặn do Orchestrator (3 test `public-plan.integration` chưa biết `coverPhoto`/`photos`); đã sửa. Verifier **không** được chạy lần hai; Orchestrator tự chạy lại integration đầy đủ và E2E ảnh. Phát hiện nhỏ đã sửa: URL ảnh lộ tripId, E2E lấy mẫu một lần, ngữ nghĩa danh sách, chồng ảnh rỗng. Chấp nhận: hạn mức đếm trước khi kiểm quyền (thứ tự plan đã chốt); kiểm tra metadata chỉ EXIF/XMP (đúng hợp đồng).
+- Sai lệch so với plan, đã chấp nhận: người không phải thành viên của Trip có thật nhận 403 (không phải 404; sửa plan); ô Photos nằm dưới thẻ vé ở cột trái (gần đầu trang trên điện thoại); `PhotoStack` có thêm prop `destination`; `415` thêm vào `HttpErrorStatus`; `requireMembership` chuyển sang `trips/server/trip-access.ts`; trang gọi `router.refresh()` khi đóng hộp thoại sau thay đổi; E1 tìm ra thẻ vé không đổi ảnh bìa (đã sửa bằng `router.refresh()`).
+- Chưa kiểm: hành vi của Vercel Blob thật (hạn mức, cache 60 s sau khi xóa) và migration trên Neon (user đã áp, user báo cáo); smoke D1–D7 trên production do user làm.
+- Còn mở / backlog: toggle công khai từng ảnh; thành viên cùng tải ảnh; nút báo cáo; kiểm tra IPTC/COM; thumbnail nếu băng thông Blob gần trần; dọn `.next` của worktree cũ (ổ D: gần đầy).
