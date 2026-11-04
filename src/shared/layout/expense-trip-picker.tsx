@@ -113,8 +113,18 @@ function ExpenseTripList({
   );
 }
 
-// The picker opens a list of trips; it is never a page itself, so it is never marked current (D4).
-export function ExpenseTripPicker({ variant = "dialog" }: { variant?: "dialog" | "inline" }) {
+/**
+ * The picker opens a list of trips. `current` is true while the visitor is on a trip's Expenses
+ * tab (changed 2026-11-05 at the user's request, replacing UI-01 D4): the tab then looks current
+ * like the other navbar items.
+ */
+export function ExpenseTripPicker({
+  variant = "dialog",
+  current = false,
+}: {
+  variant?: "dialog" | "inline";
+  current?: boolean;
+}) {
   const [open, setOpen] = React.useState(false);
   const [status, setStatus] = React.useState<LoadState>("idle");
   const [trips, setTrips] = React.useState<PickerTrip[]>([]);
@@ -166,9 +176,12 @@ export function ExpenseTripPicker({ variant = "dialog" }: { variant?: "dialog" |
     variant === "inline"
       ? "inline-flex min-h-11 w-full items-center justify-between rounded-control px-4 text-sm font-semibold"
       : "inline-flex min-h-11 items-center justify-center rounded-control px-3.5 text-sm font-semibold",
-    open
-      ? "bg-surface-raised text-foreground"
-      : "text-secondary-foreground hover:bg-surface-raised hover:text-foreground",
+    open && "bg-surface-raised text-foreground",
+    !open && !current && "text-secondary-foreground hover:bg-surface-raised hover:text-foreground",
+    current &&
+      (variant === "inline"
+        ? "bg-surface-raised text-foreground"
+        : "text-foreground underline decoration-stamp decoration-[3px] underline-offset-[10px]"),
     "shrink-0 cursor-pointer whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   );
 
@@ -179,6 +192,7 @@ export function ExpenseTripPicker({ variant = "dialog" }: { variant?: "dialog" |
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
+          aria-current={current ? "page" : undefined}
           onClick={() => setPickerOpen(!open)}
           className={triggerClass}
         >
@@ -201,7 +215,7 @@ export function ExpenseTripPicker({ variant = "dialog" }: { variant?: "dialog" |
   return (
     <Dialog open={open} onOpenChange={setPickerOpen}>
       <DialogTrigger asChild>
-        <button type="button" className={triggerClass}>
+        <button type="button" aria-current={current ? "page" : undefined} className={triggerClass}>
           Expenses
         </button>
       </DialogTrigger>

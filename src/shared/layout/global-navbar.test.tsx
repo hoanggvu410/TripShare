@@ -46,17 +46,49 @@ describe("GlobalNavbar", () => {
     expect(screen.getAllByRole("link", { name: /open hoang nguyen's profile/i })).toHaveLength(2);
   });
 
-  it("keeps My Trips current on a trip's Expenses tab, even with a legacy activeHref", () => {
+  it("marks Expenses, not My Trips, current on a trip's Expenses tab, even with a legacy activeHref", () => {
     usePathname.mockReturnValue("/trips/japan-spring-2027/expenses");
     render(<GlobalNavbar activeHref="/trips/japan-spring-2027" />);
 
     const desktop = screen.getByRole("navigation", { name: "Main navigation" });
+    const expenses = within(desktop).getByRole("button", { name: "Expenses" });
+    expect(expenses).toHaveAttribute("aria-current", "page");
+    expect(expenses).toHaveClass("decoration-stamp");
+    expect(within(desktop).getByRole("link", { name: "My Trips" })).not.toHaveAttribute(
+      "aria-current",
+    );
+    expect(within(desktop).getByRole("link", { name: "My Trips" })).not.toHaveClass(
+      "decoration-stamp",
+    );
+    expect(within(desktop).getByRole("link", { name: "Explore" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it.each(["/trips/japan-spring-2027", "/trips/japan-spring-2027/plan", "/trips", "/discover"])(
+    "does not mark Expenses current on %s",
+    (path) => {
+      usePathname.mockReturnValue(path);
+      render(<GlobalNavbar />);
+
+      const desktop = screen.getByRole("navigation", { name: "Main navigation" });
+      expect(within(desktop).getByRole("button", { name: "Expenses" })).not.toHaveAttribute(
+        "aria-current",
+      );
+    },
+  );
+
+  it("treats only the trip's expenses route as Expenses, not a look-alike path", () => {
+    usePathname.mockReturnValue("/trips/japan-spring-2027/expensesx");
+    render(<GlobalNavbar />);
+
+    const desktop = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(desktop).getByRole("button", { name: "Expenses" })).not.toHaveAttribute(
+      "aria-current",
+    );
     expect(within(desktop).getByRole("link", { name: "My Trips" })).toHaveAttribute(
       "aria-current",
       "page",
-    );
-    expect(within(desktop).getByRole("button", { name: "Expenses" })).not.toHaveAttribute(
-      "aria-current",
     );
   });
 
@@ -68,7 +100,6 @@ describe("GlobalNavbar", () => {
     ["/trips/japan-spring-2027", "My Trips"],
     ["/trips/japan-spring-2027/plan", "My Trips"],
     ["/trips/japan-spring-2027/members", "My Trips"],
-    ["/trips/japan-spring-2027/expenses", "My Trips"],
   ])("marks %s under %s", (path, currentLabel) => {
     usePathname.mockReturnValue(path);
     render(<GlobalNavbar />);
@@ -89,18 +120,18 @@ describe("GlobalNavbar", () => {
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
-  it("never marks the mobile Expenses picker current, even on a trip's Expenses tab", async () => {
+  it("marks the mobile Expenses picker current, and not My Trips, on a trip's Expenses tab", async () => {
     usePathname.mockReturnValue("/trips/japan-spring-2027/expenses");
     const user = userEvent.setup();
     render(<GlobalNavbar />);
 
     await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const mobileNav = screen.getByRole("navigation", { name: "Mobile navigation" });
-    expect(within(mobileNav).getByRole("link", { name: "My Trips" })).toHaveAttribute(
+    expect(within(mobileNav).getByRole("button", { name: "Expenses" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(within(mobileNav).getByRole("button", { name: "Expenses" })).not.toHaveAttribute(
+    expect(within(mobileNav).getByRole("link", { name: "My Trips" })).not.toHaveAttribute(
       "aria-current",
     );
   });
