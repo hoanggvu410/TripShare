@@ -28,13 +28,18 @@ export default defineConfig({
   globalTimeout: process.env.CI ? 25 * 60_000 : undefined,
   workers: 1,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
-  // On CI the dev server compiles each route on first use, which can exceed 5 s.
-  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
+  // On CI the dev server compiles each route on first use, on a slow shared runner: a client
+  // navigation to a route that is still compiling has been seen pending for over 15 s.
+  expect: { timeout: process.env.CI ? 30_000 : 5_000 },
   use: {
     baseURL: "http://localhost:3000",
     // Keep evidence for every failure, locally (retries: 0) and in CI (uploaded as an artifact).
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Same reason as expect.timeout: Playwright's own defaults are unlimited for actions and 0
+    // for navigation, so only the test timeout would stop a hung request.
+    actionTimeout: process.env.CI ? 45_000 : undefined,
+    navigationTimeout: process.env.CI ? 60_000 : undefined,
   },
   webServer: {
     command: "corepack pnpm dev",

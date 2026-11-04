@@ -154,15 +154,30 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
+      # The E2E server is `next dev`, which compiles every route on first use on a slow shared
+      # runner, so a different test times out now and then. A failed run is repeated ONCE for the
+      # failed tests only, in a fresh run (the global setup truncates the users first, so the fixed
+      # accounts do not collide). A test that fails twice is a real failure. The first run's
+      # evidence is kept in test-results-first-run and playwright-report-first-run.
       - name: Playwright E2E
-        run: pnpm test:e2e
+        run: |
+          if ! pnpm test:e2e; then
+            echo "::warning::E2E failed; repeating the failed tests once (the dev server compiles lazily on CI)."
+            rm -rf test-results-first-run playwright-report-first-run
+            cp -r test-results test-results-first-run
+            cp -r playwright-report playwright-report-first-run || true
+            pnpm test:e2e --last-failed
+          fi
 
+      # Also kept when the repeat passed, so a flaky first run can still be looked at.
       - name: Upload Playwright report and traces
-        if: failure() || cancelled()
+        if: failure() || cancelled() || hashFiles('test-results-first-run/**') != ''
         uses: actions/upload-artifact@v4
         with:
           name: playwright-artifacts
           path: |
             playwright-report/
             test-results/
+            playwright-report-first-run/
+            test-results-first-run/
           retention-days: 7
