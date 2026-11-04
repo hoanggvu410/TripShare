@@ -49,3 +49,7 @@ Implemented O1→F2 on `wave-c/wc`, E1 with the real provider (user consent, 3 r
 ## 2026-11-04 — Wave C closed on the user's smoke test; Wave D planned
 
 User smoke-tested Wave C on production (reported fine) and reported CI green on `722f007` (assistant as a round TripShare-mark button opening a non-modal Messenger-style window, requested by the user). `c8bad73` hardened plan-flow E2E (cause of the one CI failure not confirmed). Wave D planned (plan 33, DRAFT): trip photos, OWNER only, 10 per Trip, clone without photos, no avatar upload, Vercel Blob (user decisions); Vercel Blob Hobby limits read from Vercel docs on 2026-11-04 (1 GB, 2,000 advanced ops, 10 GB transfer, blocked 30 days when exceeded).
+
+## 2026-11-05 — Wave D (trip photos) merged
+
+Planned (plan 33, user-approved), implemented O1→F2 + E1 on `wave-d/wd` by Sonnet 5, V1, docs, merged `280f1cc`. Evidence: unit 938/938, integration 20 files 247/247, E2E `trip-photos-flow` twice in separate runs. V1 recommended FAIL on one Orchestrator-caused blocker (public-plan allowlist tests did not know `coverPhoto`/`photos`); fixed, verifier not rerun. Decisions by the user: OWNER-only, 10 per Trip, clone without photos, no avatar upload, Vercel Blob public (simple, no extra security), Singapore. Not measured: real Blob behaviour, production smoke (D1–D7 pending). Drive D: was 98% full (0.9 GB free).

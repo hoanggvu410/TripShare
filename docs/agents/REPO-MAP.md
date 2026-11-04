@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 722f007 -->
-Generated 2026-11-04 from `main` @ `722f007` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 280f1cc -->
+Generated 2026-11-04 from `main` @ `280f1cc` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -27,10 +27,10 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - session.ts: * current-user, * request-auth
 
 ### trips
-- domain/: permissions: canPerformTripAction | validation: createTripSchema, updateTripSchema, updatePlanModeSchema, acceptInviteSchema, updateTripCoverSchema
-- server/: invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
-- ui/: directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, member-actions} | {summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs}
-- server.ts: * invite-token, * member-service, * trip-currency-guard, * trip-service
+- domain/: permissions: canPerformTripAction | photos: TRIP_PHOTO_MAX_COUNT, TRIP_PHOTO_MAX_BYTES, TRIP_PHOTO_MAX_EDGE, TRIP_PHOTO_MAX_DIMENSION, TRIP_PHOTO_CAPTION_MAX, +9 | validation: createTripSchema, updateTripSchema, updatePlanModeSchema, acceptInviteSchema, updateTripCoverSchema
+- server/: invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | trip-access: requireActiveActor, requireMembership | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-photo-service: listTripPhotos, uploadTripPhoto, updateTripPhoto, reorderTripPhotos, deleteStoredFiles, +1 | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
+- ui/: directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, member-actions} | photos/{photos-api, prepare-photo, trip-photos-dialog} | {summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs}
+- server.ts: * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service
 
 ### expenses
 - domain/: dto: 3 types | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema
@@ -54,13 +54,14 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - calendar/: calendar-date: parseCalendarDate, serializeCalendarDate, isCalendarDate
 - covers/: catalog: COVER_GROUPS, COVERS, COVER_KEYS, isCoverKey, getCover, +1
 - db/: index: prisma
-- env/: core: EnvironmentValidationError, parseEnvironment | public: parsePublicEnvironment, publicEnvironment | schema: serverEnvironmentSchema, authEnvironmentSchema, DEFAULT_GEOCODING_BASE_URL, geocodingEnvironmentSchema, AI_PROVIDERS, +6 | server: getServerEnvironment, getAuthEnvironment, getGeocodingEnvironment, getAiEnvironment, isPlanDraftEnabled
+- env/: core: EnvironmentValidationError, parseEnvironment | public: parsePublicEnvironment, publicEnvironment | schema: serverEnvironmentSchema, authEnvironmentSchema, DEFAULT_GEOCODING_BASE_URL, geocodingEnvironmentSchema, AI_PROVIDERS, +9 | server: getServerEnvironment, getAuthEnvironment, getGeocodingEnvironment, getAiEnvironment, getPhotoEnvironment, +1
 - format/: date: formatCalendarDate, formatCalendarRange, calendarDateInZone, formatInstant | local-time: LocalTime | plural: plural
-- http/: errors: AppError, serializeHttpError | log: logUnexpectedError | origin: isAllowedMutationOrigin | rate-limit: RATE_LIMITS, rateLimitingEnabled, clientIp, rateLimitKey, consumeRateLimit, +2 | route: DEFAULT_MAX_JSON_BODY_BYTES, parseJsonBody, errorResponse
+- http/: errors: AppError, serializeHttpError | log: logUnexpectedError | origin: isAllowedMutationOrigin | rate-limit: RATE_LIMITS, rateLimitingEnabled, clientIp, rateLimitKey, consumeRateLimit, +2 | route: DEFAULT_MAX_JSON_BODY_BYTES, readLimitedBytes, parseJsonBody, errorResponse
 - layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar | page-container: PageContainer
 - money/: format-money: formatAmount, currencyLabel, formatMoney, currencyFractionDigits
 - observability/: sentry-options: stripQuery, scrubEvent, sentryOptions
-- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
+- storage/: photo-storage: resolvePhotoStorageDriver, PhotoStorageError, LOCAL_PHOTO_URL_PREFIX, readLocalPhoto, isLocalPhotoStorage, +3
+- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES | photo-stack: PhotoStack | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
 - utils: cn, getInitials
 
 ## API routes (src/app/api, `METHOD path → imported module services`)
@@ -73,6 +74,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - POST /api/v1/auth/reset-password → resetPassword
 - POST /api/v1/auth/verify-email → verifyEmail
 - GET /api/v1/destinations/suggest → suggestDestinations
+- GET /api/v1/dev-photos/[...key]
 - POST /api/v1/invites/accept → acceptTripInvite
 - POST /api/v1/liveblocks/webhook → syncItineraryHint
 - POST /api/v1/plan-drafts → generatePlanDraft, getAiProvider
@@ -93,6 +95,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - POST /api/v1/trips/[tripId]/leave → leaveTrip
 - DELETE /api/v1/trips/[tripId]/members/[userId] → removeTripMember
 - GET /api/v1/trips/[tripId]/members → listTripMembers
+- PATCH/DELETE /api/v1/trips/[tripId]/photos/[photoId] → deleteTripPhoto, updateTripPhoto
+- PUT /api/v1/trips/[tripId]/photos/order → reorderTripPhotos
+- GET/POST /api/v1/trips/[tripId]/photos → listTripPhotos, uploadTripPhoto
 - GET /api/v1/trips/[tripId]/place-search → searchPlaces
 - DELETE /api/v1/trips/[tripId]/places/[placeId]/comments/[commentId] → deleteComment
 - GET/POST /api/v1/trips/[tripId]/places/[placeId]/comments → createComment, listComments
@@ -111,32 +116,32 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 /(auth)/forgot-password · /(auth)/login · /(auth)/register · /(auth)/reset-password · /(auth)/verify-email · /(landing)/@modal/(.)login · /(landing)/@modal/(.)register · /(landing) · /discover · /invites/accept · /plans/[publicPlanId] · /profile · /trips/[tripId]/(overview) · /trips/[tripId]/expenses · /trips/[tripId]/members · /trips/[tripId]/plan · /trips/new/draft · /trips/new · /trips · /ui-kit
 
 ## Database (prisma/)
-- Models (18): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket
+- Models (19): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus
-- Migrations: 10, latest `20261103000000_public_plan_engagement`
+- Migrations: 11, latest `20261105000000_trip_photo`
 
 ## Tests
-- unit: 117 files colocated next to the code (`*.test.ts(x)`)
-- integration (src/test/integration): assistant-route, auth, clone-plan, date-change, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip
-- e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, plan-draft, plan-flow, publication-flow, trip-flow
+- unit: 128 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): assistant-route, auth, clone-plan, date-change, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-photo-publication, trip-photo-schema, trip-photo, trip
+- e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, liveblocks-m4-cutover, liveblocks-m4-spike, plan-draft-eval
 
 ## Docs (source of truth; read a section, not the file: `rg -n "^#{1,2} " docs/<file>`)
 - 01-overview-final.md (19 KB) — TripShare — Product Overview
-- 02-erd-final.md (38 KB) — TripShare — Data Model (ERD)
-- 03-api-routes.md (80 KB) — TripShare — API Routes
-- 04-auth-permissions.md (33 KB) — TripShare — Authentication & Permissions
-- 05-services.md (52 KB) — TripShare — Service Layer
+- 02-erd-final.md (40 KB) — TripShare — Data Model (ERD)
+- 03-api-routes.md (83 KB) — TripShare — API Routes
+- 04-auth-permissions.md (34 KB) — TripShare — Authentication & Permissions
+- 05-services.md (53 KB) — TripShare — Service Layer
 - 06-debt-simplification-revised.md (17 KB) — TripShare — Debt Simplification
 - 07-realtime-sync.md (12 KB) — TripShare — Realtime Sync
 - 08-route-optimization.md (8 KB) — TripShare — Route Optimization
-- 09-testing-strategy.md (24 KB) — TripShare — Testing Strategy
-- 10-deployment.md (22 KB) — TripShare — Deployment
-- 11-community-decisions.md (14 KB) — TripShare — Community Decisions
-- 13-ui-ux-spec.md (45 KB) — TripShare — UI/UX Specification
+- 09-testing-strategy.md (26 KB) — TripShare — Testing Strategy
+- 10-deployment.md (23 KB) — TripShare — Deployment
+- 11-community-decisions.md (15 KB) — TripShare — Community Decisions
+- 13-ui-ux-spec.md (48 KB) — TripShare — UI/UX Specification
 - TRIPSHARE-CODEX-HANDOFF.md (25 KB) — TripShare — Codex Handoff Context
 - auth-account-lifecycle-runbook.md (5 KB) — TripShare — M1 Account Lifecycle Runbook
-- release-runbook.md (11 KB) — Runbook release (M9-D1)
+- release-runbook.md (13 KB) — Runbook release (M9-D1)
 - security-origin-csrf-policy.md (2 KB) — TripShare — Origin and CSRF Policy Draft
 
 ## Plans (docs/plans; each starts with a TL;DR — read that first)
@@ -161,4 +166,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 30-wave-a-ux-reliability-plan (20 KB) — FROZEN 2026-10-29
 - 31-wave-b-community-engagement-plan (62 KB) — FROZEN 2026-11-01
 - 32-wave-c-ai-assistant-plan (65 KB) — FROZEN 2026-11-02
-- 33-wave-d-trip-photos-plan (36 KB)
+- 33-wave-d-trip-photos-plan (46 KB)
