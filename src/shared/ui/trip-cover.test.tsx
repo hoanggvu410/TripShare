@@ -89,3 +89,87 @@ describe("TripCover", () => {
     },
   );
 });
+
+describe("TripCover with a photo (Wave D)", () => {
+  const photo = {
+    url: "https://photos.test/trips/t1/p1-abc.webp",
+    width: 1600,
+    height: 1200,
+    caption: "Hội An lanterns",
+  };
+
+  it("shows the photo instead of the catalog cover", () => {
+    const { container } = render(
+      <TripCover coverKey="santorini" photo={photo} destination="Hội An" size={800} />,
+    );
+    const frame = frameOf(container);
+
+    expect(frame).toHaveAttribute("data-cover-state", "image");
+    expect(frame).toHaveAttribute("data-cover-source", "photo");
+    expect(frame.querySelector("img")?.getAttribute("src")).toContain(photo.url);
+  });
+
+  it("uses the caption as the description of a banner and stays decorative otherwise", () => {
+    const described = render(
+      <TripCover coverKey={null} photo={photo} destination="Hội An" size={1600} describe />,
+    );
+    expect(described.getByRole("img", { name: "Hội An lanterns" })).toBeInTheDocument();
+    described.unmount();
+
+    const decorative = render(
+      <TripCover coverKey={null} photo={photo} destination="Hội An" size={1600} />,
+    );
+    expect(frameOf(decorative.container)).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("shows a photo without a catalog key or caption", () => {
+    const { container } = render(
+      <TripCover
+        coverKey={null}
+        photo={{ ...photo, caption: null }}
+        destination="Hội An"
+        size={800}
+        describe
+      />,
+    );
+    const frame = frameOf(container);
+
+    expect(frame).toHaveAttribute("data-cover-source", "photo");
+    expect(frame.querySelector("img")).toHaveAttribute("alt", "");
+  });
+
+  it("falls back to the catalog cover, then to the marble, when images fail", () => {
+    const { container } = render(
+      <TripCover coverKey="santorini" photo={photo} destination="Hội An" size={800} />,
+    );
+    const frame = frameOf(container);
+
+    fireEvent.error(frame.querySelector("img")!);
+    expect(frame).toHaveAttribute("data-cover-source", "catalog");
+    expect(pathOf(frame.querySelector("img"))).toBe(coverImagePath("santorini", 800));
+
+    fireEvent.error(frame.querySelector("img")!);
+    expect(frame).toHaveAttribute("data-cover-state", "fallback");
+    expect(frame).not.toHaveAttribute("data-cover-source");
+    expect(frame.querySelector("[data-tone]")).not.toBeNull();
+  });
+
+  it("goes straight to the marble when the photo fails and there is no catalog cover", () => {
+    const { container } = render(
+      <TripCover coverKey={null} photo={photo} destination="Hội An" size={800} />,
+    );
+    const frame = frameOf(container);
+
+    fireEvent.error(frame.querySelector("img")!);
+
+    expect(frame).toHaveAttribute("data-cover-state", "fallback");
+  });
+
+  it("ignores a null photo", () => {
+    const { container } = render(
+      <TripCover coverKey="santorini" photo={null} destination="Hội An" size={800} />,
+    );
+
+    expect(frameOf(container)).toHaveAttribute("data-cover-source", "catalog");
+  });
+});

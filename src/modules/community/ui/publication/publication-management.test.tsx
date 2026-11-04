@@ -17,6 +17,7 @@ const publication: PublicPlanManagementDto = {
   createdAt: "2027-03-01T09:30:00.000Z",
   updatedAt: "2027-03-01T09:30:00.000Z",
   coverKey: null,
+  publishedPhotoIds: [],
   snapshot: {
     schemaVersion: 1,
     places: [],

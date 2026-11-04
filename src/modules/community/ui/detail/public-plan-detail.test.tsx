@@ -24,6 +24,8 @@ const plan: PublicPlanDetailDto = {
   author: { name: "Ari Traveler" },
   publishedAt: "2027-03-03T08:30:00.000Z",
   coverKey: null,
+  coverPhoto: null,
+  photos: [],
   engagement: { likeCount: 0, viewCount: 0, commentCount: 0, cloneCount: 0 },
   likedByMe: null,
   snapshot: {

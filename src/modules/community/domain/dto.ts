@@ -28,6 +28,8 @@ export interface PublicPlanSnapshotV1 {
   days: PublicPlanSnapshotDayV1[];
 }
 
+import type { PhotoViewDto } from "@/modules/trips/domain/photos";
+
 export interface PublicPlanManagementDto {
   id: string;
   title: string;
@@ -42,6 +44,8 @@ export interface PublicPlanManagementDto {
   snapshot: PublicPlanSnapshotV1;
   /** Catalog key copied from the Trip at the last publish/republish (M9-F5). */
   coverKey: string | null;
+  /** Wave D: ids of the Trip photos made public at the last publish/republish, in public order. */
+  publishedPhotoIds: string[];
 }
 
 export interface PublicPlanListItemDto {
@@ -54,6 +58,8 @@ export interface PublicPlanListItemDto {
   publishedAt: string;
   /** Catalog key; the UI falls back to the marble cover when it is unknown (M9-F5). */
   coverKey: string | null;
+  /** Wave D: the first public photo of the plan (D-D7); wins over `coverKey` when present. */
+  coverPhoto: PhotoViewDto | null;
   engagement: PublicPlanEngagementDto;
 }
 
@@ -106,6 +112,8 @@ export interface PublicPlanListDto {
 
 export interface PublicPlanDetailDto extends PublicPlanListItemDto {
   snapshot: PublicPlanSnapshotV1;
+  /** Wave D: every public photo, in public order (first = cover). */
+  photos: PhotoViewDto[];
   /** null for signed-out viewers. */
   likedByMe: boolean | null;
 }

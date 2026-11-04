@@ -37,6 +37,12 @@ const tripProjection = {
   sourcePublicPlanId: true,
   sourceAuthorNameSnapshot: true,
   sourcePublicPlan: { select: { status: true } },
+  // Wave D: the first photo is the cover (D-D7).
+  photos: {
+    where: { position: 0 },
+    take: 1,
+    select: { url: true, width: true, height: true, caption: true },
+  },
 } satisfies Prisma.TripSelect;
 
 type ProjectedTrip = Prisma.TripGetPayload<{ select: typeof tripProjection }>;
@@ -52,6 +58,7 @@ function tripDto(trip: ProjectedTrip) {
     currency: trip.currency,
     planMode: trip.planMode,
     coverKey: trip.coverKey,
+    coverPhoto: trip.photos.at(0) ?? null,
     createdBy: trip.createdBy,
     createdAt: trip.createdAt.toISOString(),
     updatedAt: trip.updatedAt.toISOString(),
