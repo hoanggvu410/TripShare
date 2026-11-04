@@ -207,7 +207,7 @@ describe("POST /api/v1/trips/:tripId/photos", () => {
     ]);
     expect(rows[0]?.sizeBytes).toBe(webp().length);
     expect(rows[0]?.publishedPosition).toBeNull();
-    expect(rows[0]?.storageKey).toMatch(new RegExp(`^trips/${t.id}/[0-9a-f-]+-m\\d+\\.webp$`));
+    expect(rows[0]?.storageKey).toMatch(/^trips\/[0-9a-f-]+-m\d+\.webp$/);
     expect(memory.files.size).toBe(2);
   });
 

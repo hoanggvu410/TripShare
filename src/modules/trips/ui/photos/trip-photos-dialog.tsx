@@ -231,20 +231,24 @@ export function TripPhotosDialog({
         </div>
 
         {uploads.length > 0 ? (
-          <ul aria-label="Uploads" className="grid gap-1 text-sm" role="status">
-            {uploads.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-baseline gap-x-2">
-                <span className="max-w-[16rem] truncate font-semibold">{row.name}</span>
-                <span
-                  className={cn(
-                    row.status === "failed" ? "font-semibold text-coral" : "text-muted-foreground",
-                  )}
-                >
-                  {row.status === "failed" ? row.message : STATUS_TEXT[row.status]}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div role="status">
+            <ul aria-label="Uploads" className="grid gap-1 text-sm">
+              {uploads.map((row) => (
+                <li key={row.id} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="max-w-[16rem] truncate font-semibold">{row.name}</span>
+                  <span
+                    className={cn(
+                      row.status === "failed"
+                        ? "font-semibold text-coral"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {row.status === "failed" ? row.message : STATUS_TEXT[row.status]}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
 
         {error ? (

@@ -159,7 +159,12 @@ test("the owner adds photos and shares them; a guest flips through, deletes take
   await expect(owner.getByText("4 / 10")).toBeVisible();
   const thumbnail = owner.locator('[data-cover-source="photo"]').first();
   await expect(thumbnail).toBeVisible();
-  expect(pathOf(await thumbnail.locator("img").getAttribute("src"))).toBe(pathOf(firstUrl));
+  // The page re-renders after the dialog closes: wait for the new first photo, do not sample once.
+  await expect
+    .poll(async () => pathOf(await thumbnail.locator("img").getAttribute("src")), {
+      timeout: 15_000,
+    })
+    .toBe(pathOf(firstUrl));
 
   // My Trips shows the same cover.
   await owner.goto("/trips");

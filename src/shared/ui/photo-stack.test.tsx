@@ -203,4 +203,10 @@ describe("PhotoStack", () => {
     expect(container.querySelector("button .p-2")).not.toBeNull();
     expect(container.querySelector("button .p-3\\.5")).toBeNull();
   });
+
+  it("renders nothing for an empty list instead of crashing", () => {
+    const { container } = render(<Stack photos={[]} />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
 });

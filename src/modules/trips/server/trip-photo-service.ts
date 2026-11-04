@@ -154,7 +154,7 @@ export async function uploadTripPhoto(
   const extension = contentType === "image/webp" ? "webp" : "jpg";
   let stored;
   try {
-    stored = await storage.put(`trips/${tripId}/${photoId}.${extension}`, input.bytes, contentType);
+    stored = await storage.put(`trips/${photoId}.${extension}`, input.bytes, contentType);
   } catch (error) {
     if (error instanceof PhotoStorageError) {
       logUnexpectedError(error, { route: "trip-photo:put" });

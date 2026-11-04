@@ -96,7 +96,7 @@ export function PhotoStack({
 
   // The list can shrink (a photo was deleted): never point past its end.
   const current = Math.min(index, count - 1);
-  const photo = photos[current]!;
+  const photo = photos[current];
 
   // Warm the next photo so the flip does not reveal a loading frame.
   React.useEffect(() => {
@@ -135,6 +135,8 @@ export function PhotoStack({
 
   const markFailed = (url: string) => setFailed((previous) => [...previous, url]);
   const isFailed = (url: string) => failed.includes(url);
+
+  if (!photo) return null;
 
   if (count === 1) {
     return (
