@@ -29,6 +29,7 @@ import {
   type PublicPlanListQueryInput,
   type PublishPlanInput,
 } from "@/modules/community/domain/validation";
+import type { PhotoViewDto } from "@/modules/trips/domain/photos";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { syncItinerary } from "@/modules/planning/server";
@@ -105,7 +106,10 @@ function normalizeAuthorName(name: string | null): string {
   return name?.trim() || "Traveler";
 }
 
-function toManagementDto(publication: PublicPlanRow): PublicPlanManagementDto {
+function toManagementDto(
+  publication: PublicPlanRow,
+  publishedPhotoIds: string[],
+): PublicPlanManagementDto {
   const snapshot = publicPlanSnapshotV1Schema.safeParse(publication.snapshot);
   if (!snapshot.success) throw new Error("Stored PublicPlan snapshot is invalid.");
   return {
@@ -121,12 +125,14 @@ function toManagementDto(publication: PublicPlanRow): PublicPlanManagementDto {
     updatedAt: publication.updatedAt.toISOString(),
     snapshot: snapshot.data,
     coverKey: publication.coverKey,
+    publishedPhotoIds,
   };
 }
 
 function toPublicListItem(
   publication: PublicReadRow,
   engagement: PublicPlanEngagementDto,
+  coverPhoto: PhotoViewDto | null,
 ): PublicPlanListItemDto {
   return {
     id: publication.id,
@@ -137,6 +143,7 @@ function toPublicListItem(
     author: { name: publication.authorNameSnapshot },
     publishedAt: publication.publishedAt.toISOString(),
     coverKey: publication.coverKey,
+    coverPhoto,
     engagement,
   };
 }
@@ -145,10 +152,59 @@ function toPublicDetail(
   publication: PublicDetailRow,
   engagement: PublicPlanEngagementDto,
   likedByMe: boolean | null,
+  photos: PhotoViewDto[],
 ): PublicPlanDetailDto {
   const snapshot = publicPlanSnapshotV1Schema.safeParse(publication.snapshot);
   if (!snapshot.success) throw new Error("Stored PublicPlan snapshot is invalid.");
-  return { ...toPublicListItem(publication, engagement), snapshot: snapshot.data, likedByMe };
+  return {
+    ...toPublicListItem(publication, engagement, photos[0] ?? null),
+    snapshot: snapshot.data,
+    photos,
+    likedByMe,
+  };
+}
+
+interface PublicPhotoRow extends PhotoViewDto {
+  publicPlanId: string;
+}
+
+/**
+ * Public photos of PUBLISHED plans in one query (no N+1): the Trip's photos that were copied at
+ * the last publish (`publishedPosition` set), in public order. `coverOnly` keeps just the first,
+ * which is all an Explore card needs. A plan whose Trip is gone has no `sourceTripId`, so no photos.
+ */
+async function loadPublicPhotos(
+  publicPlanIds: string[],
+  { coverOnly }: { coverOnly: boolean },
+): Promise<Map<string, PhotoViewDto[]>> {
+  const photos = new Map<string, PhotoViewDto[]>();
+  if (publicPlanIds.length === 0) return photos;
+  const rows = await prisma.$queryRaw<PublicPhotoRow[]>(Prisma.sql`
+    SELECT p."id" AS "publicPlanId", ph."url", ph."width", ph."height", ph."caption"
+    FROM "PublicPlan" AS p
+    JOIN "TripPhoto" AS ph ON ph."tripId" = p."sourceTripId"
+    WHERE p."id" IN (${Prisma.join(publicPlanIds)})
+      AND p."status" = 'PUBLISHED'::"PublicPlanStatus"
+      AND ph."publishedPosition" IS NOT NULL
+      ${coverOnly ? Prisma.sql`AND ph."publishedPosition" = 0` : Prisma.empty}
+    ORDER BY p."id", ph."publishedPosition"
+  `);
+  for (const { publicPlanId, ...photo } of rows) {
+    photos.set(publicPlanId, [...(photos.get(publicPlanId) ?? []), photo]);
+  }
+  return photos;
+}
+
+async function publishedPhotoIds(
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+): Promise<string[]> {
+  const rows = await transaction.tripPhoto.findMany({
+    where: { tripId, publishedPosition: { not: null } },
+    orderBy: { publishedPosition: "asc" },
+    select: { id: true },
+  });
+  return rows.map((row) => row.id);
 }
 
 async function lockTrip(transaction: Prisma.TransactionClient, tripId: string): Promise<void> {
@@ -298,7 +354,14 @@ export async function publishPlan(
         },
         select: publicPlanSelect,
       });
-      return { publication: toManagementDto(publication), created: existing === null };
+      // Wave D (D-D6, D-D8): every photo the Trip has right now becomes public, in this order.
+      await transaction.$executeRaw`
+        UPDATE "TripPhoto" SET "publishedPosition" = "position" WHERE "tripId" = ${tripId}
+      `;
+      return {
+        publication: toManagementDto(publication, await publishedPhotoIds(transaction, tripId)),
+        created: existing === null,
+      };
     },
     { timeout: 30_000, maxWait: 10_000 },
   );
@@ -315,7 +378,7 @@ export async function getTripPublication(
       select: publicPlanSelect,
     });
     if (!publication) throw publicationNotFound();
-    return toManagementDto(publication);
+    return toManagementDto(publication, await publishedPhotoIds(transaction, tripId));
   });
 }
 
@@ -398,9 +461,17 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
   const hasMore = rows.length > input.limit;
   const page = rows.slice(0, input.limit);
   const last = page.at(-1);
-  const engagement = await loadPublicPlanEngagement(page);
+  const [engagement, coverPhotos] = await Promise.all([
+    loadPublicPlanEngagement(page),
+    loadPublicPhotos(
+      page.map((row) => row.id),
+      { coverOnly: true },
+    ),
+  ]);
   return {
-    items: page.map((row) => toPublicListItem(row, engagement.get(row.id)!)),
+    items: page.map((row) =>
+      toPublicListItem(row, engagement.get(row.id)!, coverPhotos.get(row.id)?.[0] ?? null),
+    ),
     nextCursor:
       hasMore && last
         ? byLikes
@@ -435,7 +506,7 @@ export async function getPublicPlan(
     select: { ...publicReadSelect, snapshot: true },
   });
   if (!publication) throw publicPlanNotFound();
-  const [engagement, like] = await Promise.all([
+  const [engagement, like, photos] = await Promise.all([
     loadPublicPlanEngagement([publication]),
     viewerUserId
       ? prisma.publicPlanLike.findUnique({
@@ -443,10 +514,12 @@ export async function getPublicPlan(
           select: { userId: true },
         })
       : null,
+    loadPublicPhotos([publication.id], { coverOnly: false }),
   ]);
   return toPublicDetail(
     publication,
     engagement.get(publication.id)!,
     viewerUserId ? like !== null : null,
+    photos.get(publication.id) ?? [],
   );
 }

@@ -120,4 +120,22 @@ describe("TripManagementDialog", () => {
       expect.objectContaining({ method: "DELETE" }),
     );
   });
+
+  it("tells the owner how many photos will be public, from the Trip's photo list", async () => {
+    const user = userEvent.setup();
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+        String(input) === "/api/v1/trips/trip-1/photos"
+          ? jsonResponse([{ id: "p1" }, { id: "p2" }])
+          : base(input, init),
+      ),
+    );
+    render(<TripManagementDialog {...props} />);
+
+    await user.click(screen.getByRole("button", { name: "Manage & share" }));
+
+    expect(await screen.findByText("2 photos will be public on Explore.")).toBeVisible();
+  });
 });

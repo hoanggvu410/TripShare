@@ -62,6 +62,10 @@ export default defineConfig({
       AI_PROVIDER: "custom",
       AI_BASE_URL: "http://127.0.0.1:9/",
       AI_MODEL: "e2e-stub",
+      // Wave D: photos go to .tripshare/photos, never to Vercel Blob (an empty token overrides any
+      // real one in the local env file).
+      PHOTO_STORAGE_DRIVER: "local",
+      BLOB_READ_WRITE_TOKEN: "",
     },
   },
   projects: [

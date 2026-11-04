@@ -4,10 +4,12 @@ import {
   parseAiEnvironment,
   parseAuthEnvironment,
   parseGeocodingEnvironment,
+  parsePhotoEnvironment,
   parseServerEnvironment,
   type AiEnvironment,
   type AuthEnvironment,
   type GeocodingEnvironment,
+  type PhotoEnvironment,
   type ServerEnvironment,
 } from "@/shared/env/schema";
 import { logUnexpectedError } from "@/shared/http/log";
@@ -60,6 +62,14 @@ export function getAiEnvironment(): AiEnvironment {
     AI_PROVIDER: process.env.AI_PROVIDER,
     AI_BASE_URL: process.env.AI_BASE_URL,
     AI_MODEL: process.env.AI_MODEL,
+  });
+}
+
+/** Read at call time, like the AI variables, so tests can change them. */
+export function getPhotoEnvironment(): PhotoEnvironment {
+  return parsePhotoEnvironment({
+    BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
+    PHOTO_STORAGE_DRIVER: process.env.PHOTO_STORAGE_DRIVER,
   });
 }
 

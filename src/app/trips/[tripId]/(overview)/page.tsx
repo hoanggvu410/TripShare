@@ -17,7 +17,9 @@ import {
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listExpenses } from "@/modules/expenses/server";
 import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
-import { listTripMembers, getTripForUser } from "@/modules/trips/server";
+import { listTripMembers, listTripPhotos, getTripForUser } from "@/modules/trips/server";
+import { TripPhotosPanel } from "@/app/trips/[tripId]/_components/overview/trip-photos-panel";
+import { isPhotoStorageEnabled } from "@/shared/storage/photo-storage";
 
 export const metadata: Metadata = { title: "Trip Overview · TripShare" };
 
@@ -27,11 +29,12 @@ export default async function TripOverviewPage({
   params: Promise<{ tripId: string }>;
 }) {
   const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
-  const [trip, members, itinerary, places] = await Promise.all([
+  const [trip, members, itinerary, places, photos] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
     getMaterializedItinerary(user.id, tripId),
     listPlaces(user.id, tripId),
+    listTripPhotos(user.id, tripId),
   ]);
   const expenses = tripSupportsExpenses(trip.currency) ? await listExpenses(user.id, tripId) : null;
   const routeBase: `/trips/${string}` = `/trips/${tripId}`;
@@ -72,6 +75,16 @@ export default async function TripOverviewPage({
           expenses={expenses}
           today={todayInHoChiMinh()}
           routeBase={routeBase}
+          photos={
+            <TripPhotosPanel
+              tripId={tripId}
+              tripName={trip.name}
+              destination={trip.destination}
+              initialPhotos={photos}
+              canManage={trip.currentUserRole === "OWNER"}
+              uploadsEnabled={isPhotoStorageEnabled()}
+            />
+          }
         />
         <TripAttribution attribution={trip.attribution} />
       </PageContainer>

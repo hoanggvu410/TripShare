@@ -144,7 +144,7 @@ UI có thể prefill `title`, `destination` và `description` từ `Trip.name`, 
 
 `durationDays` được derive từ snapshot day structure; client không tự gán giá trị mâu thuẫn.
 
-Không có image URL, upload storage hoặc media table trong Community v1.
+Community v1 không có upload ảnh. Đợt D (plan 33) thêm ảnh của Trip (bảng `TripPhoto`, file ở Vercel Blob): mọi ảnh của Trip công khai khi publish/republish theo thứ tự `publishedPosition`, ảnh đầu là ảnh bìa; ảnh thêm hoặc đổi thứ tự sau đó chờ lần republish, xóa ảnh có hiệu lực ngay; clone không mang ảnh; DTO công khai chỉ có `url`, kích thước và chú thích.
 
 ## 3.1 Ảnh bìa tuyển sẵn (M9-F5)
 
@@ -432,7 +432,7 @@ AI API
 13. Hard-delete Trip nguồn phải unpublish và null `sourceTripId` trước khi delete.
 14. Existing clones không bị mutate bởi lifecycle của nguồn.
 15. Attribution không cấp authorization.
-16. Community v1 không có upload ảnh, likes hoặc public comments; ảnh bìa chỉ là key catalog tuyển sẵn (M9-F5), chỉ đổi trên PublicPlan khi publish/republish.
+16. Community v1 không có upload ảnh, likes hoặc public comments; ảnh bìa chỉ là key catalog tuyển sẵn (M9-F5), chỉ đổi trên PublicPlan khi publish/republish. *Cập nhật Đợt D:* Trip có thể có tối đa 10 ảnh do OWNER tải; ảnh đầu thắng ảnh bìa catalog; toggle công khai từng ảnh để sau.
 17. Explore v1 không cần AI/vector infrastructure.
 18. Explore dùng cursor `(publishedAt, id)`, mặc định 20 và tối đa 50 item.
 19. Public item time chỉ lưu optional local `HH:mm`, không mang ngày/timezone nguồn.

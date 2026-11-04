@@ -1144,6 +1144,21 @@ Reply: text appears as it streams; then place cards (name, address, "Open map" t
 
 ---
 
+# 29.3 Trip photos (Wave D)
+
+**Public plan page:** when the plan has photos, the postcard at the top right is replaced by a pile of prints (`PhotoStack`, hero size): white frame, 4:3 photo, one caption line, a "2 / 5" counter at the bottom right, two prints peeking out underneath. The whole pile is one button ("Photo 2 of 5. Show next photo"): click, Enter, Space or → lifts the top print up and away (about 380 ms, a small lift and tilt, then it fades) while the next one is already in place; ← goes back; the last wraps to the first. Taps during the flip are ignored. `prefers-reduced-motion` only fades (150 ms). One photo is a plain print, not a button. A photo that fails to load shows the destination marble in the same frame. The caption of the visible photo is announced politely.
+
+**Covers:** the first photo is the cover on the Explore card, My Trips cards and the Overview ticket thumbnail; without photos the curated cover or the marble stay.
+
+**Overview:** a "Photos" panel sits right under the ticket (so it is near the top on a phone): the stack (compact size), "3 / 10", "Tap the photos to flip through them." and, for the owner, "Manage photos". An owner with no photos sees a dashed "Add photos from this trip" card with "Add photos" (opens the manager with the file picker). Members see the panel only when there are photos, without controls. With no photo store configured and no photos nothing is shown. Closing the manager after a change refreshes the page so the ticket thumbnail follows.
+
+**Manager dialog ("Trip photos"):** "Add photos" (multiple files, handled one at a time with "Preparing…", "Uploading…", "Added" or the error per file; a rate limit or a lost store stops the batch), "3 / 10", the note "Photos are resized and location data is removed. When you share this trip to Explore, its photos are public.", then a grid (2 columns at 390 px, 3 on desktop): photo 1 is labelled "Cover"; each photo has "First" (Make first), "Caption" (inline field, 80 characters) and "Delete" (inline confirmation "Delete this photo? It is removed from the trip and from Explore."). The browser resizes each photo to at most 1600 px and re-encodes it (WebP, JPEG where WebP is missing), which drops EXIF.
+
+**Share section:** "N photos will be public on Explore." and, when the photos differ from the last share, "Photos changed since you last shared. Update to show them."
+
+---
+
+
 # 30. Small edit flows
 
 Use drawer/dialog for:

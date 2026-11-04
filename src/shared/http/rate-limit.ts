@@ -38,6 +38,11 @@ export const RATE_LIMITS = {
   assistantDay: { name: "assistant-user-day", limit: 50, windowSeconds: 24 * 60 * 60 },
   /** Subject "global": keeps the assistant inside its share of the free-tier quota. */
   assistantGlobalDay: { name: "assistant-global-day", limit: 150, windowSeconds: 24 * 60 * 60 },
+  // Wave D (plan 33 D-D12). Day windows start at 00:00 UTC.
+  photoUploadHour: { name: "photo-upload-user-hour", limit: 20, windowSeconds: 60 * 60 },
+  photoUploadDay: { name: "photo-upload-user-day", limit: 40, windowSeconds: 24 * 60 * 60 },
+  /** Subject "global": keeps uploads under the Blob Hobby advanced-operation quota. */
+  photoUploadGlobalDay: { name: "photo-upload-global-day", limit: 60, windowSeconds: 24 * 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 const CLEANUP_PROBABILITY = 0.01;

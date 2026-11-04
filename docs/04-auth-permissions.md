@@ -889,6 +889,11 @@ Khi Trip nguồn bị hard delete, cùng transaction phải unpublish publicatio
 
 `POST /api/v1/assistant/chat` chỉ cần user `ACTIVE` (same-origin); khách thấy nút "Ask TripShare" nhưng được đưa tới đăng nhập. Không có `tripId` thì không đọc dữ liệu riêng nào. Có `tripId`: người dùng phải là thành viên (OWNER hoặc MEMBER, kể cả plan View-only), không thì `403 FORBIDDEN`/`404 TRIP_NOT_FOUND` **trước** hạn mức và trước khi gọi AI. Chỉ đọc tên/điểm đến/ngày/địa điểm/lịch/ghi chú; không bao giờ chi phí, thành viên, bình luận, email. Ghi chú Trip là dữ liệu, không phải chỉ dẫn (system prompt nói rõ). AI không có công cụ: không ghi gì. "Add to {Trip}" trên thẻ địa điểm gọi route có sẵn `POST /api/v1/trips/:tripId/places` với quyền sửa Plan hiện có (`canWritePlan`); View-only thì nút bị ẩn. Hội thoại không lưu ở server hay trình duyệt; log chỉ có metadata (số tin, thời gian, số địa điểm), không có nội dung.
 
+## Ảnh của Trip (Đợt D)
+
+OWNER của Trip (user ACTIVE) mới tải, sửa chú thích, đổi thứ tự và xóa ảnh; mọi thành viên đọc được danh sách. Người không phải thành viên và MEMBER nhận `403`, Trip không tồn tại `404`. Ảnh nằm trong store Vercel Blob **public** với đường dẫn có hậu tố ngẫu nhiên (không đoán được): ai có URL thì mở được, kể cả ảnh của Trip riêng tư; URL chỉ trả cho thành viên Trip và, sau publish, cho mọi người. Mọi ảnh của Trip công khai ở lần publish/republish kế tiếp (ảnh thêm hoặc đổi thứ tự sau đó giữ riêng tư; xóa ảnh có hiệu lực ngay). DTO công khai chỉ có `url`, kích thước và chú thích: không id người tải, không `storageKey`. Trình duyệt thu nhỏ và mã hóa lại ảnh (EXIF/GPS bị bỏ); server từ chối file còn EXIF/XMP. `BANNED`/`DELETED` đã unpublish mọi plan của user nên ảnh tự ẩn khỏi trang công khai; file vẫn còn trên Blob cho tới khi Trip bị xóa. Log chỉ có metadata, không URL hay chú thích. Chưa có kiểm duyệt tự động hay nút báo cáo: ảnh vi phạm được gỡ thủ công (runbook phát hành).
+
+
 ## Bản nháp AI (AI-01)
 
 `POST /api/v1/plan-drafts` chỉ cần user `ACTIVE` (same-origin), không đọc Trip, Place, Expense hay dữ liệu tài khoản nào. Tính năng chỉ bật khi có `AI_API_KEY` và cấu hình `AI_*` hợp lệ; không thì không có lối vào, `/trips/new/draft` trả 404. `POST /api/v1/plan-drafts/trips` cũng chỉ cần user `ACTIVE` (same-origin): user trở thành OWNER duy nhất của Trip mới, Trip không có attribution và không liên kết với bản nháp. Dữ liệu đi ra bên thứ ba:
@@ -998,6 +1003,8 @@ Giới hạn cửa sổ cố định, đếm trong bảng PostgreSQL `RateLimitB
 | `POST /plan-drafts/trips` | user id | 20 / giờ |
 | `POST /assistant/chat` | user id | 15 / giờ và 50 / ngày |
 | `POST /assistant/chat` | `"global"` (mọi user chung) | 150 / ngày |
+| `POST /trips/:tripId/photos` | user id | 20 / giờ và 40 / ngày |
+| `POST /trips/:tripId/photos` | `"global"` (mọi user chung) | 60 / ngày |
 
 Cửa sổ ngày bắt đầu lúc 00:00 UTC. `POST /plan-drafts` đếm trước khi gọi Photon/AI: rule theo user (giờ, ngày) trước, rule `"global"` (`planDraftGlobalDay`) chỉ được đếm khi cả hai rule user qua, nên request bị chặn bởi giới hạn user không làm tốn lượt chung của mọi người (AI-01 V1, M1). Lần gọi lại AI khi JSON lỗi không tính thêm, request lỗi do AI vẫn tính. Thiếu `AI_API_KEY` trả `503` trước khi đếm. `POST /plan-drafts/trips` đếm sau khi xác thực, trước khi đọc body.
 

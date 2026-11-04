@@ -3,7 +3,7 @@ import { ArrowUpRight, MapPin, Plus, Sparkles } from "lucide-react";
 
 import { formatCalendarRange } from "@/shared/format/date";
 import { Button } from "@/shared/ui/button";
-import { TripCover } from "@/shared/ui/trip-cover";
+import { TripCover, type CoverPhoto } from "@/shared/ui/trip-cover";
 import { cn } from "@/shared/utils";
 
 export interface TripListItem {
@@ -18,6 +18,8 @@ export interface TripListItem {
   role: "OWNER" | "MEMBER";
   /** Curated cover key (M9-F5); `null` or an unknown key shows the destination marble. */
   coverKey: string | null;
+  /** Wave D: the Trip's first photo; wins over the catalog cover. */
+  coverPhoto?: CoverPhoto | null;
 }
 
 export type TripTiming = "ongoing" | "upcoming" | "completed";
@@ -80,6 +82,7 @@ export function TripRow({ trip, referenceDate }: { trip: TripListItem; reference
       >
         <TripCover
           coverKey={trip.coverKey}
+          photo={trip.coverPhoto}
           destination={trip.destination}
           size={800}
           sizes="88px"
@@ -168,6 +171,7 @@ export function HappeningNowCard({
       </span>
       <TripCover
         coverKey={trip.coverKey}
+        photo={trip.coverPhoto}
         destination={trip.destination}
         size={800}
         sizes="(min-width: 1024px) 380px, 100vw"

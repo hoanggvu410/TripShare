@@ -112,7 +112,7 @@ Thay cho route optimization (v1 Stretch cũ, bỏ theo quyết định của use
 |---|---|
 | Archive, Notifications, global Search, Weather, Packing List, Budget và Trip Readiness | Là roadmap sau v1; cần contract/schema/provider riêng và không chặn luồng Core + Community |
 | Mạng xã hội đầy đủ: follow, DM/chat, notification feed, social graph, báo cáo/kiểm duyệt bình luận, reply lồng nhau | Community tập trung Publish, Explore, Clone, và (Đợt B) like, lượt xem, bình luận công khai trên plan |
-| Upload ảnh (avatar, ảnh bìa riêng) | v1 chỉ có ảnh bìa tuyển sẵn (M9-F5); upload cần storage và kiểm duyệt riêng, quyết định sau |
+| Upload avatar, gallery lớn, ảnh gắn với địa điểm, báo cáo/kiểm duyệt ảnh | Đợt D (plan 33) chỉ thêm ảnh của Trip: OWNER tải tối đa 10 ảnh, ảnh đầu là ảnh bìa, hiện dạng chồng polaroid bấm để lật; mọi ảnh công khai khi publish. Avatar giữ ảnh Google hoặc avatar mặc định. Phần còn lại (toggle công khai từng ảnh, thành viên cùng tải, nút báo cáo) để sau |
 | Tích hợp đặt vé/booking | Phụ thuộc đối tác bên thứ ba, không phải vấn đề cốt lõi đang giải quyết |
 | AI tự sửa Trip đã có (tool calling), lưu lịch sử chat, RAG/embedding | Đợt C chỉ thêm trợ lý hỏi đáp ("Ask TripShare" ở Explore và My Trips, plan 32): đọc một Trip người dùng chọn, gợi ý địa điểm, người dùng bấm "Add to {Trip}"; AI không tự ghi gì và không lưu hội thoại. Phần còn lại cần hạ tầng riêng, xem xét sau |
 | Ứng dụng di động native | Web responsive đã đáp ứng use case chính (dùng trên điện thoại qua trình duyệt); native app cần chi phí duy trì riêng biệt |

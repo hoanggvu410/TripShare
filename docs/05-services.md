@@ -1740,6 +1740,7 @@ Các abstraction này chỉ thêm khi có requirement thực tế.
 | `planDraftTripService` | tạo private Trip từ snapshot bản nháp AI (dùng chung `snapshot-trip` với clone) | ✅ |
 | `planDraftService` | sinh bản nháp lịch trình bằng AI, kiểm địa điểm trên Photon; không lưu bản nháp | ❌ |
 | `assistantService` | `startAssistantReply`: dựng system prompt (kèm TRIPSHARE_GUIDE và khối TRIP DATA nếu có), stream trả lời, tìm địa điểm trên Photon và lọc theo tên khớp, đánh dấu `alreadyInTrip`; `loadAssistantTripContext` đọc Trip qua `getTripForUser`/`listPlaces`/`getMaterializedItinerary`. Không lưu gì | ❌ |
+| `tripPhotoService` | ảnh của Trip: `listTripPhotos`, `uploadTripPhoto` (kiểm quyền OWNER, loại file, EXIF, giới hạn 10 ảnh và 900 MB, lưu file qua `PhotoStorage`, ghi dòng trong khóa Trip, dọn file nếu ghi lỗi), `updateTripPhoto`, `reorderTripPhotos`, `deleteTripPhoto` (xóa file sau commit); `deleteTrip` xóa file sau khi cutover. `PhotoStorage` (`shared/storage/photo-storage.ts`): driver `blob` (`@vercel/blob`) và `local` (dev/E2E) | ✅ |
 
 ---
 

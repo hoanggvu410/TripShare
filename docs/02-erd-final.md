@@ -530,6 +530,27 @@ Index `(publicPlanId, createdAt DESC, id DESC)` và `(authorId)`. Khi đọc, �
 
 Index mới khác: `PublicPlan(status, likeCount DESC, id DESC)` cho "Most liked"; `Trip(sourcePublicPlanId)` cho `cloneCount`.
 
+## TripPhoto (Đợt D, migration `20261105000000_trip_photo`)
+
+Ảnh của một Trip. File nằm ở Vercel Blob; bảng chỉ giữ thông tin để hiển thị và xóa.
+
+| Field | Type | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | String (cuid) | PK | |
+| tripId | String | FK → Trip, `ON DELETE CASCADE` | |
+| uploadedBy | String | FK → User, `ON DELETE RESTRICT` | Luôn là OWNER của Trip lúc tải |
+| storageKey | Text | | Pathname trên Blob, dùng cho `del()` |
+| url | Text | | URL công khai của file (hậu tố ngẫu nhiên) |
+| contentType | VarChar(32) | CHECK `image/webp` hoặc `image/jpeg` | |
+| sizeBytes | Int | CHECK > 0 | |
+| width, height | Int | CHECK 1..4096 | |
+| caption | VarChar(80) | null được | |
+| position | Int | CHECK ≥ 0 | Thứ tự trong Trip, 0-based, dày; 0 là ảnh bìa |
+| publishedPosition | Int | null được, CHECK ≥ 0 | Thứ tự trên plan công khai, gán cho mọi ảnh lúc publish/republish; null = chưa công khai |
+| createdAt, updatedAt | Timestamptz(3) | | |
+
+Index `(tripId, position)` và `(tripId, publishedPosition)`. Ảnh công khai của một PublicPlan là các `TripPhoto` của `sourceTripId` có `publishedPosition` khác null; clone không copy ảnh.
+
 ## RateLimitBucket (M9-B2)
 
 | Field | Type | Ràng buộc | Mô tả |

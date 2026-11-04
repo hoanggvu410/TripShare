@@ -39,6 +39,11 @@ export interface PublicationManagementProps extends React.HTMLAttributes<HTMLEle
    * republish hint; the public cover only changes when the owner republishes.
    */
   tripCoverKey?: string | null;
+  /**
+   * Wave D: ids of the Trip's photos now, in order. `undefined` while they are unknown, which
+   * hides the photo lines. Public photos only change when the owner republishes (D-D8).
+   */
+  tripPhotoIds?: string[];
 }
 
 interface PublicationFields {
@@ -85,6 +90,7 @@ export function PublicationManagement({
   destination,
   description = null,
   tripCoverKey,
+  tripPhotoIds,
   className,
   ...props
 }: PublicationManagementProps) {
@@ -250,6 +256,12 @@ export function PublicationManagement({
     publication !== null &&
     tripCoverKey !== undefined &&
     (tripCoverKey ?? null) !== (publication.coverKey ?? null);
+  // The public photos are the ones copied at the last publish, in that order.
+  const photosOutdated =
+    publication !== null &&
+    tripPhotoIds !== undefined &&
+    (tripPhotoIds.length !== publication.publishedPhotoIds.length ||
+      tripPhotoIds.some((id, index) => id !== publication.publishedPhotoIds[index]));
 
   return (
     <section
@@ -322,6 +334,20 @@ export function PublicationManagement({
               <span>
                 <span className="font-semibold">Republish to update the public cover.</span>
               </span>
+            </p>
+          ) : null}
+
+          {photosOutdated ? (
+            <p className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
+              <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="font-semibold">
+                Photos changed since you last shared. Update to show them.
+              </span>
+            </p>
+          ) : null}
+          {tripPhotoIds !== undefined && tripPhotoIds.length > 0 ? (
+            <p className="mb-4 text-sm text-secondary-foreground">
+              {plural(tripPhotoIds.length, "photo")} will be public on Explore.
             </p>
           ) : null}
 

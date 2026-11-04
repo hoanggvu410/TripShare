@@ -721,6 +721,14 @@ clone lỗi ở một bước → rollback toàn bộ Trip/member/Place/itinerar
 editing clone không mutate PublicPlan hoặc source Trip
 ```
 
+## Ảnh của Trip (Đợt D)
+
+- Unit: `photos.test.ts` (giới hạn, schema, `fitWithin`, `sniffImageType`, `hasImageMetadata` với byte JPEG/WebP tự dựng có và không có EXIF/XMP), `photo-storage.test.ts` (chọn driver, kho memory, driver blob với `@vercel/blob` được mock, driver local trong thư mục tạm, chặn key thoát thư mục), `photo-orphans.test.ts`, `prepare-photo.test.ts` (canvas giả), `photos-api.test.ts`, `photo-stack.test.tsx` (lật, phím, giảm chuyển động, ảnh lỗi), `trip-photos-dialog.test.tsx`, `trip-photos-panel.test.tsx`, `trip-cover.test.tsx`, `publication-management.test.tsx`.
+- Integration (PostgreSQL, kho memory): `trip-photo-schema` (CHECK, cascade), `trip-photo` (quyền, 415/400/413/409/503, hạn mức, dọn file khi ghi lỗi, xóa Trip), `trip-photo-publication` (publish, đọc công khai, xóa có hiệu lực ngay, unpublish, clone không có ảnh, một truy vấn ảnh cho cả trang Explore).
+- E2E `trip-photos-flow.spec.ts` (driver `local`): tải ảnh kèm một chuỗi bí mật nhét vào EXIF và kiểm file lưu không còn, chú thích, Make first, ảnh bìa ở thẻ vé và My Trips, publish, khách lật chồng ảnh bằng click và phím, Explore, xóa có hiệu lực ngay, ảnh thêm sau publish chưa công khai, MEMBER không có nút quản lý.
+- CI không gọi Vercel Blob thật.
+
+
 ## Trợ lý AI (Wave C)
 
 - Unit: `assistant.test.ts` (schema, marker, `placeNamesMatch`, khoảng cách), `ai-client.test.ts` (`streamChat`: `stream: true`, chunk rỗng, 429/5xx, lỗi giữa chừng, abort, log không có nội dung), `assistant-prompt.test.ts`, `assistant-service.test.ts` (thứ tự sự kiện, dedupe, ngân sách, trả lời rỗng → `error`, `alreadyInTrip`), `assistant-trip-context.test.ts`; component test trong `community/ui/assistant/`.

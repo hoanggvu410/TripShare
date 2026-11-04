@@ -63,6 +63,11 @@ Neither transition touches `PublicPlanLike` or `PublicPlanComment`; the effect i
 - Comments of a `BANNED` account are hidden while the account is banned and reappear if the status returns to `ACTIVE`; nothing is rewritten.
 - The plans the account authored are already unpublished by the transaction, so likes, views and comments on them disappear from the public site with them and return if the plan is published again.
 
+## Effect on trip photos (Wave D)
+
+Neither transition touches `TripPhoto` rows or their files. The plans the account authored are unpublished by the transaction, so their photos disappear from the public site with them and return if the plan is published again (a republish copies the Trip's current photo order). The Trip and its photos stay for its members. Files are deleted when a photo or its Trip is deleted by the owner; if a photo must go sooner, see "Gỡ ảnh vi phạm" in the release runbook.
+
+
 ## Moderating a public comment by hand (Wave B)
 
 There is no report button and no admin UI. The plan author and the comment author can delete a comment in the app. For anything else, soft-delete it in the database (same effect as the in-app delete; the row and text are kept for review):

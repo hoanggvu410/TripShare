@@ -89,6 +89,7 @@ export async function createTripFromDraft(
         currency: trip.currency,
         planMode: trip.planMode,
         coverKey: trip.coverKey,
+        coverPhoto: null, // a Trip made from a draft has no photos yet
         createdBy: trip.createdBy,
         createdAt: trip.createdAt.toISOString(),
         updatedAt: trip.updatedAt.toISOString(),
