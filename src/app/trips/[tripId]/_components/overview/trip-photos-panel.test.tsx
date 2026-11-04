@@ -2,6 +2,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 import { TripPhotosPanel } from "@/app/trips/[tripId]/_components/overview/trip-photos-panel";
 import type { TripPhotoDto } from "@/modules/trips/domain/photos";
 
@@ -33,6 +36,7 @@ function Panel(props: Partial<React.ComponentProps<typeof TripPhotosPanel>> = {}
 
 beforeEach(() => {
   fetchMock.mockReset();
+  refresh.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -126,5 +130,33 @@ describe("TripPhotosPanel", () => {
         screen.getByRole("heading", { name: "Add photos from this trip", hidden: true }),
       ).toBeInTheDocument(),
     );
+  });
+});
+
+describe("TripPhotosPanel page refresh", () => {
+  it("refreshes the page when the dialog closes after a change, and not otherwise", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    render(<Panel />);
+
+    await user.click(screen.getByRole("button", { name: "Manage photos" }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(refresh).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Manage photos" }));
+    const dialog = screen.getByRole("dialog", { name: "Trip photos" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete photo 2" }));
+    await user.click(
+      within(within(dialog).getByRole("group", { name: "Delete photo 2?" })).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    await waitFor(() => expect(within(dialog).getByText("2 / 10")).toBeVisible());
+    expect(refresh).not.toHaveBeenCalled();
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 });

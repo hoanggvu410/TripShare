@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { ImageIcon, Plus } from "lucide-react";
 
 import { TRIP_PHOTO_MAX_COUNT, type TripPhotoDto } from "@/modules/trips/domain/photos";
@@ -33,7 +34,18 @@ export function TripPhotosPanel({
   canManage,
   uploadsEnabled,
 }: TripPhotosPanelProps) {
-  const [photos, setPhotos] = React.useState(initialPhotos);
+  const router = useRouter();
+  const [photos, setPhotosState] = React.useState(initialPhotos);
+  // The ticket thumbnail above is rendered on the server from the first photo: when the dialog
+  // closes after a change, ask the page to render again so it shows the new cover.
+  const changed = React.useRef(false);
+  const setPhotos = React.useCallback<React.Dispatch<React.SetStateAction<TripPhotoDto[]>>>(
+    (update) => {
+      changed.current = true;
+      setPhotosState(update);
+    },
+    [],
+  );
   const [open, setOpen] = React.useState(false);
   const [pickOnOpen, setPickOnOpen] = React.useState(false);
   const headingId = React.useId();
@@ -44,7 +56,13 @@ export function TripPhotosPanel({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setPickOnOpen(false);
+        if (!next) {
+          setPickOnOpen(false);
+          if (changed.current) {
+            changed.current = false;
+            router.refresh();
+          }
+        }
       }}
       photos={photos}
       setPhotos={setPhotos}
