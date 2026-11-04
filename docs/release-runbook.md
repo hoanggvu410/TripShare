@@ -82,6 +82,25 @@ Kiểm thêm webhook Liveblocks: sau bước 5, dashboard Liveblocks có lần g
 | C4  | `/trips`: chọn một Trip của mình, hỏi "review my plan", bấm "Add to …" ở một thẻ | Hiện "Added"; mở tab Plan thấy địa điểm trong danh sách                               |
 | C5  | Đóng khung, mở lại                                                               | Hội thoại trống                                                                       |
 
+**Đợt D (ảnh Trip)** — có **migration** `20261105000000_trip_photo` và **một biến môi trường**. Làm theo thứ tự, trước khi deploy code:
+
+1. Vercel → Storage → tạo **Blob store public, vùng Singapore (sin1)**, nối với project (Production, Preview, Development); kiểm `BLOB_READ_WRITE_TOKEN` trong Environment Variables.
+2. Neon: tạo backup branch, rồi áp migration (`corepack pnpm prisma migrate deploy` với `DATABASE_URL`/`DATABASE_URL_UNPOOLED` của Neon trong shell). Kiểm `Database schema is up to date!`.
+3. Deploy, rồi smoke trên production:
+
+| # | Bước | Đạt khi |
+| --- | --- | --- |
+| D1 | Mở Overview của một Trip của mình, "Add photos", chọn 3 ảnh (một ảnh chụp từ điện thoại) | Mỗi ảnh "Added"; "3 / 10"; chồng ảnh hiện ở Overview |
+| D2 | "Make first" ảnh thứ 3, đóng hộp thoại | Thẻ vé ở Overview và thẻ My Trips đổi sang ảnh đó |
+| D3 | Manage & share → hiện "3 photos will be public on Explore." → Share plan | Publish thành công |
+| D4 | Cửa sổ ẩn danh mở trang plan, bấm vào chồng ảnh | Ảnh lật lên, "Photo 2 of 3"; Explore hiện ảnh đầu trên thẻ |
+| D5 | Xóa một ảnh trong hộp thoại, tải lại trang công khai | Chỉ còn 2 ảnh ngay |
+| D6 | Mở URL của một ảnh đã tải, xem thuộc tính file | Là WebP, không có dữ liệu vị trí (EXIF) |
+| D7 | Vercel → Usage → Blob | Số thao tác và dung lượng hợp lý (Hobby: 1 GB, 2.000 ghi/tháng; vượt thì khóa 30 ngày) |
+
+**Gỡ ảnh vi phạm:** không có nút báo cáo. Xóa dòng trong `TripPhoto` (`DELETE FROM "TripPhoto" WHERE "id" = '<id>'`, rồi dồn `position`/`publishedPosition` nếu cần) và xóa file bằng `node scripts/photo-orphans.mjs --delete --confirm=<database>` (file không còn dòng sẽ bị xóa sau 15 phút) hoặc từ trang Blob của Vercel. Rollback code: quay code trên Vercel; bảng `TripPhoto` để nguyên.
+
+
 **Số liệu mẫu ban đầu (tùy chọn, user chạy)** — để Explore không trống. Là dữ liệu thật: like và bình luận là hàng thật do các tài khoản mẫu (`seed-traveler-NN@tripshare.invalid`, không đăng nhập được) tạo; `viewCount` là bộ đếm; người thật thích hoặc bình luận thì cộng thêm vào đó. Chạy từ máy user với `DATABASE_URL` trỏ production:
 
 ```powershell
