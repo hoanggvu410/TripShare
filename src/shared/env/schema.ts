@@ -95,10 +95,20 @@ export const aiEnvironmentSchema = z
     }
   });
 
+export const PHOTO_STORAGE_DRIVERS = ["blob", "local"] as const;
+
+// Wave D trip photos (plan 33 D-D14). Without a Blob token (and without the dev-only local driver)
+// the upload entry points are hidden; photos that already exist still show.
+export const photoEnvironmentSchema = z.object({
+  BLOB_READ_WRITE_TOKEN: optionalNonEmptyString,
+  PHOTO_STORAGE_DRIVER: z.preprocess(emptyToUndefined, z.enum(PHOTO_STORAGE_DRIVERS).optional()),
+});
+
 export type ServerEnvironment = z.infer<typeof serverEnvironmentSchema>;
 export type AuthEnvironment = z.infer<typeof authEnvironmentSchema>;
 export type GeocodingEnvironment = z.infer<typeof geocodingEnvironmentSchema>;
 export type AiEnvironment = z.infer<typeof aiEnvironmentSchema>;
+export type PhotoEnvironment = z.infer<typeof photoEnvironmentSchema>;
 
 export function parseServerEnvironment(input: unknown): ServerEnvironment {
   return parseEnvironment(serverEnvironmentSchema, input);
@@ -114,4 +124,8 @@ export function parseGeocodingEnvironment(input: unknown): GeocodingEnvironment 
 
 export function parseAiEnvironment(input: unknown): AiEnvironment {
   return parseEnvironment(aiEnvironmentSchema, input);
+}
+
+export function parsePhotoEnvironment(input: unknown): PhotoEnvironment {
+  return parseEnvironment(photoEnvironmentSchema, input);
 }

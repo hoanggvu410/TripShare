@@ -6,6 +6,7 @@ import {
   DEFAULT_AI_PROVIDER,
   DEFAULT_GEOCODING_BASE_URL,
   parseAiEnvironment,
+  parsePhotoEnvironment,
   parseGeocodingEnvironment,
   parseServerEnvironment,
 } from "@/shared/env/schema";
@@ -132,6 +133,38 @@ describe("AI environment validation (AI-01)", () => {
         expect((error as Error).message).toContain(variable);
         expect((error as Error).message).not.toContain(value);
       }
+    }
+  });
+});
+
+describe("photo environment validation (Wave D)", () => {
+  it("is off by default and treats empty values as absent", () => {
+    expect(parsePhotoEnvironment({})).toEqual({});
+    expect(parsePhotoEnvironment({ BLOB_READ_WRITE_TOKEN: "", PHOTO_STORAGE_DRIVER: "" })).toEqual(
+      {},
+    );
+  });
+
+  it("accepts the two drivers and a token", () => {
+    expect(
+      parsePhotoEnvironment({ BLOB_READ_WRITE_TOKEN: "t", PHOTO_STORAGE_DRIVER: "blob" }),
+    ).toEqual({
+      BLOB_READ_WRITE_TOKEN: "t",
+      PHOTO_STORAGE_DRIVER: "blob",
+    });
+    expect(parsePhotoEnvironment({ PHOTO_STORAGE_DRIVER: "local" })).toEqual({
+      PHOTO_STORAGE_DRIVER: "local",
+    });
+  });
+
+  it("rejects an unknown driver by name without exposing the value", () => {
+    expect(() => parsePhotoEnvironment({ PHOTO_STORAGE_DRIVER: "s3-secret" })).toThrowError(
+      /PHOTO_STORAGE_DRIVER/,
+    );
+    try {
+      parsePhotoEnvironment({ PHOTO_STORAGE_DRIVER: "s3-secret" });
+    } catch (error) {
+      expect(String(error)).not.toContain("s3-secret");
     }
   });
 });
