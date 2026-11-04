@@ -299,3 +299,68 @@ describe("PublicationManagement", () => {
     expect(screen.queryByText(/Republish to update the public cover/)).not.toBeInTheDocument();
   });
 });
+
+describe("PublicationManagement photos (Wave D)", () => {
+  it("says how many photos will be public, before and after sharing", async () => {
+    fetchMock.mockResolvedValueOnce(publicationNotFound());
+
+    render(<PublicationManagement {...defaultProps} tripPhotoIds={["a", "b", "c"]} />);
+
+    expect(await screen.findByText("3 photos will be public on Explore.")).toBeVisible();
+    expect(screen.queryByText(/Photos changed since you last shared/)).not.toBeInTheDocument();
+  });
+
+  it("uses the singular for one photo and says nothing for none", async () => {
+    fetchMock.mockResolvedValueOnce(publicationNotFound());
+    const { rerender } = render(<PublicationManagement {...defaultProps} tripPhotoIds={["a"]} />);
+    expect(await screen.findByText("1 photo will be public on Explore.")).toBeVisible();
+
+    rerender(<PublicationManagement {...defaultProps} tripPhotoIds={[]} />);
+    expect(screen.queryByText(/will be public on Explore/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { name: "a photo was added", now: ["a", "b", "c"], published: ["a", "b"] },
+    { name: "a photo was removed", now: ["a"], published: ["a", "b"] },
+    { name: "the order changed", now: ["b", "a"], published: ["a", "b"] },
+    { name: "photos were added after sharing without any", now: ["a"], published: [] },
+  ])("asks to update the plan when $name", async ({ now, published }) => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...publication, publishedPhotoIds: published }));
+
+    render(<PublicationManagement {...defaultProps} tripPhotoIds={now} />);
+
+    expect(
+      await screen.findByText("Photos changed since you last shared. Update to show them."),
+    ).toBeVisible();
+  });
+
+  it.each([
+    { name: "the photos are the same", now: ["a", "b"] as string[] | undefined },
+    { name: "the photos are still loading", now: undefined },
+  ])("shows no photo hint when $name", async ({ now }) => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ ...publication, publishedPhotoIds: ["a", "b"] }),
+    );
+
+    render(<PublicationManagement {...defaultProps} tripPhotoIds={now} />);
+
+    expect(await screen.findByRole("button", { name: "Update plan template" })).toBeEnabled();
+    expect(screen.queryByText(/Photos changed since you last shared/)).not.toBeInTheDocument();
+  });
+
+  it("clears the hint once the update publishes the current photos", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ ...publication, publishedPhotoIds: ["a"] }))
+      .mockResolvedValueOnce(jsonResponse({ ...publication, publishedPhotoIds: ["a", "b"] }));
+
+    render(<PublicationManagement {...defaultProps} tripPhotoIds={["a", "b"]} />);
+    expect(await screen.findByText(/Photos changed since you last shared/)).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Update plan template" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(/Photos changed since you last shared/)).not.toBeInTheDocument(),
+    );
+  });
+});

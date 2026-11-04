@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
@@ -73,6 +73,7 @@ export function TripOverviewBento({
   expenses,
   today,
   routeBase,
+  photos,
 }: {
   trip: Trip;
   members: Members;
@@ -83,6 +84,8 @@ export function TripOverviewBento({
   /** Kept for callers; the overview no longer greets by name. */
   userName?: string;
   routeBase: `/trips/${string}`;
+  /** Wave D: the photos panel, shown right under the ticket (it stays near the top on a phone). */
+  photos?: ReactNode;
 }) {
   const departure = tripCalendarState(trip.startDate, trip.endDate, today);
   const timeline = timelineCopy(departure, trip.startDate, trip.endDate);
@@ -180,6 +183,7 @@ export function TripOverviewBento({
           </div>
         </article>
 
+        {photos}
         <article
           className="rounded-card-lg bg-board p-5 text-board-foreground sm:p-[1.875rem]"
           aria-labelledby="ov-itinerary-title"

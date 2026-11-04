@@ -1,0 +1,137 @@
+"use client";
+
+import * as React from "react";
+import { ImageIcon, Plus } from "lucide-react";
+
+import { TRIP_PHOTO_MAX_COUNT, type TripPhotoDto } from "@/modules/trips/domain/photos";
+import { TripPhotosDialog } from "@/modules/trips/ui/photos/trip-photos-dialog";
+import { Button } from "@/shared/ui/button";
+import { PhotoStack } from "@/shared/ui/photo-stack";
+
+export interface TripPhotosPanelProps {
+  tripId: string;
+  tripName: string;
+  destination: string;
+  initialPhotos: TripPhotoDto[];
+  /** OWNER: may add, reorder, caption and delete. */
+  canManage: boolean;
+  /** A photo store is configured; without one nothing can be added. */
+  uploadsEnabled: boolean;
+}
+
+const panel = "rounded-card-lg bg-surface p-5 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6";
+
+/**
+ * The Trip's photos on the Overview (plan 33 §4.5): a flip-through stack with a manage button for
+ * the owner. Members only see it when there is something to see.
+ */
+export function TripPhotosPanel({
+  tripId,
+  tripName,
+  destination,
+  initialPhotos,
+  canManage,
+  uploadsEnabled,
+}: TripPhotosPanelProps) {
+  const [photos, setPhotos] = React.useState(initialPhotos);
+  const [open, setOpen] = React.useState(false);
+  const [pickOnOpen, setPickOnOpen] = React.useState(false);
+  const headingId = React.useId();
+
+  const dialog = canManage ? (
+    <TripPhotosDialog
+      tripId={tripId}
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setPickOnOpen(false);
+      }}
+      photos={photos}
+      setPhotos={setPhotos}
+      uploadsEnabled={uploadsEnabled}
+      pickOnOpen={pickOnOpen}
+    />
+  ) : null;
+
+  if (photos.length === 0) {
+    // Nothing to show: only an owner who can upload gets an invitation.
+    if (!canManage || !uploadsEnabled) return dialog;
+    return (
+      <>
+        <article
+          className="flex flex-col items-center gap-3 rounded-card-lg border-2 border-dashed border-border p-6 text-center sm:flex-row sm:text-left"
+          aria-labelledby={headingId}
+        >
+          <ImageIcon aria-hidden="true" className="size-8 shrink-0 text-muted-foreground" />
+          <div className="min-w-0 flex-1">
+            <h2 id={headingId} className="font-display text-xl font-extrabold tracking-tight">
+              Add photos from this trip
+            </h2>
+            <p className="mt-1 text-sm text-secondary-foreground">
+              Keep the memories. They show up as a stack on the shared plan.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setPickOnOpen(true);
+              setOpen(true);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            Add photos
+          </Button>
+        </article>
+        {dialog}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <article className={panel} aria-labelledby={headingId}>
+        <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-8">
+          <PhotoStack
+            photos={photos}
+            label={`Photos of ${tripName}`}
+            destination={destination}
+            size="compact"
+            className="px-1 pb-2"
+          />
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-3">
+              <h2
+                id={headingId}
+                className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-[1.625rem]"
+              >
+                Photos
+              </h2>
+              <span className="text-sm font-semibold tabular-nums text-muted-foreground">
+                {photos.length} / {TRIP_PHOTO_MAX_COUNT}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-secondary-foreground">
+              {photos.length > 1 ? "Tap the photos to flip through them." : "Your trip memory."}
+            </p>
+            {canManage ? (
+              <Button
+                type="button"
+                variant="secondary"
+                className="mt-4"
+                onClick={() => {
+                  setPickOnOpen(false);
+                  setOpen(true);
+                }}
+              >
+                <ImageIcon aria-hidden="true" />
+                Manage photos
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </article>
+      {dialog}
+    </>
+  );
+}

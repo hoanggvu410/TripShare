@@ -9,6 +9,7 @@ import {
 } from "@/app/trips/[tripId]/_components/management/trip-cover-settings";
 import { PublicationManagement } from "@/modules/community/ui/publication/publication-management";
 import { DeleteTripSection, PlanModeSettings } from "@/modules/trips/ui/management/trip-actions";
+import { fetchPhotos } from "@/modules/trips/ui/photos/photos-api";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -65,6 +66,26 @@ function useActiveSection(): [SectionId, (id: SectionId) => void] {
  * The Trip cover state lives here because both the picker and the republish hint read it.
  * All sections stay visible; the side list only scrolls to them.
  */
+/**
+ * The ids of the Trip's photos, for the "photos changed" hint in the share section. A failed
+ * request just leaves them unknown, which hides the photo lines.
+ */
+function useTripPhotoIds(tripId: string): string[] | undefined {
+  const [ids, setIds] = React.useState<string[] | undefined>(undefined);
+  React.useEffect(() => {
+    let cancelled = false;
+    fetchPhotos(tripId)
+      .then((photos) => {
+        if (!cancelled) setIds(photos.map((photo) => photo.id));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId]);
+  return ids;
+}
+
 function TripManagementPanels({
   tripId,
   planMode,
@@ -73,6 +94,7 @@ function TripManagementPanels({
   description,
 }: TripManagementProps) {
   const cover = useTripCover(tripId);
+  const photoIds = useTripPhotoIds(tripId);
   const [active, setActive] = useActiveSection();
   return (
     <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-7">
@@ -120,6 +142,7 @@ function TripManagementPanels({
           destination={destination}
           description={description}
           tripCoverKey={cover.state.status === "ready" ? cover.state.coverKey : undefined}
+          tripPhotoIds={photoIds}
         />
         <DeleteTripSection id="manage-delete" tripId={tripId} />
       </div>
