@@ -1,15 +1,25 @@
-// Fills the local dev database with trips that show every screen of the app (UI-02 review):
-// a trip happening now, upcoming trips (one view-only), a settled past trip that is shared on
-// Explore, and an unsettled past trip. Dates are relative to today, so "Happening now" stays
-// current. Also gives every published plan without a cover a catalog cover.
+// Fills a database with trips that show every screen of the app (UI-02 review, and a demo account
+// for reviewers): a trip happening now, upcoming trips (one view-only, one in JPY), a settled past
+// trip that is shared on Explore, and a past trip with one payment still open. Dates are relative
+// to today (or --today), so "Happening now" stays current.
 //
 //   node scripts/seed-ui-demo.mjs --dry-run
 //   node scripts/seed-ui-demo.mjs --confirm=tripshare_dev [--owner=email] [--members=a,b]
 //
-// Only writes to a local PostgreSQL database named tripshare_dev. The owner and members must be
-// existing ACTIVE accounts; nothing here creates a login. Re-running replaces the ui-demo trips.
+// Another database (e.g. production on Neon) needs --remote and --confirm=<database name>:
+//   node scripts/seed-ui-demo.mjs --remote --owner=<email> --create-members --today=YYYY-MM-DD --dry-run
+//   node scripts/seed-ui-demo.mjs --remote --owner=<email> --create-members --confirm=<database>
+//
+// The owner must be an existing ACTIVE account. Members must exist too, unless --create-members:
+// then missing members are created as companions who can never sign in (no password, emails under
+// the reserved .invalid domain). Remotely the trips get ids of their own (demo-<owner>-…), so they
+// never share a Liveblocks room with the local demo. Only the local run also gives published plans
+// without a cover a catalog cover. Re-running replaces the same demo trips (photos added to them
+// in the app are removed with them; their files stay on Blob until photo-orphans.mjs runs).
 
 import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import dotenv from "dotenv";
 import pg from "pg";
@@ -19,15 +29,25 @@ import { buildSamplePlan } from "./seed-sample-plans.mjs";
 
 const DEFAULT_OWNER = "ui-review@example.com";
 const DEFAULT_MEMBERS = ["ui-review-lan@example.com", "ui-review-huy@example.com"];
-const ID_PREFIX = "ui-demo-";
+// Companions created by --create-members when --members is not given.
+const DEFAULT_REMOTE_MEMBERS = [
+  { email: "demo-lan@tripshare.invalid", name: "Lan Phạm" },
+  { email: "demo-huy@tripshare.invalid", name: "Huy Trần" },
+];
+const LOCAL_ID_PREFIX = "ui-demo-";
 
 function argument(name) {
   const found = process.argv.find((value) => value.startsWith(`--${name}=`));
   return found ? found.slice(name.length + 3) : undefined;
 }
 
-/** Today's calendar date in Vietnam, where the demo group lives. */
+/** Today's calendar date in Vietnam, where the demo group lives, or --today=YYYY-MM-DD. */
 function today() {
+  const given = argument("today");
+  if (given) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(given)) throw new Error("--today must be YYYY-MM-DD.");
+    return given;
+  }
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 }
 
@@ -47,7 +67,7 @@ const TRIPS = [
     destination: "Đà Lạt",
     coverKey: "sunset-valley",
     currency: "VND",
-    startOffset: -1,
+    startOffset: -2,
     planMode: "EDIT",
     notes: "Mang áo khoác, tối xuống 14°C. Thuê xe máy ở homestay, đổ xăng trước 9h tối.",
     places: {
@@ -124,6 +144,12 @@ const TRIPS = [
           ["tuimo", "15:00", "Cà phê view đồi"],
         ],
       },
+      { notes: "Ngày tự do: ai thích gì đi nấy.", items: [["xuanhuong", "07:00", "Đạp vịt"]] },
+      { notes: null, items: [["tuimo", "09:00", "Cà phê sáng"]] },
+      { notes: null, items: [] },
+      { notes: null, items: [["datanla", "10:00", "Đi lại máng trượt"]] },
+      { notes: null, items: [["laugalae", "19:00", "Bữa tối chia tay"]] },
+      { notes: null, items: [] },
       { notes: "Mua quà rồi về.", items: [["market", "09:00", "Mứt, atiso, dâu tây"]] },
     ],
     expenses: [
@@ -417,25 +443,30 @@ function databaseUrl() {
   return undefined;
 }
 
-function requireLocalDevDatabase(value) {
+/** The local tripshare_dev database, or (with --remote) any PostgreSQL database. */
+function resolveTarget(value) {
   if (!value) throw new Error("DATABASE_URL is not set.");
   const url = new URL(value);
   const database = decodeURIComponent(url.pathname.slice(1));
-  if (
-    !["postgresql:", "postgres:"].includes(url.protocol) ||
-    !["localhost", "127.0.0.1", "::1"].includes(url.hostname) ||
-    database !== "tripshare_dev"
-  ) {
+  if (!["postgresql:", "postgres:"].includes(url.protocol)) {
+    throw new Error("Refusing to seed: DATABASE_URL is not a PostgreSQL URL.");
+  }
+  const local = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+  if (process.argv.includes("--remote")) {
+    if (local) throw new Error("--remote is for a non-local database; drop it for tripshare_dev.");
+    return { host: url.hostname, database, local: false };
+  }
+  if (!local || database !== "tripshare_dev") {
     throw new Error(
-      "Refusing to seed: target must be the local PostgreSQL database tripshare_dev.",
+      "Refusing to seed: without --remote the target must be the local PostgreSQL database tripshare_dev.",
     );
   }
-  return { host: url.hostname, database };
+  return { host: url.hostname, database, local: true };
 }
 
 /** Rows, Yjs plan and dates for one demo trip. */
-function buildTrip(trip, startDate) {
-  const tripId = `${ID_PREFIX}${trip.slug}`;
+function buildTrip(trip, startDate, idPrefix) {
+  const tripId = `${idPrefix}${trip.slug}`;
   const placeId = (key) => `${tripId}-place-${key}`;
   const days = trip.days.map((day, index) => ({
     id: `${tripId}-day-${index + 1}`,
@@ -725,18 +756,97 @@ async function writeTrip(client, trip, built, people) {
   }
 }
 
+/**
+ * Writes the demo trips in one transaction and returns what it did. `memberList` is
+ * [{ email, name }]; `local` picks the ids (ui-demo-… locally, demo-<owner>-… elsewhere) and
+ * whether published plans without a cover get one. Exported for the integration test.
+ */
+export async function seedDemoTrips(
+  client,
+  { ownerEmail, memberList, createMembers = false, start, local, dryRun = false },
+) {
+  const memberEmails = memberList.map((member) => member.email);
+  const emails = [ownerEmail, ...memberEmails];
+  const found = await client.query(
+    `SELECT id, name, email FROM "User" WHERE status = 'ACTIVE' AND email = ANY($1::text[])`,
+    [emails],
+  );
+  const missing = [];
+  const people = emails.map((email, index) => {
+    const person = found.rows.find((row) => row.email === email);
+    if (person) return person;
+    const member = index > 0 ? memberList[index - 1] : null;
+    if (member && createMembers) {
+      if (!email.endsWith(".invalid")) {
+        throw new Error(`--create-members only creates .invalid companions, not ${email}.`);
+      }
+      const companion = { id: `demo-companion-${email.split("@")[0]}`, name: member.name, email };
+      missing.push(companion);
+      return companion;
+    }
+    throw new Error(`No ACTIVE account ${email}; sign up first or pass --owner/--members.`);
+  });
+  const idPrefix = local ? LOCAL_ID_PREFIX : `demo-${people[0].id.slice(-8)}-`;
+  const built = TRIPS.map((trip) => buildTrip(trip, addDays(start, trip.startOffset), idPrefix));
+  if (dryRun) return { people, missing, built, coversAdded: 0 };
+
+  await client.query("BEGIN");
+  try {
+    for (const companion of missing) {
+      await client.query(
+        `INSERT INTO "User" (id, name, email, "emailVerified", status, "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, now(), 'ACTIVE', now(), now())
+         ON CONFLICT (email) DO NOTHING`,
+        [companion.id, companion.name, companion.email],
+      );
+    }
+    for (const [index, trip] of TRIPS.entries()) {
+      await writeTrip(client, trip, built[index], people);
+    }
+    let coversAdded = 0;
+    if (local) {
+      const uncovered = await client.query(
+        `SELECT id, destination, "sourceTripId" FROM "PublicPlan" WHERE "coverKey" IS NULL ORDER BY "publishedAt", id`,
+      );
+      for (const [index, plan] of uncovered.rows.entries()) {
+        const coverKey = coverFor(plan.destination, index);
+        await client.query(
+          `UPDATE "PublicPlan" SET "coverKey" = $2, "updatedAt" = now() WHERE id = $1`,
+          [plan.id, coverKey],
+        );
+        if (plan.sourceTripId) {
+          await client.query(
+            `UPDATE "Trip" SET "coverKey" = $2, "updatedAt" = now() WHERE id = $1 AND "coverKey" IS NULL`,
+            [plan.sourceTripId, coverKey],
+          );
+        }
+      }
+      coversAdded = uncovered.rows.length;
+    }
+    await client.query("COMMIT");
+    return { people, missing, built, coversAdded };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  }
+}
+
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
-  const target = requireLocalDevDatabase(databaseUrl());
+  const createMembers = process.argv.includes("--create-members");
+  const target = resolveTarget(databaseUrl());
   const ownerEmail = argument("owner") ?? DEFAULT_OWNER;
-  const memberEmails = argument("members")?.split(",") ?? DEFAULT_MEMBERS;
+  const memberList = argument("members")
+    ? argument("members")
+        .split(",")
+        .map((email, index) => ({ email, name: DEFAULT_REMOTE_MEMBERS[index]?.name ?? null }))
+    : createMembers
+      ? DEFAULT_REMOTE_MEMBERS
+      : DEFAULT_MEMBERS.map((email) => ({ email, name: null }));
   const start = today();
 
+  // Never print credentials: host and database name only.
   console.log(`Target: ${target.host}/${target.database} · today ${start}`);
-  const built = TRIPS.map((trip) => buildTrip(trip, addDays(start, trip.startOffset)));
-  for (const trip of built) {
-    console.log(`  ${trip.tripId}: ${trip.startDate} → ${trip.endDate}`);
-  }
   if (!dryRun && argument("confirm") !== target.database) {
     throw new Error(`Refusing to write: pass --confirm=${target.database} (or --dry-run).`);
   }
@@ -744,61 +854,42 @@ async function main() {
   const client = new pg.Client({ connectionString: databaseUrl() });
   await client.connect();
   try {
-    const emails = [ownerEmail, ...memberEmails];
-    const found = await client.query(
-      `SELECT id, name, email FROM "User" WHERE status = 'ACTIVE' AND email = ANY($1::text[])`,
-      [emails],
-    );
-    const people = emails.map((email) => {
-      const person = found.rows.find((row) => row.email === email);
-      if (!person)
-        throw new Error(`No ACTIVE account ${email}; sign up first or pass --owner/--members.`);
-      return person;
+    const result = await seedDemoTrips(client, {
+      ownerEmail,
+      memberList,
+      createMembers,
+      start,
+      local: target.local,
+      dryRun,
     });
+    for (const trip of result.built) {
+      console.log(`  ${trip.tripId}: ${trip.startDate} → ${trip.endDate}`);
+    }
+    if (result.missing.length) {
+      console.log(`Companions (no login): ${result.missing.map((p) => p.email).join(", ")}`);
+    }
     console.log(
-      `Owner ${people[0].email}; members ${people
+      `Owner ${result.people[0].email}; members ${result.people
         .slice(1)
         .map((p) => p.email)
         .join(", ")}`,
     );
-    if (dryRun) {
-      console.log("Dry run: data is valid and the accounts exist; nothing written.");
-      return;
-    }
-
-    await client.query("BEGIN");
-    for (const [index, trip] of TRIPS.entries())
-      await writeTrip(client, trip, built[index], people);
-
-    const uncovered = await client.query(
-      `SELECT id, destination, "sourceTripId" FROM "PublicPlan" WHERE "coverKey" IS NULL ORDER BY "publishedAt", id`,
-    );
-    for (const [index, plan] of uncovered.rows.entries()) {
-      const coverKey = coverFor(plan.destination, index);
-      await client.query(
-        `UPDATE "PublicPlan" SET "coverKey" = $2, "updatedAt" = now() WHERE id = $1`,
-        [plan.id, coverKey],
-      );
-      if (plan.sourceTripId) {
-        await client.query(
-          `UPDATE "Trip" SET "coverKey" = $2, "updatedAt" = now() WHERE id = $1 AND "coverKey" IS NULL`,
-          [plan.sourceTripId, coverKey],
-        );
-      }
-    }
-    await client.query("COMMIT");
     console.log(
-      `Seeded ${TRIPS.length} demo trips; added covers to ${uncovered.rows.length} published plan(s).`,
+      dryRun
+        ? "Dry run: data is valid and the owner exists; nothing written."
+        : `Seeded ${TRIPS.length} demo trips${target.local ? `; added covers to ${result.coversAdded} published plan(s)` : ""}.`,
     );
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
-    throw error;
   } finally {
     await client.end();
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : "Unknown seed failure.");
-  process.exitCode = 1;
-});
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  main().catch((error) => {
+    // A refused connection is an AggregateError with an empty message: show the codes instead.
+    const codes = (error?.errors ?? [error]).map((item) => item?.code).filter(Boolean);
+    const message = error instanceof Error && error.message ? error.message : "Seed failed.";
+    console.error(codes.length ? `${message} (${[...new Set(codes)].join(", ")})` : message);
+    process.exitCode = 1;
+  });
+}
