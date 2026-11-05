@@ -4,7 +4,7 @@
 
 - Vấn đề (đo thật 2026-11-06): một bản nháp Hội An 2 ngày mất **34,6 s**: tra điểm đến 3,2 s, **AI 3,3 s**, **tra 8 địa điểm trên Photon 28,1 s**. Photon công khai mất trung vị **2,2 s / yêu cầu** (p90 3,9 s, 60 mẫu). 2/3 lần thử khác lỗi `AI_UNAVAILABLE` vì Gemini trả **503 quá tải** (năng lực dùng chung của Google; trả phí Gemini không hết).
 - Đổi 1: các lần tra địa điểm **phía server** (điểm đến và từng điểm dừng của bản nháp, thẻ địa điểm của trợ lý) dùng **LocationIQ** (miễn phí 5.000 yêu cầu/ngày, 2 yêu cầu/giây, được lưu kết quả vĩnh viễn). Photon giữ làm dự phòng: khi LocationIQ lỗi, hết hạn mức ngày, hoặc không tìm thấy điểm. Ô tìm địa điểm khi gõ và gợi ý điểm đến **giữ Photon** (lượng gõ phím vượt 2 yêu cầu/giây dùng chung).
-- Đổi 2: AI qua **OpenRouter**, model chính `openai/gpt-6-luna` ($0,10 / $0,50 mỗi 1 triệu token, khoảng **$0,001 mỗi bản nháp**), danh sách dự phòng tự động `deepseek/deepseek-v4.1-flash` → `google/gemini-3.1-flash-lite` (OpenRouter tự chuyển model khi model trước lỗi, cùng một yêu cầu). Không còn phụ thuộc một model Gemini miễn phí.
+- Đổi 2: AI qua **OpenRouter**, model chính `openai/gpt-6-luna` ($0,10 / $0,50 mỗi 1 triệu token, khoảng **$0,001 mỗi bản nháp**), **một** model dự phòng `google/gemini-3.5-flash-lite` (model đang dùng hôm nay, gọi qua OpenRouter; OpenRouter tự chuyển khi gpt-6-luna lỗi, trong cùng một yêu cầu). Không còn phụ thuộc một model Gemini miễn phí.
 - Mục tiêu đo ở E1: bản nháp 2–3 ngày **≤ 12 s** trung vị (hiện 27–60 s); tỷ lệ `AI_UNAVAILABLE` **≈ 0** trên 13 ca; tỷ lệ điểm bị bỏ vì không tìm thấy **không tệ hơn** Photon.
 - Chi phí ước tính: AI **khoảng $1–3/tháng** (200 bản nháp + 1.000 tin chat); LocationIQ miễn phí. Không migration, không thêm dependency (OpenRouter dùng package `openai` sẵn có).
 - Thứ tự (tuần tự, nhánh `wave-e/we`): **O1 → B1 → B2 → F1 → E1 → V1 → O2**. Hợp đồng: `docs/agents/tasks/we-contracts.md`.
@@ -51,7 +51,7 @@ Ngoài phạm vi: ô tìm địa điểm khi gõ (`searchPlaces`) và gợi ý �
 
 - **LocationIQ**: `GET https://us1.locationiq.com/v1/search` (hoặc `eu1`; không có vùng châu Á), tham số `key`, `q`, `format=json`, `limit` (1–50), `viewbox`, `bounded`, `accept-language`, `addressdetails`, `normalizeaddress`, `namedetails`, `dedupe`. Kết quả: `lat`, `lon`, `display_name`, `class`, `type`, `importance`, `boundingbox` (theo ví dụ: nam, bắc, tây, đông — O1 xác nhận bằng một response thật), `address` khi `addressdetails=1` (city, town, state, country, country_code, road, suburb…). Không có kết quả: **404 "Unable to geocode"**. Lỗi: 401/403 key, **429** "Rate Limited Second / Minute / Day", 500. Free: 5.000/ngày, 2/giây, 60/phút; được lưu kết quả mãi; cache cặp request–response tối đa 48 h; dùng thương mại kèm link ghi nguồn.
 - **OpenRouter**: credit trả trước (không mức tối thiểu, phí 5,5% khi mua, không cộng giá token, có tự nạp, credit có thể hết hạn sau 1 năm); `models: [...]` tự chuyển model khi lỗi, chỉ tính tiền model trả lời; tự chuyển nhà cung cấp khi 5xx hoặc rate limit; `response_format` json_schema strict + `provider.require_parameters`; `reasoning: { effort }` (có "none"); streaming; không log prompt mặc định; header `HTTP-Referer`, `X-Title`.
-- Giá trên OpenRouter (API công khai `/api/v1/models`, 2026-11-06): `openai/gpt-6-luna` $0,10/$0,50; `deepseek/deepseek-v4.1-flash` $0,045/$0,50; `google/gemini-3.1-flash-lite` $0,25/$1,50 (mỗi 1 triệu token, vào/ra); cả ba có `structured_outputs` và `reasoning`.
+- Giá trên OpenRouter (API công khai `/api/v1/models`, 2026-11-06): `openai/gpt-6-luna` $0,10/$0,50; `google/gemini-3.5-flash-lite` $0,30/$2,50 (mỗi 1 triệu token, vào/ra); cả hai có `structured_outputs` và `reasoning`. Billing: credit trả trước; số dư âm có thể làm yêu cầu tới model trả phí bị từ chối (402) cho tới khi nạp.
 
 ## 4. Thiết kế (hợp đồng chi tiết)
 
@@ -172,7 +172,7 @@ Một nhánh `wave-e/we`, worktree `D:/tripshare-worktrees/wave-e` (user chép `
 
 ## 7. Triển khai
 
-1. **User (trước khi deploy):** đổi tên biến trong `.env.local` thành `LOCATIONIQ_API_KEY`; trên Vercel thêm `LOCATIONIQ_API_KEY`, `AI_PROVIDER=openrouter`, `AI_API_KEY=<OpenRouter key>`, `AI_MODEL=openai/gpt-6-luna`, `AI_FALLBACK_MODELS=deepseek/deepseek-v4.1-flash,google/gemini-3.1-flash-lite`, xóa `AI_BASE_URL` nếu có. Trên OpenRouter: mua credit (gợi ý $5, không có mức tối thiểu), bật tự nạp hoặc đặt trần chi tiêu cho key.
+1. **User (trước khi deploy):** đổi tên biến trong `.env.local` thành `LOCATIONIQ_API_KEY`; trên Vercel thêm `LOCATIONIQ_API_KEY`, `AI_PROVIDER=openrouter`, `AI_API_KEY=<OpenRouter key>`, `AI_MODEL=openai/gpt-6-luna`, `AI_FALLBACK_MODELS=google/gemini-3.5-flash-lite`, xóa `AI_BASE_URL` nếu có. Trên OpenRouter: mua credit (gợi ý $5, không có mức tối thiểu), bật tự nạp hoặc đặt trần chi tiêu cho key.
 2. Gộp `wave-e/we` → `main` → push → Vercel deploy. Không migration.
 3. Smoke: tạo một bản nháp Hội An 2 ngày và một bản Tokyo 3 ngày, đo thời gian; xem log `plan_draft` (`geocodeMs`, `geocodeSources`) và `ai_completion` (`servedModel`); hỏi trợ lý một câu có địa điểm, thấy thẻ và dòng ghi nguồn.
 4. Rollback: đổi env về Gemini (`AI_PROVIDER=gemini` + key cũ) và xóa `LOCATIONIQ_API_KEY` → hành vi như hôm nay, không cần deploy lại code.
