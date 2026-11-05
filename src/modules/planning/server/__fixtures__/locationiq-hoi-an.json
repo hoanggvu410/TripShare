@@ -1,0 +1,141 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "place_id": "256439215",
+      "osm_type": "relation",
+      "osm_id": "7062047",
+      "lat": "15.8880397",
+      "lon": "108.3367883",
+      "class": "boundary",
+      "type": "historic",
+      "importance": 0.48889225584380797,
+      "display_name": "Thành phố Hội An, Hòn Cụ, Thành phố Đà Nẵng, Việt Nam",
+      "address": {
+        "name": "Thành phố Hội An",
+        "island": "Hòn Cụ",
+        "city": "Thành phố Đà Nẵng",
+        "country": "Việt Nam",
+        "country_code": "vn"
+      },
+      "namedetails": {
+        "name": "Thành phố Hội An",
+        "name:ar": "هوي أن",
+        "name:cs": "Hoi An",
+        "name:en": "Hội An",
+        "name:he": "הוי אן",
+        "name:ja": "ホイアン",
+        "name:ka": "ჰოი-ანი",
+        "name:ko": "호이안",
+        "name:lt": "Hojanas",
+        "name:mn": "Хой Ань",
+        "name:ms": "Hoi An",
+        "name:ne": "होइ एन प्राचीन सहर",
+        "name:nl": "Hội An",
+        "name:no": "Hoi An",
+        "name:pt": "Hoi An",
+        "name:ru": "Хойан",
+        "name:sr": "Хој Ан",
+        "name:sv": "Hoi An",
+        "name:th": "ฮอยอัน",
+        "name:uk": "Хоян",
+        "name:ur": "ہؤئی آن",
+        "name:vi": "Thành phố Hội An",
+        "name:zh": "会安市",
+        "old_name": "Fai-Fo;Faifoo;Faifo",
+        "name:zh-Hans": "会安市",
+        "name:zh-Hant": "會安市"
+      },
+      "boundingbox": [
+        "15.8112127",
+        "15.9810386",
+        "108.2896384",
+        "108.6980241"
+      ]
+    },
+    {
+      "place_id": "261637952",
+      "osm_type": "relation",
+      "osm_id": "19337535",
+      "lat": "15.8795863",
+      "lon": "108.3319406",
+      "class": "boundary",
+      "type": "administrative",
+      "importance": 0.48889225584380797,
+      "display_name": "Phường Hội An, Việt Nam",
+      "address": {
+        "city": "Phường Hội An",
+        "country": "Việt Nam",
+        "country_code": "vn"
+      },
+      "namedetails": {
+        "name": "Phường Hội An",
+        "name:en": "Hội An Ward",
+        "name:vi": "Phường Hội An",
+        "_place_name": "Hội An",
+        "name:ar": "هوي أن",
+        "name:cs": "Hoi An",
+        "name:de": "Hoi An",
+        "_place_name:en": "Hội An",
+        "name:he": "הוי אן",
+        "name:ja": "ホイアン",
+        "name:ka": "ჰოი-ანი",
+        "name:ko": "호이안",
+        "name:lt": "Hojanas",
+        "name:mn": "Хой Ань",
+        "name:ms": "Hoi An",
+        "name:ne": "होइ एन प्राचीन सहर",
+        "name:nl": "Hội An",
+        "name:no": "Hoi An",
+        "name:pt": "Hoi An",
+        "name:ru": "Хойан",
+        "name:sr": "Хој Ан",
+        "name:sv": "Hoi An",
+        "name:th": "ฮอยอัน",
+        "name:uk": "Хоян",
+        "name:ur": "ہؤئی آن",
+        "name:zh": "會安市",
+        "old_name": "Faifo",
+        "name:zh-Hans": "会安市",
+        "name:zh-Hant": "會安市",
+        "official_name": "Thành phố Hội An"
+      },
+      "boundingbox": [
+        "15.8545820",
+        "15.8860890",
+        "108.3036750",
+        "108.3611960"
+      ]
+    },
+    {
+      "place_id": "256824426",
+      "osm_type": "node",
+      "osm_id": "6539106498",
+      "lat": "10.4319196",
+      "lon": "105.5504686",
+      "class": "place",
+      "type": "town",
+      "importance": 0.3623846332493779,
+      "display_name": "Hội An, Xã Hội An, Tỉnh An Giang, Việt Nam",
+      "address": {
+        "city": "Hội An",
+        "county": "Xã Hội An",
+        "state": "Tỉnh An Giang",
+        "country": "Việt Nam",
+        "country_code": "vn"
+      },
+      "namedetails": {
+        "name": "Hội An",
+        "name:fa": "هوی‌آن",
+        "name:ko": "호이안",
+        "name:vi": "Hội An"
+      },
+      "boundingbox": [
+        "10.3919196",
+        "10.4719196",
+        "105.5104686",
+        "105.5904686"
+      ]
+    }
+  ]
+}

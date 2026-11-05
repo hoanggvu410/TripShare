@@ -1,0 +1,75 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "place_id": "256399444",
+      "osm_type": "way",
+      "osm_id": "39268284",
+      "lat": "15.8771159",
+      "lon": "108.3260130",
+      "class": "highway",
+      "type": "footway",
+      "importance": 0.32547572759041243,
+      "display_name": "Chùa Cầu, An Hội, Cẩm Phô, Phường Hội An, 51306, Việt Nam",
+      "address": {
+        "road": "Chùa Cầu",
+        "neighbourhood": "An Hội",
+        "suburb": "Cẩm Phô",
+        "city": "Phường Hội An",
+        "postcode": "51306",
+        "country": "Việt Nam",
+        "country_code": "vn"
+      },
+      "namedetails": {
+        "name": "Chùa Cầu",
+        "name:en": "Japanese Bridge",
+        "name:es": "Puente Japonés",
+        "name:fr": "Pont Japonais",
+        "name:ja": "来遠橋",
+        "name:pl": "Most Japoński",
+        "name:th": "สะพานญี่ปุ่น",
+        "name:vi": "Chùa Cầu",
+        "name:zh": "來遠橋",
+        "alt_name": "Lai Viễn Kiều",
+        "alt_name:zh": "日本廊桥",
+        "name:zh-Hans": "来远桥",
+        "name:zh-Hant": "來遠橋"
+      },
+      "boundingbox": [
+        "15.8771112",
+        "15.8771206",
+        "108.3259189",
+        "108.3261071"
+      ]
+    },
+    {
+      "place_id": "256399475",
+      "osm_type": "way",
+      "osm_id": "631074476",
+      "lat": "15.8770791",
+      "lon": "108.3260254",
+      "class": "building",
+      "type": "yes",
+      "importance": 0.0001,
+      "display_name": "Chùa Cầu, An Hội, Cẩm Phô, Phường Hội An, 51306, Việt Nam",
+      "address": {
+        "road": "Chùa Cầu",
+        "neighbourhood": "An Hội",
+        "suburb": "Cẩm Phô",
+        "city": "Phường Hội An",
+        "postcode": "51306",
+        "country": "Việt Nam",
+        "country_code": "vn"
+      },
+      "namedetails": {
+        "name": "Chùa Cầu"
+      },
+      "boundingbox": [
+        "15.8770487",
+        "15.8771508",
+        "108.3259225",
+        "108.3261018"
+      ]
+    }
+  ]
+}
