@@ -120,6 +120,15 @@ const REQUESTS: PlanDraftRequestInput[] = [
   },
 ];
 
+/** AI_EVAL_CASES=1,2,9 runs only those cases (1-based), to spend less of the free quota. */
+const selectedCases = (process.env.AI_EVAL_CASES ?? "")
+  .split(",")
+  .map((value) => Number(value.trim()))
+  .filter((value) => Number.isInteger(value) && value >= 1 && value <= REQUESTS.length);
+const CASES = selectedCases.length
+  ? selectedCases.map((number) => ({ number, raw: REQUESTS[number - 1]! }))
+  : REQUESTS.map((raw, index) => ({ number: index + 1, raw }));
+
 /** Minimum gap between draft starts: at most 2 AI calls per draft keeps us under RPM 15. */
 const DRAFT_INTERVAL_MS = 9_000;
 const models = (process.env.AI_EVAL_MODELS ?? process.env.AI_MODEL ?? "gemini-3.5-flash-lite")
@@ -159,7 +168,7 @@ describe.skipIf(!process.env.AI_API_KEY)("AI-01 E1 prompt evaluation", () => {
     it(`evaluates ${model}`, async () => {
       process.env.AI_MODEL = model;
       const rows: Record<string, unknown>[] = [];
-      for (const [index, raw] of REQUESTS.entries()) {
+      for (const [index, { number, raw }] of CASES.entries()) {
         const started = Date.now();
         captured = [];
         const request = planDraftRequestSchema.parse(raw);
@@ -178,7 +187,7 @@ describe.skipIf(!process.env.AI_API_KEY)("AI-01 E1 prompt evaluation", () => {
               .map(([name]) => name)
           : null;
         rows.push({
-          case: index + 1,
+          case: number,
           destination: request.destination,
           days: request.days,
           pace: request.pace,
@@ -199,12 +208,15 @@ describe.skipIf(!process.env.AI_API_KEY)("AI-01 E1 prompt evaluation", () => {
             0,
           ),
           durationMs: Date.now() - started,
+          destinationMs: summary.destinationMs ?? null,
+          aiMs: summary.aiMs ?? null,
+          geocodeMs: summary.geocodeMs ?? null,
           dropped: draft?.dropped ?? null,
           draft,
           unavailable: captured.filter((line) => line.event === "ai_provider_unavailable"),
         });
         const wait = DRAFT_INTERVAL_MS - (Date.now() - started);
-        if (index < REQUESTS.length - 1 && wait > 0) await sleep(wait);
+        if (index < CASES.length - 1 && wait > 0) await sleep(wait);
       }
 
       await mkdir(outDir, { recursive: true });
@@ -225,7 +237,7 @@ describe.skipIf(!process.env.AI_API_KEY)("AI-01 E1 prompt evaluation", () => {
             .join("\n") +
           "\n",
       );
-      expect(rows).toHaveLength(REQUESTS.length);
+      expect(rows).toHaveLength(CASES.length);
     });
   }
 });

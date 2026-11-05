@@ -305,8 +305,12 @@ export async function generatePlanDraft(
       ? pickedDestination(input.destination, input.destinationPlace)
       : await findDestination(paced, input.destination);
     const { destination } = chosen;
+    // Where the time goes (plan 29 §5.5): destination lookup, AI calls, Photon lookups of the stops.
+    const destinationDoneAt = Date.now();
     const ai = await generateNormalizedDraft(provider, input, progress);
+    const aiDoneAt = Date.now();
     const geocodes = await geocodeItems(paced, ai, chosen, progress);
+    const geocodeDoneAt = Date.now();
     const result = buildPlanDraft({
       request: input,
       destination,
@@ -323,6 +327,9 @@ export async function generatePlanDraft(
       outcome: usable ? "OK" : photonCaused ? "GEOCODING_UNAVAILABLE" : "TOO_FEW_PLACES",
       calls: progress.calls,
       durationMs: Date.now() - startedAt,
+      destinationMs: destinationDoneAt - startedAt,
+      aiMs: aiDoneAt - destinationDoneAt,
+      geocodeMs: geocodeDoneAt - aiDoneAt,
       days: result.draft.durationDays,
       proposedItems: result.proposedItemCount,
       keptItems: result.keptItemCount,
