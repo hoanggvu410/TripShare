@@ -8,7 +8,7 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 - UI-02 (Travel ticket theme), FEAT-01, AI-01 (Plan with AI): merged to `main`, deployed.
 - **Waves A, B, C** (`docs/plans/30`, `31`, `32`): closed, on `origin/main`, deployed, smoke-tested by the user. Wave A realtime timing was not measured numerically. Wave C also has the round TripShare-mark button and the non-modal Messenger-style chat window (`722f007`).
 - **Wave D** (`docs/plans/33`, trip photos: up to 10 per Trip, OWNER uploads, flip-through polaroid stack, first photo is the cover, public on publish, Vercel Blob in Singapore, no avatar upload): implemented and **merged into `main`** (`280f1cc`, 2026-11-05). Migration `20261105000000_trip_photo` and the Blob store were done by the user before the merge (user-reported). **Smoke-tested on production 2026-11-06 by the Orchestrator with the test account: 19/19** (sign-in, My Trips, upload of 4 photos to real Vercel Blob, tripId-free random URLs, no EXIF, caption, Make first, covers, share, guest flip by click and arrows, Explore, 390 px, delete takes effect at once, cleanup). Not tested: a real phone photo; D7 (Vercel Usage → Blob) is the user's.
-- **Wave E** (`docs/plans/34`, faster and steadier Plan with AI: LocationIQ for server-side place lookups with Photon fallback, AI through OpenRouter with `openai/gpt-6-luna` and automatic fallback models): plan **DRAFT 2026-11-06**, contracts `docs/agents/tasks/we-contracts.md`. Measured before: a 2-day draft took 34.6 s (AI 3.3 s, Photon stop lookups 28.1 s).
+- **Wave E** (`docs/plans/34`, faster and steadier Plan with AI: LocationIQ for server-side place lookups with Photon fallback, AI through OpenRouter with `openai/gpt-6-luna` and automatic fallback models): plan **FROZEN 2026-11-06** (one fallback `google/gemini-3.5-flash-lite`, LocationIQ `eu1`), contracts `docs/agents/tasks/we-contracts.md`. Measured before: a 2-day draft took 34.6 s (AI 3.3 s, Photon stop lookups 28.1 s).
 - Feature freeze rule from AGENTS.md does not apply to Waves A–D: the user opened them explicitly.
 
 ## Right now
@@ -39,12 +39,12 @@ verify-email waiting tab does not detect verification (plan 30 §7) · self-host
 
 ## Worktrees and branches
 
-| Worktree                                  | Branch                                   | State                                                  |
-| ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------ |
-| `D:/tripshare`                            | `main`                                   | merged Wave D (`280f1cc`); equals `origin/main` after the push |
-| `wave-d`, `wave-c`, `wave-b`, `wave-a`    | `wave-d/wd`, `wave-c/wc`, `wb-f4/…`, `wa-f/integration` | merged into `main`; removable                |
-| `wa-a4`, `wa-a5`                          | `wa-f1/…`, `wa-f2/…`                     | merged into `main`; removable                          |
-| `wa-a2`, `wa-a3`, `b6`, `ai-01`           | old agent/ai branches                    | merged earlier; removable with the user's consent      |
+| Worktree                               | Branch                                                  | State                                                          |
+| -------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------- |
+| `D:/tripshare`                         | `main`                                                  | merged Wave D (`280f1cc`); equals `origin/main` after the push |
+| `wave-d`, `wave-c`, `wave-b`, `wave-a` | `wave-d/wd`, `wave-c/wc`, `wb-f4/…`, `wa-f/integration` | merged into `main`; removable                                  |
+| `wa-a4`, `wa-a5`                       | `wa-f1/…`, `wa-f2/…`                                    | merged into `main`; removable                                  |
+| `wa-a2`, `wa-a3`, `b6`, `ai-01`        | old agent/ai branches                                   | merged earlier; removable with the user's consent              |
 
 ## Working rules that cost time when forgotten
 
