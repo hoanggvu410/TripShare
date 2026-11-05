@@ -43,6 +43,16 @@ export const RATE_LIMITS = {
   photoUploadDay: { name: "photo-upload-user-day", limit: 40, windowSeconds: 24 * 60 * 60 },
   /** Subject "global": keeps uploads under the Blob Hobby advanced-operation quota. */
   photoUploadGlobalDay: { name: "photo-upload-global-day", limit: 60, windowSeconds: 24 * 60 * 60 },
+  /**
+   * Wave E (plan 34 §4.1), subject "global": stays under LocationIQ's free 5,000 requests/day.
+   * A provider cap, not a user limit: callers use `consumeRateLimit` so RATE_LIMIT_DISABLED does
+   * not turn it off; over the cap lookups go to Photon.
+   */
+  geocodeLocationIqDay: {
+    name: "geocode-locationiq-global-day",
+    limit: 4_500,
+    windowSeconds: 24 * 60 * 60,
+  },
 } as const satisfies Record<string, RateLimitRule>;
 
 const CLEANUP_PROBABILITY = 0.01;

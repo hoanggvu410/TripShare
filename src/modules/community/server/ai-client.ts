@@ -74,7 +74,11 @@ type CompletionParams = OpenAI.ChatCompletionCreateParamsNonStreaming;
 type OutputParams = Pick<
   CompletionParams,
   "max_tokens" | "max_completion_tokens" | "temperature" | "reasoning_effort"
->;
+> & {
+  /** OpenRouter's own body fields (plan 34 §4.4); other providers never send them. */
+  reasoning?: { effort: "none" | "low" | "medium" | "high" };
+  provider?: { require_parameters: boolean };
+};
 
 export type AiJsonMode = "json_schema" | "json_object";
 
@@ -156,6 +160,18 @@ export const PROVIDER_OPTIONS: Record<AiProviderName, ProviderOptions> = {
       max_tokens: maxOutputTokens,
       temperature: AI_TEMPERATURE,
       reasoning_effort: "low",
+    }),
+  },
+  // Wave E (plan 34 §4.4). The fallback `models` list and headers are added in WE-B2.
+  openrouter: {
+    defaultBaseUrl: "https://openrouter.ai/api/v1",
+    defaultModel: "openai/gpt-6-luna",
+    jsonMode: "json_schema",
+    requestParams: (maxOutputTokens) => ({
+      max_tokens: maxOutputTokens,
+      temperature: AI_TEMPERATURE,
+      reasoning: { effort: "none" },
+      provider: { require_parameters: true },
     }),
   },
   custom: {

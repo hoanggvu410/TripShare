@@ -179,6 +179,17 @@ describe("PROVIDER_OPTIONS (plan 29 §6.2)", () => {
       jsonMode: "json_schema",
       params: { max_tokens: 8000, temperature: 0.4, reasoning_effort: "low" },
     },
+    openrouter: {
+      baseURL: "https://openrouter.ai/api/v1",
+      model: "openai/gpt-6-luna",
+      jsonMode: "json_schema",
+      params: {
+        max_tokens: 8000,
+        temperature: 0.4,
+        reasoning: { effort: "none" },
+        provider: { require_parameters: true },
+      },
+    },
     custom: {
       baseURL: "http://localhost:11434/v1",
       model: "local-model",

@@ -5,7 +5,9 @@ import {
   AI_PROVIDERS,
   DEFAULT_AI_PROVIDER,
   DEFAULT_GEOCODING_BASE_URL,
+  DEFAULT_LOCATIONIQ_BASE_URL,
   parseAiEnvironment,
+  parseLocationIqEnvironment,
   parsePhotoEnvironment,
   parseGeocodingEnvironment,
   parseServerEnvironment,
@@ -133,6 +135,74 @@ describe("AI environment validation (AI-01)", () => {
         expect((error as Error).message).toContain(variable);
         expect((error as Error).message).not.toContain(value);
       }
+    }
+  });
+
+  it("accepts openrouter with up to three fallback models (Wave E)", () => {
+    expect(AI_PROVIDERS).toContain("openrouter");
+    expect(
+      parseAiEnvironment({
+        AI_API_KEY: "key",
+        AI_PROVIDER: "openrouter",
+        AI_MODEL: "openai/gpt-6-luna",
+        AI_FALLBACK_MODELS: " google/gemini-3.5-flash-lite , deepseek/deepseek-v4.1-flash:free ",
+      }),
+    ).toEqual({
+      AI_API_KEY: "key",
+      AI_PROVIDER: "openrouter",
+      AI_MODEL: "openai/gpt-6-luna",
+      AI_FALLBACK_MODELS: ["google/gemini-3.5-flash-lite", "deepseek/deepseek-v4.1-flash:free"],
+    });
+    expect(parseAiEnvironment({ AI_FALLBACK_MODELS: "  " })).toEqual({ AI_PROVIDER: "gemini" });
+    // Other providers ignore the list, so rolling back to gemini does not need it removed.
+    expect(parseAiEnvironment({ AI_PROVIDER: "gemini", AI_FALLBACK_MODELS: "a/b" })).toEqual({
+      AI_PROVIDER: "gemini",
+      AI_FALLBACK_MODELS: ["a/b"],
+    });
+  });
+
+  it("rejects more than three fallback models or a malformed id by name only", () => {
+    for (const value of ["a/1,a/2,a/3,a/4", "good/model,,", "bad model id", "a/b,<secret>"]) {
+      try {
+        parseAiEnvironment({ AI_PROVIDER: "openrouter", AI_FALLBACK_MODELS: value });
+        throw new Error("Expected environment validation to fail.");
+      } catch (error) {
+        expect(error).toBeInstanceOf(EnvironmentValidationError);
+        expect((error as EnvironmentValidationError).variables).toEqual(["AI_FALLBACK_MODELS"]);
+        expect((error as Error).message).not.toContain(value);
+      }
+    }
+  });
+});
+
+describe("LocationIQ environment validation (Wave E)", () => {
+  it("is off without a key and defaults to the eu1 region", () => {
+    expect(DEFAULT_LOCATIONIQ_BASE_URL).toBe("https://eu1.locationiq.com");
+    expect(parseLocationIqEnvironment({})).toEqual({
+      LOCATIONIQ_BASE_URL: "https://eu1.locationiq.com",
+    });
+    expect(parseLocationIqEnvironment({ LOCATIONIQ_API_KEY: "", LOCATIONIQ_BASE_URL: "" })).toEqual(
+      { LOCATIONIQ_BASE_URL: "https://eu1.locationiq.com" },
+    );
+  });
+
+  it("accepts a key and another region, without a trailing slash", () => {
+    expect(
+      parseLocationIqEnvironment({
+        LOCATIONIQ_API_KEY: "pk.test",
+        LOCATIONIQ_BASE_URL: "https://us1.locationiq.com/",
+      }),
+    ).toEqual({ LOCATIONIQ_API_KEY: "pk.test", LOCATIONIQ_BASE_URL: "https://us1.locationiq.com" });
+  });
+
+  it("rejects a non-http base URL without exposing the value", () => {
+    try {
+      parseLocationIqEnvironment({ LOCATIONIQ_BASE_URL: "ftp://secret.example" });
+      throw new Error("Expected environment validation to fail.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(EnvironmentValidationError);
+      expect((error as EnvironmentValidationError).variables).toEqual(["LOCATIONIQ_BASE_URL"]);
+      expect((error as Error).message).not.toContain("secret");
     }
   });
 });
