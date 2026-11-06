@@ -154,7 +154,7 @@ describe("AI environment validation (AI-01)", () => {
       AI_FALLBACK_MODELS: ["google/gemini-3.5-flash-lite", "deepseek/deepseek-v4.1-flash:free"],
     });
     expect(parseAiEnvironment({ AI_FALLBACK_MODELS: "  " })).toEqual({ AI_PROVIDER: "gemini" });
-    // Other providers ignore the list, so rolling back to gemini does not need it removed.
+    // Every provider may use it (free Gemini falls back to another Gemini model).
     expect(parseAiEnvironment({ AI_PROVIDER: "gemini", AI_FALLBACK_MODELS: "a/b" })).toEqual({
       AI_PROVIDER: "gemini",
       AI_FALLBACK_MODELS: ["a/b"],

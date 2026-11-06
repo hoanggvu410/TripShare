@@ -192,7 +192,11 @@ export interface AiProviderConfig {
   apiKey: string;
   baseUrl: string;
   model: string;
-  /** OpenRouter only (plan 34 E-D5): tried in order when `model` fails, inside one request. */
+  /**
+   * Tried in order when `model` is unavailable (plan 34 E-D5, revised 2026-11-07). OpenRouter
+   * walks the list itself (`models` body field); every other provider is called again with the
+   * next model by `withModelFallback`.
+   */
   fallbackModels?: string[];
   /** OpenRouter only: sent as HTTP-Referer to identify the app. */
   appUrl?: string;
@@ -215,10 +219,8 @@ export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderC
     baseUrl,
     model,
   };
-  // Other providers ignore AI_FALLBACK_MODELS, so switching back needs only AI_PROVIDER.
-  if (environment.AI_PROVIDER === "openrouter" && environment.AI_FALLBACK_MODELS?.length) {
+  if (environment.AI_FALLBACK_MODELS?.length)
     config.fallbackModels = environment.AI_FALLBACK_MODELS;
-  }
   return config;
 }
 
@@ -274,6 +276,63 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
       : {}),
   });
 
+  // OpenRouter falls back inside one request; other providers get one call per model here.
+  const chain =
+    config.provider === "openrouter"
+      ? [config.model]
+      : [config.model, ...(config.fallbackModels ?? [])];
+
+  /**
+   * Calls `call(model)` for the first model, then the next one when a model is unavailable
+   * (429, 402, 5xx, connection error) and failed fast (≤ `AI_SERVER_ERROR_RETRY.maxFailedAfterMs`),
+   * so two models cannot push a draft past maxDuration. The last model keeps the single retry on
+   * a fast 5xx. Anything else, or the last failure, throws 503 AI_UNAVAILABLE. An aborted call
+   * (the user pressed Stop) is rethrown as is.
+   */
+  async function withModelFallback<T>(
+    call: (model: string) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<{ result: T; model: string; attempts: number }> {
+    let attempts = 0;
+    let index = 0;
+    let triesOnModel = 0;
+    for (;;) {
+      const model = chain[index];
+      attempts += 1;
+      triesOnModel += 1;
+      const attemptStartedAt = Date.now();
+      try {
+        return { result: await call(model), model, attempts };
+      } catch (error) {
+        if (signal?.aborted || !isProviderUnavailable(error)) throw error;
+        const failedAfterMs = Date.now() - attemptStartedAt;
+        const fast = failedAfterMs <= AI_SERVER_ERROR_RETRY.maxFailedAfterMs;
+        const hasNext = index < chain.length - 1;
+        const fallback = hasNext && fast;
+        const retrying =
+          fallback || (!hasNext && triesOnModel === 1 && isServerError(error) && fast);
+        logLine("warn", {
+          event: "ai_provider_unavailable",
+          provider: config.provider,
+          model,
+          attempt: attempts,
+          durationMs: failedAfterMs,
+          error: error instanceof Error ? error.name : typeof error,
+          status: error instanceof APIError ? (error.status ?? null) : null,
+          retrying,
+          ...(fallback ? { nextModel: chain[index + 1] } : {}),
+        });
+        if (!retrying) throw aiUnavailableError();
+        if (fallback) {
+          index += 1;
+          triesOnModel = 0;
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, AI_SERVER_ERROR_RETRY.delayMs));
+        }
+      }
+    }
+  }
+
   return {
     async generateJson(system, userJson, schema) {
       const startedAt = Date.now();
@@ -294,45 +353,21 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
         ...modelList(config),
       };
 
-      let attempts = 0;
-      const complete = async (): Promise<OpenAI.ChatCompletion> => {
-        attempts += 1;
-        const attemptStartedAt = Date.now();
-        try {
-          return await client.chat.completions.create(body, {
-            timeout: AI_REQUEST_TIMEOUT_MS,
-          });
-        } catch (error) {
-          if (!isProviderUnavailable(error)) throw error;
-          const failedAfterMs = Date.now() - attemptStartedAt;
-          const retrying =
-            attempts === 1 &&
-            isServerError(error) &&
-            failedAfterMs <= AI_SERVER_ERROR_RETRY.maxFailedAfterMs;
-          logLine("warn", {
-            event: "ai_provider_unavailable",
-            provider: config.provider,
-            model: config.model,
-            attempt: attempts,
-            durationMs: failedAfterMs,
-            error: error instanceof Error ? error.name : typeof error,
-            status: error instanceof APIError ? (error.status ?? null) : null,
-            retrying,
-          });
-          if (!retrying) throw aiUnavailableError();
-          await new Promise((resolve) => setTimeout(resolve, AI_SERVER_ERROR_RETRY.delayMs));
-          return complete();
-        }
-      };
-      const completion = await complete();
+      const {
+        result: completion,
+        model: usedModel,
+        attempts,
+      } = await withModelFallback((model) =>
+        client.chat.completions.create({ ...body, model }, { timeout: AI_REQUEST_TIMEOUT_MS }),
+      );
 
       const choice = completion.choices[0];
       logLine("info", {
         event: "ai_completion",
         provider: config.provider,
         model: config.model,
-        // Differs from `model` when OpenRouter answered with a fallback model.
-        servedModel: completion.model ?? null,
+        // Differs from `model` when a fallback model answered.
+        servedModel: completion.model ?? usedModel,
         attempts,
         durationMs: Date.now() - startedAt,
         finishReason: choice?.finish_reason ?? null,
@@ -365,39 +400,18 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
         ...modelList(config),
       };
 
-      let attempts = 0;
-      const open = async (): Promise<AsyncIterable<OpenAI.ChatCompletionChunk>> => {
-        attempts += 1;
-        const attemptStartedAt = Date.now();
-        try {
-          return await client.chat.completions.create(body, {
-            timeout: ASSISTANT_REQUEST_TIMEOUT_MS,
-            signal,
-          });
-        } catch (error) {
-          // The caller gave up (Stop, closed panel): nothing to retry or report.
-          if (signal?.aborted || !isProviderUnavailable(error)) throw error;
-          const failedAfterMs = Date.now() - attemptStartedAt;
-          const retrying =
-            attempts === 1 &&
-            isServerError(error) &&
-            failedAfterMs <= AI_SERVER_ERROR_RETRY.maxFailedAfterMs;
-          logLine("warn", {
-            event: "ai_provider_unavailable",
-            provider: config.provider,
-            model: config.model,
-            attempt: attempts,
-            durationMs: failedAfterMs,
-            error: error instanceof Error ? error.name : typeof error,
-            status: error instanceof APIError ? (error.status ?? null) : null,
-            retrying,
-          });
-          if (!retrying) throw aiUnavailableError();
-          await new Promise((resolve) => setTimeout(resolve, AI_SERVER_ERROR_RETRY.delayMs));
-          return open();
-        }
-      };
-      const stream = await open();
+      const {
+        result: stream,
+        model: usedModel,
+        attempts,
+      } = await withModelFallback(
+        (model) =>
+          client.chat.completions.create(
+            { ...body, model },
+            { timeout: ASSISTANT_REQUEST_TIMEOUT_MS, signal },
+          ),
+        signal,
+      );
 
       return (async function* () {
         let finishReason: string | null = null;
@@ -405,7 +419,7 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
         let servedModel: string | null = null;
         try {
           for await (const chunk of stream) {
-            servedModel ??= chunk.model ?? null;
+            servedModel ??= chunk.model ?? usedModel;
             const choice = chunk.choices[0];
             const text = choice?.delta?.content;
             if (text) {

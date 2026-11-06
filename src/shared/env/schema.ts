@@ -94,8 +94,8 @@ export const DEFAULT_AI_PROVIDER: AiProviderName = "gemini";
 export const AI_FALLBACK_MODELS_MAX = 3;
 const MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
 
-// Comma list of OpenRouter model ids tried after AI_MODEL (plan 34 E-D5). Used only when
-// AI_PROVIDER=openrouter; other providers ignore it, so switching back is a one-variable change.
+// Comma list of model ids tried after AI_MODEL when it is unavailable (plan 34 E-D5, revised
+// 2026-11-07): OpenRouter walks it itself; other providers call the next model with the same key.
 const aiFallbackModels = z.preprocess(
   (value) =>
     typeof value === "string"
