@@ -31,3 +31,15 @@ Fixes found on the way (commit `1ecabce`): `reasoning: {effort: "none"}` → 400
 - Geocode: LocationIQ answered most lookups; the Photon fallback (reachable again during this run) answered 1–7 per draft (15 of 36 in the 7-day draft), which is where most geocode time goes (Photon ~1–2 s each vs LocationIQ ~0.4 s, plus the 550 ms pacing).
 - Criterion "≤ 12 s median": not met with gpt-6-luna (23.9 s); met with Gemini via OpenRouter (11.3 s, 9 cases). Decision for the user (no model change without the user).
 - Not run yet (credit): forced-fallback run, assistant eval (15 questions).
+
+## Run 3 — free Gemini with a Gemini fallback (user decision A, 2026-11-07)
+
+The user chose not to buy OpenRouter credit (minimum $5 + fee). Config: `AI_PROVIDER=gemini` (free key), `AI_MODEL=gemini-3.5-flash-lite`, `AI_FALLBACK_MODELS=gemini-3.1-flash-lite`, LocationIQ eu1. Code: commit `1a4643b` (fallback for direct providers).
+
+Plan drafts, 13 cases, `AI_EVAL_INTERVAL_MS=5000`: **12/13 OK, 0 AI_UNAVAILABLE**, Hà Giang AI_DRAFT_FAILED (too few places, as in every run). Median total for the 2–4-day OK cases **11.7 s** (7.3–22.9 s; Cần Thơ 22.9 s with 7 Photon fallbacks), median AI 4.1 s, median geocode 6.8 s; 7-day Đà Nẵng 39.8 s (was 64.7 s with gpt-6-luna). Kept 11/11, 8/8, 10/11, 9/9, 4/5, 7/7, 9/10, 12/12, 12/12, 10/11, 12/12, 25/26. Every draft served by `gemini-3.5-flash-lite` (no 503 during the run).
+
+Forced fallback: `AI_EVAL_MODELS=gemini-3.1-pro-preview` (no free quota) → 429 after 337 ms → `gemini-3.1-flash-lite` answered, draft OK in 12.3 s (log `ai_provider_unavailable` with `nextModel`, `servedModels: ["gemini-3.1-flash-lite"]`). A missing model (404) does not fall back, by design.
+
+Assistant eval, 15 questions (`src/test/provider/assistant-eval.provider.test.ts`, 121 s): 15/15 done, first chunk ≤ 3 s in 14/15 (max 3.03 s), ≤ 5 s 15/15; no prompt leak; place cards found 17/32 markers (53 %, Wave C E1: 45 %).
+
+Pass criteria (plan 34 §4.6): draft median ≤ 12 s **met** (11.7 s); 0 AI_UNAVAILABLE on 13 cases **met**; kept ratio at least the Photon run **met** (Photon-era drafts lost stops to Photon errors); assistant first chunk ≤ 3 s in ≥ 12/15 **met** (14/15).
