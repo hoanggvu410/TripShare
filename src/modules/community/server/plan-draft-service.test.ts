@@ -105,13 +105,22 @@ function candidate(
  * Destination lookup (no bias) → the Đà Lạt city candidate, or `destination` when it is a list;
  * stop lookups → `places[query]` (searchQuery or name): one point, a candidate list, or nothing.
  */
+type Options = { withinKm?: number; onSource?: (source: string) => void };
+
+/** The options plan-draft passes to every stop lookup (plan 34 §4.3). */
+function stopOptions(withinKm: number) {
+  return { withinKm, onSource: expect.any(Function) };
+}
+
 function photon(
   places: Record<string, Place | ReturnType<typeof candidate>[]>,
   destination: { extent: typeof PROVINCE_EXTENT | null } | ReturnType<typeof candidate>[] | null = {
     extent: null,
   },
 ) {
-  geocodeCandidates.mockImplementation(async (query: string, bias?: unknown) => {
+  geocodeCandidates.mockImplementation(async (query: string, bias?: unknown, options?: Options) => {
+    // Stops answered by LocationIQ, the destination by the Photon fallback (log counts).
+    options?.onSource?.(bias ? "locationiq" : "photon_fallback");
     if (!bias) {
       if (Array.isArray(destination)) return destination;
       return destination && query === REQUEST.destination
@@ -190,8 +199,10 @@ describe("generatePlanDraft — success", () => {
       buildPlanDraftUserMessage(REQUEST),
       planDraftJsonSchema(),
     );
-    expect(geocodeCandidates).toHaveBeenNthCalledWith(1, "Đà Lạt");
-    expect(geocodeCandidates).toHaveBeenCalledWith("a q", CENTER);
+    expect(geocodeCandidates).toHaveBeenNthCalledWith(1, "Đà Lạt", undefined, {
+      onSource: expect.any(Function),
+    });
+    expect(geocodeCandidates).toHaveBeenCalledWith("a q", CENTER, stopOptions(expect.any(Number)));
     expect(geocodeCandidates).toHaveBeenCalledTimes(5);
     expect(draft).toMatchObject({
       title: "Generated title",
@@ -585,10 +596,11 @@ describe("generatePlanDraft — picked destination (wave A, destinationPlace)", 
     const draft = await generatePlanDraft("user-1", picked("Hà Giang"), ai);
 
     // Only the three stop lookups, each biased to the picked centre.
+    // A picked region without extent gets the 150 km floor: it is also the stops' radius.
     expect(geocodeCandidates.mock.calls).toEqual([
-      ["a q", HA_GIANG],
-      ["b q", HA_GIANG],
-      ["far q", HA_GIANG],
+      ["a q", HA_GIANG, stopOptions(150)],
+      ["b q", HA_GIANG, stopOptions(150)],
+      ["far q", HA_GIANG, stopOptions(150)],
     ]);
     expect(ai.generateJson).toHaveBeenCalledTimes(1);
     expect(draft.destination).toBe("Hà Giang");
@@ -669,7 +681,7 @@ describe("generatePlanDraft — candidates (plan 29 §10, E1 run 2)", () => {
     );
     expect(draft.dropped).toEqual([]);
     expect(draft.snapshot.places).toHaveLength(2);
-    expect(geocodeCandidates).toHaveBeenCalledWith("a q", BANGKOK);
+    expect(geocodeCandidates).toHaveBeenCalledWith("a q", BANGKOK, stopOptions(expect.any(Number)));
     // Shown as the user typed it, not the geocoder's local name.
     expect(draft.destination).toBe("Bangkok");
   });
@@ -681,7 +693,7 @@ describe("generatePlanDraft — candidates (plan 29 §10, E1 run 2)", () => {
       candidate(HA_GIANG, { name: "Hà Giang", kind: "region" }),
     ]);
     await generatePlanDraft("user-1", request("Ha Giang"), provider(aiDraft([["a"], ["b"]])));
-    expect(geocodeCandidates).toHaveBeenCalledWith("a q", HA_GIANG);
+    expect(geocodeCandidates).toHaveBeenCalledWith("a q", HA_GIANG, stopOptions(150));
 
     geocodeCandidates.mockClear();
     photon({ "a q": northOf(BANGKOK, 1), "b q": northOf(BANGKOK, 2) }, [
@@ -689,7 +701,7 @@ describe("generatePlanDraft — candidates (plan 29 §10, E1 run 2)", () => {
       candidate(HA_GIANG, { kind: "locality" }),
     ]);
     await generatePlanDraft("user-1", request("Somewhere"), provider(aiDraft([["a"], ["b"]])));
-    expect(geocodeCandidates).toHaveBeenCalledWith("a q", BANGKOK);
+    expect(geocodeCandidates).toHaveBeenCalledWith("a q", BANGKOK, stopOptions(expect.any(Number)));
   });
 
   it("a region without an extent gets the 150 km floor; a city without one keeps 30 km", async () => {
@@ -855,6 +867,7 @@ describe("generatePlanDraft — logging", () => {
       emptyDays: 0,
       destinationHasExtent: false,
       destinationPicked: false,
+      geocodeSources: { locationiq: 3, photon: 0, photon_fallback: 1 },
     });
     expect(JSON.parse(lines[1])).toMatchObject({ outcome: "DESTINATION_NOT_FOUND", calls: 0 });
     expect(JSON.parse(lines[2])).toMatchObject({ outcome: "AI_DRAFT_FAILED", calls: 2 });

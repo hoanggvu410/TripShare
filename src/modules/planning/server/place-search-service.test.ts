@@ -4,16 +4,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { planDraftDestinationPlaceSchema } from "@/modules/community/domain/plan-draft";
 import { AppError } from "@/shared/http/errors";
 
-const { transaction, requirePlanAccess, geocodingEnvironment } = vi.hoisted(() => ({
+const {
+  transaction,
+  requirePlanAccess,
+  geocodingEnvironment,
+  locationIqEnvironment,
+  consumeRateLimit,
+} = vi.hoisted(() => ({
   transaction: vi.fn(),
   requirePlanAccess: vi.fn(),
   geocodingEnvironment: { GEOCODING_BASE_URL: "https://photon.komoot.io" },
+  // Off by default: the Photon tests below run as before Wave E.
+  locationIqEnvironment: {
+    LOCATIONIQ_API_KEY: undefined as string | undefined,
+    LOCATIONIQ_BASE_URL: "https://eu1.locationiq.com",
+  },
+  consumeRateLimit: vi.fn(),
 }));
 vi.mock("@/shared/db", () => ({ prisma: { $transaction: transaction } }));
 vi.mock("@/modules/planning/server/plan-access", () => ({ requirePlanAccess }));
 vi.mock("@/shared/env/server", () => ({
   getAuthEnvironment: () => ({ APP_URL: "https://tripshare.example" }),
   getGeocodingEnvironment: () => geocodingEnvironment,
+  getLocationIqEnvironment: () => locationIqEnvironment,
+}));
+vi.mock("@/shared/http/rate-limit", () => ({
+  RATE_LIMITS: { geocodeLocationIqDay: { name: "geocode-locationiq-global-day" } },
+  consumeRateLimit,
 }));
 
 import {
@@ -52,6 +69,8 @@ function requestedUrl(): URL {
 
 beforeEach(() => {
   geocodingEnvironment.GEOCODING_BASE_URL = "https://photon.komoot.io";
+  locationIqEnvironment.LOCATIONIQ_API_KEY = undefined;
+  consumeRateLimit.mockResolvedValue({ allowed: true, count: 1, retryAfterSeconds: 1 });
   transaction.mockImplementation((callback: (client: unknown) => unknown) => callback({}));
   requirePlanAccess.mockResolvedValue({ role: "MEMBER", planMode: "VIEW" });
   vi.stubGlobal("fetch", fetchMock);
@@ -63,6 +82,7 @@ afterEach(() => {
   fetchMock.mockReset();
   transaction.mockReset();
   requirePlanAccess.mockReset();
+  consumeRateLimit.mockReset();
 });
 
 describe("Photon feature mapping", () => {
