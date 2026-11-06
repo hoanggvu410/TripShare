@@ -169,8 +169,10 @@ export const PROVIDER_OPTIONS: Record<AiProviderName, ProviderOptions> = {
     jsonMode: "json_schema",
     requestParams: (maxOutputTokens) => ({
       max_tokens: maxOutputTokens,
-      temperature: AI_TEMPERATURE,
-      reasoning: { effort: "none" },
+      // No temperature: gpt-6-luna's endpoints do not accept it, and with require_parameters
+      // OpenRouter then skips the model (404 "No endpoints found"; E1 2026-11-07).
+      // "none" is refused with 400 "Reasoning is mandatory" (plan 34 E-D10).
+      reasoning: { effort: "low" },
       provider: { require_parameters: true },
     }),
   },

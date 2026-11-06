@@ -185,8 +185,7 @@ describe("PROVIDER_OPTIONS (plan 29 §6.2)", () => {
       jsonMode: "json_schema",
       params: {
         max_tokens: 8000,
-        temperature: 0.4,
-        reasoning: { effort: "none" },
+        reasoning: { effort: "low" },
         provider: { require_parameters: true },
       },
     },
@@ -626,7 +625,7 @@ describe("OpenRouter fallback models and headers (Wave E, plan 34 §4.4)", () =>
     expect(create.mock.calls[0][0]).toMatchObject({
       model: "openai/gpt-6-luna",
       models: ["openai/gpt-6-luna", "google/gemini-3.5-flash-lite"],
-      reasoning: { effort: "none" },
+      reasoning: { effort: "low" },
       provider: { require_parameters: true },
       response_format: { type: "json_schema", json_schema: { strict: true } },
     });
