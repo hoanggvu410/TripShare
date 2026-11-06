@@ -148,6 +148,12 @@ describe("AssistantPanel conversation", () => {
     expect(link).toHaveAttribute("href", expect.stringContaining("openstreetmap.org"));
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    // Wave E (plan 34 E-D9): attribution under the cards.
+    expect(within(dialog).getByText(/© OpenStreetMap contributors/)).toBeVisible();
+    expect(within(dialog).getByRole("link", { name: "LocationIQ.com" })).toHaveAttribute(
+      "href",
+      "https://locationiq.com",
+    );
     await waitFor(() =>
       expect(within(dialog).queryByRole("status", { name: "Assistant is typing" })).toBeNull(),
     );

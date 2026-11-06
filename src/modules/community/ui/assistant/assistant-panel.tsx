@@ -366,6 +366,21 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
                   ))}
                 </ul>
               ) : null}
+              {message.places.length > 0 ? (
+                // Wave E (plan 34 E-D9): LocationIQ's free plan requires a visible link.
+                <p className="text-xs text-muted-foreground">
+                  Search by{" "}
+                  <a
+                    href="https://locationiq.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    LocationIQ.com
+                  </a>{" "}
+                  · © OpenStreetMap contributors
+                </p>
+              ) : null}
               {message.status === "stopped" ? (
                 <p className="text-xs text-muted-foreground">Stopped</p>
               ) : null}

@@ -63,6 +63,16 @@ describe("PlanDraftPreview", () => {
     ).toBeVisible();
   });
 
+  it("credits LocationIQ and OpenStreetMap under a draft with places (Wave E)", () => {
+    setup();
+
+    expect(screen.getByText(/and OpenStreetMap · © OpenStreetMap contributors/)).toBeVisible();
+    const link = screen.getByRole("link", { name: "LocationIQ" });
+    expect(link).toHaveAttribute("href", "https://locationiq.com");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
   it("has no warning section when nothing was removed or missed", () => {
     setup(cleanPlanDraftFixture);
 
