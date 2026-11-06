@@ -6,7 +6,7 @@ import "server-only";
 import OpenAI, { APIConnectionError, APIError, RateLimitError } from "openai";
 
 import type { AiEnvironment, AiProviderName } from "@/shared/env/schema";
-import { getAiEnvironment } from "@/shared/env/server";
+import { getAiEnvironment, getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
 
 export interface AiJsonSchema {
@@ -190,7 +190,14 @@ export interface AiProviderConfig {
   apiKey: string;
   baseUrl: string;
   model: string;
+  /** OpenRouter only (plan 34 E-D5): tried in order when `model` fails, inside one request. */
+  fallbackModels?: string[];
+  /** OpenRouter only: sent as HTTP-Referer to identify the app. */
+  appUrl?: string;
 }
+
+/** OpenRouter's app identification headers (plan 34 §4.4). */
+export const OPENROUTER_APP_TITLE = "TripShare";
 
 /** `null` without AI_API_KEY (feature disabled); otherwise the row defaults plus overrides. */
 export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderConfig | null {
@@ -200,7 +207,24 @@ export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderC
   const model = environment.AI_MODEL ?? options.defaultModel;
   // Unreachable through the env schema, which requires both for the row without defaults.
   if (!baseUrl || !model) throw new Error("AI provider configuration is incomplete.");
-  return { provider: environment.AI_PROVIDER, apiKey: environment.AI_API_KEY, baseUrl, model };
+  const config: AiProviderConfig = {
+    provider: environment.AI_PROVIDER,
+    apiKey: environment.AI_API_KEY,
+    baseUrl,
+    model,
+  };
+  // Other providers ignore AI_FALLBACK_MODELS, so switching back needs only AI_PROVIDER.
+  if (environment.AI_PROVIDER === "openrouter" && environment.AI_FALLBACK_MODELS?.length) {
+    config.fallbackModels = environment.AI_FALLBACK_MODELS;
+  }
+  return config;
+}
+
+/** OpenRouter body field: the model list it walks through when one fails (plan 34 E-D5). */
+function modelList(config: AiProviderConfig): { models?: string[] } {
+  return config.provider === "openrouter" && config.fallbackModels?.length
+    ? { models: [config.model, ...config.fallbackModels] }
+    : {};
 }
 
 /** A 5xx answer from the provider; connection errors (status undefined) and 429 are not. */
@@ -216,7 +240,9 @@ function isServerError(error: unknown): boolean {
 function isProviderUnavailable(error: unknown): boolean {
   // APIConnectionError includes APIConnectionTimeoutError.
   if (error instanceof RateLimitError || error instanceof APIConnectionError) return true;
-  return error instanceof APIError && typeof error.status === "number" && error.status >= 500;
+  if (!(error instanceof APIError) || typeof error.status !== "number") return false;
+  // 402: out of OpenRouter credit (plan 34 §5); not retried, the user sees 503 AI_UNAVAILABLE.
+  return error.status >= 500 || error.status === 402;
 }
 
 /** Accepts a reply wrapped in one Markdown code fence, which some models add despite the rule. */
@@ -236,6 +262,14 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
     apiKey: config.apiKey,
     baseURL: config.baseUrl,
     maxRetries: AI_SDK_MAX_RETRIES,
+    ...(config.provider === "openrouter"
+      ? {
+          defaultHeaders: {
+            ...(config.appUrl ? { "HTTP-Referer": config.appUrl } : {}),
+            "X-Title": OPENROUTER_APP_TITLE,
+          },
+        }
+      : {}),
   });
 
   return {
@@ -255,6 +289,7 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
               }
             : { type: "json_object" },
         ...options.requestParams(AI_MAX_OUTPUT_TOKENS),
+        ...modelList(config),
       };
 
       let attempts = 0;
@@ -294,6 +329,8 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
         event: "ai_completion",
         provider: config.provider,
         model: config.model,
+        // Differs from `model` when OpenRouter answered with a fallback model.
+        servedModel: completion.model ?? null,
         attempts,
         durationMs: Date.now() - startedAt,
         finishReason: choice?.finish_reason ?? null,
@@ -323,6 +360,7 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
         messages,
         stream: true,
         ...options.requestParams(maxOutputTokens),
+        ...modelList(config),
       };
 
       let attempts = 0;
@@ -362,8 +400,10 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
       return (async function* () {
         let finishReason: string | null = null;
         let characters = 0;
+        let servedModel: string | null = null;
         try {
           for await (const chunk of stream) {
+            servedModel ??= chunk.model ?? null;
             const choice = chunk.choices[0];
             const text = choice?.delta?.content;
             if (text) {
@@ -388,6 +428,7 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
             event: "ai_stream",
             provider: config.provider,
             model: config.model,
+            servedModel,
             attempts,
             durationMs: Date.now() - startedAt,
             finishReason,
@@ -399,9 +440,19 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
   };
 }
 
+/** APP_URL for OpenRouter's HTTP-Referer; the header is optional, so a broken auth env omits it. */
+function appUrlOrNull(): string | null {
+  try {
+    return getAuthEnvironment().APP_URL;
+  } catch {
+    return null;
+  }
+}
+
 /** Provider from AI_* variables; `AppError` 503 `AI_UNAVAILABLE` when AI_API_KEY is missing. */
 export function getAiProvider(): AiProvider {
   const config = resolveAiProviderConfig(getAiEnvironment());
   if (!config) throw aiUnavailableError();
+  if (config.provider === "openrouter") config.appUrl = appUrlOrNull() ?? undefined;
   return createOpenAiCompatibleProvider(config);
 }
