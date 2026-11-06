@@ -32,6 +32,7 @@ import {
   getLocationIqEnvironment,
 } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
+import { logUnexpectedError } from "@/shared/http/log";
 import { RATE_LIMITS, consumeRateLimit } from "@/shared/http/rate-limit";
 
 export const PLACE_SEARCH_LIMIT = 5;
@@ -341,6 +342,16 @@ function logGeocode(source: GeocodeSource, startedAt: number, reason?: GeocodeFa
   );
 }
 
+/** LocationIQ is on with a key; a broken LOCATIONIQ_* setting turns it off (logged), like env:ai. */
+function locationIqEnabled(): boolean {
+  try {
+    return Boolean(getLocationIqEnvironment().LOCATIONIQ_API_KEY);
+  } catch (error) {
+    logUnexpectedError(error, { route: "env:locationiq" });
+    return false;
+  }
+}
+
 /** Counts one LocationIQ request against the shared day cap; a counter fault allows it. */
 async function withinLocationIqDayCap(): Promise<boolean> {
   try {
@@ -389,7 +400,7 @@ export async function geocodeCandidates(
     return candidates;
   };
 
-  if (!getLocationIqEnvironment().LOCATIONIQ_API_KEY) {
+  if (!locationIqEnabled()) {
     return answer("photon", await photonCandidates(q, bias));
   }
   if (!(await withinLocationIqDayCap())) {

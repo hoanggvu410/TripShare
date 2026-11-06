@@ -8,7 +8,8 @@ import CHUA_CAU from "./__fixtures__/locationiq-chua-cau.json";
 import HOI_AN_CITY from "./__fixtures__/locationiq-hoi-an.json";
 import NOT_FOUND from "./__fixtures__/locationiq-not-found.json";
 
-const { locationIqEnvironment, consumeRateLimit } = vi.hoisted(() => ({
+const { locationIqEnvironment, consumeRateLimit, environmentOverride } = vi.hoisted(() => ({
+  environmentOverride: { current: null as null | (() => unknown) },
   locationIqEnvironment: {
     LOCATIONIQ_API_KEY: "pk.test-key" as string | undefined,
     LOCATIONIQ_BASE_URL: "https://eu1.locationiq.com",
@@ -20,7 +21,8 @@ vi.mock("@/modules/planning/server/plan-access", () => ({ requirePlanAccess: vi.
 vi.mock("@/shared/env/server", () => ({
   getAuthEnvironment: () => ({ APP_URL: "https://tripshare.example" }),
   getGeocodingEnvironment: () => ({ GEOCODING_BASE_URL: "https://photon.komoot.io" }),
-  getLocationIqEnvironment: () => locationIqEnvironment,
+  getLocationIqEnvironment: () =>
+    environmentOverride.current ? environmentOverride.current() : locationIqEnvironment,
 }));
 vi.mock("@/shared/http/rate-limit", () => ({
   RATE_LIMITS: { geocodeLocationIqDay: { name: "geocode-locationiq-global-day" } },
@@ -101,6 +103,19 @@ describe("geocodeCandidates routing (Wave E)", () => {
     expect(geocodeLogs()).toEqual([
       { level: "info", event: "geocode", source: "photon", durationMs: expect.any(Number) },
     ]);
+  });
+
+  it("treats a broken LocationIQ setting as off (Photon), logging the variable only", async () => {
+    const broken = vi.fn(() => {
+      throw new Error("Invalid environment configuration: LOCATIONIQ_BASE_URL.");
+    });
+    environmentOverride.current = broken;
+    route(reply(CHUA_CAU.body), reply(PHOTON_ONE));
+    await expect(geocodeCandidates("Chùa Cầu", HOI_AN)).resolves.toMatchObject([
+      { name: "Photon place" },
+    ]);
+    expect(calledHosts()).toEqual(["photon.komoot.io"]);
+    environmentOverride.current = null;
   });
 
   it("uses LocationIQ when it answers near the bias, counting the shared day cap", async () => {

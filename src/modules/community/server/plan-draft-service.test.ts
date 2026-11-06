@@ -181,6 +181,14 @@ afterEach(() => {
   consumeRateLimit.mockReset();
 });
 
+describe("geocoder pacing (plan 34 E-D7)", () => {
+  it("starts lookups at least 550 ms apart in production: under LocationIQ's 2 requests/second", async () => {
+    vi.resetModules();
+    const fresh = await import("@/modules/community/server/plan-draft-service");
+    expect(fresh.GEOCODE_PACING.intervalMs).toBe(550);
+  });
+});
+
 describe("generatePlanDraft — success", () => {
   it("geocodes the destination, calls the provider once and returns the draft DTO", async () => {
     photon({ "a q": north(1), "b q": north(2), "food q": north(3), "c q": north(4) });
