@@ -100,6 +100,15 @@ Kiểm thêm webhook Liveblocks: sau bước 5, dashboard Liveblocks có lần g
 
 **Gỡ ảnh vi phạm:** không có nút báo cáo. Xóa dòng trong `TripPhoto` (`DELETE FROM "TripPhoto" WHERE "id" = '<id>'`, rồi dồn `position`/`publishedPosition` nếu cần) và xóa file bằng `node scripts/photo-orphans.mjs --delete --confirm=<database>` (file không còn dòng sẽ bị xóa sau 15 phút) hoặc từ trang Blob của Vercel. Rollback code: quay code trên Vercel; bảng `TripPhoto` để nguyên.
 
+**Đợt E (bản nháp AI nhanh hơn: LocationIQ + model Gemini dự phòng, plan 34)** — không có migration. Trước push, user thêm vào Vercel (Production): `LOCATIONIQ_API_KEY`, `AI_FALLBACK_MODELS=gemini-3.1-flash-lite`; giữ `AI_PROVIDER`/`AI_API_KEY`/`AI_MODEL` Gemini như cũ (code cũ bỏ qua hai biến mới, nên thêm sớm cũng an toàn). Smoke trên production:
+
+1. Tạo bản nháp Hội An 2 ngày và Tokyo 3 ngày: mỗi bản xong trong khoảng 10–20 s; dòng "Places checked with LocationIQ and OpenStreetMap" hiện dưới bản nháp, link mở locationiq.com.
+2. Vercel Logs: dòng `plan_draft` có `geocodeSources` (phần lớn `locationiq`) và `geocodeMs`; dòng `geocode` không chứa tên địa điểm; `ai_completion` có `servedModel`.
+3. Hỏi trợ lý một câu có địa điểm (ví dụ "Ăn gì ở Hội An?"): thẻ địa điểm và dòng "Search by LocationIQ.com · © OpenStreetMap contributors" hiện ra.
+4. Tìm địa điểm khi thêm Place và gợi ý điểm đến vẫn chạy (Photon, như trước).
+
+Rollback không cần deploy lại: xóa `LOCATIONIQ_API_KEY` (về Photon) và/hoặc `AI_FALLBACK_MODELS` trên Vercel rồi Redeploy bản hiện tại; hoặc quay code như mục 4.
+
 
 **Số liệu mẫu ban đầu (tùy chọn, user chạy)** — để Explore không trống. Là dữ liệu thật: like và bình luận là hàng thật do các tài khoản mẫu (`seed-traveler-NN@tripshare.invalid`, không đăng nhập được) tạo; `viewCount` là bộ đếm; người thật thích hoặc bình luận thì cộng thêm vào đó. Chạy từ máy user với `DATABASE_URL` trỏ production:
 

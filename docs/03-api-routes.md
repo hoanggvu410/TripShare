@@ -1583,7 +1583,9 @@ Sinh một bản nháp lịch trình bằng AI (AI-01, plan 29). Không lưu gì
 5. Photon tra từng điểm bằng `searchQuery` (bias theo tâm điểm đến, tối đa 5 ứng viên) và lấy **ứng viên đầu tiên nằm trong bán kính** (bước 6), không phải kết quả đầu tiên (E1 lần 2: "Đại Nội Huế" đúng nằm thứ 3). Không có ứng viên nào trong bán kính (hoặc không có ứng viên) thì tra thêm bằng `name`. Vẫn không có ứng viên trong bán kính → giữ ứng viên đầu tiên tìm được để báo `TOO_FAR`; không có ứng viên nào → `NOT_FOUND`;
 6. bỏ điểm không tìm thấy (`NOT_FOUND`) hoặc ngoài bán kính điểm đến (`TOO_FAR`). Bán kính = nửa đường chéo `extent` của điểm đến + 20 km, kẹp trong 30–150 km; điểm đến không có `extent` dùng sàn 30 km (ví dụ thành phố là node OSM, như Đà Lạt), trừ khi điểm đến là **vùng** không có `extent` thì sàn 150 km (`REGION_WITHOUT_EXTENT_FLOOR_KM`, E1 lần 2: Hà Giang). Còn lại < 50% số điểm AI đề xuất → `502 AI_DRAFT_FAILED`. Ngày bị lọc hết vẫn giữ với `items` rỗng và nằm trong `emptyDays`.
 
-Mọi request Photon của một bản nháp (bước 3, 5 và lần tra lại bằng `name`) đi tuần tự, bắt đầu cách nhau ≥ `GEOCODE_PACING.intervalMs` = 500 ms (giãn cách tính theo từng bản nháp). Cả bản nháp có hạn chót `DRAFT_DEADLINE.ms` = 270 s tính từ lúc bắt đầu: không request Photon nào bắt đầu sau hạn, khi đó trả `503 GEOCODING_UNAVAILABLE`.
+Wave E (plan 34): `geocodeCandidates` dùng **LocationIQ** (`LOCATIONIQ_API_KEY`, mặc định `https://eu1.locationiq.com`) khi có key và chưa chạm trần 4.500 request/ngày; LocationIQ lỗi, không có kết quả (404), hoặc (với `withinKm`) không có kết quả nào trong bán kính quanh bias thì thử **Photon** cho đúng điểm đó. Không có key → chỉ Photon như trước. `searchPlaces` và `suggestDestinations` vẫn chỉ dùng Photon. Ở bước 5 `withinKm` = bán kính điểm đến. Lỗi và mã trả về không đổi.
+
+Mọi request geocoder của một bản nháp (bước 3, 5 và lần tra lại bằng `name`) đi tuần tự, bắt đầu cách nhau ≥ `GEOCODE_PACING.intervalMs` = 550 ms (Wave E; trước đó 500 ms) (giãn cách tính theo từng bản nháp). Cả bản nháp có hạn chót `DRAFT_DEADLINE.ms` = 270 s tính từ lúc bắt đầu: không request Photon nào bắt đầu sau hạn, khi đó trả `503 GEOCODING_UNAVAILABLE`.
 
 **Response:** `200` `PlanDraftDto`:
 
@@ -1628,7 +1630,7 @@ Mọi request Photon của một bản nháp (bước 3, 5 và lần tra lại b
 - `429 RATE_LIMITED` + `Retry-After`;
 - `502 AI_DRAFT_FAILED`: output bị cắt (`finish_reason = length`, không gọi lại), model từ chối (`refusal` / `content_filter`), JSON/schema lỗi cả 2 lần, hoặc còn < 50% điểm;
 - `503 AI_UNAVAILABLE`: thiếu `AI_API_KEY`, nhà cung cấp trả 429, lỗi kết nối/timeout (90 s mỗi lần gọi), hoặc status ≥ 500 hai lần liền (lần đầu trả về trong 10 s thì gọi lại 1 lần sau 2 s; 5xx chậm hơn không gọi lại). SDK không tự thử lại (`AI_SDK_MAX_RETRIES = 0`);
-- `503 GEOCODING_UNAVAILABLE`: Photon lỗi (khi tra điểm đến hoặc tra từng điểm) hoặc bản nháp chạm hạn chót 270 s;
+- `503 GEOCODING_UNAVAILABLE`: geocoder lỗi (Wave E: LocationIQ rồi cả Photon dự phòng đều lỗi, hoặc không có key mà Photon lỗi; khi tra điểm đến hoặc tra từng điểm) hoặc bản nháp chạm hạn chót 270 s;
 - cấu hình `AI_*` sai và lỗi khác của nhà cung cấp (ví dụ 400/401 do cấu hình sai) → `500 INTERNAL_ERROR` và được log.
 
 `export const maxDuration = 300`. Server không log `destination`, `note`, prompt hay output của AI.

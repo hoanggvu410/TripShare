@@ -260,7 +260,8 @@ Sentry credentials
 
 GEOCODING_BASE_URL (tùy chọn)
 
-AI_API_KEY, AI_PROVIDER, AI_BASE_URL, AI_MODEL (tùy chọn; không có AI_API_KEY thì tắt bản nháp AI)
+AI_API_KEY, AI_PROVIDER, AI_BASE_URL, AI_MODEL, AI_FALLBACK_MODELS (tùy chọn; không có AI_API_KEY thì tắt bản nháp AI)
+LOCATIONIQ_API_KEY, LOCATIONIQ_BASE_URL (tùy chọn, Wave E; không có key thì bản nháp và thẻ trợ lý chỉ dùng Photon)
 
 RATE_LIMIT_DISABLED (chỉ local/test; bị bỏ qua ở production)
 
@@ -279,7 +280,9 @@ Vì mọi request tìm kiếm đi ra từ IP của server (Vercel), nếu Photon
 
 Hướng xử lý khi bị throttle kéo dài: đặt `GEOCODING_BASE_URL` sang Photon tự host, hoặc sang một proxy của provider có API key với cùng request/response Photon, rồi redeploy. Không cần sửa code.
 
-Photon là **điểm lỗi duy nhất** của cả place search (FEAT-01) lẫn bản nháp AI (AI-01): khi Photon sập hoặc từ chối, cả hai trả `503 GEOCODING_UNAVAILABLE`. Trong E1 của AI-01 (~250 request Photon trong ~1 giờ), Photon public từ chối/hết giờ ở 2 đợt, kể cả từ mạng khác. Mỗi bản nháp gửi ~10–25 request Photon (tuần tự, cách nhau ≥ 500 ms), nhiều hơn hẳn place search. Backlog sau release (user, 2026-10-26): thêm geocoder dự phòng, hoặc chuyển sang Photon tự host qua `GEOCODING_BASE_URL`.
+**LocationIQ (Wave E, plan 34):** `LOCATIONIQ_API_KEY` (server-only) bật LocationIQ cho các lần tra của bản nháp AI và thẻ địa điểm của trợ lý; `LOCATIONIQ_BASE_URL` mặc định `https://eu1.locationiq.com` (gần Singapore hơn `us1`; không có vùng châu Á). Gói free: 5.000 request/ngày, 2/giây, 60/phút; app tự giới hạn 4.500/ngày (`geocode-locationiq-global-day`, không bị `RATE_LIMIT_DISABLED` tắt), giãn cách 550 ms trong một bản nháp, 429 theo giây thử lại 1 lần. Bắt buộc ghi nguồn có link LocationIQ (dòng "Search by LocationIQ.com · © OpenStreetMap contributors" dưới thẻ trợ lý và "Places checked with LocationIQ and OpenStreetMap" dưới bản nháp). Từ Wave E, Photon không còn là điểm lỗi duy nhất của bản nháp AI (LocationIQ trước, Photon dự phòng), nhưng vẫn là nguồn duy nhất của place search và gợi ý điểm đến.
+
+Trước Wave E, Photon là **điểm lỗi duy nhất** của cả place search (FEAT-01) lẫn bản nháp AI (AI-01): khi Photon sập hoặc từ chối, cả hai trả `503 GEOCODING_UNAVAILABLE`. Trong E1 của AI-01 (~250 request Photon trong ~1 giờ), Photon public từ chối/hết giờ ở 2 đợt, kể cả từ mạng khác. Mỗi bản nháp gửi ~10–25 request Photon (tuần tự, cách nhau ≥ 500 ms), nhiều hơn hẳn place search. Backlog sau release (user, 2026-10-26): thêm geocoder dự phòng, hoặc chuyển sang Photon tự host qua `GEOCODING_BASE_URL`.
 
 ## Bản nháp AI (AI-01)
 
@@ -288,7 +291,8 @@ Bốn biến server-only, đều tùy chọn (`src/shared/env/schema.ts`, `aiEnv
 | Biến | Ý nghĩa |
 |---|---|
 | `AI_API_KEY` | Key của nhà cung cấp AI. Không đặt (hoặc rỗng) thì tính năng **ẩn hoàn toàn**: không có lối vào "Plan with AI", `/trips/new/draft` trả 404, `POST /api/v1/plan-drafts` trả `503 AI_UNAVAILABLE` |
-| `AI_PROVIDER` | `gemini` (mặc định) \| `openai` \| `deepseek` \| `groq` \| `custom`. Chọn chế độ JSON, tên tham số và URL/model mặc định (bảng `PROVIDER_OPTIONS`, `docs/05-services.md` §20.2) |
+| `AI_FALLBACK_MODELS` | Wave E: danh sách model dự phòng, cách nhau bởi dấu phẩy, tối đa 3 (production: `gemini-3.1-flash-lite`, cùng key Gemini). Provider trực tiếp gọi model kế tiếp khi model trước lỗi nhanh (429/5xx); `openrouter` gửi thành `models`. Nên giữ 1–2 model (3 model vẫn dưới `maxDuration` nhưng sát) |
+| `AI_PROVIDER` | `gemini` (mặc định) \| `openai` \| `deepseek` \| `groq` \| `openrouter` (Wave E, cần credit trả trước, tối thiểu $5) \| `custom`. Chọn chế độ JSON, tên tham số và URL/model mặc định (bảng `PROVIDER_OPTIONS`, `docs/05-services.md` §20.2) |
 | `AI_BASE_URL` | URL `http(s)` của endpoint OpenAI-compatible; mặc định theo `AI_PROVIDER`. Bắt buộc khi `custom` |
 | `AI_MODEL` | Tên model; mặc định theo `AI_PROVIDER` (`gemini` → `gemini-3.5-flash-lite`, mặc định của app sau E1). Bắt buộc khi `custom` |
 

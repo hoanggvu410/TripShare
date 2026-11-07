@@ -1084,7 +1084,7 @@ configuration (`isPlanDraftEnabled()`: an AI key and valid `AI_*` settings); oth
 Entry points: a "Plan with AI" link on Create Trip and in the My Trips empty state. No navbar item.
 
 The draft is generated from destination, days and interests by a third-party AI provider (default
-Google Gemini `gemini-3.5-flash-lite`, free tier only). Every place is checked on Photon; no private
+Google Gemini `gemini-3.5-flash-lite`, free tier only; fallback `gemini-3.1-flash-lite`). Every place is checked on LocationIQ, with Photon as fallback (Wave E); a small attribution line under the draft ("Places checked with LocationIQ and OpenStreetMap · © OpenStreetMap contributors", LocationIQ linked) and under assistant place cards ("Search by LocationIQ.com · © OpenStreetMap contributors"), `text-xs text-muted-foreground`, link opens a new tab. No private
 Trip data is sent.
 
 One client flow, four states, one `h1` each:
