@@ -1,0 +1,602 @@
+[
+  {
+    "destination": "Hà Nội",
+    "name": "Phở Bát Đàn",
+    "latitude": 21.0336035,
+    "longitude": 105.8457185,
+    "center": {
+      "latitude": 21.02974,
+      "longitude": 105.84072
+    }
+  },
+  {
+    "destination": "Hội An",
+    "name": "Chùa Cầu",
+    "latitude": 15.8771173,
+    "longitude": 108.326023,
+    "center": {
+      "latitude": 15.87709,
+      "longitude": 108.32689
+    }
+  },
+  {
+    "destination": "Đà Lạt",
+    "name": "Still Cafe",
+    "latitude": 11.9443315,
+    "longitude": 108.454585,
+    "center": {
+      "latitude": 11.93043,
+      "longitude": 108.44316
+    }
+  },
+  {
+    "destination": "Phú Quốc",
+    "name": "Bãi Sao",
+    "latitude": 10.2526878,
+    "longitude": 104.0804241,
+    "center": {
+      "latitude": 10.19893,
+      "longitude": 103.99886
+    }
+  },
+  {
+    "destination": "Huế",
+    "name": "Bún Bò Huế O Cương",
+    "latitude": 16.4775891,
+    "longitude": 107.5834846,
+    "center": {
+      "latitude": 16.45485,
+      "longitude": 107.57928
+    }
+  },
+  {
+    "destination": "Seoul",
+    "name": "Myeongdong Shopping Street",
+    "latitude": 37.5627106,
+    "longitude": 126.984707,
+    "center": {
+      "latitude": 37.55235,
+      "longitude": 126.97779
+    }
+  },
+  {
+    "destination": "Paris",
+    "name": "Musée du Louvre",
+    "latitude": 48.8611473,
+    "longitude": 2.3380277,
+    "center": {
+      "latitude": 48.86977,
+      "longitude": 2.32086
+    }
+  },
+  {
+    "destination": "Sa Pa",
+    "name": "Nhà thờ đá Sa Pa",
+    "latitude": 22.3352035,
+    "longitude": 103.8422543,
+    "center": {
+      "latitude": 22.33538,
+      "longitude": 103.83982
+    }
+  },
+  {
+    "destination": "Cần Thơ",
+    "name": "Chợ nổi Cái Răng",
+    "latitude": 10.0320204,
+    "longitude": 105.7884574,
+    "center": {
+      "latitude": 10.02898,
+      "longitude": 105.76084
+    }
+  },
+  {
+    "destination": "Tokyo",
+    "name": "浅草寺",
+    "latitude": 35.7134032,
+    "longitude": 139.7955265,
+    "center": {
+      "latitude": 35.68526,
+      "longitude": 139.75175
+    }
+  },
+  {
+    "destination": "Hà Giang",
+    "name": "Km0 Hà Giang",
+    "latitude": 22.8273297,
+    "longitude": 104.9841687,
+    "center": {
+      "latitude": 23.05504,
+      "longitude": 105.15542
+    }
+  },
+  {
+    "destination": "Bangkok",
+    "name": "CentralWorld",
+    "latitude": 13.7465769,
+    "longitude": 100.5390414,
+    "center": {
+      "latitude": 13.75376,
+      "longitude": 100.5316
+    }
+  },
+  {
+    "destination": "Hà Nội",
+    "name": "Hoàng thành Thăng Long",
+    "latitude": 21.036262,
+    "longitude": 105.8402826,
+    "center": {
+      "latitude": 21.02974,
+      "longitude": 105.84072
+    }
+  },
+  {
+    "destination": "Hội An",
+    "name": "Cơm gà Bà Buội",
+    "latitude": 15.8771556,
+    "longitude": 108.322325,
+    "center": {
+      "latitude": 15.87709,
+      "longitude": 108.32689
+    }
+  },
+  {
+    "destination": "Đà Lạt",
+    "name": "Vườn hoa Đà Lạt",
+    "latitude": 11.9243425,
+    "longitude": 108.4370584,
+    "center": {
+      "latitude": 11.93043,
+      "longitude": 108.44316
+    }
+  },
+  {
+    "destination": "Phú Quốc",
+    "name": "Nhà hàng Paradiso",
+    "latitude": 10.2497299,
+    "longitude": 104.080172,
+    "center": {
+      "latitude": 10.19893,
+      "longitude": 103.99886
+    }
+  },
+  {
+    "destination": "Huế",
+    "name": "Chùa Thiên Mụ",
+    "latitude": 16.4537195,
+    "longitude": 107.5445808,
+    "center": {
+      "latitude": 16.45485,
+      "longitude": 107.57928
+    }
+  },
+  {
+    "destination": "Seoul",
+    "name": "Myeongdong Kyoja",
+    "latitude": 37.5625608,
+    "longitude": 126.9856037,
+    "center": {
+      "latitude": 37.55235,
+      "longitude": 126.97779
+    }
+  },
+  {
+    "destination": "Paris",
+    "name": "Jardin des Tuileries",
+    "latitude": 48.8635662,
+    "longitude": 2.3269552,
+    "center": {
+      "latitude": 48.86977,
+      "longitude": 2.32086
+    }
+  },
+  {
+    "destination": "Sa Pa",
+    "name": "Ga cáp treo Fansipan Legend",
+    "latitude": 22.3331782,
+    "longitude": 103.8406353,
+    "center": {
+      "latitude": 22.33538,
+      "longitude": 103.83982
+    }
+  },
+  {
+    "destination": "Cần Thơ",
+    "name": "Lò hủ tiếu Chín Của",
+    "latitude": 9.9977685,
+    "longitude": 105.7390961,
+    "center": {
+      "latitude": 10.02898,
+      "longitude": 105.76084
+    }
+  },
+  {
+    "destination": "Tokyo",
+    "name": "仲見世商店街",
+    "latitude": 35.6939917,
+    "longitude": 139.7020864,
+    "center": {
+      "latitude": 35.68526,
+      "longitude": 139.75175
+    }
+  },
+  {
+    "destination": "Hà Giang",
+    "name": "Cổng trời Quản Bạ",
+    "latitude": 23.0493163,
+    "longitude": 104.9930207,
+    "center": {
+      "latitude": 23.05504,
+      "longitude": 105.15542
+    }
+  },
+  {
+    "destination": "Bangkok",
+    "name": "Platinum Fashion Mall",
+    "latitude": 13.7500065,
+    "longitude": 100.5393912,
+    "center": {
+      "latitude": 13.75376,
+      "longitude": 100.5316
+    }
+  },
+  {
+    "destination": "Hà Nội",
+    "name": "Bún chả Hương Liên",
+    "latitude": 21.0359942,
+    "longitude": 105.851812,
+    "center": {
+      "latitude": 21.02974,
+      "longitude": 105.84072
+    }
+  },
+  {
+    "destination": "Hội An",
+    "name": "Hội quán Phúc Kiến",
+    "latitude": 15.8781389,
+    "longitude": 108.3309922,
+    "center": {
+      "latitude": 15.87709,
+      "longitude": 108.32689
+    }
+  },
+  {
+    "destination": "Đà Lạt",
+    "name": "An Cafe",
+    "latitude": 11.9418201,
+    "longitude": 108.4338744,
+    "center": {
+      "latitude": 11.93043,
+      "longitude": 108.44316
+    }
+  },
+  {
+    "destination": "Phú Quốc",
+    "name": "Vườn tiêu Phú Quốc",
+    "latitude": 10.3276289,
+    "longitude": 103.9552982,
+    "center": {
+      "latitude": 10.19893,
+      "longitude": 103.99886
+    }
+  },
+  {
+    "destination": "Huế",
+    "name": "Chợ Đông Ba",
+    "latitude": 16.4724474,
+    "longitude": 107.5886452,
+    "center": {
+      "latitude": 16.45485,
+      "longitude": 107.57928
+    }
+  },
+  {
+    "destination": "Seoul",
+    "name": "Lotte Department Store Main",
+    "latitude": 37.5648738,
+    "longitude": 126.9817344,
+    "center": {
+      "latitude": 37.55235,
+      "longitude": 126.97779
+    }
+  },
+  {
+    "destination": "Paris",
+    "name": "Bateaux-Mouches",
+    "latitude": 48.8639784,
+    "longitude": 2.3058261,
+    "center": {
+      "latitude": 48.86977,
+      "longitude": 2.32086
+    }
+  },
+  {
+    "destination": "Sa Pa",
+    "name": "Quảng trường Sa Pa",
+    "latitude": 22.3352853,
+    "longitude": 103.8415218,
+    "center": {
+      "latitude": 22.33538,
+      "longitude": 103.83982
+    }
+  },
+  {
+    "destination": "Cần Thơ",
+    "name": "Chùa Ông Cần Thơ",
+    "latitude": 10.1075546,
+    "longitude": 105.8435314,
+    "center": {
+      "latitude": 10.02898,
+      "longitude": 105.76084
+    }
+  },
+  {
+    "destination": "Tokyo",
+    "name": "東京スカイツリー",
+    "latitude": 35.7100543,
+    "longitude": 139.8107141,
+    "center": {
+      "latitude": 35.68526,
+      "longitude": 139.75175
+    }
+  },
+  {
+    "destination": "Hà Giang",
+    "name": "Dốc Thẩm Mã",
+    "latitude": 23.2419571,
+    "longitude": 105.3979217,
+    "center": {
+      "latitude": 23.05504,
+      "longitude": 105.15542
+    }
+  },
+  {
+    "destination": "Bangkok",
+    "name": "Jodd Fairs",
+    "latitude": 13.7681679,
+    "longitude": 100.5709179,
+    "center": {
+      "latitude": 13.75376,
+      "longitude": 100.5316
+    }
+  },
+  {
+    "destination": "Hà Nội",
+    "name": "Hồ Hoàn Kiếm",
+    "latitude": 21.0288313,
+    "longitude": 105.8525357,
+    "center": {
+      "latitude": 21.02974,
+      "longitude": 105.84072
+    }
+  },
+  {
+    "destination": "Hội An",
+    "name": "Bánh mì Phượng",
+    "latitude": 15.8784841,
+    "longitude": 108.3320081,
+    "center": {
+      "latitude": 15.87709,
+      "longitude": 108.32689
+    }
+  },
+  {
+    "destination": "Đà Lạt",
+    "name": "Đồi chè Cầu Đất",
+    "latitude": 11.9316838,
+    "longitude": 108.4232073,
+    "center": {
+      "latitude": 11.93043,
+      "longitude": 108.44316
+    }
+  },
+  {
+    "destination": "Phú Quốc",
+    "name": "Cáp treo Hòn Thơm",
+    "latitude": 9.9564073,
+    "longitude": 104.018169,
+    "center": {
+      "latitude": 10.19893,
+      "longitude": 103.99886
+    }
+  },
+  {
+    "destination": "Huế",
+    "name": "Lăng Khải Định",
+    "latitude": 16.3989537,
+    "longitude": 107.5902801,
+    "center": {
+      "latitude": 16.45485,
+      "longitude": 107.57928
+    }
+  },
+  {
+    "destination": "Seoul",
+    "name": "Gwangjang Market",
+    "latitude": 37.5697826,
+    "longitude": 127.0006548,
+    "center": {
+      "latitude": 37.55235,
+      "longitude": 126.97779
+    }
+  },
+  {
+    "destination": "Paris",
+    "name": "Basilique du Sacré-Cœur",
+    "latitude": 48.8868058,
+    "longitude": 2.3430153,
+    "center": {
+      "latitude": 48.86977,
+      "longitude": 2.32086
+    }
+  },
+  {
+    "destination": "Sa Pa",
+    "name": "Nhà hàng A Phủ Sa Pa",
+    "latitude": 22.3405449,
+    "longitude": 103.8421317,
+    "center": {
+      "latitude": 22.33538,
+      "longitude": 103.83982
+    }
+  },
+  {
+    "destination": "Cần Thơ",
+    "name": "Nhà hàng Sao Hôm",
+    "latitude": 10.0313789,
+    "longitude": 105.7882653,
+    "center": {
+      "latitude": 10.02898,
+      "longitude": 105.76084
+    }
+  },
+  {
+    "destination": "Tokyo",
+    "name": "一蘭 浅草店",
+    "latitude": 35.7111815,
+    "longitude": 139.797514,
+    "center": {
+      "latitude": 35.68526,
+      "longitude": 139.75175
+    }
+  },
+  {
+    "destination": "Hà Giang",
+    "name": "Phố cổ Đồng Văn",
+    "latitude": 23.2796709,
+    "longitude": 105.3607839,
+    "center": {
+      "latitude": 23.05504,
+      "longitude": 105.15542
+    }
+  },
+  {
+    "destination": "Bangkok",
+    "name": "Chatuchak Weekend Market",
+    "latitude": 13.8002651,
+    "longitude": 100.5511228,
+    "center": {
+      "latitude": 13.75376,
+      "longitude": 100.5316
+    }
+  },
+  {
+    "destination": "Hà Nội",
+    "name": "Bánh mì Trâm",
+    "latitude": 21.0282523,
+    "longitude": 105.8425041,
+    "center": {
+      "latitude": 21.02974,
+      "longitude": 105.84072
+    }
+  },
+  {
+    "destination": "Hội An",
+    "name": "Nhà cổ Tấn Ký",
+    "latitude": 15.8764553,
+    "longitude": 108.3278311,
+    "center": {
+      "latitude": 15.87709,
+      "longitude": 108.32689
+    }
+  },
+  {
+    "destination": "Đà Lạt",
+    "name": "Thác Datanla",
+    "latitude": 11.944301,
+    "longitude": 108.4363296,
+    "center": {
+      "latitude": 11.93043,
+      "longitude": 108.44316
+    }
+  },
+  {
+    "destination": "Phú Quốc",
+    "name": "Vinpearl Safari",
+    "latitude": 10.3393964,
+    "longitude": 103.8950113,
+    "center": {
+      "latitude": 10.19893,
+      "longitude": 103.99886
+    }
+  },
+  {
+    "destination": "Huế",
+    "name": "Cơm Hến Hoa Đông",
+    "latitude": 16.47932,
+    "longitude": 107.5935644,
+    "center": {
+      "latitude": 16.45485,
+      "longitude": 107.57928
+    }
+  },
+  {
+    "destination": "Seoul",
+    "name": "Dongdaemun Design Plaza",
+    "latitude": 37.5670686,
+    "longitude": 127.009899,
+    "center": {
+      "latitude": 37.55235,
+      "longitude": 126.97779
+    }
+  },
+  {
+    "destination": "Paris",
+    "name": "Place du Tertre",
+    "latitude": 48.8865274,
+    "longitude": 2.3408043,
+    "center": {
+      "latitude": 48.86977,
+      "longitude": 2.32086
+    }
+  },
+  {
+    "destination": "Sa Pa",
+    "name": "Bản Cát Cát",
+    "latitude": 22.3312368,
+    "longitude": 103.8291918,
+    "center": {
+      "latitude": 22.33538,
+      "longitude": 103.83982
+    }
+  },
+  {
+    "destination": "Cần Thơ",
+    "name": "Bảo tàng Cần Thơ",
+    "latitude": 10.03491,
+    "longitude": 105.7868383,
+    "center": {
+      "latitude": 10.02898,
+      "longitude": 105.76084
+    }
+  },
+  {
+    "destination": "Tokyo",
+    "name": "明治神宮",
+    "latitude": 35.6745155,
+    "longitude": 139.717213,
+    "center": {
+      "latitude": 35.68526,
+      "longitude": 139.75175
+    }
+  },
+  {
+    "destination": "Hà Giang",
+    "name": "Dinh thự Vua Mèo",
+    "latitude": 23.2562484,
+    "longitude": 105.2620885,
+    "center": {
+      "latitude": 23.05504,
+      "longitude": 105.15542
+    }
+  },
+  {
+    "destination": "Bangkok",
+    "name": "IconSiam",
+    "latitude": 13.7268227,
+    "longitude": 100.510294,
+    "center": {
+      "latitude": 13.75376,
+      "longitude": 100.5316
+    }
+  }
+]

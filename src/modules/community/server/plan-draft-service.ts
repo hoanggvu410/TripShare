@@ -31,7 +31,11 @@ import {
   planDraftJsonSchema,
   planDraftSystemPrompt,
 } from "@/modules/community/server/plan-draft-prompt";
-import { geocodeCandidates, type GeocodeCandidate } from "@/modules/planning/server";
+import {
+  geocodeCandidates,
+  type GeocodeCandidate,
+  type GeocodeSource,
+} from "@/modules/planning/server";
 import { AppError } from "@/shared/http/errors";
 
 // The route resolves the provider before counting rate limits, so a missing AI_API_KEY answers
@@ -41,10 +45,11 @@ export { getAiProvider } from "@/modules/community/server/ai-client";
 /** First call plus at most one retry after a JSON or schema failure (plan §5.2). */
 const MAX_PROVIDER_CALLS = 2;
 /**
- * Photon pacing per draft (plan 29 §10, E1 run 1): the public instance is shared and has no SLA,
- * so a draft sends one request at a time, starts at least `intervalMs` apart. Tests set it to 0.
+ * Geocoder pacing per draft (plan 29 §10, E1 run 1; plan 34 E-D7): one request at a time, starts
+ * at least `intervalMs` apart, under LocationIQ's free 2 requests/second and gentle on the shared
+ * public Photon. Tests set it to 0.
  */
-export const GEOCODE_PACING = { intervalMs: 500 };
+export const GEOCODE_PACING = { intervalMs: 550 };
 /**
  * Whole-draft budget (AI-01 V1 finding m1): no Photon request starts later than this after the
  * draft began, so a slow Photon cannot push the request past the route's `maxDuration` (300 s).
@@ -79,15 +84,15 @@ function photonUnavailableForStops(): AppError {
   });
 }
 
-/** Runs one Photon call in its turn; see `photonPacer`. */
+/** Runs one geocoder call in its turn; see `geocodePacer`. */
 type Paced = <T>(call: () => Promise<T>) => Promise<T>;
 
 /**
- * Starts consecutive Photon calls at least `intervalMs` apart and refuses to start one after
+ * Starts consecutive geocoder calls at least `intervalMs` apart and refuses to start one after
  * `deadlineAt` (503 GEOCODING_UNAVAILABLE). The deadline error is thrown here, never by `call`,
- * so a stop lookup can absorb Photon failures and still stop at the deadline.
+ * so a stop lookup can absorb geocoder failures and still stop at the deadline.
  */
-function photonPacer(intervalMs: number, deadlineAt: number): Paced {
+function geocodePacer(intervalMs: number, deadlineAt: number): Paced {
   let nextStart = 0;
   return async (call) => {
     const wait = nextStart - Date.now();
@@ -98,7 +103,10 @@ function photonPacer(intervalMs: number, deadlineAt: number): Paced {
   };
 }
 
-/** What `geocodeCandidates` throws when Photon fails (network, timeout, non-2xx, bad body). */
+/**
+ * What `geocodeCandidates` throws when the lookup fails: Photon failed (network, timeout, non-2xx,
+ * bad body) after LocationIQ was unavailable or was not used (plan 34 §4.3).
+ */
 function isPhotonFailure(error: unknown): boolean {
   return error instanceof AppError && error.code === "GEOCODING_UNAVAILABLE";
 }
@@ -148,8 +156,14 @@ function chooseDestination(
  * matched an Indonesian village): the first region or city with an extent, else the first region
  * or city, else the first candidate. A Photon failure here still fails the draft (503, A-D9).
  */
-async function findDestination(paced: Paced, query: string): Promise<ChosenDestination> {
-  const candidates = await paced(() => geocodeCandidates(query));
+async function findDestination(
+  paced: Paced,
+  query: string,
+  progress: DraftProgress,
+): Promise<ChosenDestination> {
+  const candidates = await paced(() =>
+    geocodeCandidates(query, undefined, { onSource: countSource(progress) }),
+  );
   const match =
     candidates.find((candidate) => isArea(candidate) && candidate.extent) ??
     candidates.find(isArea) ??
@@ -167,6 +181,8 @@ function pickedDestination(name: string, place: PlanDraftDestinationPlace): Chos
 }
 
 interface DraftProgress {
+  /** Lookups (destination and stops) by the source that answered (plan 34 §4.3). */
+  geocodeSources: Record<GeocodeSource, number>;
   /** Provider calls made so far (1 or 2). */
   calls: number;
   /** Stops dropped as NOT_FOUND because their Photon lookup failed (A-D9). */
@@ -207,6 +223,12 @@ async function generateNormalizedDraft(
   throw aiDraftFailedError();
 }
 
+function countSource(progress: DraftProgress): (source: GeocodeSource) => void {
+  return (source) => {
+    progress.geocodeSources[source] += 1;
+  };
+}
+
 function found(candidate: GeocodeCandidate): ItemGeocode {
   return {
     status: "FOUND",
@@ -240,7 +262,10 @@ async function geocodeItem(
   const { destination, radiusKm } = chosen;
   const near = { latitude: destination.latitude, longitude: destination.longitude };
   const candidates = await paced(() =>
-    geocodeCandidates(item.searchQuery, near).catch((error: unknown) => {
+    geocodeCandidates(item.searchQuery, near, {
+      withinKm: radiusKm,
+      onSource: countSource(progress),
+    }).catch((error: unknown) => {
       if (isPhotonFailure(error)) return null;
       throw error;
     }),
@@ -296,14 +321,15 @@ export async function generatePlanDraft(
     photonErrors: 0,
     photonErrorStreak: 0,
     skippedAfterPhotonErrors: 0,
+    geocodeSources: { locationiq: 0, photon: 0, photon_fallback: 0 },
   };
   let logged = false;
 
   try {
-    const paced = photonPacer(GEOCODE_PACING.intervalMs, startedAt + DRAFT_DEADLINE.ms);
+    const paced = geocodePacer(GEOCODE_PACING.intervalMs, startedAt + DRAFT_DEADLINE.ms);
     const chosen = input.destinationPlace
       ? pickedDestination(input.destination, input.destinationPlace)
-      : await findDestination(paced, input.destination);
+      : await findDestination(paced, input.destination, progress);
     const { destination } = chosen;
     // Where the time goes (plan 29 §5.5): destination lookup, AI calls, Photon lookups of the stops.
     const destinationDoneAt = Date.now();
@@ -342,6 +368,7 @@ export async function generatePlanDraft(
       emptyDays: result.draft.emptyDays.length,
       destinationHasExtent: destination.extent !== null,
       destinationPicked: input.destinationPlace !== undefined,
+      geocodeSources: progress.geocodeSources,
     });
     logged = true;
     if (!usable) throw photonCaused ? photonUnavailableForStops() : aiDraftFailedError();
@@ -354,6 +381,7 @@ export async function generatePlanDraft(
         durationMs: Date.now() - startedAt,
         droppedPhotonError: progress.photonErrors,
         skippedAfterPhotonErrors: progress.skippedAfterPhotonErrors,
+        geocodeSources: progress.geocodeSources,
       });
     }
     throw error;

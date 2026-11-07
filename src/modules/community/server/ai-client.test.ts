@@ -179,6 +179,16 @@ describe("PROVIDER_OPTIONS (plan 29 §6.2)", () => {
       jsonMode: "json_schema",
       params: { max_tokens: 8000, temperature: 0.4, reasoning_effort: "low" },
     },
+    openrouter: {
+      baseURL: "https://openrouter.ai/api/v1",
+      model: "openai/gpt-6-luna",
+      jsonMode: "json_schema",
+      params: {
+        max_tokens: 8000,
+        reasoning: { effort: "low" },
+        provider: { require_parameters: true },
+      },
+    },
     custom: {
       baseURL: "http://localhost:11434/v1",
       model: "local-model",
@@ -206,7 +216,17 @@ describe("PROVIDER_OPTIONS (plan 29 §6.2)", () => {
         { ok: true },
       );
 
-      expect(constructed).toEqual([{ apiKey: "k", baseURL: row.baseURL, maxRetries: 0 }]);
+      expect(constructed).toEqual([
+        {
+          apiKey: "k",
+          baseURL: row.baseURL,
+          maxRetries: 0,
+          // OpenRouter app identification; HTTP-Referer is added only when APP_URL parses.
+          ...(name === "openrouter"
+            ? { defaultHeaders: expect.objectContaining({ "X-Title": "TripShare" }) }
+            : {}),
+        },
+      ]);
       expect(create).toHaveBeenCalledTimes(1);
       const [body, requestOptions] = create.mock.calls[0];
       expect(requestOptions).toEqual({ timeout: AI_REQUEST_TIMEOUT_MS });
@@ -392,6 +412,7 @@ describe("reply handling", () => {
       event: "ai_completion",
       provider: "gemini",
       model: "test-model",
+      servedModel: "m",
       attempts: 1,
       durationMs: expect.any(Number),
       finishReason: "stop",
@@ -565,6 +586,7 @@ describe("streamChat (plan 32 §4.3)", () => {
       event: "ai_stream",
       provider: "gemini",
       model: "test-model",
+      servedModel: "m",
       attempts: 1,
       durationMs: expect.any(Number),
       finishReason: "stop",
@@ -574,6 +596,249 @@ describe("streamChat (plan 32 §4.3)", () => {
       expect(line).not.toContain("system-secret");
       expect(line).not.toContain("user-secret");
       expect(line).not.toContain("reply-secret");
+    }
+  });
+});
+
+describe("OpenRouter fallback models and headers (Wave E, plan 34 §4.4)", () => {
+  function openRouter(fallbackModels?: string[]) {
+    return createOpenAiCompatibleProvider({
+      provider: "openrouter",
+      apiKey: "k",
+      baseUrl: "https://openrouter.ai/api/v1",
+      model: "openai/gpt-6-luna",
+      fallbackModels,
+      appUrl: "https://www.tripshare.tech",
+    });
+  }
+
+  it("sends models = [AI_MODEL, ...fallbacks] in generateJson and streamChat, with headers", async () => {
+    create.mockResolvedValueOnce({ ...completion("{}"), model: "google/gemini-3.5-flash-lite" });
+    const json = openRouter(["google/gemini-3.5-flash-lite"]);
+    await json.generateJson("s", "{}", SCHEMA);
+    expect(constructed[0]).toEqual({
+      apiKey: "k",
+      baseURL: "https://openrouter.ai/api/v1",
+      maxRetries: 0,
+      defaultHeaders: { "HTTP-Referer": "https://www.tripshare.tech", "X-Title": "TripShare" },
+    });
+    expect(create.mock.calls[0][0]).toMatchObject({
+      model: "openai/gpt-6-luna",
+      models: ["openai/gpt-6-luna", "google/gemini-3.5-flash-lite"],
+      reasoning: { effort: "low" },
+      provider: { require_parameters: true },
+      response_format: { type: "json_schema", json_schema: { strict: true } },
+    });
+
+    create.mockResolvedValueOnce(chunks({ ...chunk("hi", "stop"), model: "openai/gpt-6-luna" }));
+    await collect(await json.streamChat(CHAT, { maxOutputTokens: 100 }));
+    expect(create.mock.calls[1][0]).toMatchObject({
+      stream: true,
+      models: ["openai/gpt-6-luna", "google/gemini-3.5-flash-lite"],
+    });
+
+    const lines = logs.flatMap((spy) => spy.mock.calls.map((call) => JSON.parse(String(call[0]))));
+    expect(lines.find((line) => line.event === "ai_completion")).toMatchObject({
+      model: "openai/gpt-6-luna",
+      servedModel: "google/gemini-3.5-flash-lite",
+    });
+    expect(lines.find((line) => line.event === "ai_stream")).toMatchObject({
+      servedModel: "openai/gpt-6-luna",
+    });
+  });
+
+  it("sends no models list without fallbacks, and never for other providers", async () => {
+    create.mockResolvedValue(completion("{}"));
+    await openRouter().generateJson("s", "{}", SCHEMA);
+    expect(create.mock.calls[0][0]).not.toHaveProperty("models");
+
+    await createOpenAiCompatibleProvider({
+      provider: "gemini",
+      apiKey: "k",
+      baseUrl: "https://g.example/v1",
+      model: "gemini-3.5-flash-lite",
+      fallbackModels: ["x/y"],
+    }).generateJson("s", "{}", SCHEMA);
+    expect(create.mock.calls[1][0]).not.toHaveProperty("models");
+    expect(constructed[1]).not.toHaveProperty("defaultHeaders");
+  });
+
+  it("resolveAiProviderConfig keeps AI_FALLBACK_MODELS for every provider", () => {
+    expect(
+      resolveAiProviderConfig({
+        AI_API_KEY: "k",
+        AI_PROVIDER: "openrouter",
+        AI_FALLBACK_MODELS: ["google/gemini-3.5-flash-lite"],
+      }),
+    ).toEqual({
+      provider: "openrouter",
+      apiKey: "k",
+      baseUrl: "https://openrouter.ai/api/v1",
+      model: "openai/gpt-6-luna",
+      fallbackModels: ["google/gemini-3.5-flash-lite"],
+    });
+    expect(
+      resolveAiProviderConfig({
+        AI_API_KEY: "k",
+        AI_PROVIDER: "gemini",
+        AI_FALLBACK_MODELS: ["x/y"],
+      }),
+    ).toMatchObject({ provider: "gemini", fallbackModels: ["x/y"] });
+    expect(resolveAiProviderConfig({ AI_API_KEY: "k", AI_PROVIDER: "gemini" })).not.toHaveProperty(
+      "fallbackModels",
+    );
+  });
+
+  it("maps 402 (no credit) to 503 AI_UNAVAILABLE without a retry", async () => {
+    create.mockRejectedValueOnce(
+      APIError.generate(
+        402,
+        { error: { message: "Insufficient credits" } },
+        undefined,
+        new Headers(),
+      ),
+    );
+    await expect(openRouter().generateJson("s", "{}", SCHEMA)).rejects.toMatchObject({
+      code: "AI_UNAVAILABLE",
+      status: 503,
+    });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("model fallback for direct providers (Wave E, free Gemini, 2026-11-07)", () => {
+  const overloaded = () => new InternalServerError(503, undefined, "overloaded", new Headers());
+
+  function gemini(fallbackModels: string[] = ["gemini-3.1-flash-lite"]) {
+    return createOpenAiCompatibleProvider({
+      provider: "gemini",
+      apiKey: "k",
+      baseUrl: "https://g.example/v1",
+      model: "gemini-3.5-flash-lite",
+      fallbackModels,
+    });
+  }
+
+  function warnings() {
+    return logs
+      .flatMap((spy) => spy.mock.calls.map((call) => JSON.parse(String(call[0]))))
+      .filter((line) => line.event === "ai_provider_unavailable");
+  }
+
+  beforeEach(() => {
+    AI_SERVER_ERROR_RETRY.delayMs = 0;
+  });
+
+  it("calls the next model at once when the first is overloaded (503) or out of quota (429)", async () => {
+    for (const failure of [
+      overloaded(),
+      new RateLimitError(429, undefined, "quota", new Headers()),
+    ]) {
+      create.mockReset();
+      create.mockRejectedValueOnce(failure).mockResolvedValueOnce({
+        ...completion('{"ok":true}'),
+        model: "gemini-3.1-flash-lite",
+      });
+      await expect(gemini().generateJson("s", "{}", SCHEMA)).resolves.toEqual({ ok: true });
+      expect(create.mock.calls.map(([body]) => body.model)).toEqual([
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+      ]);
+      // Same request otherwise, and no OpenRouter field.
+      expect(create.mock.calls[1][0]).toMatchObject({ response_format: { type: "json_schema" } });
+      expect(create.mock.calls[1][0]).not.toHaveProperty("models");
+    }
+    expect(warnings().at(-1)).toMatchObject({
+      model: "gemini-3.5-flash-lite",
+      status: 429,
+      retrying: true,
+      nextModel: "gemini-3.1-flash-lite",
+    });
+    const lines = logs.flatMap((spy) => spy.mock.calls.map((call) => JSON.parse(String(call[0]))));
+    expect(lines.filter((line) => line.event === "ai_completion").at(-1)).toMatchObject({
+      model: "gemini-3.5-flash-lite",
+      servedModel: "gemini-3.1-flash-lite",
+      attempts: 2,
+    });
+  });
+
+  it("gives up after the last model's single retry: three calls, then 503 AI_UNAVAILABLE", async () => {
+    create.mockRejectedValue(overloaded());
+    await expect(gemini().generateJson("s", "{}", SCHEMA)).rejects.toMatchObject({
+      code: "AI_UNAVAILABLE",
+      status: 503,
+    });
+    expect(create.mock.calls.map(([body]) => body.model)).toEqual([
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-3.1-flash-lite",
+    ]);
+  });
+
+  it("does not try the next model after a slow failure, so a draft stays inside maxDuration", async () => {
+    AI_SERVER_ERROR_RETRY.maxFailedAfterMs = -1; // every failure counts as slow
+    create.mockRejectedValue(overloaded());
+    await expect(gemini().generateJson("s", "{}", SCHEMA)).rejects.toMatchObject({
+      code: "AI_UNAVAILABLE",
+    });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(warnings().at(-1)).toMatchObject({ retrying: false });
+    expect(warnings().at(-1)).not.toHaveProperty("nextModel");
+  });
+
+  it("does not fall back on a request error (400) and keeps the old single retry without fallbacks", async () => {
+    create.mockRejectedValueOnce(new BadRequestError(400, undefined, "bad request", new Headers()));
+    await expect(gemini().generateJson("s", "{}", SCHEMA)).rejects.toBeInstanceOf(BadRequestError);
+    expect(create).toHaveBeenCalledTimes(1);
+
+    create.mockReset();
+    create.mockRejectedValue(overloaded());
+    await expect(gemini([]).generateJson("s", "{}", SCHEMA)).rejects.toMatchObject({
+      code: "AI_UNAVAILABLE",
+    });
+    expect(create.mock.calls.map(([body]) => body.model)).toEqual([
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash-lite",
+    ]);
+  });
+
+  it("streamChat falls back the same way and logs the served model", async () => {
+    create
+      .mockRejectedValueOnce(overloaded())
+      .mockResolvedValueOnce(chunks({ ...chunk("hi", "stop"), model: "gemini-3.1-flash-lite" }));
+    expect(await collect(await gemini().streamChat(CHAT, { maxOutputTokens: 100 }))).toEqual([
+      "hi",
+    ]);
+    expect(create.mock.calls.map(([body]) => body.model)).toEqual([
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+    ]);
+    const lines = logs.flatMap((spy) => spy.mock.calls.map((call) => JSON.parse(String(call[0]))));
+    expect(lines.find((line) => line.event === "ai_stream")).toMatchObject({
+      servedModel: "gemini-3.1-flash-lite",
+      attempts: 2,
+    });
+  });
+
+  it("OpenRouter keeps one call: its own models list does the fallback", async () => {
+    create.mockRejectedValue(overloaded());
+    const openRouter = createOpenAiCompatibleProvider({
+      provider: "openrouter",
+      apiKey: "k",
+      baseUrl: "https://openrouter.ai/api/v1",
+      model: "google/gemini-3.5-flash-lite",
+      fallbackModels: ["openai/gpt-6-luna"],
+    });
+    await expect(openRouter.generateJson("s", "{}", SCHEMA)).rejects.toMatchObject({
+      code: "AI_UNAVAILABLE",
+    });
+    // One call plus the existing single retry, both with the full models list.
+    expect(create).toHaveBeenCalledTimes(2);
+    for (const [body] of create.mock.calls) {
+      expect(body).toMatchObject({
+        model: "google/gemini-3.5-flash-lite",
+        models: ["google/gemini-3.5-flash-lite", "openai/gpt-6-luna"],
+      });
     }
   });
 });

@@ -4,11 +4,13 @@ import {
   parseAiEnvironment,
   parseAuthEnvironment,
   parseGeocodingEnvironment,
+  parseLocationIqEnvironment,
   parsePhotoEnvironment,
   parseServerEnvironment,
   type AiEnvironment,
   type AuthEnvironment,
   type GeocodingEnvironment,
+  type LocationIqEnvironment,
   type PhotoEnvironment,
   type ServerEnvironment,
 } from "@/shared/env/schema";
@@ -62,6 +64,15 @@ export function getAiEnvironment(): AiEnvironment {
     AI_PROVIDER: process.env.AI_PROVIDER,
     AI_BASE_URL: process.env.AI_BASE_URL,
     AI_MODEL: process.env.AI_MODEL,
+    AI_FALLBACK_MODELS: process.env.AI_FALLBACK_MODELS,
+  });
+}
+
+/** Wave E (plan 34 §4.1). Read at call time so tests can turn LocationIQ on and off. */
+export function getLocationIqEnvironment(): LocationIqEnvironment {
+  return parseLocationIqEnvironment({
+    LOCATIONIQ_API_KEY: process.env.LOCATIONIQ_API_KEY,
+    LOCATIONIQ_BASE_URL: process.env.LOCATIONIQ_BASE_URL,
   });
 }
 

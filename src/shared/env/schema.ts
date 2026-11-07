@@ -58,11 +58,57 @@ export const geocodingEnvironmentSchema = z.object({
     .transform((value) => value ?? DEFAULT_GEOCODING_BASE_URL),
 });
 
-export const AI_PROVIDERS = ["gemini", "openai", "deepseek", "groq", "custom"] as const;
+const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
+
+const optionalHttpUrl = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .url()
+    .refine((value) => /^https?:\/\//i.test(value))
+    .optional(),
+);
+
+// Wave E (plan 34 E-D12): eu1 is the closer of LocationIQ's two regions to Vercel sin1.
+export const DEFAULT_LOCATIONIQ_BASE_URL = "https://eu1.locationiq.com";
+
+// Wave E (plan 34 §4.1). Without a key every lookup uses Photon, as before Wave E.
+export const locationIqEnvironmentSchema = z.object({
+  LOCATIONIQ_API_KEY: optionalNonEmptyString,
+  LOCATIONIQ_BASE_URL: optionalHttpUrl.transform((value) =>
+    (value ?? DEFAULT_LOCATIONIQ_BASE_URL).replace(/\/+$/, ""),
+  ),
+});
+
+export const AI_PROVIDERS = [
+  "gemini",
+  "openai",
+  "deepseek",
+  "groq",
+  "openrouter",
+  "custom",
+] as const;
 export type AiProviderName = (typeof AI_PROVIDERS)[number];
 export const DEFAULT_AI_PROVIDER: AiProviderName = "gemini";
 
-const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
+export const AI_FALLBACK_MODELS_MAX = 3;
+const MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
+
+// Comma list of model ids tried after AI_MODEL when it is unavailable (plan 34 E-D5, revised
+// 2026-11-07): OpenRouter walks it itself; other providers call the next model with the same key.
+const aiFallbackModels = z.preprocess(
+  (value) =>
+    typeof value === "string"
+      ? value.trim() === ""
+        ? undefined
+        : value.split(",").map((part) => part.trim())
+      : value,
+  z
+    .array(z.string().regex(MODEL_ID_PATTERN, "Expected comma-separated model ids."))
+    .min(1)
+    .max(AI_FALLBACK_MODELS_MAX)
+    .optional(),
+);
 
 // AI-01 plan draft (plan 29 §6.2). Without AI_API_KEY the feature is hidden. AI_PROVIDER picks
 // the JSON mode, request parameters and the default base URL and model; `custom` has no defaults.
@@ -72,15 +118,9 @@ export const aiEnvironmentSchema = z
     AI_PROVIDER: z
       .preprocess(emptyToUndefined, z.enum(AI_PROVIDERS).optional())
       .transform((value) => value ?? DEFAULT_AI_PROVIDER),
-    AI_BASE_URL: z.preprocess(
-      emptyToUndefined,
-      z
-        .string()
-        .url()
-        .refine((value) => /^https?:\/\//i.test(value))
-        .optional(),
-    ),
+    AI_BASE_URL: optionalHttpUrl,
     AI_MODEL: optionalNonEmptyString,
+    AI_FALLBACK_MODELS: aiFallbackModels,
   })
   .superRefine((value, context) => {
     if (value.AI_PROVIDER !== "custom") return;
@@ -107,6 +147,7 @@ export const photoEnvironmentSchema = z.object({
 export type ServerEnvironment = z.infer<typeof serverEnvironmentSchema>;
 export type AuthEnvironment = z.infer<typeof authEnvironmentSchema>;
 export type GeocodingEnvironment = z.infer<typeof geocodingEnvironmentSchema>;
+export type LocationIqEnvironment = z.infer<typeof locationIqEnvironmentSchema>;
 export type AiEnvironment = z.infer<typeof aiEnvironmentSchema>;
 export type PhotoEnvironment = z.infer<typeof photoEnvironmentSchema>;
 
@@ -120,6 +161,10 @@ export function parseAuthEnvironment(input: unknown): AuthEnvironment {
 
 export function parseGeocodingEnvironment(input: unknown): GeocodingEnvironment {
   return parseEnvironment(geocodingEnvironmentSchema, input);
+}
+
+export function parseLocationIqEnvironment(input: unknown): LocationIqEnvironment {
+  return parseEnvironment(locationIqEnvironmentSchema, input);
 }
 
 export function parseAiEnvironment(input: unknown): AiEnvironment {

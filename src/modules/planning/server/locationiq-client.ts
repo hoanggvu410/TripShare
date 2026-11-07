@@ -1,0 +1,247 @@
+import "server-only";
+
+import { z } from "zod";
+
+import {
+  CATEGORY_MAX_LENGTH,
+  CITY_PLACE_VALUES,
+  LOCALITY_PLACE_VALUES,
+  NAME_MAX_LENGTH,
+  REGION_PLACE_VALUES,
+  isValidCoordinate,
+  joinAddress,
+  truncate,
+} from "@/modules/planning/server/geocode-common";
+import type {
+  GeocodeCandidate,
+  GeocodeExtent,
+  GeocodePlaceKind,
+} from "@/modules/planning/server/place-search-service";
+import { getLocationIqEnvironment } from "@/shared/env/server";
+
+// LocationIQ forward geocoding (plan 34 §4.2). Server-only; called only through geocodeCandidates.
+
+export const LOCATIONIQ_LIMIT = 5;
+const TIMEOUT_MS = 5_000;
+const REVALIDATE_SECONDS = 86_400; // free plan allows caching request–response pairs for 48 h
+const VIEWBOX_DEGREES = 0.6;
+/** Wait before the one retry after 429 "Rate Limited Second" (free plan: 2 requests/second). */
+export const LOCATIONIQ_RETRY = { delayMs: 1_100 };
+
+export interface LocationIqResult {
+  lat: string;
+  lon: string;
+  display_name: string;
+  class?: string;
+  type?: string;
+  boundingbox?: [string, string, string, string];
+  address?: Record<string, string>;
+  namedetails?: Record<string, string>;
+}
+
+/** Network error, timeout, 401/403, 5xx, 429 after the retry, or a body of the wrong shape. */
+export class LocationIqUnavailable extends Error {
+  readonly status: number | null;
+
+  constructor(status: number | null) {
+    super(`LocationIQ unavailable${status === null ? "" : ` (${status})`}`);
+    this.name = "LocationIqUnavailable";
+    this.status = status;
+  }
+}
+
+const textRecord = z.preprocess(
+  (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {}),
+  z.record(z.string(), z.unknown()),
+);
+
+const resultSchema = z.object({
+  lat: z.coerce.number(),
+  lon: z.coerce.number(),
+  display_name: z.string().optional().catch(undefined),
+  class: z.string().optional().catch(undefined),
+  type: z.string().optional().catch(undefined),
+  boundingbox: z.array(z.coerce.number()).length(4).optional().catch(undefined),
+  address: textRecord.optional(),
+  namedetails: textRecord.optional(),
+});
+
+/** Non-blank trimmed string values only. */
+function texts(record: Record<string, unknown> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(record ?? {})) {
+    if (typeof value === "string" && value.trim()) out[key] = value.trim();
+  }
+  return out;
+}
+
+// O1 (2026-11-06, 5 real results): boundingbox is [south, north, west, east].
+function mapExtent(box: number[] | undefined): GeocodeExtent | null {
+  if (!box) return null;
+  const [south, north, west, east] = box;
+  if (!isValidCoordinate(south, west) || !isValidCoordinate(north, east) || south > north) {
+    return null;
+  }
+  return { west, south, east, north };
+}
+
+const REGION_TYPES = new Set([...REGION_PLACE_VALUES]);
+
+function mapKind(osmClass: string | undefined, type: string | undefined): GeocodePlaceKind {
+  if (osmClass === "boundary") return "region";
+  if (!type) return "other";
+  if (REGION_TYPES.has(type)) return "region";
+  if (CITY_PLACE_VALUES.has(type)) return "city";
+  if (osmClass === "place" && LOCALITY_PLACE_VALUES.has(type)) return "locality";
+  return "other";
+}
+
+/** Maps one LocationIQ search result, or `null` when it cannot become a Place. Pure. */
+export function mapLocationIqResult(result: unknown): GeocodeCandidate | null {
+  const parsed = resultSchema.safeParse(result);
+  if (!parsed.success) return null;
+  const { lat: latitude, lon: longitude } = parsed.data;
+  if (!isValidCoordinate(latitude, longitude)) return null;
+
+  const address = texts(parsed.data.address);
+  const names = texts(parsed.data.namedetails);
+  const firstPart = parsed.data.display_name?.split(",")[0]?.trim();
+  const rawName = names.name ?? (firstPart || undefined);
+  if (!rawName) return null;
+
+  const road = address.road
+    ? [address.road, address.house_number].filter(Boolean).join(" ")
+    : undefined;
+  const category = parsed.data.type?.replace(/_/g, " ").trim();
+  const code = address.country_code?.toUpperCase();
+
+  return {
+    name: truncate(rawName, NAME_MAX_LENGTH),
+    address: joinAddress(
+      [road, address.suburb, address.city ?? address.town, address.state, address.country],
+      rawName,
+    ),
+    latitude,
+    longitude,
+    category: category ? truncate(category, CATEGORY_MAX_LENGTH) : null,
+    countryCode: code && /^[A-Z]{2}$/.test(code) ? code : null,
+    state: address.state ?? null,
+    country: address.country ?? null,
+    extent: mapExtent(parsed.data.boundingbox),
+    kind: mapKind(parsed.data.class, parsed.data.type),
+  };
+}
+
+/** Up to five usable results, deduped by name and coordinates rounded to five decimals. */
+export function mapLocationIqResponse(body: unknown): GeocodeCandidate[] {
+  if (!Array.isArray(body)) throw new LocationIqUnavailable(null);
+  const candidates: GeocodeCandidate[] = [];
+  const seen = new Set<string>();
+  for (const row of body) {
+    const candidate = mapLocationIqResult(row);
+    if (!candidate) continue;
+    const key = `${candidate.name}|${candidate.latitude.toFixed(5)}|${candidate.longitude.toFixed(5)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    candidates.push(candidate);
+    if (candidates.length === LOCATIONIQ_LIMIT) break;
+  }
+  return candidates;
+}
+
+function searchUrl(
+  baseUrl: string,
+  key: string,
+  query: string,
+  bias?: { latitude: number; longitude: number },
+): string {
+  // No `accept-language`: local names, like Photon.
+  const params = new URLSearchParams({
+    key,
+    q: query,
+    format: "json",
+    limit: String(LOCATIONIQ_LIMIT),
+    addressdetails: "1",
+    normalizeaddress: "1",
+    namedetails: "1",
+    dedupe: "1",
+  });
+  if (bias) {
+    const d = VIEWBOX_DEGREES;
+    params.set(
+      "viewbox",
+      // Rounded (~1 m) so float noise does not change the URL and its Data Cache key.
+      [bias.longitude - d, bias.latitude + d, bias.longitude + d, bias.latitude - d]
+        .map((value) => String(Number(value.toFixed(5))))
+        .join(","),
+    );
+    params.set("bounded", "0");
+  }
+  return `${baseUrl}/v1/search?${params.toString()}`;
+}
+
+/** Never logs the query or the key. */
+function logUnavailable(status: number | null): void {
+  console.warn(JSON.stringify({ level: "warn", event: "geocode_locationiq_unavailable", status }));
+}
+
+async function requestOnce(url: string): Promise<Response> {
+  try {
+    return await fetch(url, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      // Next Data Cache: only 200 responses are stored.
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
+  } catch {
+    logUnavailable(null);
+    throw new LocationIqUnavailable(null);
+  }
+}
+
+async function isPerSecondLimit(response: Response): Promise<boolean> {
+  try {
+    const body = (await response.clone().json()) as { error?: unknown };
+    return typeof body.error === "string" && /second/i.test(body.error);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * LocationIQ candidates for a normalized, non-blank query. `"NO_RESULT"` for 404 "Unable to
+ * geocode". A 429 "Rate Limited Second" is retried once after `LOCATIONIQ_RETRY.delayMs`; every
+ * other failure throws `LocationIqUnavailable`. Requires LOCATIONIQ_API_KEY.
+ */
+export async function locationIqCandidates(
+  query: string,
+  bias?: { latitude: number; longitude: number },
+): Promise<GeocodeCandidate[] | "NO_RESULT"> {
+  const { LOCATIONIQ_API_KEY: key, LOCATIONIQ_BASE_URL: baseUrl } = getLocationIqEnvironment();
+  if (!key) throw new LocationIqUnavailable(null);
+  const url = searchUrl(baseUrl, key, query, bias);
+
+  let response = await requestOnce(url);
+  if (response.status === 429 && (await isPerSecondLimit(response))) {
+    await new Promise((resolve) => setTimeout(resolve, LOCATIONIQ_RETRY.delayMs));
+    response = await requestOnce(url);
+  }
+  if (response.status === 404) return "NO_RESULT";
+  if (!response.ok) {
+    logUnavailable(response.status);
+    throw new LocationIqUnavailable(response.status);
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    logUnavailable(response.status);
+    throw new LocationIqUnavailable(response.status);
+  }
+  try {
+    return mapLocationIqResponse(body);
+  } catch (error) {
+    logUnavailable(response.status);
+    throw error;
+  }
+}

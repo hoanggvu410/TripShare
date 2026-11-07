@@ -10,18 +10,35 @@ import type {
 import type { PlaceSearchQueryInput } from "@/modules/planning/domain/validation";
 import { requirePlanAccess } from "@/modules/planning/server/plan-access";
 import { prisma } from "@/shared/db";
-import { getAuthEnvironment, getGeocodingEnvironment } from "@/shared/env/server";
+import {
+  CATEGORY_MAX_LENGTH,
+  CITY_PLACE_VALUES,
+  LOCALITY_PLACE_VALUES,
+  NAME_MAX_LENGTH,
+  REGION_PLACE_VALUES,
+  distanceBetweenKm,
+  isValidCoordinate,
+  joinAddress,
+  sameText,
+  truncate,
+} from "@/modules/planning/server/geocode-common";
+import {
+  LocationIqUnavailable,
+  locationIqCandidates,
+} from "@/modules/planning/server/locationiq-client";
+import {
+  getAuthEnvironment,
+  getGeocodingEnvironment,
+  getLocationIqEnvironment,
+} from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
+import { logUnexpectedError } from "@/shared/http/log";
+import { RATE_LIMITS, consumeRateLimit } from "@/shared/http/rate-limit";
 
 export const PLACE_SEARCH_LIMIT = 5;
 const UPSTREAM_TIMEOUT_MS = 5_000;
 const UPSTREAM_REVALIDATE_SECONDS = 86_400;
 const USER_AGENT_PRODUCT = "TripShare/0.1";
-
-// Limits match createPlaceSchema so a selected result can be saved unchanged.
-const NAME_MAX_LENGTH = 160;
-const ADDRESS_MAX_LENGTH = 500;
-const CATEGORY_MAX_LENGTH = 80;
 
 const photonFeatureSchema = z.object({
   geometry: z.object({
@@ -64,48 +81,9 @@ function geocodingUnavailable(): AppError {
   });
 }
 
-/** Cuts to at most `max` UTF-16 units without leaving a lone high surrogate. */
-function truncate(value: string, max: number): string {
-  if (value.length <= max) return value;
-  let cut = value.slice(0, max);
-  const last = cut.charCodeAt(cut.length - 1);
-  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
-  return cut.trimEnd();
-}
-
-function sameText(left: string, right: string): boolean {
-  return left.toLocaleLowerCase() === right.toLocaleLowerCase();
-}
-
 function streetLine(properties: PhotonProperties): string | undefined {
   if (!properties.street) return undefined;
   return [properties.street, properties.housenumber].filter(Boolean).join(" ");
-}
-
-function composeAddress(properties: PhotonProperties, name: string): string | null {
-  const parts: string[] = [];
-  for (const part of [
-    streetLine(properties),
-    properties.district,
-    properties.city,
-    properties.state,
-    properties.country,
-  ]) {
-    if (!part || sameText(part, name) || parts.some((kept) => sameText(kept, part))) continue;
-    parts.push(part);
-  }
-  return parts.length > 0 ? truncate(parts.join(", "), ADDRESS_MAX_LENGTH) : null;
-}
-
-function isValidCoordinate(latitude: number, longitude: number): boolean {
-  return (
-    Number.isFinite(latitude) &&
-    Number.isFinite(longitude) &&
-    latitude >= -90 &&
-    latitude <= 90 &&
-    longitude >= -180 &&
-    longitude <= 180
-  );
 }
 
 /** Maps one Photon GeoJSON feature to a result, or `null` when it cannot become a Place. */
@@ -124,7 +102,16 @@ export function mapPhotonFeature(feature: unknown): PlaceSearchResultDto | null 
   const category = properties.osm_value?.replace(/_/g, " ").trim();
   return {
     name,
-    address: composeAddress(properties, rawName),
+    address: joinAddress(
+      [
+        streetLine(properties),
+        properties.district,
+        properties.city,
+        properties.state,
+        properties.country,
+      ],
+      rawName,
+    ),
     latitude,
     longitude,
     category: category ? truncate(category, CATEGORY_MAX_LENGTH) : null,
@@ -247,19 +234,6 @@ export async function searchPlaces(
  */
 export type GeocodePlaceKind = "region" | "city" | "locality" | "other";
 
-const REGION_PLACE_VALUES = new Set(["state", "province", "region", "county", "country"]);
-const CITY_PLACE_VALUES = new Set(["city", "town", "municipality"]);
-const LOCALITY_PLACE_VALUES = new Set([
-  "village",
-  "hamlet",
-  "suburb",
-  "quarter",
-  "neighbourhood",
-  "borough",
-  "locality",
-  "isolated_dwelling",
-  "city_block",
-]);
 // Photon's own `type` (house, street, locality, district, city, county, state, country, other),
 // used when the OSM tag says nothing about the kind.
 const REGION_PHOTON_TYPES = new Set(["state", "county", "country"]);
@@ -335,22 +309,121 @@ function toCandidate({ result, feature }: UsableFeature): GeocodeCandidate {
   };
 }
 
-/**
- * The usable Photon matches for a free-text query (up to five, Photon's order), without Trip
- * access (AI-01 plan drafts). Same request, mapping, dedupe and Data Cache as `searchPlaces`;
- * `bias` ranks results near a point. Empty when nothing matches or the query is blank; Photon
- * failures throw GEOCODING_UNAVAILABLE. The query is never logged.
- */
-export async function geocodeCandidates(
-  query: string,
+async function photonCandidates(
+  q: string,
   bias?: { latitude: number; longitude: number },
 ): Promise<GeocodeCandidate[]> {
-  const q = normalizedQuery(query);
-  if (!q) return [];
   const body = await fetchPhoton(
     photonUrl(bias ? { q, lat: bias.latitude, lon: bias.longitude } : { q }),
   );
   return usablePhotonFeatures(body).map(toCandidate);
+}
+
+export type GeocodeSource = "locationiq" | "photon" | "photon_fallback";
+export type GeocodeFallbackReason = "unavailable" | "day_cap" | "no_result" | "outside_radius";
+
+export interface GeocodeOptions {
+  /** With `bias`: LocationIQ results all farther than this from `bias` also try Photon. */
+  withinKm?: number;
+  /** Told which source answered (plan-draft log counts). */
+  onSource?: (source: GeocodeSource) => void;
+}
+
+/** One line per lookup, without the query (plan 34 §4.3). */
+function logGeocode(source: GeocodeSource, startedAt: number, reason?: GeocodeFallbackReason) {
+  console.info(
+    JSON.stringify({
+      level: "info",
+      event: "geocode",
+      source,
+      ...(reason ? { reason } : {}),
+      durationMs: Date.now() - startedAt,
+    }),
+  );
+}
+
+/** LocationIQ is on with a key; a broken LOCATIONIQ_* setting turns it off (logged), like env:ai. */
+function locationIqEnabled(): boolean {
+  try {
+    return Boolean(getLocationIqEnvironment().LOCATIONIQ_API_KEY);
+  } catch (error) {
+    logUnexpectedError(error, { route: "env:locationiq" });
+    return false;
+  }
+}
+
+/** Counts one LocationIQ request against the shared day cap; a counter fault allows it. */
+async function withinLocationIqDayCap(): Promise<boolean> {
+  try {
+    return (await consumeRateLimit(RATE_LIMITS.geocodeLocationIqDay, "global")).allowed;
+  } catch {
+    return true;
+  }
+}
+
+function fallbackReason(
+  located: GeocodeCandidate[] | "NO_RESULT",
+  bias: { latitude: number; longitude: number } | undefined,
+  withinKm: number | undefined,
+): GeocodeFallbackReason | null {
+  if (located === "NO_RESULT" || located.length === 0) return "no_result";
+  if (bias && withinKm !== undefined) {
+    const near = located.some((candidate) => distanceBetweenKm(bias, candidate) <= withinKm);
+    if (!near) return "outside_radius";
+  }
+  return null;
+}
+
+/**
+ * The usable matches for a free-text query (up to five), without Trip access (AI-01 plan drafts,
+ * Wave C assistant cards). Wave E (plan 34 §4.3): LocationIQ when LOCATIONIQ_API_KEY is set and
+ * the day cap allows; Photon otherwise, or when LocationIQ fails, finds nothing, or (with
+ * `withinKm`) finds nothing near `bias`. `bias` ranks results near a point. Empty when nothing
+ * matches or the query is blank; a Photon failure on the Photon path throws
+ * GEOCODING_UNAVAILABLE. The query is never logged.
+ */
+export async function geocodeCandidates(
+  query: string,
+  bias?: { latitude: number; longitude: number },
+  options: GeocodeOptions = {},
+): Promise<GeocodeCandidate[]> {
+  const q = normalizedQuery(query);
+  if (!q) return [];
+  const startedAt = Date.now();
+  const answer = (
+    source: GeocodeSource,
+    candidates: GeocodeCandidate[],
+    reason?: GeocodeFallbackReason,
+  ) => {
+    logGeocode(source, startedAt, reason);
+    options.onSource?.(source);
+    return candidates;
+  };
+
+  if (!locationIqEnabled()) {
+    return answer("photon", await photonCandidates(q, bias));
+  }
+  if (!(await withinLocationIqDayCap())) {
+    return answer("photon_fallback", await photonCandidates(q, bias), "day_cap");
+  }
+
+  let located: GeocodeCandidate[] | "NO_RESULT";
+  try {
+    located = await locationIqCandidates(q, bias);
+  } catch (error) {
+    if (!(error instanceof LocationIqUnavailable)) throw error;
+    return answer("photon_fallback", await photonCandidates(q, bias), "unavailable");
+  }
+
+  const reason = fallbackReason(located, bias, options.withinKm);
+  const kept = located === "NO_RESULT" ? [] : located;
+  if (reason === null) return answer("locationiq", kept);
+
+  // LocationIQ answered, so a Photon failure here keeps LocationIQ's (possibly empty) answer.
+  const photon = await photonCandidates(q, bias).catch(() => []);
+  return photon.length > 0
+    ? answer("photon_fallback", photon, reason)
+    : answer("locationiq", kept, reason);
 }
 
 export const DESTINATION_SUGGEST_LIMIT = 5;

@@ -130,7 +130,7 @@ const CASES = selectedCases.length
   : REQUESTS.map((raw, index) => ({ number: index + 1, raw }));
 
 /** Minimum gap between draft starts: at most 2 AI calls per draft keeps us under RPM 15. */
-const DRAFT_INTERVAL_MS = 9_000;
+const DRAFT_INTERVAL_MS = Number(process.env.AI_EVAL_INTERVAL_MS ?? 9_000);
 const models = (process.env.AI_EVAL_MODELS ?? process.env.AI_MODEL ?? "gemini-3.5-flash-lite")
   .split(",")
   .map((model) => model.trim())
@@ -211,6 +211,9 @@ describe.skipIf(!process.env.AI_API_KEY)("AI-01 E1 prompt evaluation", () => {
           destinationMs: summary.destinationMs ?? null,
           aiMs: summary.aiMs ?? null,
           geocodeMs: summary.geocodeMs ?? null,
+          // Wave E: which geocoder answered and which model OpenRouter used.
+          geocodeSources: summary.geocodeSources ?? null,
+          servedModels: completions.map((line) => line.servedModel ?? null),
           dropped: draft?.dropped ?? null,
           draft,
           unavailable: captured.filter((line) => line.event === "ai_provider_unavailable"),
@@ -221,7 +224,10 @@ describe.skipIf(!process.env.AI_API_KEY)("AI-01 E1 prompt evaluation", () => {
 
       await mkdir(outDir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-      await writeFile(path.join(outDir, `${model}-${stamp}.json`), JSON.stringify(rows, null, 2));
+      await writeFile(
+        path.join(outDir, `${model.replace(/[^\w.-]+/g, "_")}-${stamp}.json`),
+        JSON.stringify(rows, null, 2),
+      );
       process.stdout.write(
         `\n=== ${model} ===\n` +
           rows

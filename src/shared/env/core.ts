@@ -19,7 +19,10 @@ export function parseEnvironment<TSchema extends ZodType>(
   const result = schema.safeParse(input);
 
   if (!result.success) {
-    const variables = result.error.issues.map((issue) => issue.path.join(".") || "environment");
+    // Only the variable name: an item index (e.g. one bad id in a comma list) adds nothing useful.
+    const variables = result.error.issues.map((issue) =>
+      issue.path.length > 0 ? String(issue.path[0]) : "environment",
+    );
     throw new EnvironmentValidationError(variables);
   }
 

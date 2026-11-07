@@ -738,7 +738,14 @@ editing clone không mutate PublicPlan hoặc source Trip
 
 ## Bản nháp AI (AI-01)
 
-CI không gọi nhà cung cấp AI hay Photon thật.
+CI không gọi nhà cung cấp AI, LocationIQ hay Photon thật.
+
+Wave E (plan 34):
+
+- `locationiq-client.test.ts`: mapper trên 3 response LocationIQ thật đã ghi (`planning/server/__fixtures__/locationiq-*.json`: "Hội An", "Chùa Cầu" có bias, một 404), tham số request, 404 → `NO_RESULT`, 429 theo giây thử lại 1 lần, 401/5xx/timeout/body sai → lỗi, log không có query/key.
+- `geocode-routing.test.ts`: không key → Photon; trần ngày → Photon; LocationIQ lỗi → Photon (Photon cũng lỗi → 503); 404 hoặc ngoài `withinKm` → thử Photon, Photon rỗng/lỗi → giữ kết quả LocationIQ; cấu hình sai → Photon.
+- `ai-client.test.ts`: dòng `openrouter`, `models`, header, `servedModel`, 402; model dự phòng cho provider trực tiếp (503/429 chuyển ngay, lỗi chậm không chuyển, 400 không chuyển, stream cũng chuyển).
+- Provider test chạy tay: `locationiq-fixtures-eval.provider.test.ts` (ghi fixture), `geocoder-eval.provider.test.ts` (60 địa điểm tham chiếu, Photon vs LocationIQ vs đường định tuyến). Kết quả E1: `docs/plans/we-drafts/e1-results.md` (Gemini free + dự phòng: trung vị 11,7 s, 0 AI_UNAVAILABLE trên 13 ca).
 
 - `plan-draft-service.test.ts`: `AiProvider` mock (không mock package `openai`) và `geocodeCandidates` mock: luồng thành công; `DESTINATION_NOT_FOUND` không gọi AI; chọn điểm đến (Bangkok: bỏ làng đứng đầu, lấy thành phố có `extent`; vùng/thành phố không `extent`; ứng viên đầu tiên); vùng không `extent` → sàn 150 km, thành phố không `extent` → 30 km; ứng viên trong bán kính thay vì kết quả đầu tiên; tra bằng `name` chỉ khi không có ứng viên trong bán kính, cứu được điểm; tất cả ở xa → `TOO_FAR`; tên hiển thị = chữ người dùng nhập; bỏ `NOT_FOUND`/`TOO_FAR`; bán kính sàn 30 km khi không có `extent`, rộng hơn và chạm trần 150 km với `extent` tỉnh; ngày bị lọc hết → `emptyDays`, vẫn 200; < 50% → 502; JSON lỗi hoặc sai số ngày rồi đúng → 2 lần gọi, issue nằm trong tin nhắn gọi lại, service không tự đếm rate limit; lỗi cả 2 lần → 502; không gọi lại khi 502 cắt/từ chối hoặc 503; Photon lỗi giữa chừng → 503; Photon từng request một, cách nhau đúng khoảng pacing; quá hạn chót `DRAFT_DEADLINE` → 503 `GEOCODING_UNAVAILABLE`; log không chứa `note`, `destination` hay nội dung AI.
 - `ai-client.test.ts`: client `openai` giả (giữ lớp lỗi thật của SDK): mỗi `AI_PROVIDER` đúng base URL, model, `response_format` và tham số; `AI_BASE_URL`/`AI_MODEL` ghi đè; SDK không tự thử lại (`AI_SDK_MAX_RETRIES = 0`); thiếu key → 503 và `isPlanDraftEnabled()` false; `custom` thiếu URL/model → lỗi cấu hình; `length`, refusal, `content_filter` → 502; rỗng/không phải JSON → `AiInvalidJsonError`; 429, lỗi kết nối, timeout → 503 không gọi lại; 5xx nhanh → gọi lại 1 lần sau 2 s (fake timers), thành công hoặc 503; 5xx chậm không gọi lại; 400/401 giữ nguyên; log từng lần thử, không chứa prompt, request, output hay key.

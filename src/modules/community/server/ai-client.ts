@@ -6,7 +6,7 @@ import "server-only";
 import OpenAI, { APIConnectionError, APIError, RateLimitError } from "openai";
 
 import type { AiEnvironment, AiProviderName } from "@/shared/env/schema";
-import { getAiEnvironment } from "@/shared/env/server";
+import { getAiEnvironment, getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
 
 export interface AiJsonSchema {
@@ -74,7 +74,11 @@ type CompletionParams = OpenAI.ChatCompletionCreateParamsNonStreaming;
 type OutputParams = Pick<
   CompletionParams,
   "max_tokens" | "max_completion_tokens" | "temperature" | "reasoning_effort"
->;
+> & {
+  /** OpenRouter's own body fields (plan 34 §4.4); other providers never send them. */
+  reasoning?: { effort: "none" | "low" | "medium" | "high" };
+  provider?: { require_parameters: boolean };
+};
 
 export type AiJsonMode = "json_schema" | "json_object";
 
@@ -158,6 +162,20 @@ export const PROVIDER_OPTIONS: Record<AiProviderName, ProviderOptions> = {
       reasoning_effort: "low",
     }),
   },
+  // Wave E (plan 34 §4.4). The fallback `models` list and headers are added in WE-B2.
+  openrouter: {
+    defaultBaseUrl: "https://openrouter.ai/api/v1",
+    defaultModel: "openai/gpt-6-luna",
+    jsonMode: "json_schema",
+    requestParams: (maxOutputTokens) => ({
+      max_tokens: maxOutputTokens,
+      // No temperature: gpt-6-luna's endpoints do not accept it, and with require_parameters
+      // OpenRouter then skips the model (404 "No endpoints found"; E1 2026-11-07).
+      // "none" is refused with 400 "Reasoning is mandatory" (plan 34 E-D10).
+      reasoning: { effort: "low" },
+      provider: { require_parameters: true },
+    }),
+  },
   custom: {
     defaultBaseUrl: null,
     defaultModel: null,
@@ -174,7 +192,18 @@ export interface AiProviderConfig {
   apiKey: string;
   baseUrl: string;
   model: string;
+  /**
+   * Tried in order when `model` is unavailable (plan 34 E-D5, revised 2026-11-07). OpenRouter
+   * walks the list itself (`models` body field); every other provider is called again with the
+   * next model by `withModelFallback`.
+   */
+  fallbackModels?: string[];
+  /** OpenRouter only: sent as HTTP-Referer to identify the app. */
+  appUrl?: string;
 }
+
+/** OpenRouter's app identification headers (plan 34 §4.4). */
+export const OPENROUTER_APP_TITLE = "TripShare";
 
 /** `null` without AI_API_KEY (feature disabled); otherwise the row defaults plus overrides. */
 export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderConfig | null {
@@ -184,7 +213,22 @@ export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderC
   const model = environment.AI_MODEL ?? options.defaultModel;
   // Unreachable through the env schema, which requires both for the row without defaults.
   if (!baseUrl || !model) throw new Error("AI provider configuration is incomplete.");
-  return { provider: environment.AI_PROVIDER, apiKey: environment.AI_API_KEY, baseUrl, model };
+  const config: AiProviderConfig = {
+    provider: environment.AI_PROVIDER,
+    apiKey: environment.AI_API_KEY,
+    baseUrl,
+    model,
+  };
+  if (environment.AI_FALLBACK_MODELS?.length)
+    config.fallbackModels = environment.AI_FALLBACK_MODELS;
+  return config;
+}
+
+/** OpenRouter body field: the model list it walks through when one fails (plan 34 E-D5). */
+function modelList(config: AiProviderConfig): { models?: string[] } {
+  return config.provider === "openrouter" && config.fallbackModels?.length
+    ? { models: [config.model, ...config.fallbackModels] }
+    : {};
 }
 
 /** A 5xx answer from the provider; connection errors (status undefined) and 429 are not. */
@@ -200,7 +244,9 @@ function isServerError(error: unknown): boolean {
 function isProviderUnavailable(error: unknown): boolean {
   // APIConnectionError includes APIConnectionTimeoutError.
   if (error instanceof RateLimitError || error instanceof APIConnectionError) return true;
-  return error instanceof APIError && typeof error.status === "number" && error.status >= 500;
+  if (!(error instanceof APIError) || typeof error.status !== "number") return false;
+  // 402: out of OpenRouter credit (plan 34 §5); not retried, the user sees 503 AI_UNAVAILABLE.
+  return error.status >= 500 || error.status === 402;
 }
 
 /** Accepts a reply wrapped in one Markdown code fence, which some models add despite the rule. */
@@ -220,7 +266,72 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
     apiKey: config.apiKey,
     baseURL: config.baseUrl,
     maxRetries: AI_SDK_MAX_RETRIES,
+    ...(config.provider === "openrouter"
+      ? {
+          defaultHeaders: {
+            ...(config.appUrl ? { "HTTP-Referer": config.appUrl } : {}),
+            "X-Title": OPENROUTER_APP_TITLE,
+          },
+        }
+      : {}),
   });
+
+  // OpenRouter falls back inside one request; other providers get one call per model here.
+  const chain =
+    config.provider === "openrouter"
+      ? [config.model]
+      : [config.model, ...(config.fallbackModels ?? [])];
+
+  /**
+   * Calls `call(model)` for the first model, then the next one when a model is unavailable
+   * (429, 402, 5xx, connection error) and failed fast (≤ `AI_SERVER_ERROR_RETRY.maxFailedAfterMs`),
+   * so two models cannot push a draft past maxDuration. The last model keeps the single retry on
+   * a fast 5xx. Anything else, or the last failure, throws 503 AI_UNAVAILABLE. An aborted call
+   * (the user pressed Stop) is rethrown as is.
+   */
+  async function withModelFallback<T>(
+    call: (model: string) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<{ result: T; model: string; attempts: number }> {
+    let attempts = 0;
+    let index = 0;
+    let triesOnModel = 0;
+    for (;;) {
+      const model = chain[index];
+      attempts += 1;
+      triesOnModel += 1;
+      const attemptStartedAt = Date.now();
+      try {
+        return { result: await call(model), model, attempts };
+      } catch (error) {
+        if (signal?.aborted || !isProviderUnavailable(error)) throw error;
+        const failedAfterMs = Date.now() - attemptStartedAt;
+        const fast = failedAfterMs <= AI_SERVER_ERROR_RETRY.maxFailedAfterMs;
+        const hasNext = index < chain.length - 1;
+        const fallback = hasNext && fast;
+        const retrying =
+          fallback || (!hasNext && triesOnModel === 1 && isServerError(error) && fast);
+        logLine("warn", {
+          event: "ai_provider_unavailable",
+          provider: config.provider,
+          model,
+          attempt: attempts,
+          durationMs: failedAfterMs,
+          error: error instanceof Error ? error.name : typeof error,
+          status: error instanceof APIError ? (error.status ?? null) : null,
+          retrying,
+          ...(fallback ? { nextModel: chain[index + 1] } : {}),
+        });
+        if (!retrying) throw aiUnavailableError();
+        if (fallback) {
+          index += 1;
+          triesOnModel = 0;
+        } else {
+          await new Promise((resolve) => setTimeout(resolve, AI_SERVER_ERROR_RETRY.delayMs));
+        }
+      }
+    }
+  }
 
   return {
     async generateJson(system, userJson, schema) {
@@ -239,45 +350,24 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
               }
             : { type: "json_object" },
         ...options.requestParams(AI_MAX_OUTPUT_TOKENS),
+        ...modelList(config),
       };
 
-      let attempts = 0;
-      const complete = async (): Promise<OpenAI.ChatCompletion> => {
-        attempts += 1;
-        const attemptStartedAt = Date.now();
-        try {
-          return await client.chat.completions.create(body, {
-            timeout: AI_REQUEST_TIMEOUT_MS,
-          });
-        } catch (error) {
-          if (!isProviderUnavailable(error)) throw error;
-          const failedAfterMs = Date.now() - attemptStartedAt;
-          const retrying =
-            attempts === 1 &&
-            isServerError(error) &&
-            failedAfterMs <= AI_SERVER_ERROR_RETRY.maxFailedAfterMs;
-          logLine("warn", {
-            event: "ai_provider_unavailable",
-            provider: config.provider,
-            model: config.model,
-            attempt: attempts,
-            durationMs: failedAfterMs,
-            error: error instanceof Error ? error.name : typeof error,
-            status: error instanceof APIError ? (error.status ?? null) : null,
-            retrying,
-          });
-          if (!retrying) throw aiUnavailableError();
-          await new Promise((resolve) => setTimeout(resolve, AI_SERVER_ERROR_RETRY.delayMs));
-          return complete();
-        }
-      };
-      const completion = await complete();
+      const {
+        result: completion,
+        model: usedModel,
+        attempts,
+      } = await withModelFallback((model) =>
+        client.chat.completions.create({ ...body, model }, { timeout: AI_REQUEST_TIMEOUT_MS }),
+      );
 
       const choice = completion.choices[0];
       logLine("info", {
         event: "ai_completion",
         provider: config.provider,
         model: config.model,
+        // Differs from `model` when a fallback model answered.
+        servedModel: completion.model ?? usedModel,
         attempts,
         durationMs: Date.now() - startedAt,
         finishReason: choice?.finish_reason ?? null,
@@ -307,47 +397,29 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
         messages,
         stream: true,
         ...options.requestParams(maxOutputTokens),
+        ...modelList(config),
       };
 
-      let attempts = 0;
-      const open = async (): Promise<AsyncIterable<OpenAI.ChatCompletionChunk>> => {
-        attempts += 1;
-        const attemptStartedAt = Date.now();
-        try {
-          return await client.chat.completions.create(body, {
-            timeout: ASSISTANT_REQUEST_TIMEOUT_MS,
-            signal,
-          });
-        } catch (error) {
-          // The caller gave up (Stop, closed panel): nothing to retry or report.
-          if (signal?.aborted || !isProviderUnavailable(error)) throw error;
-          const failedAfterMs = Date.now() - attemptStartedAt;
-          const retrying =
-            attempts === 1 &&
-            isServerError(error) &&
-            failedAfterMs <= AI_SERVER_ERROR_RETRY.maxFailedAfterMs;
-          logLine("warn", {
-            event: "ai_provider_unavailable",
-            provider: config.provider,
-            model: config.model,
-            attempt: attempts,
-            durationMs: failedAfterMs,
-            error: error instanceof Error ? error.name : typeof error,
-            status: error instanceof APIError ? (error.status ?? null) : null,
-            retrying,
-          });
-          if (!retrying) throw aiUnavailableError();
-          await new Promise((resolve) => setTimeout(resolve, AI_SERVER_ERROR_RETRY.delayMs));
-          return open();
-        }
-      };
-      const stream = await open();
+      const {
+        result: stream,
+        model: usedModel,
+        attempts,
+      } = await withModelFallback(
+        (model) =>
+          client.chat.completions.create(
+            { ...body, model },
+            { timeout: ASSISTANT_REQUEST_TIMEOUT_MS, signal },
+          ),
+        signal,
+      );
 
       return (async function* () {
         let finishReason: string | null = null;
         let characters = 0;
+        let servedModel: string | null = null;
         try {
           for await (const chunk of stream) {
+            servedModel ??= chunk.model ?? usedModel;
             const choice = chunk.choices[0];
             const text = choice?.delta?.content;
             if (text) {
@@ -372,6 +444,7 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
             event: "ai_stream",
             provider: config.provider,
             model: config.model,
+            servedModel,
             attempts,
             durationMs: Date.now() - startedAt,
             finishReason,
@@ -383,9 +456,19 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
   };
 }
 
+/** APP_URL for OpenRouter's HTTP-Referer; the header is optional, so a broken auth env omits it. */
+function appUrlOrNull(): string | null {
+  try {
+    return getAuthEnvironment().APP_URL;
+  } catch {
+    return null;
+  }
+}
+
 /** Provider from AI_* variables; `AppError` 503 `AI_UNAVAILABLE` when AI_API_KEY is missing. */
 export function getAiProvider(): AiProvider {
   const config = resolveAiProviderConfig(getAiEnvironment());
   if (!config) throw aiUnavailableError();
+  if (config.provider === "openrouter") config.appUrl = appUrlOrNull() ?? undefined;
   return createOpenAiCompatibleProvider(config);
 }
