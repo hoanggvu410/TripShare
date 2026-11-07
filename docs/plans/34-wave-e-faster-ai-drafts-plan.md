@@ -2,12 +2,13 @@
 
 ## TL;DR (đọc phần này trước; chi tiết ở các mục dưới)
 
-- Vấn đề (đo thật 2026-11-06): một bản nháp Hội An 2 ngày mất **34,6 s**: tra điểm đến 3,2 s, **AI 3,3 s**, **tra 8 địa điểm trên Photon 28,1 s**. Photon công khai mất trung vị **2,2 s / yêu cầu** (p90 3,9 s, 60 mẫu). 2/3 lần thử khác lỗi `AI_UNAVAILABLE` vì Gemini trả **503 quá tải** (năng lực dùng chung của Google; trả phí Gemini không hết).
-- Đổi 1: các lần tra địa điểm **phía server** (điểm đến và từng điểm dừng của bản nháp, thẻ địa điểm của trợ lý) dùng **LocationIQ** (miễn phí 5.000 yêu cầu/ngày, 2 yêu cầu/giây, được lưu kết quả vĩnh viễn). Photon giữ làm dự phòng: khi LocationIQ lỗi, hết hạn mức ngày, hoặc không tìm thấy điểm. Ô tìm địa điểm khi gõ và gợi ý điểm đến **giữ Photon** (lượng gõ phím vượt 2 yêu cầu/giây dùng chung).
-- Đổi 2: AI qua **OpenRouter**, model chính `openai/gpt-6-luna` ($0,10 / $0,50 mỗi 1 triệu token, khoảng **$0,001 mỗi bản nháp**), **một** model dự phòng `google/gemini-3.5-flash-lite` (model đang dùng hôm nay, gọi qua OpenRouter; OpenRouter tự chuyển khi gpt-6-luna lỗi, trong cùng một yêu cầu). Không còn phụ thuộc một model Gemini miễn phí.
-- Mục tiêu đo ở E1: bản nháp 2–3 ngày **≤ 12 s** trung vị (hiện 27–60 s); tỷ lệ `AI_UNAVAILABLE` **≈ 0** trên 13 ca; tỷ lệ điểm bị bỏ vì không tìm thấy **không tệ hơn** Photon.
-- Chi phí ước tính: AI **khoảng $1–3/tháng** (200 bản nháp + 1.000 tin chat); LocationIQ miễn phí. Không migration, không thêm dependency (OpenRouter dùng package `openai` sẵn có).
-- Thứ tự (tuần tự, nhánh `wave-e/we`): **O1 → B1 → B2 → F1 → E1 → V1 → O2**. Hợp đồng: `docs/agents/tasks/we-contracts.md`.
+- Vấn đề (đo thật 2026-11-06): bản nháp Hội An 2 ngày mất **34,6 s**: AI 3,3 s, **tra 8 địa điểm trên Photon 28,1 s**; Gemini 503 làm 2/3 bản nháp lỗi.
+- Đã làm: tra địa điểm phía server (bản nháp, thẻ trợ lý) qua **LocationIQ** (`eu1`, free), **Photon dự phòng** theo từng điểm (lỗi, 404, ngoài bán kính, trần 4.500/ngày); nhịp 550 ms. Model **Gemini free** `gemini-3.5-flash-lite` + **model dự phòng `gemini-3.1-flash-lite`** cùng key (`AI_FALLBACK_MODELS`). Code `openrouter` có sẵn nhưng **tắt** (cần credit trả trước tối thiểu $5 + phí; user chọn phương án A, 2026-11-07).
+- Quyết định user: E-D1 LocationIQ, E-D3/E-D4/E-D9 duyệt, E-D12 `eu1` (đo 0,32–0,38 s vs `us1` 0,35–0,52 s từ VN), E-D2/E-D5 sửa 2026-11-07 (Gemini free + Gemini dự phòng). gpt-6-luna bị loại sau E1: không tắt được reasoning, trung vị 23,9 s.
+- Đo E1 (`docs/plans/we-drafts/e1-results.md`): 13 bản nháp trung vị **11,7 s** (mục tiêu ≤ 12), **0 AI_UNAVAILABLE**, 12/13 OK (Hà Giang lỗi: ít điểm, cũ); 7 ngày Đà Nẵng 39,8 s; ép model chính lỗi 429 thì model dự phòng trả lời; trợ lý 15/15, chữ đầu ≤ 3 s ở 14/15.
+- Production 2026-11-07 (log `plan_draft` do user gửi): 11,2 s (12/12 điểm giữ) và 13,5 s (16/16), `aiMs` 3,6–4,3 s, `geocodeMs` 7,6–9,3 s; trợ lý (tôi đo): 4 thẻ sau 10,6 s, dòng ghi nguồn LocationIQ hiện, 1440 và 390 px.
+- Thứ tự đã chạy: O1 → B1 → B2 → F1 → E1 → V1 → O2 trên `wave-e/we`, gộp vào `main` **`51b5b2e`**, đã push, deploy. V1: gates sạch, 976/976 unit, integration 253/255 (2 lỗi lock lần đầu sau khi bật database; chạy riêng 13/13), 2 E2E, build; 3 lỗi nhỏ (2 sửa, 1 ghi chú).
+- Còn mở: chưa đo p50/p90 trên production quá 2 mẫu; số liệu `geocodeSources` chưa đọc; ảnh chụp bản nháp 1440/390 sáng/tối chưa chụp; tên điểm đến gợi ý bằng tiếng Nhật/Trung (Photon trả tên địa phương), xem STATUS.
 - Trạng thái: **FROZEN 2026-11-06**, sửa 2026-11-07 theo E1: user chọn phương án A (Gemini miễn phí + model Gemini dự phòng; không OpenRouter), xem E-D2, E-D5 và `docs/plans/we-drafts/e1-results.md`. Thay đổi hợp đồng khác phải dừng và hỏi user.
 
 - Task family: WE / PERF-01. Sau Đợt D (đóng 2026-11-06).
@@ -182,4 +183,17 @@ Một nhánh `wave-e/we`, worktree `D:/tripshare-worktrees/wave-e` (user chép `
 ## 8. O2 — docs cần sửa và kết quả
 
 - `docs/01-overview-final.md` (nhà cung cấp AI và geocoding), `docs/03-api-routes.md` (lỗi không đổi, ghi chú nguồn dữ liệu), `docs/04-auth-permissions.md` (dữ liệu gửi cho OpenRouter và LocationIQ), `docs/05-services.md`, `docs/09-testing-strategy.md`, `docs/10-deployment.md` (env mới, credit OpenRouter, hạn mức LocationIQ), `docs/13-ui-ux-spec.md` (dòng ghi nguồn), `docs/release-runbook.md` (smoke, rollback). STATUS: bỏ "Open decision" về model dự phòng (đã quyết).
-- Kết quả thực hiện: chưa bắt đầu.
+- Kết quả thực hiện (2026-11-07):
+
+| Task | Kết quả | Bằng chứng |
+| ---- | ------- | ---------- |
+| O1 | env, trần ngày, 3 fixture LocationIQ thật; `boundingbox` = [nam, bắc, tây, đông] (5/5) | `28f6d7b`, `5a41a4d` |
+| B1 | `locationiq-client`, định tuyến + dự phòng Photon, nhịp 550 ms, `geocodeSources` | `57646c1`; integration 255/255 |
+| B2 | `openrouter` (không `temperature`, reasoning `low`), `models`, `servedModel`, 402; dự phòng model cho provider trực tiếp | `c2146b2`, `1ecabce`, `1a4643b` |
+| F1 | dòng ghi nguồn ở bản nháp và thẻ trợ lý | `3a68c42`; E2E `plan-draft` 1 passed, `assistant-flow` 2 passed |
+| E1 | tiêu chí đạt với Gemini free + dự phòng | `docs/plans/we-drafts/e1-results.md`, `2a153a4` |
+| V1 | PASS sau khi bật database | `docs/plans/we-drafts/v1-docs.md`, `34c7d10`, `ef083ca` |
+| O2 | docs 01, 03, 04, 05, 09, 10, 13 và runbook; gộp `main` | `0afbb6e`, `51b5b2e` |
+
+- Phát hiện: gpt-6-luna từ chối `reasoning: none` (400) và mọi endpoint của nó không nhận `temperature`, nên với `require_parameters` OpenRouter bỏ qua model và model dự phòng trả lời thay (404 "No endpoints"). Photon không truy cập được từ mạng dev trong run geocoder đầu (kết nối timeout, 5/5 lần).
+- Chưa đo: thời gian trên production quá 2 bản nháp; Photon dự phòng chiếm bao nhiêu lần ngoài môi trường dev.

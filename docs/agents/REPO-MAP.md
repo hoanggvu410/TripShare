@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 280f1cc -->
-Generated 2026-11-04 from `main` @ `280f1cc` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 51b5b2e -->
+Generated 2026-11-07 from `main` @ `51b5b2e` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -40,13 +40,13 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 
 ### planning
 - domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +5
-- server/: comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | place-search-service: PLACE_SEARCH_LIMIT, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, searchPlaces, +8 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | plan-access: requirePlanAccess | plan-materialization: materializePlan
+- server/: comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +1 | place-search-service: PLACE_SEARCH_LIMIT, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, searchPlaces, +8 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | plan-access: requirePlanAccess | plan-materialization: materializePlan
 - ui/: {collaborative-plan-workspace, destination-combobox, itinerary-item, place-map-loader, place-map, place-search, plan-place-workspace, realtime-plan-boundary, sync-hint-controller}
 - server.ts: * comment-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service
 
 ### community
 - domain/: assistant: ASSISTANT_MESSAGE_MAX_LENGTH, ASSISTANT_HISTORY_MAX_MESSAGES, ASSISTANT_MAX_PLACES, assistantMessageSchema, assistantChatRequestSchema, +12 | cursor: encodePublicPlanCursor, decodePublicPlanCursor, encodePublicPlanLikesCursor, decodePublicPlanLikesCursor, encodePublicCommentCursor, +1 | destinations: FALLBACK_DESTINATIONS, DESTINATION_SUGGESTION_COUNT, mergeDestinationSuggestions | dto: 16 types | engagement: PUBLIC_COMMENT_MAX_LENGTH, PUBLIC_COMMENT_PAGE_SIZE, PUBLIC_COMMENT_PAGE_MAX, DELETED_USER_NAME, FALLBACK_USER_NAME, +5 | plan-draft: PLAN_DRAFT_MAX_DAYS, PLAN_DRAFT_MAX_ITEMS_PER_DAY, PLAN_DRAFT_NOTE_MAX, PLAN_DRAFT_MAX_PLACES, PLAN_DRAFT_MIN_KEPT_RATIO, +22 | projector: referencedPlaceIds, projectPublicPlanSnapshot | validation: publishPlanSchema, publicPlanListQuerySchema, createPublicCommentSchema, publicCommentListQuerySchema, publicPlanSnapshotV1Schema, +1
-- server/: ai-client: AiInvalidJsonError, aiDraftFailedError, aiUnavailableError, AI_MAX_OUTPUT_TOKENS, AI_REQUEST_TIMEOUT_MS, +7 | assistant-knowledge: TRIPSHARE_GUIDE | assistant-prompt: assistantSystemPrompt | assistant-service: ASSISTANT_MAX_OUTPUT_TOKENS, ASSISTANT_GEOCODE_BUDGET_MS, startAssistantReply, toNdjsonStream | assistant-trip-context: loadAssistantTripContext, tripContextJson | clone-plan-service: clonePublicPlan | plan-draft-prompt: PLAN_DRAFT_EXAMPLE_REQUEST, PLAN_DRAFT_EXAMPLE_RESPONSE, planDraftBudgetText, planDraftSystemPrompt, planDraftJsonSchema, +2 | plan-draft-service: getAiProvider, GEOCODE_PACING, DRAFT_DEADLINE, REGION_WITHOUT_EXTENT_FLOOR_KM, PHOTON_ERROR_STREAK_LIMIT, +1 | plan-draft-trip-service: createTripFromDraft | public-plan-comment-service: commentAvatarSeed, listPublicPlanComments, createPublicPlanComment, deletePublicPlanComment | public-plan-engagement-service: VIEW_PRUNE_PROBABILITY, setPublicPlanLike, publicPlanViewerKey, recordPublicPlanView, loadPublicPlanEngagement | public-plan-service: publishPlan, getTripPublication, unpublishPlan, listPublicPlans, listDestinationSuggestions, +1 | snapshot-trip: createTripFromSnapshot
+- server/: ai-client: AiInvalidJsonError, aiDraftFailedError, aiUnavailableError, AI_MAX_OUTPUT_TOKENS, AI_REQUEST_TIMEOUT_MS, +8 | assistant-knowledge: TRIPSHARE_GUIDE | assistant-prompt: assistantSystemPrompt | assistant-service: ASSISTANT_MAX_OUTPUT_TOKENS, ASSISTANT_GEOCODE_BUDGET_MS, startAssistantReply, toNdjsonStream | assistant-trip-context: loadAssistantTripContext, tripContextJson | clone-plan-service: clonePublicPlan | plan-draft-prompt: PLAN_DRAFT_EXAMPLE_REQUEST, PLAN_DRAFT_EXAMPLE_RESPONSE, planDraftBudgetText, planDraftSystemPrompt, planDraftJsonSchema, +2 | plan-draft-service: getAiProvider, GEOCODE_PACING, DRAFT_DEADLINE, REGION_WITHOUT_EXTENT_FLOOR_KM, PHOTON_ERROR_STREAK_LIMIT, +1 | plan-draft-trip-service: createTripFromDraft | public-plan-comment-service: commentAvatarSeed, listPublicPlanComments, createPublicPlanComment, deletePublicPlanComment | public-plan-engagement-service: VIEW_PRUNE_PROBABILITY, setPublicPlanLike, publicPlanViewerKey, recordPublicPlanView, loadPublicPlanEngagement | public-plan-service: publishPlan, getTripPublication, unpublishPlan, listPublicPlans, listDestinationSuggestions, +1 | snapshot-trip: createTripFromSnapshot
 - ui/: assistant/{assistant-api, assistant-launcher, assistant-panel, assistant-place-card, assistant-trip-picker} | detail/{clone-plan-dialog, plan-snapshot-view, public-plan-detail, public-plan-leaflet-map, public-plan-map} | draft/{create-trip-from-draft-dialog, plan-draft-api, plan-draft-form, plan-draft-options, plan-draft-preview, plan-draft-waiting, plan-draft-workspace, plan-draft.fixture} | engagement/{comments-section, engagement-stats, like-button, view-tracker} | explore/{discover, plan-card-menu, sort-menu} | publication/{publication-management}
 - server.ts: * assistant-service, * assistant-trip-context, * clone-plan-service, * plan-draft-service, * plan-draft-trip-service, * public-plan-comment-service, * public-plan-engagement-service, * public-plan-service
 
@@ -54,7 +54,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - calendar/: calendar-date: parseCalendarDate, serializeCalendarDate, isCalendarDate
 - covers/: catalog: COVER_GROUPS, COVERS, COVER_KEYS, isCoverKey, getCover, +1
 - db/: index: prisma
-- env/: core: EnvironmentValidationError, parseEnvironment | public: parsePublicEnvironment, publicEnvironment | schema: serverEnvironmentSchema, authEnvironmentSchema, DEFAULT_GEOCODING_BASE_URL, geocodingEnvironmentSchema, AI_PROVIDERS, +9 | server: getServerEnvironment, getAuthEnvironment, getGeocodingEnvironment, getAiEnvironment, getPhotoEnvironment, +1
+- env/: core: EnvironmentValidationError, parseEnvironment | public: parsePublicEnvironment, publicEnvironment | schema: serverEnvironmentSchema, authEnvironmentSchema, DEFAULT_GEOCODING_BASE_URL, geocodingEnvironmentSchema, DEFAULT_LOCATIONIQ_BASE_URL, +13 | server: getServerEnvironment, getAuthEnvironment, getGeocodingEnvironment, getAiEnvironment, getLocationIqEnvironment, +2
 - format/: date: formatCalendarDate, formatCalendarRange, calendarDateInZone, formatInstant | local-time: LocalTime | plural: plural
 - http/: errors: AppError, serializeHttpError | log: logUnexpectedError | origin: isAllowedMutationOrigin | rate-limit: RATE_LIMITS, rateLimitingEnabled, clientIp, rateLimitKey, consumeRateLimit, +2 | route: DEFAULT_MAX_JSON_BODY_BYTES, readLimitedBytes, parseJsonBody, errorResponse
 - layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar | page-container: PageContainer
@@ -121,27 +121,27 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 11, latest `20261105000000_trip_photo`
 
 ## Tests
-- unit: 128 files colocated next to the code (`*.test.ts(x)`)
-- integration (src/test/integration): assistant-route, auth, clone-plan, date-change, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-photo-publication, trip-photo-schema, trip-photo, trip
+- unit: 133 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-photo-publication, trip-photo-schema, trip-photo, trip
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
-- provider (src/test/provider): assistant-eval, liveblocks-m4-cutover, liveblocks-m4-spike, plan-draft-eval
+- provider (src/test/provider): assistant-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, plan-draft-eval
 
 ## Docs (source of truth; read a section, not the file: `rg -n "^#{1,2} " docs/<file>`)
 - 01-overview-final.md (19 KB) — TripShare — Product Overview
 - 02-erd-final.md (40 KB) — TripShare — Data Model (ERD)
-- 03-api-routes.md (83 KB) — TripShare — API Routes
-- 04-auth-permissions.md (34 KB) — TripShare — Authentication & Permissions
-- 05-services.md (53 KB) — TripShare — Service Layer
+- 03-api-routes.md (84 KB) — TripShare — API Routes
+- 04-auth-permissions.md (35 KB) — TripShare — Authentication & Permissions
+- 05-services.md (55 KB) — TripShare — Service Layer
 - 06-debt-simplification-revised.md (17 KB) — TripShare — Debt Simplification
 - 07-realtime-sync.md (12 KB) — TripShare — Realtime Sync
 - 08-route-optimization.md (8 KB) — TripShare — Route Optimization
-- 09-testing-strategy.md (26 KB) — TripShare — Testing Strategy
-- 10-deployment.md (23 KB) — TripShare — Deployment
+- 09-testing-strategy.md (27 KB) — TripShare — Testing Strategy
+- 10-deployment.md (24 KB) — TripShare — Deployment
 - 11-community-decisions.md (15 KB) — TripShare — Community Decisions
 - 13-ui-ux-spec.md (48 KB) — TripShare — UI/UX Specification
 - TRIPSHARE-CODEX-HANDOFF.md (25 KB) — TripShare — Codex Handoff Context
 - auth-account-lifecycle-runbook.md (5 KB) — TripShare — M1 Account Lifecycle Runbook
-- release-runbook.md (13 KB) — Runbook release (M9-D1)
+- release-runbook.md (14 KB) — Runbook release (M9-D1)
 - security-origin-csrf-policy.md (2 KB) — TripShare — Origin and CSRF Policy Draft
 
 ## Plans (docs/plans; each starts with a TL;DR — read that first)
@@ -167,3 +167,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 31-wave-b-community-engagement-plan (62 KB) — FROZEN 2026-11-01
 - 32-wave-c-ai-assistant-plan (65 KB) — FROZEN 2026-11-02
 - 33-wave-d-trip-photos-plan (46 KB)
+- 34-wave-e-faster-ai-drafts-plan (27 KB)
