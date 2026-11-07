@@ -797,7 +797,11 @@ describe("suggestDestinations (wave A)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const url = requestedUrl();
     expect(`${url.origin}${url.pathname}`).toBe("https://photon.komoot.io/api/");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ q: "Ha", limit: "10" });
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      q: "Ha",
+      limit: "10",
+      lang: "en",
+    });
     const init = fetchMock.mock.calls[0][1] as RequestInit & { next?: { revalidate?: number } };
     expect(init.headers).toEqual({
       "User-Agent": "TripShare/0.1 (+https://tripshare.example)",

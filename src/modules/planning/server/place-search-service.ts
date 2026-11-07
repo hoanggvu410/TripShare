@@ -179,10 +179,16 @@ export function mapPhotonResponse(body: unknown): PlaceSearchResultDto[] {
   return usablePhotonFeatures(body).map(({ result }) => result);
 }
 
-function photonUrl(query: PlaceSearchQueryInput, limit: number = PLACE_SEARCH_LIMIT): string {
+function photonUrl(
+  query: PlaceSearchQueryInput,
+  limit: number = PLACE_SEARCH_LIMIT,
+  lang?: "en",
+): string {
   const base = getGeocodingEnvironment().GEOCODING_BASE_URL.replace(/\/+$/, "");
-  // No `lang`: Photon then keeps local names (for example Vietnamese).
+  // Without `lang` Photon keeps local names (Vietnamese stays "Chùa Cầu"). Only destination
+  // suggestions ask for English, so Tokyo is not shown as 東京都 (user decision 2026-11-07).
   const params = new URLSearchParams({ q: query.q, limit: String(limit) });
+  if (lang) params.set("lang", lang);
   if (query.lat !== undefined && query.lon !== undefined) {
     params.set("lat", String(query.lat));
     params.set("lon", String(query.lon));
@@ -476,7 +482,7 @@ export function toDestinationSuggestion(
 export async function suggestDestinations(query: string): Promise<DestinationSuggestionDto[]> {
   const q = normalizedQuery(query);
   if (!q) return [];
-  const body = await fetchPhoton(photonUrl({ q }, DESTINATION_SUGGEST_PHOTON_LIMIT));
+  const body = await fetchPhoton(photonUrl({ q }, DESTINATION_SUGGEST_PHOTON_LIMIT, "en"));
   const suggestions: DestinationSuggestionDto[] = [];
   const labels = new Set<string>();
   for (const usable of usablePhotonFeatures(body, DESTINATION_SUGGEST_PHOTON_LIMIT)) {

@@ -14,7 +14,7 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 ## Right now
 
 1. Wave E is live. Not yet done: p50/p90 on production beyond two drafts (read `plan_draft` `geocodeSources` in Vercel logs); light/dark screenshots of the draft attribution line at 1440/390 px.
-2. Destination suggestions show local-script names (Tokyo → 東京都, Shanghai) because `suggestDestinations` calls Photon without `lang`. The user asked (2026-11-07) for Latin names; Photon supports `lang=en` (not `vi`). Proposed: keep the default name for Vietnam, use the English name elsewhere (two parallel requests matched by `osm_id`, or `lang=en` only). Awaiting the user's go; touches `planning/server/place-search-service.ts` and its tests.
+2. Destination suggestions now ask Photon for `lang=en` (Tokyo, Shanghai, but also "Hanoi" instead of "Hà Nội": user accepted, 2026-11-07); search-as-you-type for Places and the draft or assistant lookups keep local names. Committed, not yet pushed or measured on production.
 3. Wave D evidence and the disk cleanup of 2026-11-05 (`.next` caches removed; 17.7 GB free then) are in LOG.
 4. Optional: run the engagement seed on production (`docs/release-runbook.md`).
 
@@ -31,8 +31,7 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 
 ## Open decisions
 
-- Latin names for destination suggestions (Right now, item 2).
-- Place cards abroad: Photon returns local-script names (Tokyo, Bangkok), so few cards appear; the same `lang` change would help. Not scheduled.
+- Place cards abroad: Photon returns local-script names (Tokyo, Bangkok), so few cards appear; passing `lang=en` there would also turn Vietnamese names English. Not scheduled.
 
 ## Backlog (not scheduled)
 
