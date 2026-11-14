@@ -6,7 +6,8 @@
 - Nguyên nhân: (1) mỗi điểm chỉ tra **một lần** bằng `searchQuery` (tên Latin/tiếng Anh do AI viết, A-D10); LocationIQ khớp tên chặt nên trượt 9/14; (2) Photon, lưới đỡ duy nhất, không trả lời: 8 lần chờ đủ 5 s; (3) lỗi Photon ở nhánh dự phòng bị nuốt (`place-search-service.ts`, `.catch(() => [])`) nên không ngắt sớm và bị báo thành 502 lỗi AI; (4) ngưỡng 50% bỏ cả bản nháp.
 - Sẽ làm: tra lần hai bằng **tên gốc** trên LocationIQ trước khi nhờ Photon; Photon dự phòng timeout 3 s và cầu dao; báo đúng 503; gợi ý điểm đến dự phòng sang LocationIQ; **bỏ ngưỡng 50%** (còn ≥ 1 điểm thì trả bản nháp); điểm không tìm thấy hiện ở cuối lịch trình.
 - Quyết định user 2026-11-14: F-D1, F-D2, F-D3, F-D4, F-D5, F-D6 (xem §2). Hợp đồng không đổi: route, DTO, mã lỗi. Không migration, không dependency mới.
-- Thứ tự: O1 → B1 → B2 → F1 → V1 → O2 trên nhánh `wave-f/wf`. Chưa gộp `main`, chưa deploy.
+- Thứ tự: O1 → B1 → B2 → F1 → V1 → O2 trên nhánh `wave-f/wf`. **O1, B1, B2, F1 xong (2026-11-14)**; V1 và O2 chưa làm. Chưa gộp `main`, chưa deploy.
+- Đo thật (20 cặp `searchQuery`/tên gốc, LocationIQ thật): chỉ `searchQuery` 15/20; qua đường mới 20/20 (4 nhờ tên gốc, 1 nhờ Photon). Gates quick + build sạch, unit 1005/1005. **Chưa chạy được integration và E2E: Docker (database test) đang tắt.** Chưa xem giao diện trên trình duyệt.
 - Trạng thái: **FROZEN 2026-11-14** theo các duyệt của user ở trên; các chi tiết [Khuyến nghị] do Orchestrator chọn, đổi được trước khi gộp.
 
 - Task family: WF. Owner: Orchestrator. Người thực hiện: Orchestrator làm trực tiếp, tuần tự, một nhánh trong `D:/tripshare` (plan nhỏ, không cần chép env sang worktree); V1 bằng subagent `verifier`.
@@ -49,7 +50,7 @@ Ngoài phạm vi: đổi prompt hay schema AI; đổi nhà cung cấp geocoding;
 
 ### 4.2 `suggestDestinations` (B1)
 
-Photon như hôm nay (timeout 5 s, cầu dao áp dụng). Photon lỗi hoặc bị bỏ qua và LocationIQ bật, còn trần ngày: hỏi LocationIQ, map sang `DestinationSuggestionDto` bằng `toDestinationSuggestion` (chỉ `region`/`city`, gộp nhãn trùng, tối đa 5). LocationIQ cũng lỗi → `GEOCODING_UNAVAILABLE`. Log `destination_suggest` `{ source, durationMs }` khi dùng dự phòng.
+Photon trước, timeout 3 s khi LocationIQ bật (5 s khi không có nguồn khác), cầu dao áp dụng. Photon lỗi hoặc bị bỏ qua và LocationIQ bật, còn trần ngày: hỏi LocationIQ, map sang `DestinationSuggestionDto` bằng `toDestinationSuggestion` (chỉ `region`/`city`, gộp nhãn trùng, tối đa 5). LocationIQ cũng lỗi → `GEOCODING_UNAVAILABLE`. Log `destination_suggest` `{ source, durationMs }` khi dùng dự phòng.
 
 ### 4.3 `plan-draft-service` và domain (B2)
 
@@ -97,4 +98,17 @@ Không migration, không env mới. Gộp `wave-f/wf` → `main` → push (deplo
 
 ## 8. Kết quả
 
-Chưa thực hiện.
+Thực hiện 2026-11-14 trên `wave-f/wf` (từ `main` @ `cb56fef`).
+
+| Task       | Kết quả                                                                                                                                                                                                                                                              | Bằng chứng                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| O1         | Giả thuyết đúng: `searchQuery` tìm 15/20, tên gốc 18/20, một trong hai 19/20 (tên gốc cứu 4/5 điểm trượt). `/v1/autocomplete` dùng được với key free: 200, mảng JSON, 404 `Unable to geocode` khi không khớp; phải gửi `accept-language=en` mới ra "Tokyo", "Hanoi". | `97c70cc`; `draft-name-lookup-eval.provider.test.ts` 1 passed (45 request thật) |
+| B1         | `alternateQuery` + `beforeAlternate`, Photon dự phòng 3 s, cầu dao 2 lỗi / 60 s, `locationIqDestinations` (autocomplete) cho gợi ý điểm đến                                                                                                                          | `9aa4356`; planning server 98/98                                                |
+| B1 đo thật | 20 cặp qua `geocodeCandidates` thật: **20/20** (15 lần đầu, 4 nhờ tên gốc, 1 nhờ Photon), tổng 13,7 s, chậm nhất 2,6 s                                                                                                                                               | `-t "routed"` 1 passed                                                          |
+| B2         | Tra theo tên gốc, pacer cấp ô cho từng request, bỏ ngưỡng 50%, 503 khi 0 điểm và bản đồ lỗi, log `nameLookups`/`nameFound`/`photonFailed`/`photonSkipped`                                                                                                            | `07b9a7b`; `plan-draft-service.test.ts` + domain 90/90                          |
+| F1         | Mục "Suggested, but not on the map" sau lịch trình, nhóm theo ngày; hộp cảnh báo còn một dòng có link                                                                                                                                                                | `3922f99`; `ui/draft` 47/47                                                     |
+| Gates      | `typecheck` 0, `lint` 0 lỗi (1 cảnh báo có sẵn ở `scripts/measure/measure.mjs`), `format:check` sạch, `test:unit --maxWorkers=2` **1005/1005** (106 file), `check-client-boundary` 0 leak, dynamic import 1/1, `build` exit 0, `git diff --check` sạch               | chạy 2026-11-14                                                                 |
+
+- Chưa chạy: `test:integration` (lần chạy duy nhất hỏng vì không kết nối được Postgres: Docker Desktop đang tắt, không phải kết quả của code), E2E `plan-draft` (đã sửa theo chữ mới, chưa chạy), V1 (verifier), E1 (cần user đồng ý), O2 (docs `docs/0x`, closeout).
+- Chưa kiểm: giao diện mục mới trên trình duyệt ở 1440/390 px, sáng/tối (Playwright MCP không kết nối được trong phiên này).
+- Lệch so với thiết kế ban đầu: Photon của gợi ý điểm đến cũng dùng timeout 3 s khi LocationIQ bật (§4.2).
