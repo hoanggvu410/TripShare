@@ -132,8 +132,11 @@ export function mapLocationIqResult(result: unknown): GeocodeCandidate | null {
   };
 }
 
-/** Up to five usable results, deduped by name and coordinates rounded to five decimals. */
-export function mapLocationIqResponse(body: unknown): GeocodeCandidate[] {
+/** Up to `limit` usable results, deduped by name and coordinates rounded to five decimals. */
+export function mapLocationIqResponse(
+  body: unknown,
+  limit: number = LOCATIONIQ_LIMIT,
+): GeocodeCandidate[] {
   if (!Array.isArray(body)) throw new LocationIqUnavailable(null);
   const candidates: GeocodeCandidate[] = [];
   const seen = new Set<string>();
@@ -144,7 +147,7 @@ export function mapLocationIqResponse(body: unknown): GeocodeCandidate[] {
     if (seen.has(key)) continue;
     seen.add(key);
     candidates.push(candidate);
-    if (candidates.length === LOCATIONIQ_LIMIT) break;
+    if (candidates.length === limit) break;
   }
   return candidates;
 }
@@ -180,6 +183,24 @@ function searchUrl(
   return `${baseUrl}/v1/search?${params.toString()}`;
 }
 
+/** Results asked of /v1/autocomplete: more than the five shown, because equal labels are merged. */
+export const LOCATIONIQ_DESTINATION_LIMIT = 10;
+// WF-O1 (2026-11-14, real calls on the free key): cities, towns and regions only; without
+// `accept-language=en` autocomplete answers local names ("東京都"), with it "Tokyo" and "Hanoi".
+const DESTINATION_TAGS = "place:city,place:town,place:state,place:province,place:country";
+
+function autocompleteUrl(baseUrl: string, key: string, query: string): string {
+  const params = new URLSearchParams({
+    key,
+    q: query,
+    limit: String(LOCATIONIQ_DESTINATION_LIMIT),
+    tag: DESTINATION_TAGS,
+    "accept-language": "en",
+    dedupe: "1",
+  });
+  return `${baseUrl}/v1/autocomplete?${params.toString()}`;
+}
+
 /** Never logs the query or the key. */
 function logUnavailable(status: number | null): void {
   console.warn(JSON.stringify({ level: "warn", event: "geocode_locationiq_unavailable", status }));
@@ -209,18 +230,14 @@ async function isPerSecondLimit(response: Response): Promise<boolean> {
 }
 
 /**
- * LocationIQ candidates for a normalized, non-blank query. `"NO_RESULT"` for 404 "Unable to
- * geocode". A 429 "Rate Limited Second" is retried once after `LOCATIONIQ_RETRY.delayMs`; every
- * other failure throws `LocationIqUnavailable`. Requires LOCATIONIQ_API_KEY.
+ * One GET with the shared rules: `"NO_RESULT"` for 404 "Unable to geocode"; a 429 "Rate Limited
+ * Second" is retried once after `LOCATIONIQ_RETRY.delayMs`; every other failure throws
+ * `LocationIqUnavailable`.
  */
-export async function locationIqCandidates(
-  query: string,
-  bias?: { latitude: number; longitude: number },
+async function requestCandidates(
+  url: string,
+  limit: number,
 ): Promise<GeocodeCandidate[] | "NO_RESULT"> {
-  const { LOCATIONIQ_API_KEY: key, LOCATIONIQ_BASE_URL: baseUrl } = getLocationIqEnvironment();
-  if (!key) throw new LocationIqUnavailable(null);
-  const url = searchUrl(baseUrl, key, query, bias);
-
   let response = await requestOnce(url);
   if (response.status === 429 && (await isPerSecondLimit(response))) {
     await new Promise((resolve) => setTimeout(resolve, LOCATIONIQ_RETRY.delayMs));
@@ -239,9 +256,39 @@ export async function locationIqCandidates(
     throw new LocationIqUnavailable(response.status);
   }
   try {
-    return mapLocationIqResponse(body);
+    return mapLocationIqResponse(body, limit);
   } catch (error) {
     logUnavailable(response.status);
     throw error;
   }
+}
+
+function requireKey(): { key: string; baseUrl: string } {
+  const { LOCATIONIQ_API_KEY: key, LOCATIONIQ_BASE_URL: baseUrl } = getLocationIqEnvironment();
+  if (!key) throw new LocationIqUnavailable(null);
+  return { key, baseUrl };
+}
+
+/**
+ * LocationIQ candidates for a normalized, non-blank query (see `requestCandidates` for the
+ * failure rules). Requires LOCATIONIQ_API_KEY.
+ */
+export async function locationIqCandidates(
+  query: string,
+  bias?: { latitude: number; longitude: number },
+): Promise<GeocodeCandidate[] | "NO_RESULT"> {
+  const { key, baseUrl } = requireKey();
+  return requestCandidates(searchUrl(baseUrl, key, query, bias), LOCATIONIQ_LIMIT);
+}
+
+/**
+ * Cities, towns and regions matching what the user has typed so far, with English names (plan 35
+ * F-D4): /v1/autocomplete, used only when Photon cannot answer destination suggestions. Same
+ * failure rules as `locationIqCandidates`.
+ */
+export async function locationIqDestinations(
+  query: string,
+): Promise<GeocodeCandidate[] | "NO_RESULT"> {
+  const { key, baseUrl } = requireKey();
+  return requestCandidates(autocompleteUrl(baseUrl, key, query), LOCATIONIQ_DESTINATION_LIMIT);
 }

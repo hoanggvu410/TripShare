@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppError } from "@/shared/http/errors";
 
+import AUTOCOMPLETE_TOKY from "./__fixtures__/locationiq-autocomplete-toky.json";
 import CHUA_CAU from "./__fixtures__/locationiq-chua-cau.json";
 import HOI_AN_CITY from "./__fixtures__/locationiq-hoi-an.json";
 import NOT_FOUND from "./__fixtures__/locationiq-not-found.json";
@@ -29,7 +30,13 @@ vi.mock("@/shared/http/rate-limit", () => ({
   consumeRateLimit,
 }));
 
-import { geocodeCandidates } from "@/modules/planning/server/place-search-service";
+import {
+  geocodeCandidates,
+  PHOTON_BACKED_TIMEOUT_MS,
+  PHOTON_BREAKER,
+  resetPhotonBreaker,
+  suggestDestinations,
+} from "@/modules/planning/server/place-search-service";
 
 const HOI_AN = { latitude: 15.8801, longitude: 108.338 };
 const DA_NANG = { latitude: 16.0544, longitude: 108.2022 };
@@ -76,6 +83,7 @@ function geocodeLogs(): Array<Record<string, unknown>> {
 }
 
 beforeEach(() => {
+  resetPhotonBreaker();
   locationIqEnvironment.LOCATIONIQ_API_KEY = "pk.test-key";
   consumeRateLimit.mockResolvedValue({ allowed: true, count: 1, retryAfterSeconds: 1 });
   vi.stubGlobal("fetch", fetchMock);
@@ -84,6 +92,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   fetchMock.mockReset();
@@ -215,6 +224,381 @@ describe("geocodeCandidates routing (Wave E)", () => {
     const logged = [...infos.mock.calls, ...warns.mock.calls].flat().map(String).join("\n");
     expect(logged).toContain("geocode_locationiq_unavailable");
     expect(logged).not.toContain("Secret");
+    expect(logged).not.toContain("pk.test-key");
+  });
+});
+
+/** LocationIQ answers by its `q` (404 for any other query); Photon answers `photon`. */
+function routeByQuery(
+  answers: Record<string, () => Promise<Response>>,
+  photon: () => Promise<Response>,
+) {
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL(String(input));
+    if (!url.hostname.endsWith("locationiq.com")) return photon();
+    const answer = answers[url.searchParams.get("q") ?? ""];
+    return answer ? answer() : jsonResponse(NOT_FOUND.body, 404);
+  });
+}
+
+function locationIqQueries(): Array<string | null> {
+  return fetchMock.mock.calls
+    .map(([input]) => new URL(String(input)))
+    .filter((url) => url.hostname.endsWith("locationiq.com"))
+    .map((url) => url.searchParams.get("q"));
+}
+
+const photonDown = reply({}, 503);
+
+describe("geocodeCandidates second query (plan 35 F-D1)", () => {
+  it("does not send it when the first query finds the place", async () => {
+    routeByQuery({ "Japanese Covered Bridge, Hoi An": reply(CHUA_CAU.body) }, reply(PHOTON_ONE));
+    const beforeAlternate = vi.fn(async () => undefined);
+    const onOutcome = vi.fn();
+    await geocodeCandidates("Japanese Covered Bridge, Hoi An", HOI_AN, {
+      withinKm: 30,
+      alternateQuery: "Chùa Cầu, Hội An",
+      beforeAlternate,
+      onOutcome,
+    });
+    expect(locationIqQueries()).toEqual(["Japanese Covered Bridge, Hoi An"]);
+    expect(calledHosts()).toEqual(["eu1.locationiq.com"]);
+    expect(beforeAlternate).not.toHaveBeenCalled();
+    expect(onOutcome).toHaveBeenCalledWith({ source: "locationiq", alternate: null, photon: null });
+  });
+
+  it("asks LocationIQ the local name after a 404, waits for the caller's pacing, and skips Photon when it finds the place", async () => {
+    routeByQuery({ "Chùa Cầu, Hội An": reply(CHUA_CAU.body) }, reply(PHOTON_ONE));
+    const order: string[] = [];
+    const beforeAlternate = vi.fn(async () => {
+      order.push(`paced after ${fetchMock.mock.calls.length} request`);
+    });
+    const onOutcome = vi.fn();
+    const onSource = vi.fn();
+    const result = await geocodeCandidates("Japanese Covered Bridge, Hoi An", HOI_AN, {
+      withinKm: 30,
+      alternateQuery: "  Chùa Cầu,  Hội An ",
+      beforeAlternate,
+      onOutcome,
+      onSource,
+    });
+    expect(result[0]).toMatchObject({ name: "Chùa Cầu" });
+    expect(locationIqQueries()).toEqual(["Japanese Covered Bridge, Hoi An", "Chùa Cầu, Hội An"]);
+    expect(calledHosts()).toEqual(["eu1.locationiq.com", "eu1.locationiq.com"]);
+    expect(order).toEqual(["paced after 1 request"]);
+    // Both requests count against the shared day cap.
+    expect(consumeRateLimit).toHaveBeenCalledTimes(2);
+    expect(onSource).toHaveBeenCalledWith("locationiq");
+    expect(onOutcome).toHaveBeenCalledWith({
+      source: "locationiq",
+      alternate: "found",
+      photon: null,
+    });
+    expect(geocodeLogs()).toEqual([
+      {
+        level: "info",
+        event: "geocode",
+        source: "locationiq",
+        reason: "no_result",
+        via: "name",
+        durationMs: expect.any(Number),
+      },
+    ]);
+  });
+
+  it("also asks it when every first result is outside the radius", async () => {
+    routeByQuery(
+      { "Hoi An Old Town": reply([HOI_AN_CITY.body[2]]), "Chùa Cầu": reply(CHUA_CAU.body) },
+      reply(PHOTON_ONE),
+    );
+    const result = await geocodeCandidates("Hoi An Old Town", HOI_AN, {
+      withinKm: 30,
+      alternateQuery: "Chùa Cầu",
+    });
+    expect(result[0]).toMatchObject({ name: "Chùa Cầu" });
+    expect(calledHosts()).toEqual(["eu1.locationiq.com", "eu1.locationiq.com"]);
+    expect(geocodeLogs()[0]).toMatchObject({ reason: "outside_radius", via: "name" });
+  });
+
+  it("does not accept a local-name answer outside the radius: Photon is tried and the miss is reported", async () => {
+    routeByQuery({ "Hội An": reply([HOI_AN_CITY.body[2]]) }, reply(PHOTON_ONE));
+    const onOutcome = vi.fn();
+    const result = await geocodeCandidates("Old Town", DA_NANG, {
+      withinKm: 60,
+      alternateQuery: "Hội An",
+      onOutcome,
+    });
+    expect(result.map((candidate) => candidate.name)).toEqual(["Photon place"]);
+    expect(calledHosts()).toEqual(["eu1.locationiq.com", "eu1.locationiq.com", "photon.komoot.io"]);
+    expect(onOutcome).toHaveBeenCalledWith({
+      source: "photon_fallback",
+      alternate: "missed",
+      photon: null,
+    });
+  });
+
+  it("skips a second query that repeats the first, and one over the day cap", async () => {
+    routeByQuery({}, reply(PHOTON_ONE));
+    const onOutcome = vi.fn();
+    await geocodeCandidates("Chùa Cầu, Hội An", HOI_AN, {
+      alternateQuery: " chùa cầu,  hội an ",
+      onOutcome,
+    });
+    expect(calledHosts()).toEqual(["eu1.locationiq.com", "photon.komoot.io"]);
+    expect(onOutcome).toHaveBeenLastCalledWith({
+      source: "photon_fallback",
+      alternate: null,
+      photon: null,
+    });
+
+    fetchMock.mockClear();
+    consumeRateLimit
+      .mockResolvedValueOnce({ allowed: true, count: 4500, retryAfterSeconds: 1 })
+      .mockResolvedValueOnce({ allowed: false, count: 4501, retryAfterSeconds: 9 });
+    const beforeAlternate = vi.fn(async () => undefined);
+    await geocodeCandidates("Covered Bridge", HOI_AN, {
+      alternateQuery: "Chùa Cầu",
+      beforeAlternate,
+      onOutcome,
+    });
+    expect(locationIqQueries()).toEqual(["Covered Bridge"]);
+    expect(beforeAlternate).not.toHaveBeenCalled();
+    expect(onOutcome).toHaveBeenLastCalledWith({
+      source: "photon_fallback",
+      alternate: null,
+      photon: null,
+    });
+  });
+
+  it("treats a LocationIQ failure on the second query as a miss and goes on to Photon", async () => {
+    routeByQuery({ "Chùa Cầu": reply({ error: "Internal" }, 500) }, reply(PHOTON_ONE));
+    await expect(
+      geocodeCandidates("Covered Bridge", HOI_AN, { alternateQuery: "Chùa Cầu" }),
+    ).resolves.toMatchObject([{ name: "Photon place" }]);
+    expect(calledHosts()).toEqual(["eu1.locationiq.com", "eu1.locationiq.com", "photon.komoot.io"]);
+  });
+
+  it("lets an error from the caller's pacing through (the draft deadline)", async () => {
+    routeByQuery({}, reply(PHOTON_ONE));
+    const deadline = new Error("deadline");
+    await expect(
+      geocodeCandidates("Covered Bridge", HOI_AN, {
+        alternateQuery: "Chùa Cầu",
+        beforeAlternate: () => Promise.reject(deadline),
+      }),
+    ).rejects.toBe(deadline);
+    expect(calledHosts()).toEqual(["eu1.locationiq.com"]);
+  });
+
+  it("never logs either query", async () => {
+    routeByQuery({}, photonDown);
+    await geocodeCandidates("Secret Street 42", HOI_AN, { alternateQuery: "Hidden Alley 7" });
+    const logged = [...infos.mock.calls, ...warns.mock.calls].flat().map(String).join("\n");
+    expect(logged).not.toContain("Secret");
+    expect(logged).not.toContain("Hidden");
+  });
+});
+
+describe("Photon as the fallback: timeout and circuit breaker (plan 35 F-D2)", () => {
+  it("waits 3 s for the fallback after LocationIQ answered, 5 s when Photon is the only source", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    expect(PHOTON_BACKED_TIMEOUT_MS).toBe(3_000);
+    routeByQuery({}, reply(PHOTON_ONE));
+    await geocodeCandidates("qxzvw", HOI_AN);
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([5_000, 3_000]); // LocationIQ, Photon
+
+    timeout.mockClear();
+    route(reply({ error: "Internal" }, 500), reply(PHOTON_ONE));
+    await geocodeCandidates("qxzvw", HOI_AN);
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([5_000, 5_000]);
+  });
+
+  it("reports a failed fallback and, after two in a row, skips Photon for 60 s", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    expect(PHOTON_BREAKER).toEqual({ failures: 2, openMs: 60_000 });
+    routeByQuery({}, photonDown);
+    const onOutcome = vi.fn();
+    const lookup = () => geocodeCandidates("qxzvw", HOI_AN, { onOutcome });
+
+    await expect(lookup()).resolves.toEqual([]);
+    await expect(lookup()).resolves.toEqual([]);
+    expect(onOutcome).toHaveBeenLastCalledWith({
+      source: "locationiq",
+      alternate: null,
+      photon: "failed",
+    });
+    expect(calledHosts().filter((host) => host === "photon.komoot.io")).toHaveLength(2);
+
+    // Open: LocationIQ only, even though Photon would answer now.
+    fetchMock.mockClear();
+    routeByQuery({}, reply(PHOTON_ONE));
+    await expect(lookup()).resolves.toEqual([]);
+    expect(calledHosts()).toEqual(["eu1.locationiq.com"]);
+    expect(onOutcome).toHaveBeenLastCalledWith({
+      source: "locationiq",
+      alternate: null,
+      photon: "skipped",
+    });
+    expect(geocodeLogs().at(-1)).toMatchObject({ source: "locationiq", photon: "skipped" });
+
+    // After 60 s Photon is tried again; its success closes the breaker.
+    vi.advanceTimersByTime(60_001);
+    await expect(lookup()).resolves.toMatchObject([{ name: "Photon place" }]);
+    routeByQuery({}, photonDown);
+    await lookup();
+    fetchMock.mockClear();
+    await lookup();
+    expect(calledHosts()).toEqual(["eu1.locationiq.com", "photon.komoot.io"]);
+  });
+
+  it("a Photon success between two failures keeps the breaker closed", async () => {
+    routeByQuery({}, photonDown);
+    await geocodeCandidates("qxzvw", HOI_AN);
+    routeByQuery({}, reply(PHOTON_ONE));
+    await geocodeCandidates("qxzvw", HOI_AN);
+    routeByQuery({}, photonDown);
+    await geocodeCandidates("qxzvw", HOI_AN);
+    fetchMock.mockClear();
+    await geocodeCandidates("qxzvw", HOI_AN);
+    expect(calledHosts()).toEqual(["eu1.locationiq.com", "photon.komoot.io"]);
+  });
+
+  it("an open breaker never blocks Photon where it is the only source", async () => {
+    routeByQuery({}, photonDown);
+    await geocodeCandidates("qxzvw", HOI_AN);
+    await geocodeCandidates("qxzvw", HOI_AN);
+
+    // LocationIQ unavailable: Photon is the only source left.
+    fetchMock.mockClear();
+    route(reply({ error: "Internal" }, 500), reply(PHOTON_ONE));
+    await expect(geocodeCandidates("qxzvw", HOI_AN)).resolves.toMatchObject([
+      { name: "Photon place" },
+    ]);
+    expect(calledHosts()).toEqual(["eu1.locationiq.com", "photon.komoot.io"]);
+  });
+});
+
+describe("suggestDestinations fallback to LocationIQ (plan 35 F-D4)", () => {
+  const PHOTON_HANOI = {
+    features: [
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [105.8542, 21.0285] },
+        properties: {
+          name: "Hanoi",
+          osm_key: "place",
+          osm_value: "city",
+          country: "Vietnam",
+          countrycode: "VN",
+        },
+      },
+    ],
+  };
+
+  function suggestLogs(): Array<Record<string, unknown>> {
+    return (infos.mock.calls as unknown[][])
+      .map(([line]) => JSON.parse(String(line)) as Record<string, unknown>)
+      .filter((line) => line.event === "destination_suggest");
+  }
+
+  it("uses Photon alone while Photon answers", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    route(reply(AUTOCOMPLETE_TOKY.body), reply(PHOTON_HANOI));
+    await expect(suggestDestinations("Hano")).resolves.toMatchObject([{ name: "Hanoi" }]);
+    expect(calledHosts()).toEqual(["photon.komoot.io"]);
+    // LocationIQ can answer instead, so Photon gets the shorter timeout.
+    expect(timeout).toHaveBeenCalledWith(3_000);
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+    expect(suggestLogs()).toEqual([]);
+  });
+
+  it("asks LocationIQ autocomplete for English city and region names when Photon fails", async () => {
+    route(reply(AUTOCOMPLETE_TOKY.body), photonDown);
+    const suggestions = await suggestDestinations(" Toky ");
+    expect(calledHosts()).toEqual(["photon.komoot.io", "eu1.locationiq.com"]);
+    const url = new URL(String(fetchMock.mock.calls[1][0]));
+    expect(url.pathname).toBe("/v1/autocomplete");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      key: "pk.test-key",
+      q: "Toky",
+      limit: "10",
+      tag: "place:city,place:town,place:state,place:province,place:country",
+      "accept-language": "en",
+      dedupe: "1",
+    });
+    expect(suggestions.length).toBeGreaterThan(0);
+    expect(suggestions.length).toBeLessThanOrEqual(5);
+    expect(suggestions[0]).toMatchObject({
+      name: "Tokyo",
+      label: "Tokyo · Japan",
+      countryCode: "JP",
+      kind: "region",
+    });
+    for (const suggestion of suggestions) expect(["region", "city"]).toContain(suggestion.kind);
+    expect(consumeRateLimit).toHaveBeenCalledWith(
+      { name: "geocode-locationiq-global-day" },
+      "global",
+    );
+    expect(suggestLogs()).toEqual([
+      {
+        level: "info",
+        event: "destination_suggest",
+        source: "locationiq",
+        reason: "photon_failed",
+        durationMs: expect.any(Number),
+      },
+    ]);
+  });
+
+  it("goes straight to LocationIQ while the breaker is open", async () => {
+    route(reply(AUTOCOMPLETE_TOKY.body), photonDown);
+    await suggestDestinations("Toky");
+    await suggestDestinations("Tokyo");
+    fetchMock.mockClear();
+    const suggestions = await suggestDestinations("Toky");
+    expect(suggestions[0]).toMatchObject({ name: "Tokyo" });
+    expect(calledHosts()).toEqual(["eu1.locationiq.com"]);
+    expect(suggestLogs().at(-1)).toMatchObject({ reason: "photon_skipped" });
+  });
+
+  it("answers an empty list when LocationIQ finds nothing", async () => {
+    route(reply(NOT_FOUND.body, 404), photonDown);
+    await expect(suggestDestinations("qxzvw")).resolves.toEqual([]);
+  });
+
+  it("is 503 GEOCODING_UNAVAILABLE when LocationIQ fails too or is over the day cap, and without a key", async () => {
+    route(reply({ error: "Internal" }, 500), photonDown);
+    await expect(suggestDestinations("Toky")).rejects.toMatchObject({
+      code: "GEOCODING_UNAVAILABLE",
+      status: 503,
+    });
+
+    resetPhotonBreaker();
+    fetchMock.mockClear();
+    route(reply(AUTOCOMPLETE_TOKY.body), photonDown);
+    consumeRateLimit.mockResolvedValueOnce({ allowed: false, count: 4501, retryAfterSeconds: 9 });
+    await expect(suggestDestinations("Toky")).rejects.toMatchObject({
+      code: "GEOCODING_UNAVAILABLE",
+    });
+    expect(calledHosts()).toEqual(["photon.komoot.io"]);
+
+    resetPhotonBreaker();
+    fetchMock.mockClear();
+    locationIqEnvironment.LOCATIONIQ_API_KEY = undefined;
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    await expect(suggestDestinations("Toky")).rejects.toMatchObject({
+      code: "GEOCODING_UNAVAILABLE",
+    });
+    expect(calledHosts()).toEqual(["photon.komoot.io"]);
+    expect(timeout).toHaveBeenCalledWith(5_000);
+  });
+
+  it("never logs the query or the key", async () => {
+    route(reply(AUTOCOMPLETE_TOKY.body), photonDown);
+    await suggestDestinations("secret-destination");
+    const logged = [...infos.mock.calls, ...warns.mock.calls].flat().map(String).join("\n");
+    expect(logged).toContain("destination_suggest");
+    expect(logged).not.toContain("secret");
     expect(logged).not.toContain("pk.test-key");
   });
 });
