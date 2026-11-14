@@ -381,11 +381,12 @@ export interface GeocodeOptions {
   /** Told which source answered (plan-draft log counts). */
   onSource?: (source: GeocodeSource) => void;
   /**
-   * A second way to write the same place (a draft stop's local name; plan 35 F-D1). Asked of
-   * LocationIQ when the first query finds nothing usable, before Photon.
+   * Other ways to write the same place (a draft stop's local name, with and without the
+   * destination; plan 35 F-D1, F-D8). Asked of LocationIQ in order when the queries before find
+   * nothing usable, before Photon.
    */
-  alternateQuery?: string;
-  /** Awaited before the `alternateQuery` request, for the caller's pacing (2 requests/second). */
+  alternateQueries?: string[];
+  /** Awaited before each alternate request, for the caller's pacing (2 requests/second). */
   beforeAlternate?: () => Promise<void>;
   onOutcome?: (outcome: GeocodeOutcome) => void;
 }
@@ -447,7 +448,7 @@ function fallbackReason(
  * Wave C assistant cards). Wave E (plan 34 §4.3): LocationIQ when LOCATIONIQ_API_KEY is set and
  * the day cap allows; Photon otherwise, or when LocationIQ fails, finds nothing, or (with
  * `withinKm`) finds nothing near `bias`. Plan 35 §4.1: before that Photon fallback LocationIQ is
- * asked `options.alternateQuery`, and the fallback has a shorter timeout and a circuit breaker.
+ * asked `options.alternateQueries`, and the fallback has a shorter timeout and a circuit breaker.
  * `bias` ranks results near a point. Empty when nothing matches or the query is blank; a Photon
  * failure on the Photon path throws GEOCODING_UNAVAILABLE. The query is never logged.
  */
@@ -492,12 +493,16 @@ export async function geocodeCandidates(
 
   // The same place written another way, still on LocationIQ. Its own failure counts as a miss.
   let alternate: GeocodeOutcome["alternate"] = null;
-  const second = options.alternateQuery ? normalizedQuery(options.alternateQuery) : "";
-  if (second && !sameText(second, q) && (await withinLocationIqDayCap())) {
+  const asked = [q];
+  for (const raw of options.alternateQueries ?? []) {
+    const next = normalizedQuery(raw);
+    if (!next || asked.some((earlier) => sameText(earlier, next))) continue;
+    if (!(await withinLocationIqDayCap())) break;
+    asked.push(next);
     await options.beforeAlternate?.();
     alternate = "missed";
     try {
-      const relocated = await locationIqCandidates(second, bias);
+      const relocated = await locationIqCandidates(next, bias);
       if (relocated !== "NO_RESULT" && fallbackReason(relocated, bias, options.withinKm) === null) {
         return answer("locationiq", relocated, reason, { alternate: "found", photon: null });
       }
