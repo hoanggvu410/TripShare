@@ -256,7 +256,10 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
     },
   ]);
   await expect(page.getByText("AI draft — check opening hours before you go")).toBeVisible();
-  await expect(page.getByText("Removed 1 place we couldn't find on the map")).toBeVisible();
+  await expect(page.getByText("1 suggested place couldn't be placed on the map.")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Suggested, but not on the map" }).getByRole("definition"),
+  ).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Day 2" })).toBeVisible();
 
   expect(draftRequests).toHaveLength(1);

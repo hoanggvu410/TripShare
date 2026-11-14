@@ -1,7 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { CalendarDays, MapPin, PencilLine, RefreshCw, Route, TriangleAlert } from "lucide-react";
+import {
+  CalendarDays,
+  MapPin,
+  MapPinOff,
+  PencilLine,
+  RefreshCw,
+  Route,
+  TriangleAlert,
+} from "lucide-react";
 
 import type { PlanDraftDto } from "@/modules/community/domain/plan-draft";
 import { PlanSnapshotView } from "@/modules/community/ui/detail/plan-snapshot-view";
@@ -26,7 +34,21 @@ export interface PlanDraftPreviewProps {
 const factClass =
   "inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold";
 
-/** The draft on day boards and a map, with what was removed and what is missing. */
+const UNPLACED_ID = "plan-draft-unplaced";
+
+/** Dropped stops by day, days in ascending order, stops in the order the AI proposed them. */
+function droppedByDay(dropped: PlanDraftDto["dropped"]): Array<[number, PlanDraftDto["dropped"]]> {
+  const days = new Map<number, PlanDraftDto["dropped"]>();
+  for (const place of dropped) {
+    days.set(place.dayIndex, [...(days.get(place.dayIndex) ?? []), place]);
+  }
+  return [...days.entries()].sort(([first], [second]) => first - second);
+}
+
+/**
+ * The draft on day boards and a map, with what is missing. Stops the map could not place are
+ * listed after the itinerary as suggestions to add by hand (plan 35 F-D6).
+ */
 export function PlanDraftPreview({
   draft,
   onRegenerate,
@@ -46,6 +68,7 @@ export function PlanDraftPreview({
     .filter(([, count]) => count === 0)
     .map(([interest]) => interestLabel(interest));
   const emptyDays = [...new Set(draft.emptyDays)];
+  const unplaced = droppedByDay(draft.dropped);
   const hasWarnings = draft.dropped.length > 0 || emptyDays.length > 0 || uncovered.length > 0;
 
   return (
@@ -103,22 +126,19 @@ export function PlanDraftPreview({
           </h2>
           <div className="mt-4 grid gap-4 text-[0.9375rem] leading-7">
             {draft.dropped.length > 0 ? (
-              <div>
-                <p className="font-bold">
-                  Removed {pluralize(draft.dropped.length, "place")} we couldn&apos;t find on the
-                  map
-                </p>
-                <ul className="mt-1 list-disc pl-6">
-                  {draft.dropped.map((place, index) => (
-                    <li key={`${place.dayIndex}:${index}`}>
-                      Day {place.dayIndex}: {place.name} —{" "}
-                      {place.reason === "TOO_FAR"
-                        ? `too far from ${draft.destination}`
-                        : "not found on the map"}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p>
+                <span className="font-bold">
+                  {pluralize(draft.dropped.length, "suggested place")} couldn&apos;t be placed on
+                  the map.
+                </span>{" "}
+                <a
+                  href={`#${UNPLACED_ID}`}
+                  className="underline underline-offset-2 hover:text-foreground"
+                >
+                  See {draft.dropped.length === 1 ? "it" : "them"} after the itinerary
+                </a>
+                .
+              </p>
             ) : null}
             {emptyDays.length > 0 ? (
               <p>
@@ -143,6 +163,43 @@ export function PlanDraftPreview({
         snapshot={draft.snapshot}
         emptyDayMessage="No stops left on this day. Add places after you create the trip."
       />
+      {unplaced.length > 0 ? (
+        <section
+          id={UNPLACED_ID}
+          aria-labelledby="plan-draft-unplaced-heading"
+          className="mt-7 scroll-mt-24 rounded-card-lg bg-surface-muted p-6 sm:p-7"
+        >
+          <h2
+            id="plan-draft-unplaced-heading"
+            className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-[-0.02em]"
+          >
+            <MapPinOff aria-hidden="true" className="size-5 shrink-0 text-stamp" />
+            Suggested, but not on the map
+          </h2>
+          <p className="mt-2 max-w-prose text-[0.9375rem] leading-7 text-muted-foreground">
+            The AI also suggested these places, but we couldn&apos;t place them on the map, so they
+            aren&apos;t in the itinerary. Add them yourself after you create the trip.
+          </p>
+          <dl className="mt-4 grid gap-4 text-[0.9375rem] leading-7">
+            {unplaced.map(([dayIndex, places]) => (
+              <div key={dayIndex}>
+                <dt className="font-bold">Day {dayIndex}</dt>
+                {places.map((place, index) => (
+                  <dd key={index} className="break-words">
+                    {place.name}{" "}
+                    <span className="text-muted-foreground">
+                      —{" "}
+                      {place.reason === "TOO_FAR"
+                        ? `too far from ${draft.destination}`
+                        : "not found on the map"}
+                    </span>
+                  </dd>
+                ))}
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
       {draft.snapshot.places.length > 0 ? (
         // Wave E (plan 34 E-D9): LocationIQ's free plan requires a visible link.
         <p className="mt-8 text-xs text-muted-foreground">

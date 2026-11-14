@@ -25,6 +25,7 @@ import {
 import {
   LocationIqUnavailable,
   locationIqCandidates,
+  locationIqDestinations,
 } from "@/modules/planning/server/locationiq-client";
 import {
   getAuthEnvironment,
@@ -37,6 +38,11 @@ import { RATE_LIMITS, consumeRateLimit } from "@/shared/http/rate-limit";
 
 export const PLACE_SEARCH_LIMIT = 5;
 const UPSTREAM_TIMEOUT_MS = 5_000;
+/**
+ * Photon timeout when another source can answer (plan 35 F-D2). A healthy Photon took 1–2 s in
+ * plan 34's E1; on 2026-11-12 eight fallbacks each waited the full 5 s for nothing.
+ */
+export const PHOTON_BACKED_TIMEOUT_MS = 3_000;
 const UPSTREAM_REVALIDATE_SECONDS = 86_400;
 const USER_AGENT_PRODUCT = "TripShare/0.1";
 
@@ -196,7 +202,34 @@ function photonUrl(
   return `${base}/api/?${params.toString()}`;
 }
 
-async function fetchPhoton(url: string): Promise<unknown> {
+/**
+ * Photon circuit breaker (plan 35 F-D2): after `failures` Photon failures in a row, callers that
+ * have another source (the fallback after LocationIQ, destination suggestions) skip Photon for
+ * `openMs`. A success closes it. Kept per server instance; callers with no other source (place
+ * search, lookups without LocationIQ) always call Photon.
+ */
+export const PHOTON_BREAKER = { failures: 2, openMs: 60_000 };
+const photonHealth = { failures: 0, openUntil: 0 };
+
+/** For tests. */
+export function resetPhotonBreaker(): void {
+  photonHealth.failures = 0;
+  photonHealth.openUntil = 0;
+}
+
+function photonBreakerOpen(): boolean {
+  return Date.now() < photonHealth.openUntil;
+}
+
+function photonFailed(): AppError {
+  photonHealth.failures += 1;
+  if (photonHealth.failures >= PHOTON_BREAKER.failures) {
+    photonHealth.openUntil = Date.now() + PHOTON_BREAKER.openMs;
+  }
+  return geocodingUnavailable();
+}
+
+async function fetchPhoton(url: string, timeoutMs: number = UPSTREAM_TIMEOUT_MS): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -204,19 +237,22 @@ async function fetchPhoton(url: string): Promise<unknown> {
         "User-Agent": `${USER_AGENT_PRODUCT} (+${getAuthEnvironment().APP_URL})`,
         Accept: "application/json",
       },
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       // Next Data Cache: identical searches are served for a day; only 200 responses are stored.
       next: { revalidate: UPSTREAM_REVALIDATE_SECONDS },
     });
   } catch {
-    throw geocodingUnavailable();
+    throw photonFailed();
   }
-  if (!response.ok) throw geocodingUnavailable();
+  if (!response.ok) throw photonFailed();
+  let body: unknown;
   try {
-    return await response.json();
+    body = await response.json();
   } catch {
-    throw geocodingUnavailable();
+    throw photonFailed();
   }
+  photonHealth.failures = 0;
+  return body;
 }
 
 /**
@@ -318,9 +354,11 @@ function toCandidate({ result, feature }: UsableFeature): GeocodeCandidate {
 async function photonCandidates(
   q: string,
   bias?: { latitude: number; longitude: number },
+  timeoutMs?: number,
 ): Promise<GeocodeCandidate[]> {
   const body = await fetchPhoton(
     photonUrl(bias ? { q, lat: bias.latitude, lon: bias.longitude } : { q }),
+    timeoutMs,
   );
   return usablePhotonFeatures(body).map(toCandidate);
 }
@@ -328,21 +366,45 @@ async function photonCandidates(
 export type GeocodeSource = "locationiq" | "photon" | "photon_fallback";
 export type GeocodeFallbackReason = "unavailable" | "day_cap" | "no_result" | "outside_radius";
 
+/** What happened beyond the first request of one lookup (plan 35 F-D7). */
+export interface GeocodeOutcome {
+  source: GeocodeSource;
+  /** The second LocationIQ query: it gave the answer, it did not, or it was not tried. */
+  alternate: "found" | "missed" | null;
+  /** The Photon fallback after LocationIQ: it failed, or the breaker skipped it; null otherwise. */
+  photon: "failed" | "skipped" | null;
+}
+
 export interface GeocodeOptions {
   /** With `bias`: LocationIQ results all farther than this from `bias` also try Photon. */
   withinKm?: number;
   /** Told which source answered (plan-draft log counts). */
   onSource?: (source: GeocodeSource) => void;
+  /**
+   * A second way to write the same place (a draft stop's local name; plan 35 F-D1). Asked of
+   * LocationIQ when the first query finds nothing usable, before Photon.
+   */
+  alternateQuery?: string;
+  /** Awaited before the `alternateQuery` request, for the caller's pacing (2 requests/second). */
+  beforeAlternate?: () => Promise<void>;
+  onOutcome?: (outcome: GeocodeOutcome) => void;
 }
 
-/** One line per lookup, without the query (plan 34 §4.3). */
-function logGeocode(source: GeocodeSource, startedAt: number, reason?: GeocodeFallbackReason) {
+/** One line per lookup, without the query (plan 34 §4.3, plan 35 F-D7). */
+function logGeocode(
+  source: GeocodeSource,
+  startedAt: number,
+  reason?: GeocodeFallbackReason,
+  detail: Pick<GeocodeOutcome, "alternate" | "photon"> = { alternate: null, photon: null },
+) {
   console.info(
     JSON.stringify({
       level: "info",
       event: "geocode",
       source,
       ...(reason ? { reason } : {}),
+      ...(detail.alternate === "found" ? { via: "name" } : {}),
+      ...(detail.photon ? { photon: detail.photon } : {}),
       durationMs: Date.now() - startedAt,
     }),
   );
@@ -384,9 +446,10 @@ function fallbackReason(
  * The usable matches for a free-text query (up to five), without Trip access (AI-01 plan drafts,
  * Wave C assistant cards). Wave E (plan 34 §4.3): LocationIQ when LOCATIONIQ_API_KEY is set and
  * the day cap allows; Photon otherwise, or when LocationIQ fails, finds nothing, or (with
- * `withinKm`) finds nothing near `bias`. `bias` ranks results near a point. Empty when nothing
- * matches or the query is blank; a Photon failure on the Photon path throws
- * GEOCODING_UNAVAILABLE. The query is never logged.
+ * `withinKm`) finds nothing near `bias`. Plan 35 §4.1: before that Photon fallback LocationIQ is
+ * asked `options.alternateQuery`, and the fallback has a shorter timeout and a circuit breaker.
+ * `bias` ranks results near a point. Empty when nothing matches or the query is blank; a Photon
+ * failure on the Photon path throws GEOCODING_UNAVAILABLE. The query is never logged.
  */
 export async function geocodeCandidates(
   query: string,
@@ -400,9 +463,11 @@ export async function geocodeCandidates(
     source: GeocodeSource,
     candidates: GeocodeCandidate[],
     reason?: GeocodeFallbackReason,
+    detail: Pick<GeocodeOutcome, "alternate" | "photon"> = { alternate: null, photon: null },
   ) => {
-    logGeocode(source, startedAt, reason);
+    logGeocode(source, startedAt, reason, detail);
     options.onSource?.(source);
+    options.onOutcome?.({ source, ...detail });
     return candidates;
   };
 
@@ -425,11 +490,87 @@ export async function geocodeCandidates(
   const kept = located === "NO_RESULT" ? [] : located;
   if (reason === null) return answer("locationiq", kept);
 
+  // The same place written another way, still on LocationIQ. Its own failure counts as a miss.
+  let alternate: GeocodeOutcome["alternate"] = null;
+  const second = options.alternateQuery ? normalizedQuery(options.alternateQuery) : "";
+  if (second && !sameText(second, q) && (await withinLocationIqDayCap())) {
+    await options.beforeAlternate?.();
+    alternate = "missed";
+    try {
+      const relocated = await locationIqCandidates(second, bias);
+      if (relocated !== "NO_RESULT" && fallbackReason(relocated, bias, options.withinKm) === null) {
+        return answer("locationiq", relocated, reason, { alternate: "found", photon: null });
+      }
+    } catch (error) {
+      if (!(error instanceof LocationIqUnavailable)) throw error;
+    }
+  }
+
   // LocationIQ answered, so a Photon failure here keeps LocationIQ's (possibly empty) answer.
-  const photon = await photonCandidates(q, bias).catch(() => []);
+  let photon: GeocodeCandidate[] = [];
+  let photonState: GeocodeOutcome["photon"] = null;
+  if (photonBreakerOpen()) {
+    photonState = "skipped";
+  } else {
+    try {
+      photon = await photonCandidates(q, bias, PHOTON_BACKED_TIMEOUT_MS);
+    } catch {
+      photonState = "failed";
+    }
+  }
+  const detail = { alternate, photon: photonState };
   return photon.length > 0
-    ? answer("photon_fallback", photon, reason)
-    : answer("locationiq", kept, reason);
+    ? answer("photon_fallback", photon, reason, detail)
+    : answer("locationiq", kept, reason, detail);
+}
+
+/** One line per suggestion request answered without Photon; never the query. */
+function logSuggestFallback(startedAt: number, reason: "photon_failed" | "photon_skipped") {
+  console.info(
+    JSON.stringify({
+      level: "info",
+      event: "destination_suggest",
+      source: "locationiq",
+      reason,
+      durationMs: Date.now() - startedAt,
+    }),
+  );
+}
+
+/** Destination candidates from LocationIQ autocomplete (plan 35 F-D4); 503 when it cannot answer. */
+async function locationIqDestinationCandidates(q: string): Promise<GeocodeCandidate[]> {
+  if (!(await withinLocationIqDayCap())) throw geocodingUnavailable();
+  try {
+    const located = await locationIqDestinations(q);
+    return located === "NO_RESULT" ? [] : located;
+  } catch (error) {
+    if (error instanceof LocationIqUnavailable) throw geocodingUnavailable();
+    throw error;
+  }
+}
+
+/** Photon first (English names); LocationIQ when Photon fails or its breaker is open. */
+async function destinationCandidates(q: string): Promise<GeocodeCandidate[]> {
+  const startedAt = Date.now();
+  const backed = locationIqEnabled();
+  if (backed && photonBreakerOpen()) {
+    const candidates = await locationIqDestinationCandidates(q);
+    logSuggestFallback(startedAt, "photon_skipped");
+    return candidates;
+  }
+  let body: unknown;
+  try {
+    body = await fetchPhoton(
+      photonUrl({ q }, DESTINATION_SUGGEST_PHOTON_LIMIT, "en"),
+      backed ? PHOTON_BACKED_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS,
+    );
+  } catch (error) {
+    if (!backed) throw error;
+    const candidates = await locationIqDestinationCandidates(q);
+    logSuggestFallback(startedAt, "photon_failed");
+    return candidates;
+  }
+  return usablePhotonFeatures(body, DESTINATION_SUGGEST_PHOTON_LIMIT).map(toCandidate);
 }
 
 export const DESTINATION_SUGGEST_LIMIT = 5;
@@ -475,18 +616,18 @@ export function toDestinationSuggestion(
 
 /**
  * Up to five city/region suggestions for a destination field (wave A, plan 30 §4.3), in
- * Photon's order, without Trip access; the route checks the user and rate limit first. Same
- * request style, mapping and Data Cache as `geocodeCandidates`; suggestions with the same label
- * are shown once. Photon failures throw GEOCODING_UNAVAILABLE. The query is never logged.
+ * the geocoder's order, without Trip access; the route checks the user and rate limit first.
+ * Photon answers; when it fails or its breaker is open, LocationIQ autocomplete does (plan 35
+ * F-D4). Suggestions with the same label are shown once. GEOCODING_UNAVAILABLE when no source
+ * can answer. The query is never logged.
  */
 export async function suggestDestinations(query: string): Promise<DestinationSuggestionDto[]> {
   const q = normalizedQuery(query);
   if (!q) return [];
-  const body = await fetchPhoton(photonUrl({ q }, DESTINATION_SUGGEST_PHOTON_LIMIT, "en"));
   const suggestions: DestinationSuggestionDto[] = [];
   const labels = new Set<string>();
-  for (const usable of usablePhotonFeatures(body, DESTINATION_SUGGEST_PHOTON_LIMIT)) {
-    const suggestion = toDestinationSuggestion(toCandidate(usable));
+  for (const candidate of await destinationCandidates(q)) {
+    const suggestion = toDestinationSuggestion(candidate);
     if (!suggestion) continue;
     const key = suggestion.label.toLocaleLowerCase();
     if (labels.has(key)) continue;

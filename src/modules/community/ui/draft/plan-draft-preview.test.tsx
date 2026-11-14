@@ -41,26 +41,70 @@ describe("PlanDraftPreview", () => {
     ).toHaveLength(3);
   });
 
-  it("lists dropped places with their reason, empty days and uncovered interests", () => {
+  it("warns about unplaced places, empty days and uncovered interests", () => {
     setup();
 
     const warnings = screen.getByRole("region", { name: "Check before you create" });
     expect(
-      within(warnings).getByText("Removed 2 places we couldn't find on the map"),
+      within(warnings).getByText("2 suggested places couldn't be placed on the map."),
     ).toBeVisible();
     expect(
-      within(warnings).getByText(
-        `Day 2: Rừng dừa Bảy Mẫu — too far from ${planDraftFixture.destination}`,
-      ),
-    ).toBeVisible();
-    expect(
-      within(warnings).getByText("Day 2: Quán Không Tên — not found on the map"),
-    ).toBeVisible();
+      within(warnings).getByRole("link", { name: "See them after the itinerary" }),
+    ).toHaveAttribute("href", "#plan-draft-unplaced");
+    // The names are listed once, after the itinerary (plan 35 F-D6).
+    expect(within(warnings).queryByText(/Rừng dừa Bảy Mẫu/)).not.toBeInTheDocument();
     expect(within(warnings).getByText("Day 2 has no stops left.")).toBeVisible();
     expect(within(warnings).getByText("No stops for Beaches.")).toBeVisible();
     expect(
       screen.getByText("No stops left on this day. Add places after you create the trip."),
     ).toBeVisible();
+  });
+
+  it("lists the places the map could not place after the itinerary, by day, with the reason (plan 35 F-D6)", () => {
+    setup({
+      ...planDraftFixture,
+      dropped: [
+        { dayIndex: 2, name: "Rừng dừa Bảy Mẫu", reason: "TOO_FAR" },
+        { dayIndex: 1, name: "Nhà cổ Tấn Ký", reason: "NOT_FOUND" },
+        { dayIndex: 2, name: "Quán Không Tên", reason: "NOT_FOUND" },
+      ],
+    });
+
+    const unplaced = screen.getByRole("region", { name: "Suggested, but not on the map" });
+    expect(unplaced).toHaveAttribute("id", "plan-draft-unplaced");
+    expect(
+      within(unplaced).getByText(/Add them yourself after you create the trip\./),
+    ).toBeVisible();
+    const days = within(unplaced).getAllByRole("term");
+    expect(days.map((day) => day.textContent)).toEqual(["Day 1", "Day 2"]);
+    expect(
+      within(unplaced)
+        .getAllByRole("definition")
+        .map((place) => place.textContent),
+    ).toEqual([
+      "Nhà cổ Tấn Ký — not found on the map",
+      `Rừng dừa Bảy Mẫu — too far from ${planDraftFixture.destination}`,
+      "Quán Không Tên — not found on the map",
+    ]);
+    // After the day boards, before the attribution line.
+    const itinerary = screen.getByRole("heading", { name: "Day 2" });
+    const credit = screen.getByText(/© OpenStreetMap contributors/);
+    expect(itinerary.compareDocumentPosition(unplaced)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(unplaced.compareDocumentPosition(credit)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      within(screen.getByRole("region", { name: "Check before you create" })).getByText(
+        "3 suggested places couldn't be placed on the map.",
+      ),
+    ).toBeVisible();
+  });
+
+  it('says "it" for a single unplaced place', () => {
+    setup({
+      ...planDraftFixture,
+      dropped: [{ dayIndex: 1, name: "Nhà cổ Tấn Ký", reason: "NOT_FOUND" }],
+    });
+    expect(screen.getByText("1 suggested place couldn't be placed on the map.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "See it after the itinerary" })).toBeVisible();
   });
 
   it("credits LocationIQ and OpenStreetMap under a draft with places (Wave E)", () => {
@@ -78,6 +122,9 @@ describe("PlanDraftPreview", () => {
 
     expect(
       screen.queryByRole("region", { name: "Check before you create" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Suggested, but not on the map" }),
     ).not.toBeInTheDocument();
   });
 

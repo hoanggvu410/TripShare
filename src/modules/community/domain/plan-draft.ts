@@ -18,8 +18,6 @@ export const PLAN_DRAFT_MAX_ITEMS_PER_DAY = 8;
 /** Free-text note limit (wave A, A-D3; was 500). */
 export const PLAN_DRAFT_NOTE_MAX = 200;
 export const PLAN_DRAFT_MAX_PLACES = 60;
-/** Below this share of proposed stops left after geocoding, the draft is rejected (502). */
-export const PLAN_DRAFT_MIN_KEPT_RATIO = 0.5;
 
 export const PLAN_DRAFT_INTERESTS = [
   "food",
@@ -501,14 +499,12 @@ export function buildPlanDraft(input: BuildPlanDraftInput): BuildPlanDraftResult
   };
 }
 
-/** False when no stop survived or fewer than half of the proposed stops did (plan §5.4). */
-export function isPlanDraftUsable(
-  result: Pick<BuildPlanDraftResult, "proposedItemCount" | "keptItemCount">,
-): boolean {
-  return (
-    result.keptItemCount > 0 &&
-    result.keptItemCount >= result.proposedItemCount * PLAN_DRAFT_MIN_KEPT_RATIO
-  );
+/**
+ * False only when no stop survived. Plan 35 F-D5 removed the half-of-the-stops floor of plan 29
+ * §5.4: a draft with any stop is shown, with the stops that were dropped listed beside it.
+ */
+export function isPlanDraftUsable(result: Pick<BuildPlanDraftResult, "keptItemCount">): boolean {
+  return result.keptItemCount > 0;
 }
 
 // ---------------------------------------------------------------------------------------------

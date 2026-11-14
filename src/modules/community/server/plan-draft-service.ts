@@ -34,6 +34,7 @@ import {
 import {
   geocodeCandidates,
   type GeocodeCandidate,
+  type GeocodeOutcome,
   type GeocodeSource,
 } from "@/modules/planning/server";
 import { AppError } from "@/shared/http/errors";
@@ -57,12 +58,15 @@ export const GEOCODE_PACING = { intervalMs: 550 };
  */
 export const DRAFT_DEADLINE = { ms: 270_000 };
 
-function geocodingTooSlow(): AppError {
-  return new AppError({
-    code: "GEOCODING_UNAVAILABLE",
-    message: "Checking places on the map took too long.",
-    status: 503,
-  });
+/** The draft ran out of time. A class of its own so a stop lookup never absorbs it. */
+class GeocodingTooSlowError extends AppError {
+  constructor() {
+    super({
+      code: "GEOCODING_UNAVAILABLE",
+      message: "Checking places on the map took too long.",
+      status: 503,
+    });
+  }
 }
 /**
  * Radius floor for a region (province, state, boundary) that Photon returns without `extent`
@@ -84,31 +88,34 @@ function photonUnavailableForStops(): AppError {
   });
 }
 
-/** Runs one geocoder call in its turn; see `geocodePacer`. */
-type Paced = <T>(call: () => Promise<T>) => Promise<T>;
+/** Waits for the next geocoder request slot; see `geocodePacer`. */
+type Pace = () => Promise<void>;
 
 /**
- * Starts consecutive geocoder calls at least `intervalMs` apart and refuses to start one after
- * `deadlineAt` (503 GEOCODING_UNAVAILABLE). The deadline error is thrown here, never by `call`,
- * so a stop lookup can absorb geocoder failures and still stop at the deadline.
+ * Hands out request slots at least `intervalMs` apart, one per geocoder request (a stop's second
+ * LocationIQ query takes its own slot, plan 35 §4.3), and refuses one after `deadlineAt` with
+ * `GeocodingTooSlowError` (503 GEOCODING_UNAVAILABLE), which no stop lookup absorbs.
  */
-function geocodePacer(intervalMs: number, deadlineAt: number): Paced {
+function geocodePacer(intervalMs: number, deadlineAt: number): Pace {
   let nextStart = 0;
-  return async (call) => {
+  return async () => {
     const wait = nextStart - Date.now();
-    if (Date.now() + Math.max(wait, 0) > deadlineAt) throw geocodingTooSlow();
+    if (Date.now() + Math.max(wait, 0) > deadlineAt) throw new GeocodingTooSlowError();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     nextStart = Date.now() + intervalMs;
-    return call();
   };
 }
 
 /**
  * What `geocodeCandidates` throws when the lookup fails: Photon failed (network, timeout, non-2xx,
- * bad body) after LocationIQ was unavailable or was not used (plan 34 §4.3).
+ * bad body) after LocationIQ was unavailable or was not used (plan 34 §4.3). Not the deadline.
  */
 function isPhotonFailure(error: unknown): boolean {
-  return error instanceof AppError && error.code === "GEOCODING_UNAVAILABLE";
+  return (
+    error instanceof AppError &&
+    error.code === "GEOCODING_UNAVAILABLE" &&
+    !(error instanceof GeocodingTooSlowError)
+  );
 }
 
 function destinationNotFound(): AppError {
@@ -157,13 +164,14 @@ function chooseDestination(
  * or city, else the first candidate. A Photon failure here still fails the draft (503, A-D9).
  */
 async function findDestination(
-  paced: Paced,
+  pace: Pace,
   query: string,
   progress: DraftProgress,
 ): Promise<ChosenDestination> {
-  const candidates = await paced(() =>
-    geocodeCandidates(query, undefined, { onSource: countSource(progress) }),
-  );
+  await pace();
+  const candidates = await geocodeCandidates(query, undefined, {
+    onSource: countSource(progress),
+  });
   const match =
     candidates.find((candidate) => isArea(candidate) && candidate.extent) ??
     candidates.find(isArea) ??
@@ -191,6 +199,14 @@ interface DraftProgress {
   photonErrorStreak: number;
   /** Stops marked NOT_FOUND without a lookup after `PHOTON_ERROR_STREAK_LIMIT` failures. */
   skippedAfterPhotonErrors: number;
+  /** Stops asked of LocationIQ a second time, by local name (plan 35 F-D1). */
+  nameLookups: number;
+  /** Of those, the stops the local name found. */
+  nameFound: number;
+  /** Stops whose Photon fallback failed after LocationIQ had no usable answer. */
+  photonFailed: number;
+  /** Stops whose Photon fallback was skipped by the circuit breaker. */
+  photonSkipped: number;
 }
 
 async function generateNormalizedDraft(
@@ -229,6 +245,28 @@ function countSource(progress: DraftProgress): (source: GeocodeSource) => void {
   };
 }
 
+function countOutcome(progress: DraftProgress): (outcome: GeocodeOutcome) => void {
+  return (outcome) => {
+    if (outcome.alternate) progress.nameLookups += 1;
+    if (outcome.alternate === "found") progress.nameFound += 1;
+    if (outcome.photon === "failed") progress.photonFailed += 1;
+    if (outcome.photon === "skipped") progress.photonSkipped += 1;
+  };
+}
+
+/**
+ * A stop's local name with the destination, e.g. "Đồi chè Cầu Đất, Đà Lạt": what the map itself
+ * calls the place, for when the translated `searchQuery` matches nothing (plan 35 F-D1).
+ */
+function localNameQuery(name: string, destinationName: string): string {
+  const place = name.trim();
+  const destination = destinationName.trim();
+  if (!destination || place.toLocaleLowerCase().includes(destination.toLocaleLowerCase())) {
+    return place;
+  }
+  return `${place}, ${destination}`;
+}
+
 function found(candidate: GeocodeCandidate): ItemGeocode {
   return {
     status: "FOUND",
@@ -242,15 +280,16 @@ function found(candidate: GeocodeCandidate): ItemGeocode {
 }
 
 /**
- * One Photon lookup per stop, by `searchQuery` (A-D10: no second lookup by `name`), biased to
- * the destination centre. Takes the first candidate inside the destination radius (plan 29 §10,
- * E1 run 2: the right "Đại Nội Huế" was third); with none inside, the first candidate, so
- * `buildPlanDraft` reports `TOO_FAR`. A Photon failure drops only this stop as `NOT_FOUND`
- * (A-D9); after `PHOTON_ERROR_STREAK_LIMIT` failures in a row the stop is dropped without a
- * lookup. The deadline still fails the whole draft.
+ * One lookup per stop, biased to the destination centre: `searchQuery` first, then the local
+ * `name` on LocationIQ when that finds nothing usable (plan 35 F-D1, replacing A-D10), then
+ * Photon. Takes the first candidate inside the destination radius (plan 29 §10, E1 run 2: the
+ * right "Đại Nội Huế" was third); with none inside, the first candidate, so `buildPlanDraft`
+ * reports `TOO_FAR`. A Photon failure drops only this stop as `NOT_FOUND` (A-D9); after
+ * `PHOTON_ERROR_STREAK_LIMIT` failures in a row the stop is dropped without a lookup. The
+ * deadline still fails the whole draft.
  */
 async function geocodeItem(
-  paced: Paced,
+  pace: Pace,
   item: NormalizedAiItem,
   chosen: ChosenDestination,
   progress: DraftProgress,
@@ -261,15 +300,17 @@ async function geocodeItem(
   }
   const { destination, radiusKm } = chosen;
   const near = { latitude: destination.latitude, longitude: destination.longitude };
-  const candidates = await paced(() =>
-    geocodeCandidates(item.searchQuery, near, {
-      withinKm: radiusKm,
-      onSource: countSource(progress),
-    }).catch((error: unknown) => {
-      if (isPhotonFailure(error)) return null;
-      throw error;
-    }),
-  );
+  await pace();
+  const candidates = await geocodeCandidates(item.searchQuery, near, {
+    withinKm: radiusKm,
+    onSource: countSource(progress),
+    alternateQuery: localNameQuery(item.name, destination.name),
+    beforeAlternate: pace,
+    onOutcome: countOutcome(progress),
+  }).catch((error: unknown) => {
+    if (isPhotonFailure(error)) return null;
+    throw error;
+  });
   if (candidates === null) {
     progress.photonErrors += 1;
     progress.photonErrorStreak += 1;
@@ -283,7 +324,7 @@ async function geocodeItem(
 
 /** One geocode per item, same day/item positions, one request at a time through the pacer. */
 async function geocodeItems(
-  paced: Paced,
+  pace: Pace,
   draft: NormalizedAiPlanDraft,
   chosen: ChosenDestination,
   progress: DraftProgress,
@@ -292,7 +333,7 @@ async function geocodeItems(
   for (const day of draft.days) {
     const dayResults: ItemGeocode[] = [];
     for (const item of day.items) {
-      dayResults.push(await geocodeItem(paced, item, chosen, progress));
+      dayResults.push(await geocodeItem(pace, item, chosen, progress));
     }
     results.push(dayResults);
   }
@@ -321,21 +362,25 @@ export async function generatePlanDraft(
     photonErrors: 0,
     photonErrorStreak: 0,
     skippedAfterPhotonErrors: 0,
+    nameLookups: 0,
+    nameFound: 0,
+    photonFailed: 0,
+    photonSkipped: 0,
     geocodeSources: { locationiq: 0, photon: 0, photon_fallback: 0 },
   };
   let logged = false;
 
   try {
-    const paced = geocodePacer(GEOCODE_PACING.intervalMs, startedAt + DRAFT_DEADLINE.ms);
+    const pace = geocodePacer(GEOCODE_PACING.intervalMs, startedAt + DRAFT_DEADLINE.ms);
     const chosen = input.destinationPlace
       ? pickedDestination(input.destination, input.destinationPlace)
-      : await findDestination(paced, input.destination, progress);
+      : await findDestination(pace, input.destination, progress);
     const { destination } = chosen;
     // Where the time goes (plan 29 §5.5): destination lookup, AI calls, Photon lookups of the stops.
     const destinationDoneAt = Date.now();
     const ai = await generateNormalizedDraft(provider, input, progress);
     const aiDoneAt = Date.now();
-    const geocodes = await geocodeItems(paced, ai, chosen, progress);
+    const geocodes = await geocodeItems(pace, ai, chosen, progress);
     const geocodeDoneAt = Date.now();
     const result = buildPlanDraft({
       request: input,
@@ -346,8 +391,10 @@ export async function generatePlanDraft(
       radius: chosen.radius,
     });
     const usable = isPlanDraftUsable(result);
-    // Too few places because Photon failed is a map outage (503), not a bad AI draft (502).
-    const photonCaused = progress.photonErrors > 0;
+    // No place left while a geocoder was failing is a map outage (503), not a bad AI draft
+    // (502). Plan 35 F-D3: a Photon fallback that failed or was skipped counts too.
+    const photonCaused =
+      progress.photonErrors > 0 || progress.photonFailed > 0 || progress.photonSkipped > 0;
     const dropped = result.draft.dropped;
     logDraft({
       outcome: usable ? "OK" : photonCaused ? "GEOCODING_UNAVAILABLE" : "TOO_FEW_PLACES",
@@ -365,6 +412,10 @@ export async function generatePlanDraft(
       droppedPhotonError: progress.photonErrors,
       // Also included in droppedNotFound: stops not looked up after the error streak.
       skippedAfterPhotonErrors: progress.skippedAfterPhotonErrors,
+      nameLookups: progress.nameLookups,
+      nameFound: progress.nameFound,
+      photonFailed: progress.photonFailed,
+      photonSkipped: progress.photonSkipped,
       emptyDays: result.draft.emptyDays.length,
       destinationHasExtent: destination.extent !== null,
       destinationPicked: input.destinationPlace !== undefined,
