@@ -103,7 +103,7 @@ describe("PlanDraftWorkspace", () => {
 
     const title = await screen.findByRole("heading", { level: 1, name: planDraftFixture.title });
     expect(title).toHaveFocus();
-    expect(screen.getByText("Removed 2 places we couldn't find on the map")).toBeVisible();
+    expect(screen.getByText("2 suggested places couldn't be placed on the map.")).toBeVisible();
     // Nothing is stored: a new visit starts empty (see the last test).
     expect(window.sessionStorage.length).toBe(0);
   });
