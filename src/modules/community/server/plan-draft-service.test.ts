@@ -105,11 +105,28 @@ function candidate(
  * Destination lookup (no bias) → the Đà Lạt city candidate, or `destination` when it is a list;
  * stop lookups → `places[query]` (searchQuery or name): one point, a candidate list, or nothing.
  */
-type Options = { withinKm?: number; onSource?: (source: string) => void };
+type Outcome = {
+  source: string;
+  alternate: "found" | "missed" | null;
+  photon: "failed" | "skipped" | null;
+};
+type Options = {
+  withinKm?: number;
+  onSource?: (source: string) => void;
+  alternateQuery?: string;
+  beforeAlternate?: () => Promise<void>;
+  onOutcome?: (outcome: Outcome) => void;
+};
 
-/** The options plan-draft passes to every stop lookup (plan 34 §4.3). */
-function stopOptions(withinKm: number) {
-  return { withinKm, onSource: expect.any(Function) };
+/** The options plan-draft passes to every stop lookup (plan 34 §4.3, plan 35 §4.3). */
+function stopOptions(withinKm: number, alternateQuery: unknown = expect.any(String)) {
+  return {
+    withinKm,
+    onSource: expect.any(Function),
+    alternateQuery,
+    beforeAlternate: expect.any(Function),
+    onOutcome: expect.any(Function),
+  };
 }
 
 function photon(
@@ -303,13 +320,11 @@ describe("generatePlanDraft — destination and places", () => {
     expect(geocodeCandidates).not.toHaveBeenCalled();
   });
 
-  it("one lookup per stop by searchQuery, never by name (A-D10); drops NOT_FOUND and TOO_FAR", async () => {
+  it("one geocodeCandidates call per stop by searchQuery, with the local name as its second query (plan 35 F-D1); drops NOT_FOUND and TOO_FAR", async () => {
     photon({
       "a q": north(1),
       "b q": north(2),
-      b: north(2), // would match by name, but there is no name lookup any more
       "c q": null,
-      c: north(3),
       "food q": north(45), // beyond the 30 km floor
       "d q": north(3),
     });
@@ -332,6 +347,10 @@ describe("generatePlanDraft — destination and places", () => {
       "food q",
       "d q",
     ]);
+    // The second query is geocodeCandidates' to send: the stop's name with the user's destination.
+    expect(geocodeCandidates.mock.calls.slice(1).map(([, , options]) => options)).toEqual(
+      ["a", "b", "c", "food", "d"].map((name) => stopOptions(30, `${name}, Đà Lạt`)),
+    );
     expect(draft.dropped).toEqual([
       { dayIndex: 1, name: "c", reason: "NOT_FOUND" },
       { dayIndex: 2, name: "food", reason: "TOO_FAR" },
@@ -374,14 +393,40 @@ describe("generatePlanDraft — destination and places", () => {
     expect(draft.snapshot.days[1]).toEqual({ dayIndex: 2, notes: "Theme 2", items: [] });
   });
 
-  it("fewer than half of the stops kept is 502 AI_DRAFT_FAILED", async () => {
+  it("one stop of four kept is still a draft, with the other three listed (plan 35 F-D5)", async () => {
     photon({ "a q": north(1) });
+    const ai = provider(aiDraft([["a", "b", "c"], ["d"]]));
+    const draft = await generatePlanDraft("user-1", REQUEST, ai);
+    expect(draft.snapshot.days.map((day) => day.items.length)).toEqual([1, 0]);
+    expect(draft.dropped).toEqual([
+      { dayIndex: 1, name: "b", reason: "NOT_FOUND" },
+      { dayIndex: 1, name: "c", reason: "NOT_FOUND" },
+      { dayIndex: 2, name: "d", reason: "NOT_FOUND" },
+    ]);
+    expect(draft.emptyDays).toEqual([2]);
+    expect(JSON.parse(loggedLines()[0])).toMatchObject({ outcome: "OK", keptItems: 1 });
+  });
+
+  it("no stop kept is 502 AI_DRAFT_FAILED", async () => {
+    photon({});
     const ai = provider(aiDraft([["a", "b", "c"], ["d"]]));
     await expect(generatePlanDraft("user-1", REQUEST, ai)).rejects.toMatchObject({
       code: "AI_DRAFT_FAILED",
       status: 502,
     });
     expect(ai.generateJson).toHaveBeenCalledTimes(1);
+  });
+
+  it("a stop whose local name does not repeat the destination gets it appended; one that has it does not", async () => {
+    photon({ "Chợ Đà Lạt q": north(1), "Thác Datanla q": north(2) });
+    await generatePlanDraft(
+      "user-1",
+      REQUEST,
+      provider(aiDraft([["Chợ Đà Lạt"], ["Thác Datanla"]])),
+    );
+    expect(
+      geocodeCandidates.mock.calls.slice(1).map(([, , options]) => options.alternateQuery),
+    ).toEqual(["Chợ Đà Lạt", "Thác Datanla, Đà Lạt"]);
   });
 
   it("Photon failing on the destination lookup is 503 GEOCODING_UNAVAILABLE, no AI call (A-D9)", async () => {
@@ -482,7 +527,7 @@ describe("generatePlanDraft — Photon failing on stops (A-D9)", () => {
     });
   });
 
-  it("a successful lookup resets the streak; mixed failures that leave ≥ 50% are 200", async () => {
+  it("a successful lookup resets the streak; mixed failures still return the draft", async () => {
     photonFailingOn("a q", "b q", "d q", "e q");
     const draft = await generatePlanDraft(
       "user-1",
@@ -506,30 +551,41 @@ describe("generatePlanDraft — Photon failing on stops (A-D9)", () => {
     });
   });
 
-  it("unusable with at least one stop lost to Photon is 503 GEOCODING_UNAVAILABLE", async () => {
-    photonScript({ "a q": "error", "b q": "none", "c q": "none" });
+  it("no stop kept with at least one stop lost to Photon is 503 GEOCODING_UNAVAILABLE", async () => {
+    photonScript({ "a q": "error", "b q": "none", "c q": "none", "d q": "none" });
     await expect(
       generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b", "c"], ["d"]]))),
     ).rejects.toMatchObject({ code: "GEOCODING_UNAVAILABLE", status: 503 });
     expect(geocodeCandidates).toHaveBeenCalledTimes(5);
     expect(JSON.parse(loggedLines()[0])).toMatchObject({
       outcome: "GEOCODING_UNAVAILABLE",
-      keptItems: 1,
+      keptItems: 0,
       droppedPhotonError: 1,
     });
   });
 
-  it("unusable without any Photon error stays 502 AI_DRAFT_FAILED", async () => {
-    photonScript({ "a q": "none", "b q": "none", "c q": "none" });
+  it("no stop kept without any Photon error stays 502 AI_DRAFT_FAILED", async () => {
+    photonScript({ "a q": "none", "b q": "none", "c q": "none", "d q": "none" });
     await expect(
       generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b", "c"], ["d"]]))),
     ).rejects.toMatchObject({ code: "AI_DRAFT_FAILED", status: 502 });
     expect(JSON.parse(loggedLines()[0])).toMatchObject({
       outcome: "TOO_FEW_PLACES",
-      keptItems: 1,
+      keptItems: 0,
       droppedPhotonError: 0,
       skippedAfterPhotonErrors: 0,
     });
+  });
+
+  it("one stop lost to Photon and one kept is a draft, not 503 (plan 35 F-D5)", async () => {
+    photonScript({ "a q": "error", "b q": "none", "c q": "none" });
+    const draft = await generatePlanDraft(
+      "user-1",
+      REQUEST,
+      provider(aiDraft([["a", "b", "c"], ["d"]])),
+    );
+    expect(draft.snapshot.days.map((day) => day.items.length)).toEqual([0, 1]);
+    expect(JSON.parse(loggedLines()[0])).toMatchObject({ outcome: "OK", droppedPhotonError: 1 });
   });
 
   it("the deadline still fails the draft with 503 while lookups keep failing", async () => {
@@ -554,6 +610,111 @@ describe("generatePlanDraft — Photon failing on stops (A-D9)", () => {
       message: "Checking places on the map took too long.",
     });
     expect(geocodeCandidates.mock.calls.length).toBeLessThan(7);
+  });
+
+  describe("the Photon fallback after LocationIQ (plan 35 F-D2, F-D3, F-D7)", () => {
+    /**
+     * Destination → Đà Lạt. Each stop reports `outcomes[query]` through `onOutcome` and finds
+     * nothing, except a name-found stop, which is 1 km north.
+     */
+    function fallbackScript(outcomes: Record<string, Omit<Outcome, "source">>) {
+      geocodeCandidates.mockImplementation(
+        async (query: string, bias?: unknown, options?: Options) => {
+          if (!bias) return [candidate(CENTER, { name: "Đà Lạt", kind: "city" })];
+          const outcome = outcomes[query] ?? { alternate: null, photon: null };
+          options?.onSource?.("locationiq");
+          options?.onOutcome?.({ source: "locationiq", ...outcome });
+          return outcome.alternate === "found" ? [candidate(north(1), { name: query })] : [];
+        },
+      );
+    }
+
+    it("no stop kept while the Photon fallback failed or was skipped is 503, not a failed AI draft", async () => {
+      fallbackScript({
+        "a q": { alternate: "missed", photon: "failed" },
+        "b q": { alternate: "missed", photon: "failed" },
+        "c q": { alternate: "missed", photon: "skipped" },
+      });
+      await expect(
+        generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b"], ["c"]]))),
+      ).rejects.toMatchObject({
+        code: "GEOCODING_UNAVAILABLE",
+        status: 503,
+        message: "Map search is unavailable, so too few places could be checked.",
+      });
+      expect(JSON.parse(loggedLines()[0])).toMatchObject({
+        outcome: "GEOCODING_UNAVAILABLE",
+        keptItems: 0,
+        droppedPhotonError: 0,
+        nameLookups: 3,
+        nameFound: 0,
+        photonFailed: 2,
+        photonSkipped: 1,
+      });
+    });
+
+    it("counts the stops the local name found, and returns them", async () => {
+      fallbackScript({
+        "a q": { alternate: "found", photon: null },
+        "b q": { alternate: "missed", photon: "skipped" },
+        "c q": { alternate: "found", photon: null },
+      });
+      const draft = await generatePlanDraft(
+        "user-1",
+        REQUEST,
+        provider(aiDraft([["a", "b"], ["c"]])),
+      );
+      expect(draft.snapshot.days.map((day) => day.items.length)).toEqual([1, 1]);
+      expect(draft.dropped).toEqual([{ dayIndex: 1, name: "b", reason: "NOT_FOUND" }]);
+      expect(JSON.parse(loggedLines()[0])).toMatchObject({
+        outcome: "OK",
+        nameLookups: 3,
+        nameFound: 2,
+        photonFailed: 0,
+        photonSkipped: 1,
+      });
+    });
+
+    it("the second query waits for its own pacer slot", async () => {
+      GEOCODE_PACING.intervalMs = 25;
+      const requests: number[] = [];
+      geocodeCandidates.mockImplementation(
+        async (query: string, bias?: unknown, options?: Options) => {
+          requests.push(performance.now());
+          if (!bias) return [candidate(CENTER, { kind: "city" })];
+          await options?.beforeAlternate?.();
+          requests.push(performance.now());
+          return [candidate(north(1), { name: query })];
+        },
+      );
+      await generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b"], ["c"]])));
+      // Destination, then two requests for each of the three stops.
+      expect(requests).toHaveLength(7);
+      const gaps = requests.slice(1).map((start, index) => start - requests[index]!);
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(23);
+    });
+
+    it("the deadline reached while waiting for the second query fails the draft; the stop does not absorb it", async () => {
+      GEOCODE_PACING.intervalMs = 20;
+      DRAFT_DEADLINE.ms = 30;
+      geocodeCandidates.mockImplementation(
+        async (query: string, bias?: unknown, options?: Options) => {
+          if (!bias) return [candidate(CENTER, { kind: "city" })];
+          // Destination at ~0 ms, this stop at ~20 ms; the second query would start at ~40 ms.
+          await options?.beforeAlternate?.();
+          return [candidate(north(1), { name: query })];
+        },
+      );
+      await expect(
+        generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b"], ["c"]]))),
+      ).rejects.toMatchObject({
+        code: "GEOCODING_UNAVAILABLE",
+        status: 503,
+        message: "Checking places on the map took too long.",
+      });
+      expect(geocodeCandidates).toHaveBeenCalledTimes(2);
+      expect(JSON.parse(loggedLines()[0])).toMatchObject({ droppedPhotonError: 0 });
+    });
   });
 
   it("does not absorb errors that are not Photon failures", async () => {
@@ -872,6 +1033,10 @@ describe("generatePlanDraft — logging", () => {
       droppedTooFar: 0,
       droppedPhotonError: 0,
       skippedAfterPhotonErrors: 0,
+      nameLookups: 0,
+      nameFound: 0,
+      photonFailed: 0,
+      photonSkipped: 0,
       emptyDays: 0,
       destinationHasExtent: false,
       destinationPicked: false,

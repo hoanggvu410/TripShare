@@ -430,7 +430,8 @@ describe("buildPlanDraft", () => {
     expect(result.draft.emptyDays).toEqual([2]);
     expect(result.draft.snapshot.days[1]!.items).toEqual([]);
     expect(result.draft.interestCoverage).toEqual({ cafe: 0, nature: 1 });
-    expect(isPlanDraftUsable(result)).toBe(false);
+    // Plan 35 F-D5: one stop of four is still a draft.
+    expect(isPlanDraftUsable(result)).toBe(true);
     expect(planDraftSnapshotSchema.safeParse(result.draft.snapshot).success).toBe(true);
   });
 
@@ -471,10 +472,10 @@ describe("buildPlanDraft", () => {
     expect(result.draft.title).toBe("2 ngày ở Đà Lạt");
   });
 
-  it("is usable at exactly half of the proposed stops", () => {
-    expect(isPlanDraftUsable({ proposedItemCount: 4, keptItemCount: 2 })).toBe(true);
-    expect(isPlanDraftUsable({ proposedItemCount: 5, keptItemCount: 2 })).toBe(false);
-    expect(isPlanDraftUsable({ proposedItemCount: 0, keptItemCount: 0 })).toBe(false);
+  it("is usable with any stop left, and not with none (plan 35 F-D5)", () => {
+    expect(isPlanDraftUsable({ keptItemCount: 2 })).toBe(true);
+    expect(isPlanDraftUsable({ keptItemCount: 1 })).toBe(true);
+    expect(isPlanDraftUsable({ keptItemCount: 0 })).toBe(false);
   });
 });
 
