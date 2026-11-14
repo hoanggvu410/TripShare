@@ -1,0 +1,154 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "place_id": "323879535941",
+      "osm_id": "1543125",
+      "osm_type": "relation",
+      "lat": "35.6768601",
+      "lon": "139.7638947",
+      "boundingbox": [
+        "20.2145811",
+        "35.8984245",
+        "135.8536855",
+        "154.205541"
+      ],
+      "class": "place",
+      "type": "province",
+      "display_name": "Tokyo, Japan",
+      "display_place": "Tokyo",
+      "display_address": "Japan",
+      "address": {
+        "name": "Tokyo",
+        "country": "Japan",
+        "country_code": "jp"
+      }
+    },
+    {
+      "place_id": "321312079852",
+      "osm_id": "4716909",
+      "osm_type": "relation",
+      "lat": "35.352294",
+      "lon": "137.1829755",
+      "boundingbox": [
+        "35.251464",
+        "35.403819",
+        "137.145352",
+        "137.282913"
+      ],
+      "class": "place",
+      "type": "city",
+      "display_name": "Toki, Gifu Prefecture, Japan",
+      "display_place": "Toki",
+      "display_address": "Gifu Prefecture, Japan",
+      "address": {
+        "name": "Toki",
+        "state": "Gifu Prefecture",
+        "country": "Japan",
+        "country_code": "jp"
+      }
+    },
+    {
+      "place_id": "322487707378",
+      "osm_id": "150920772",
+      "osm_type": "node",
+      "lat": "63.3366667",
+      "lon": "-142.985555",
+      "boundingbox": [
+        "63.2966667",
+        "63.3766667",
+        "-143.025555",
+        "-142.945555"
+      ],
+      "class": "place",
+      "type": "town",
+      "display_name": "Tok, Tok, Unorganized Borough, Alaska, 99780, USA",
+      "display_place": "Tok",
+      "display_address": "Unorganized Borough, Alaska, 99780, USA",
+      "address": {
+        "name": "Tok",
+        "city": "Tok",
+        "county": "Unorganized Borough",
+        "state": "Alaska",
+        "postcode": "99780",
+        "country": "United States of America",
+        "country_code": "us"
+      }
+    },
+    {
+      "place_id": "323650637213",
+      "osm_id": "3419055",
+      "osm_type": "relation",
+      "lat": "-36.6729064",
+      "lon": "-64.3796744",
+      "boundingbox": [
+        "-36.889251",
+        "-36.4365625",
+        "-65.0698704",
+        "-64.169951"
+      ],
+      "class": "place",
+      "type": "town",
+      "display_name": "Toay, Departamento Toay, La Pampa, Argentina",
+      "display_place": "Toay",
+      "display_address": "Departamento Toay, La Pampa, Argentina",
+      "address": {
+        "name": "Toay",
+        "county": "Departamento Toay",
+        "state": "La Pampa",
+        "country": "Argentina",
+        "country_code": "ar"
+      }
+    },
+    {
+      "place_id": "322516180595",
+      "osm_id": "19300829",
+      "osm_type": "relation",
+      "lat": "20.8242068",
+      "lon": "106.4008479",
+      "boundingbox": [
+        "20.7665342",
+        "20.8460838",
+        "106.3589001",
+        "106.4203141"
+      ],
+      "class": "place",
+      "type": "town",
+      "display_name": "Tứ Kỳ Commune, Haiphong, Vietnam",
+      "display_place": "Tứ Kỳ Commune",
+      "display_address": "Haiphong, Vietnam",
+      "address": {
+        "name": "Tứ Kỳ Commune",
+        "city": "Haiphong",
+        "country": "Vietnam",
+        "country_code": "vn"
+      }
+    },
+    {
+      "place_id": "321124677742",
+      "osm_id": "7446132",
+      "osm_type": "relation",
+      "lat": "40.5365483",
+      "lon": "81.1149334",
+      "boundingbox": [
+        "40.4743097",
+        "40.917238",
+        "80.7938915",
+        "81.789436"
+      ],
+      "class": "place",
+      "type": "town",
+      "display_name": "Tokay, Aral, Xinjiang, 843300, China",
+      "display_place": "Tokay",
+      "display_address": "Aral, Xinjiang, 843300, China",
+      "address": {
+        "name": "Tokay",
+        "city": "Aral",
+        "state": "Xinjiang",
+        "postcode": "843300",
+        "country": "China",
+        "country_code": "cn"
+      }
+    }
+  ]
+}
