@@ -126,4 +126,4 @@ Thực hiện 2026-11-14 trên `wave-f/wf` (từ `main` @ `cb56fef`).
 - **F-D8:** `alternateQueries` thay `alternateQuery`: sau `searchQuery` hỏi `"<name>, <điểm đến>"`, rồi **chỉ `<name>`**; bán kính điểm đến vẫn lọc nơi trùng tên. Mỗi request lấy một ô pacer và một lượt trần ngày.
 - **F-D9:** bán kính điểm đến (đường tra tự do, không áp dụng khi user chọn gợi ý) dùng extent rộng nhất trong các ứng viên `region`/`city` **chứa** điểm đã chọn; trần 150 km giữ nguyên.
 - E1 sau thay đổi (13/13 OK): Hà Giang **7/8** (trước 2/8); tổng giữ 143/151 (95%, trước 131/144 = 91%); trung vị 12 ca 2–4 ngày **14,3 s** (lần chạy trước 10,4 s): geocode trung vị 8,9 s (trước 7,2 s) do thêm request cho điểm trượt, phần còn lại do AI chậm hơn ở lần chạy này (3 ca 7–10 s). Đà Nẵng 7 ngày 37,7 s (trước 26,3 s; 7 lần Photon dự phòng).
-- Gates: typecheck, lint (1 cảnh báo có sẵn), format, unit **1007/1007**, client boundary 0 leak. Integration và E2E chưa chạy lại cho phần bổ sung (DTO và UI không đổi).
+- Gates: typecheck, lint (1 cảnh báo có sẵn), format, unit **1007/1007**, client boundary 0 leak. Integration 255/255 và E2E `plan-draft` 1 passed, chạy lại 2026-11-15 trước khi gộp.
