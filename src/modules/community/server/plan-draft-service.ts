@@ -158,6 +158,33 @@ function chooseDestination(
   return { destination, radius, radiusKm: regionRadiusKm(destination.extent, radius) };
 }
 
+function contains(extent: NonNullable<GeocodeCandidate["extent"]>, point: GeocodeCandidate) {
+  const inLongitude =
+    extent.west <= extent.east
+      ? point.longitude >= extent.west && point.longitude <= extent.east
+      : point.longitude >= extent.west || point.longitude <= extent.east;
+  return inLongitude && point.latitude >= extent.south && point.latitude <= extent.north;
+}
+
+/**
+ * The extent that gives `match` the widest radius, among its own and those of the other area
+ * candidates that contain it (plan 35 F-D9). "Hà Giang" answers the city first (30 km) and the
+ * province second; the loop people mean is 60–75 km out, so the province's extent is used. The
+ * radius ceiling (150 km) still applies.
+ */
+function widestExtentAround(
+  match: GeocodeCandidate,
+  candidates: GeocodeCandidate[],
+): GeocodeCandidate["extent"] {
+  let widest = match.extent;
+  for (const candidate of candidates) {
+    if (candidate === match || !isArea(candidate) || !candidate.extent) continue;
+    if (!contains(candidate.extent, match)) continue;
+    if (regionRadiusKm(candidate.extent) > regionRadiusKm(widest)) widest = candidate.extent;
+  }
+  return widest;
+}
+
 /**
  * Picks the destination among Photon's candidates (plan 29 §10, E1 run 2: "Bangkok" first
  * matched an Indonesian village): the first region or city with an extent, else the first region
@@ -177,7 +204,7 @@ async function findDestination(
     candidates.find(isArea) ??
     candidates[0];
   if (!match) throw destinationNotFound();
-  return chooseDestination(query, match);
+  return chooseDestination(query, { ...match, extent: widestExtentAround(match, candidates) });
 }
 
 /**
@@ -304,7 +331,9 @@ async function geocodeItem(
   const candidates = await geocodeCandidates(item.searchQuery, near, {
     withinKm: radiusKm,
     onSource: countSource(progress),
-    alternateQuery: localNameQuery(item.name, destination.name),
+    // With the destination first; then the bare name, because a destination the map no longer
+    // uses in addresses ("Hà Giang" after the 2025 province merger) matches nothing (F-D8).
+    alternateQueries: [localNameQuery(item.name, destination.name), item.name.trim()],
     beforeAlternate: pace,
     onOutcome: countOutcome(progress),
   }).catch((error: unknown) => {

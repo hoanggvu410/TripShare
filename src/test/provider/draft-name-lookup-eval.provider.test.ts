@@ -215,7 +215,7 @@ describe.skipIf(!process.env.LOCATIONIQ_API_KEY)("draft stop lookups, routed (WF
       let outcome: unknown = null;
       const candidates = await geocodeCandidates(pair.searchQuery, pair.centre, {
         withinKm: WITHIN_KM,
-        alternateQuery: `${pair.name}, ${pair.destination}`,
+        alternateQueries: [`${pair.name}, ${pair.destination}`, pair.name],
         beforeAlternate: async () => {
           await pause();
         },

@@ -6,7 +6,7 @@
 - Nguyên nhân: (1) mỗi điểm chỉ tra **một lần** bằng `searchQuery` (tên Latin/tiếng Anh do AI viết, A-D10); LocationIQ khớp tên chặt nên trượt 9/14; (2) Photon, lưới đỡ duy nhất, không trả lời: 8 lần chờ đủ 5 s; (3) lỗi Photon ở nhánh dự phòng bị nuốt (`place-search-service.ts`, `.catch(() => [])`) nên không ngắt sớm và bị báo thành 502 lỗi AI; (4) ngưỡng 50% bỏ cả bản nháp.
 - Sẽ làm: tra lần hai bằng **tên gốc** trên LocationIQ trước khi nhờ Photon; Photon dự phòng timeout 3 s và cầu dao; báo đúng 503; gợi ý điểm đến dự phòng sang LocationIQ; **bỏ ngưỡng 50%** (còn ≥ 1 điểm thì trả bản nháp); điểm không tìm thấy hiện ở cuối lịch trình.
 - Quyết định user 2026-11-14: F-D1, F-D2, F-D3, F-D4, F-D5, F-D6 (xem §2). Hợp đồng không đổi: route, DTO, mã lỗi. Không migration, không dependency mới.
-- Thứ tự: O1 → B1 → B2 → F1 → V1 → O2 trên nhánh `wave-f/wf`. **O1, B1, B2, F1, V1 xong (2026-11-14)**; gộp `main` và push theo lệnh của user cùng ngày. E1 chỉ đo được 3/13 ca (Gemini free hết hạn mức), docs `docs/0x` chưa cập nhật.
+- Thứ tự: O1 → B1 → B2 → F1 → V1 → O2 trên nhánh `wave-f/wf`. **O1, B1, B2, F1, V1 xong (2026-11-14)**; gộp `main` và push theo lệnh của user cùng ngày. E1 chạy lại 13/13 OK, trung vị 10,4 s; docs `docs/0x` chưa cập nhật.
 - Đo thật (20 cặp `searchQuery`/tên gốc, LocationIQ thật): chỉ `searchQuery` 15/20; qua đường mới 20/20 (4 nhờ tên gốc, 1 nhờ Photon). Gates quick + build sạch, unit 1005/1005, integration 255/255 (21 file), E2E `plan-draft` 1 passed, V1 PASS (không Blocker/Major). Chưa xem giao diện trên trình duyệt.
 - Trạng thái: **FROZEN 2026-11-14** theo các duyệt của user ở trên; các chi tiết [Khuyến nghị] do Orchestrator chọn, đổi được trước khi gộp.
 
@@ -114,6 +114,16 @@ Thực hiện 2026-11-14 trên `wave-f/wf` (từ `main` @ `cb56fef`).
 | V1 | **PASS**, không Blocker/Major; 5 Minor: đếm trần ngày trước khi lấy ô pacer ở lượt hết hạn (không đáng kể), bộ đếm lỗi Photon không reset khi cầu dao tự đóng (một lỗi mở lại ngay), REPO-MAP đã tái tạo, số dòng import động trong AGENTS.md cũ (320 → 316, 171 → 129), retry 429 ngoài pacer (có từ trước) | handoff của verifier, 2026-11-14 |
 | E1 | **Chỉ 3/13 ca đo được**: Hà Nội 12/12 giữ, 24,8 s (AI 14,9 s, geocode 9,2 s); Hội An 7/7, 14,4 s; Sa Pa 7/7, 9,4 s. 10 ca còn lại `AI_UNAVAILABLE` ngay ở bước AI (cả lần thử lại 5 ca cách nhau 20 s): nghi hết hạn mức Gemini free trong ngày, chưa xác nhận. Không có ca nào mất điểm; chưa so được p50 với Wave E | `plan-draft-eval.provider.test.ts`, 2 lần chạy |
 
-- Chưa chạy: E1 đủ 13 ca (cần chờ hạn mức AI), O2 (docs `docs/0x`).
+- E1 chạy lại 2026-11-14 (nhịp 9 s): **13/13 OK, 0 AI_UNAVAILABLE**; 12 ca 2–4 ngày trung vị **10,4 s** (7,2–15,4 s; Wave E 11,7 s), Đà Nẵng 7 ngày 26,3 s (Wave E 39,8 s); giữ 131/144 điểm (91%): 12/12, 8/8, 10/12, 9/9, 4/5, 7/8, 10/10, 2/8, 16/16, 12/12, 9/10, 8/8, 24/26. Hà Giang 2/8 nay trả bản nháp (trước luôn 502). Lần chạy đầu cùng ngày lỗi `AI_UNAVAILABLE` 15/18 lần: không phải hết hạn mức ngày (chạy lại được), nguyên nhân chưa xác định (không ghi mã lỗi của nhà cung cấp).
+- Chưa chạy: O2 (docs `docs/0x`).
 - Chưa kiểm: giao diện mục mới trên trình duyệt ở 1440/390 px, sáng/tối (Playwright MCP không kết nối được trong phiên này).
 - Lệch so với thiết kế ban đầu: Photon của gợi ý điểm đến cũng dùng timeout 3 s khi LocationIQ bật (§4.2).
+
+## 9. Bổ sung 2026-11-14: Hà Giang (F-D8, F-D9)
+
+[Quyết định user] 2026-11-14, sau khi E1 cho Hà Giang 2/8 điểm. [Đo thật] 8 điểm quen thuộc của Hà Giang trên LocationIQ: mọi truy vấn có ", Hà Giang" trượt 8/8 (tên Anh lẫn tên gốc); chỉ tên gốc 7/8; tên gốc + ", Tuyên Quang" 6/8 (sau sáp nhập tỉnh 2025 địa chỉ trên bản đồ không còn "Hà Giang": suy luận, chưa kiểm ở tỉnh khác). Điểm đến "Hà Giang" trả "Thành phố Hà Giang" trước (bán kính 30 km) trong khi các điểm của vòng Hà Giang cách 58–75 km.
+
+- **F-D8:** `alternateQueries` thay `alternateQuery`: sau `searchQuery` hỏi `"<name>, <điểm đến>"`, rồi **chỉ `<name>`**; bán kính điểm đến vẫn lọc nơi trùng tên. Mỗi request lấy một ô pacer và một lượt trần ngày.
+- **F-D9:** bán kính điểm đến (đường tra tự do, không áp dụng khi user chọn gợi ý) dùng extent rộng nhất trong các ứng viên `region`/`city` **chứa** điểm đã chọn; trần 150 km giữ nguyên.
+- E1 sau thay đổi (13/13 OK): Hà Giang **7/8** (trước 2/8); tổng giữ 143/151 (95%, trước 131/144 = 91%); trung vị 12 ca 2–4 ngày **14,3 s** (lần chạy trước 10,4 s): geocode trung vị 8,9 s (trước 7,2 s) do thêm request cho điểm trượt, phần còn lại do AI chậm hơn ở lần chạy này (3 ca 7–10 s). Đà Nẵng 7 ngày 37,7 s (trước 26,3 s; 7 lần Photon dự phòng).
+- Gates: typecheck, lint (1 cảnh báo có sẵn), format, unit **1007/1007**, client boundary 0 leak. Integration 255/255 và E2E `plan-draft` 1 passed, chạy lại 2026-11-15 trước khi gộp.

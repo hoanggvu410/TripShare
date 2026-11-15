@@ -257,7 +257,7 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
     const onOutcome = vi.fn();
     await geocodeCandidates("Japanese Covered Bridge, Hoi An", HOI_AN, {
       withinKm: 30,
-      alternateQuery: "Chùa Cầu, Hội An",
+      alternateQueries: ["Chùa Cầu, Hội An"],
       beforeAlternate,
       onOutcome,
     });
@@ -277,7 +277,7 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
     const onSource = vi.fn();
     const result = await geocodeCandidates("Japanese Covered Bridge, Hoi An", HOI_AN, {
       withinKm: 30,
-      alternateQuery: "  Chùa Cầu,  Hội An ",
+      alternateQueries: ["  Chùa Cầu,  Hội An "],
       beforeAlternate,
       onOutcome,
       onSource,
@@ -313,7 +313,7 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
     );
     const result = await geocodeCandidates("Hoi An Old Town", HOI_AN, {
       withinKm: 30,
-      alternateQuery: "Chùa Cầu",
+      alternateQueries: ["Chùa Cầu"],
     });
     expect(result[0]).toMatchObject({ name: "Chùa Cầu" });
     expect(calledHosts()).toEqual(["eu1.locationiq.com", "eu1.locationiq.com"]);
@@ -325,7 +325,7 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
     const onOutcome = vi.fn();
     const result = await geocodeCandidates("Old Town", DA_NANG, {
       withinKm: 60,
-      alternateQuery: "Hội An",
+      alternateQueries: ["Hội An"],
       onOutcome,
     });
     expect(result.map((candidate) => candidate.name)).toEqual(["Photon place"]);
@@ -341,7 +341,7 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
     routeByQuery({}, reply(PHOTON_ONE));
     const onOutcome = vi.fn();
     await geocodeCandidates("Chùa Cầu, Hội An", HOI_AN, {
-      alternateQuery: " chùa cầu,  hội an ",
+      alternateQueries: [" chùa cầu,  hội an "],
       onOutcome,
     });
     expect(calledHosts()).toEqual(["eu1.locationiq.com", "photon.komoot.io"]);
@@ -357,7 +357,7 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
       .mockResolvedValueOnce({ allowed: false, count: 4501, retryAfterSeconds: 9 });
     const beforeAlternate = vi.fn(async () => undefined);
     await geocodeCandidates("Covered Bridge", HOI_AN, {
-      alternateQuery: "Chùa Cầu",
+      alternateQueries: ["Chùa Cầu"],
       beforeAlternate,
       onOutcome,
     });
@@ -373,9 +373,25 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
   it("treats a LocationIQ failure on the second query as a miss and goes on to Photon", async () => {
     routeByQuery({ "Chùa Cầu": reply({ error: "Internal" }, 500) }, reply(PHOTON_ONE));
     await expect(
-      geocodeCandidates("Covered Bridge", HOI_AN, { alternateQuery: "Chùa Cầu" }),
+      geocodeCandidates("Covered Bridge", HOI_AN, { alternateQueries: ["Chùa Cầu"] }),
     ).resolves.toMatchObject([{ name: "Photon place" }]);
     expect(calledHosts()).toEqual(["eu1.locationiq.com", "eu1.locationiq.com", "photon.komoot.io"]);
+  });
+
+  it("asks each alternate in turn, pacing before each, and stops at the first that finds the place (F-D8)", async () => {
+    // "<name>, Hà Giang" matches nothing since the province merger; the bare name does.
+    routeByQuery({ "Chùa Cầu": reply(CHUA_CAU.body) }, reply(PHOTON_ONE));
+    const beforeAlternate = vi.fn(async () => undefined);
+    const result = await geocodeCandidates("Covered Bridge, Hoi An", HOI_AN, {
+      withinKm: 30,
+      alternateQueries: ["Chùa Cầu, Hội An", "chùa cầu, hội an", "Chùa Cầu", "never asked"],
+      beforeAlternate,
+    });
+    expect(result[0]).toMatchObject({ name: "Chùa Cầu" });
+    expect(locationIqQueries()).toEqual(["Covered Bridge, Hoi An", "Chùa Cầu, Hội An", "Chùa Cầu"]);
+    expect(beforeAlternate).toHaveBeenCalledTimes(2);
+    expect(consumeRateLimit).toHaveBeenCalledTimes(3);
+    expect(calledHosts()).not.toContain("photon.komoot.io");
   });
 
   it("lets an error from the caller's pacing through (the draft deadline)", async () => {
@@ -383,7 +399,7 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
     const deadline = new Error("deadline");
     await expect(
       geocodeCandidates("Covered Bridge", HOI_AN, {
-        alternateQuery: "Chùa Cầu",
+        alternateQueries: ["Chùa Cầu"],
         beforeAlternate: () => Promise.reject(deadline),
       }),
     ).rejects.toBe(deadline);
@@ -392,7 +408,7 @@ describe("geocodeCandidates second query (plan 35 F-D1)", () => {
 
   it("never logs either query", async () => {
     routeByQuery({}, photonDown);
-    await geocodeCandidates("Secret Street 42", HOI_AN, { alternateQuery: "Hidden Alley 7" });
+    await geocodeCandidates("Secret Street 42", HOI_AN, { alternateQueries: ["Hidden Alley 7"] });
     const logged = [...infos.mock.calls, ...warns.mock.calls].flat().map(String).join("\n");
     expect(logged).not.toContain("Secret");
     expect(logged).not.toContain("Hidden");
