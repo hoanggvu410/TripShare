@@ -168,7 +168,7 @@ function contains(extent: NonNullable<GeocodeCandidate["extent"]>, point: Geocod
 
 /**
  * The extent that gives `match` the widest radius, among its own and those of the other area
- * candidates that contain it (plan 35 F-D9). "Hà Giang" answers the city first (30 km) and the
+ * candidates that contain it (plan 35 F-D9). "Hà Giang" answers the city first (the floor) and the
  * province second; the loop people mean is 60–75 km out, so the province's extent is used. The
  * radius ceiling (150 km) still applies.
  */

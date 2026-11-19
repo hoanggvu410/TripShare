@@ -339,9 +339,13 @@ export interface RegionRadiusConfig {
   ceilingKm: number;
 }
 
-/** Starting values to measure in E1 (plan §5.4); not final. */
+/**
+ * Plan 29 §5.4 started at a 30 km floor. Plan 35 F-D10 (user decision 2026-11-18) raised it to
+ * 80 km: a picked suggestion can be a ward or a town ("Hà Giang 1 Ward" after the 2025 province
+ * merger) whose own extent gives 30 km, while the places people visit there are 60–75 km out.
+ */
 export const DEFAULT_REGION_RADIUS: RegionRadiusConfig = {
-  floorKm: 30,
+  floorKm: 80,
   bufferKm: 20,
   ceilingKm: 150,
 };
