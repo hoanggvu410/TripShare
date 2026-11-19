@@ -110,6 +110,14 @@ Kiểm thêm webhook Liveblocks: sau bước 5, dashboard Liveblocks có lần g
 Rollback không cần deploy lại: xóa `LOCATIONIQ_API_KEY` (về Photon) và/hoặc `AI_FALLBACK_MODELS` trên Vercel rồi Redeploy bản hiện tại; hoặc quay code như mục 4.
 
 
+**Đợt F (tra địa điểm bản nháp bền hơn, plan 35)** — không có migration, không có biến môi trường mới. Đã deploy 2026-11-14 (`641d565`) và 2026-11-15 (`d31d5c7`). Smoke:
+
+1. Tạo bản nháp bằng cách **gõ** điểm đến (ví dụ Hà Giang 3 ngày, không chọn gợi ý): phần lớn điểm được giữ; điểm thiếu hiện ở mục "Suggested, but not on the map" sau lịch trình.
+2. Vercel Logs, dòng `plan_draft`: `nameLookups`/`nameFound` (điểm được hỏi lại bằng tên gốc / số tìm thấy), `photonFailed`/`photonSkipped` (Photon dự phòng lỗi / bị cầu dao bỏ qua), `droppedTooFar`.
+3. Gợi ý điểm đến vẫn hiện khi gõ; nếu có dòng `destination_suggest` thì Photon đang lỗi và LocationIQ trả lời thay.
+
+Rollback: revert hai merge commit trên rồi push.
+
 **Số liệu mẫu ban đầu (tùy chọn, user chạy)** — để Explore không trống. Là dữ liệu thật: like và bình luận là hàng thật do các tài khoản mẫu (`seed-traveler-NN@tripshare.invalid`, không đăng nhập được) tạo; `viewCount` là bộ đếm; người thật thích hoặc bình luận thì cộng thêm vào đó. Chạy từ máy user với `DATABASE_URL` trỏ production:
 
 ```powershell

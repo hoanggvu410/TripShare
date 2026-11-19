@@ -1103,9 +1103,15 @@ One client flow, four states, one `h1` each:
    form, or to the previous draft when regenerating.
 3. **Preview** — yellow "AI draft — check opening hours before you go" badge, title, facts
    (destination as the user typed it, days, stops), actions **Create trip** (dialog), **Generate
-   again**, **Edit request**; a "Check before you create" panel lists removed places with their
-   reason (not found / too far), days with no stops left and interests with no stops; then the
-   shared snapshot body (trip notes, day-by-day departure boards, map) used by Public Plan Detail.
+   again**, **Edit request**; a "Check before you create" panel with one line for places that
+   couldn't be placed on the map ("N suggested places couldn't be placed on the map." and a link
+   to the list), days with no stops left and interests with no stops; then the shared snapshot
+   body (trip notes, day-by-day departure boards, map) used by Public Plan Detail; then, when
+   any place was dropped, the section "Suggested, but not on the map" (Wave F, plan 35 F-D6,
+   approved by the user 2026-11-15): the dropped places grouped by day, each with its reason
+   (not found on the map / too far from the destination) and the note "Add them yourself after
+   you create the trip."; then the LocationIQ attribution line. Dropped places are never part
+   of the itinerary or the created Trip. A draft is shown whenever at least one place was found.
 4. **Failed** — for 502 and 503 (and network errors): title, plain explanation, **Try again**,
    **Edit request**, and "Back to your last draft" when one exists.
 

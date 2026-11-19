@@ -325,7 +325,7 @@ describe("generatePlanDraft — destination and places", () => {
       "a q": north(1),
       "b q": north(2),
       "c q": null,
-      "food q": north(45), // beyond the 30 km floor
+      "food q": north(95), // beyond the 80 km floor (plan 35 F-D10)
       "d q": north(3),
     });
     const draft = await generatePlanDraft(
@@ -349,7 +349,7 @@ describe("generatePlanDraft — destination and places", () => {
     ]);
     // The second query is geocodeCandidates' to send: the stop's name with the user's destination.
     expect(geocodeCandidates.mock.calls.slice(1).map(([, , options]) => options)).toEqual(
-      ["a", "b", "c", "food", "d"].map((name) => stopOptions(30, [`${name}, Đà Lạt`, name])),
+      ["a", "b", "c", "food", "d"].map((name) => stopOptions(80, [`${name}, Đà Lạt`, name])),
     );
     expect(draft.dropped).toEqual([
       { dayIndex: 1, name: "c", reason: "NOT_FOUND" },
@@ -359,8 +359,8 @@ describe("generatePlanDraft — destination and places", () => {
     expect(draft.interestCoverage).toEqual({ nature: 3, food: 0 });
   });
 
-  it("radius: 30 km floor without extent, wider with the destination's extent", async () => {
-    const places = { "a q": north(1), "b q": north(2), "far q": north(60) };
+  it("radius: 80 km floor without extent, wider with the destination's extent", async () => {
+    const places = { "a q": north(1), "b q": north(2), "far q": north(100) };
     const ai = () => provider(aiDraft([["a", "far"], ["b"]]));
 
     photon(places, { extent: null });
@@ -785,8 +785,8 @@ describe("generatePlanDraft — picked destination (wave A, destinationPlace)", 
     });
   });
 
-  it("uses the picked extent for the radius; a picked city without extent keeps 30 km", async () => {
-    const places = { "a q": north(1), "far q": north(60) };
+  it("uses the picked extent for the radius; a picked city without extent keeps the 80 km floor", async () => {
+    const places = { "a q": north(1), "far q": north(100) };
     const ai = () => provider(aiDraft([["a"], ["far"]]));
     const center = { latitude: CENTER.latitude, longitude: CENTER.longitude };
 
@@ -876,7 +876,7 @@ describe("generatePlanDraft — candidates (plan 29 §10, E1 run 2)", () => {
     expect(geocodeCandidates).toHaveBeenCalledWith("a q", BANGKOK, stopOptions(expect.any(Number)));
   });
 
-  it("a region without an extent gets the 150 km floor; a city without one keeps 30 km", async () => {
+  it("a region without an extent gets the 150 km floor; a city without one keeps the 80 km floor", async () => {
     expect(REGION_WITHOUT_EXTENT_FLOOR_KM).toBe(150);
     const places = {
       "a q": northOf(HA_GIANG, 1),
@@ -907,8 +907,8 @@ describe("generatePlanDraft — candidates (plan 29 §10, E1 run 2)", () => {
     const CITY_EXTENT = { west: 108.38, south: 11.9, east: 108.5, north: 11.99 };
     const ELSEWHERE = { west: 100, south: 0, east: 104, north: 5 };
     const ai = () => provider(aiDraft([["a"], ["b"]]));
-    // Like "Hà Giang": the city first (30 km), its province second (150 km ceiling).
-    photon({ "a q": north(1), "b q": north(70) }, [
+    // Like "Hà Giang": the city first (80 km floor), its province second (150 km ceiling).
+    photon({ "a q": north(1), "b q": north(100) }, [
       candidate(CENTER, { name: "Thành phố", kind: "city", extent: CITY_EXTENT }),
       candidate(north(10), { name: "Tỉnh", kind: "region", extent: PROVINCE_EXTENT }),
     ]);
@@ -918,14 +918,14 @@ describe("generatePlanDraft — candidates (plan 29 §10, E1 run 2)", () => {
 
     // A region that does not contain the destination, and a POI that does, change nothing.
     geocodeCandidates.mockReset();
-    photon({ "a q": north(1), "b q": north(70) }, [
+    photon({ "a q": north(1), "b q": north(100) }, [
       candidate(CENTER, { name: "Thành phố", kind: "city", extent: CITY_EXTENT }),
       candidate(north(10), { name: "Nơi khác", kind: "region", extent: ELSEWHERE }),
       candidate(north(10), { name: "POI", kind: "other", extent: PROVINCE_EXTENT }),
     ]);
     const narrow = await generatePlanDraft("user-1", REQUEST, ai());
     expect(narrow.dropped).toEqual([{ dayIndex: 2, name: "b", reason: "TOO_FAR" }]);
-    expect(geocodeCandidates).toHaveBeenCalledWith("b q", CENTER, stopOptions(30));
+    expect(geocodeCandidates).toHaveBeenCalledWith("b q", CENTER, stopOptions(80));
   });
 
   it("takes the first stop candidate inside the radius", async () => {

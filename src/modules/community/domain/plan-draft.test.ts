@@ -350,6 +350,7 @@ describe("distanceKm and regionRadiusKm", () => {
 
   it("uses the floor without an extent", () => {
     expect(regionRadiusKm(null)).toBe(DEFAULT_REGION_RADIUS.floorKm);
+    expect(DEFAULT_REGION_RADIUS.floorKm).toBe(80); // plan 35 F-D10
   });
 
   it("uses half the diagonal plus the buffer, clamped to floor and ceiling", () => {

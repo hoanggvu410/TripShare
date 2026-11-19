@@ -65,3 +65,11 @@ Plan 34 (user-approved, revised after E1 to option A: free Gemini, no OpenRouter
 ## 2026-11-14 — Wave F (draft geocoding resilience) merged and pushed
 
 Incident from the user's Vercel log (2026-11-12): `plan_draft` 502 after 69.2 s (14 proposed, 5 kept), Photon unreachable (8 lookups waited its 5 s timeout, destination suggestions 503). Plan 35, one branch `wave-f/wf`, Orchestrator + verifier. User decisions: second LocationIQ query by local name, Photon breaker, LocationIQ fallback for destination suggestions, drop the 50% floor and list unplaced stops after the itinerary. Evidence: 20 real pairs 15/20 by `searchQuery`, 20/20 through the new path; `/v1/autocomplete` works on the free key (needs `accept-language=en`); unit 1005/1005, integration 255/255, E2E plan-draft, build, V1 PASS. E1 measured 3 of 13 cases (all kept), the rest hit AI_UNAVAILABLE (suspected Gemini free quota). Not done: browser check of the new section, full E1, docs `docs/0x`.
+
+## 2026-11-15 — Wave F follow-up deployed, docs updated, production log read
+
+Follow-up to plan 35 after E1 showed Hà Giang 2/8: every LocationIQ query containing ", Hà Giang" missed (8/8 real stops) while the bare local name found 7/8, and the typed destination resolved to the city (30 km radius). F-D8 (bare-name third query) and F-D9 (widest containing extent for typed destinations), E1 13/13 OK with 143/151 kept and Hà Giang 7/8, median 14.3 s; integration 255/255, E2E plan-draft; merged `d31d5c7` and pushed at the user's word. Shared docs 01, 03, 04, 05, 09, 10, 13 and the runbook updated. User approved the "Suggested, but not on the map" section. Production log (4 drafts, all 200): typed destination 9/10 kept; two drafts with a picked suggestion lost 11/12 and 4/10 stops as TOO_FAR (F-D9 does not cover picked suggestions) and took up to 32 s. User decision: record only, no fix or plan yet. Page speed (curl): warm TTFB 0.23–0.35 s, first hit 2.5–2.9 s, all pages `no-store`.
+
+## 2026-11-19 — F-D10: draft radius floor 80 km
+
+Picked-suggestion drafts lost most stops as TOO_FAR on production. Trying F-D9 for picks did not help (the "Hà Giang" suggestion is "Hà Giang 1 Ward", no wider area of that name); dropped. User chose option 1: floor 30 → 80 km. Real picks: Hà Giang 1/9 → 4/7, Sa Pa 7/9. E1 8/13 OK (5 AI_UNAVAILABLE from Gemini), 74/79 kept.

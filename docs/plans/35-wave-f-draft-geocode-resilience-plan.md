@@ -6,7 +6,7 @@
 - Nguyên nhân: (1) mỗi điểm chỉ tra **một lần** bằng `searchQuery` (tên Latin/tiếng Anh do AI viết, A-D10); LocationIQ khớp tên chặt nên trượt 9/14; (2) Photon, lưới đỡ duy nhất, không trả lời: 8 lần chờ đủ 5 s; (3) lỗi Photon ở nhánh dự phòng bị nuốt (`place-search-service.ts`, `.catch(() => [])`) nên không ngắt sớm và bị báo thành 502 lỗi AI; (4) ngưỡng 50% bỏ cả bản nháp.
 - Sẽ làm: tra lần hai bằng **tên gốc** trên LocationIQ trước khi nhờ Photon; Photon dự phòng timeout 3 s và cầu dao; báo đúng 503; gợi ý điểm đến dự phòng sang LocationIQ; **bỏ ngưỡng 50%** (còn ≥ 1 điểm thì trả bản nháp); điểm không tìm thấy hiện ở cuối lịch trình.
 - Quyết định user 2026-11-14: F-D1, F-D2, F-D3, F-D4, F-D5, F-D6 (xem §2). Hợp đồng không đổi: route, DTO, mã lỗi. Không migration, không dependency mới.
-- Thứ tự: O1 → B1 → B2 → F1 → V1 → O2 trên nhánh `wave-f/wf`. **O1, B1, B2, F1, V1 xong (2026-11-14)**; gộp `main` và push theo lệnh của user cùng ngày. E1 chạy lại 13/13 OK, trung vị 10,4 s; docs `docs/0x` chưa cập nhật.
+- Thứ tự: O1 → B1 → B2 → F1 → V1 → O2 trên nhánh `wave-f/wf`. **O1, B1, B2, F1, V1 xong (2026-11-14)**; gộp `main` và push theo lệnh của user cùng ngày. E1 chạy lại 13/13 OK, trung vị 10,4 s; docs `docs/0x` cập nhật 2026-11-15 (O2).
 - Đo thật (20 cặp `searchQuery`/tên gốc, LocationIQ thật): chỉ `searchQuery` 15/20; qua đường mới 20/20 (4 nhờ tên gốc, 1 nhờ Photon). Gates quick + build sạch, unit 1005/1005, integration 255/255 (21 file), E2E `plan-draft` 1 passed, V1 PASS (không Blocker/Major). Chưa xem giao diện trên trình duyệt.
 - Trạng thái: **FROZEN 2026-11-14** theo các duyệt của user ở trên; các chi tiết [Khuyến nghị] do Orchestrator chọn, đổi được trước khi gộp.
 
@@ -127,3 +127,27 @@ Thực hiện 2026-11-14 trên `wave-f/wf` (từ `main` @ `cb56fef`).
 - **F-D9:** bán kính điểm đến (đường tra tự do, không áp dụng khi user chọn gợi ý) dùng extent rộng nhất trong các ứng viên `region`/`city` **chứa** điểm đã chọn; trần 150 km giữ nguyên.
 - E1 sau thay đổi (13/13 OK): Hà Giang **7/8** (trước 2/8); tổng giữ 143/151 (95%, trước 131/144 = 91%); trung vị 12 ca 2–4 ngày **14,3 s** (lần chạy trước 10,4 s): geocode trung vị 8,9 s (trước 7,2 s) do thêm request cho điểm trượt, phần còn lại do AI chậm hơn ở lần chạy này (3 ca 7–10 s). Đà Nẵng 7 ngày 37,7 s (trước 26,3 s; 7 lần Photon dự phòng).
 - Gates: typecheck, lint (1 cảnh báo có sẵn), format, unit **1007/1007**, client boundary 0 leak. Integration 255/255 và E2E `plan-draft` 1 passed, chạy lại 2026-11-15 trước khi gộp.
+
+## 10. Production sau deploy (log Vercel do user gửi, 2026-11-15) và O2
+
+| Giờ | Điểm đến | Giữ / đề xuất | TOO_FAR | `nameLookups` / `nameFound` | Photon dự phòng | Tổng (geocode) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15:41 | gõ tự do | 9 / 10 | 1 | 9 / 5 | 4 | 21,9 s (17,9 s) |
+| 15:42 | chọn gợi ý | **1 / 12** | 11 | 12 / 1 | 11 | 32,0 s (28,7 s) |
+| 15:44 | chọn gợi ý | 12 / 12 | 0 | 2 / 1 | 1 | 11,8 s (8,7 s) |
+| 15:44 | chọn gợi ý | 5 / 10 | 4 | 7 / 0 | 6 | 18,4 s (14,5 s) |
+
+- Không còn 502: cả bốn bản nháp trả 200; `photonFailed` và `photonSkipped` đều 0 (Photon trả lời). Tên điểm đến không có trong log.
+- **Đã sửa bằng F-D10 (§11), 2026-11-19.** Ghi chú lúc đó: khi người dùng **chọn gợi ý**, bán kính lấy từ `extent` của gợi ý đó và F-D9 không áp dụng; hai bản nháp chọn gợi ý mất 11/12 và 4/10 điểm vì `TOO_FAR`, và mỗi điểm ngoài bán kính tốn đủ 3 request LocationIQ + Photon (28,7 s tra bản đồ). Bản gõ tự do cùng phiên giữ 9/10.
+- User đã xem và duyệt mục "Suggested, but not on the map" trên production (2026-11-15).
+- O2 xong 2026-11-15: `docs/01`, `03`, `04`, `05`, `09`, `10`, `13` và `release-runbook.md`.
+- Tốc độ trang (đo bằng `curl`, 2026-11-14): TTFB ấm 0,23–0,35 s, lần đầu 2,5–2,9 s; mọi trang trả `Cache-Control: private, no-store` (`X-Vercel-Cache: MISS`). Chưa có plan tối ưu; user chưa quyết.
+
+## 11. F-D10: sàn bán kính 80 km (2026-11-18, quyết định user, phương án 1)
+
+- Thử nghiệm trước (không giữ): áp F-D9 cho gợi ý đã chọn (tra lại chữ của gợi ý, lấy vùng rộng hơn chứa nó). Kiểm thật 7 điểm đến: gợi ý đầu của "Hà Giang" là **"Hà Giang 1 Ward · Tuyen Quang province"** (phường, 30 km) và không có vùng cùng tên rộng hơn; bản nháp thật vẫn giữ 1/9. Chỉ Sa Pa được lợi (30 → 47 km); Ninh Bình, Huế, Đà Nẵng, Tokyo đã 79–150 km. Bỏ vì tốn thêm một lượt tra mà gần như không được gì.
+- [Đo thật] sàn tạm 80 km, gợi ý đã chọn, mỗi nơi một bản nháp: Hà Giang 1/9 → **4/7**; Sa Pa **7/9**, 0 `TOO_FAR`.
+- **F-D10:** `DEFAULT_REGION_RADIUS.floorKm` 30 → **80** km (gõ tự do và chọn gợi ý). Trần 150 km và sàn 150 km cho vùng không `extent` giữ nguyên. Đánh đổi user chấp nhận: điểm đến nhỏ có thể nhận điểm cách tới 80 km (Hội An có thể nhận điểm ở Đà Nẵng).
+- E1 13 ca (gõ tự do) sau F-D10: 8/13 OK, 5 `AI_UNAVAILABLE` ở bước AI (Gemini, không liên quan geocode). 8 ca OK giữ **74/79** (94%), `TOO_FAR` 4: Hà Nội 14/15, Đà Lạt 11/12, Phú Quốc 5/6, Sa Pa 6/7, Cần Thơ 11/11, Hà Giang 6/7, Seoul 13/13, Paris 8/8.
+- Integration **255/255** và E2E `plan-draft` 1 passed (2026-11-19, sau khi user bật Docker), rồi gộp và push.
+- Test: 4 test plan-draft-service mã hóa 30 km được cập nhật sang 80 km (khoảng cách thử 95–100 km, giữ nguyên ý kiểm tra); domain test ghim `floorKm = 80`.
