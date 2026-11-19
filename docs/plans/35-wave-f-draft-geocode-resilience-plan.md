@@ -149,4 +149,5 @@ Thực hiện 2026-11-14 trên `wave-f/wf` (từ `main` @ `cb56fef`).
 - [Đo thật] sàn tạm 80 km, gợi ý đã chọn, mỗi nơi một bản nháp: Hà Giang 1/9 → **4/7**; Sa Pa **7/9**, 0 `TOO_FAR`.
 - **F-D10:** `DEFAULT_REGION_RADIUS.floorKm` 30 → **80** km (gõ tự do và chọn gợi ý). Trần 150 km và sàn 150 km cho vùng không `extent` giữ nguyên. Đánh đổi user chấp nhận: điểm đến nhỏ có thể nhận điểm cách tới 80 km (Hội An có thể nhận điểm ở Đà Nẵng).
 - E1 13 ca (gõ tự do) sau F-D10: 8/13 OK, 5 `AI_UNAVAILABLE` ở bước AI (Gemini, không liên quan geocode). 8 ca OK giữ **74/79** (94%), `TOO_FAR` 4: Hà Nội 14/15, Đà Lạt 11/12, Phú Quốc 5/6, Sa Pa 6/7, Cần Thơ 11/11, Hà Giang 6/7, Seoul 13/13, Paris 8/8.
+- Integration **255/255** và E2E `plan-draft` 1 passed (2026-11-19, sau khi user bật Docker), rồi gộp và push.
 - Test: 4 test plan-draft-service mã hóa 30 km được cập nhật sang 80 km (khoảng cách thử 95–100 km, giữ nguyên ý kiểm tra); domain test ghim `floorKm = 80`.
