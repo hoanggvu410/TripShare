@@ -24,6 +24,8 @@ interface ViewerState {
   /** Loaded from the routes; null until then (the static values are shown meanwhile). */
   plan: Pick<PublicPlanDetailDto, "likedByMe" | "engagement"> | null;
   comments: PublicCommentListDto | null;
+  /** The comments request has answered or failed (V1 m10). */
+  commentsSettled: boolean;
 }
 
 const PublicPlanViewerContext = React.createContext<ViewerState | null>(null);
@@ -47,6 +49,7 @@ export function PublicPlanViewerProvider({
   const viewer = useViewer();
   const [plan, setPlan] = React.useState<ViewerState["plan"]>(null);
   const [comments, setComments] = React.useState<PublicCommentListDto | null>(null);
+  const [commentsSettled, setCommentsSettled] = React.useState(false);
   const confirmedUserId = viewer.confirmed ? (viewer.user?.id ?? "") : null;
 
   React.useEffect(() => {
@@ -60,7 +63,9 @@ export function PublicPlanViewerProvider({
     // Every visitor: comments deleted since the page was built disappear; a signed-in one also
     // gets which comments they may delete.
     void getJson<PublicCommentListDto>(`${base}/comments`).then((loaded) => {
-      if (active && loaded) setComments(loaded);
+      if (!active) return;
+      if (loaded) setComments(loaded);
+      setCommentsSettled(true);
     });
     return () => {
       active = false;
@@ -73,8 +78,9 @@ export function PublicPlanViewerProvider({
       viewerName: viewer.signedIn ? (viewer.user?.name ?? "Traveler") : null,
       plan,
       comments,
+      commentsSettled,
     }),
-    [viewer.signedIn, viewer.user?.name, plan, comments],
+    [viewer.signedIn, viewer.user?.name, plan, comments, commentsSettled],
   );
   return (
     <PublicPlanViewerContext.Provider value={value}>{children}</PublicPlanViewerContext.Provider>
@@ -132,7 +138,7 @@ export function ViewerCommentsSection(props: CommentsProps) {
   const page = state.comments ?? props.initialPage;
   const count = state.plan?.engagement.commentCount ?? props.initialCount;
   const viewer = state.viewerName ? { name: state.viewerName } : props.viewer;
-  if (state.signedIn && !state.comments) {
+  if (state.signedIn && !state.comments && !state.commentsSettled) {
     // V1 m5: the viewer's own page replaces this one; nothing typed or posted here would survive.
     return (
       <div inert aria-busy="true" className="opacity-70">

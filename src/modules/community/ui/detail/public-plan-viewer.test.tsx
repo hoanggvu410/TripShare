@@ -177,6 +177,21 @@ describe("public plan detail on a static page", () => {
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain("/api/auth/session");
   });
 
+  it("comments request failing: the static list stays and the form is usable (V1 m10)", async () => {
+    document.cookie = SIGNED_IN_HINT_COOKIE + "=1; Path=/";
+    serve({ user: { id: "u1", name: "Lan" } }, false);
+    const served = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/comments")) return new Response(null, { status: 500 });
+      return served(input, init);
+    });
+    renderStatic();
+    await screen.findByRole("button", { name: "Like this itinerary, 7 likes" });
+    const textbox = await screen.findByRole("textbox");
+    await waitFor(() => expect(textbox.closest("[inert]")).toBeNull());
+    expect(screen.getByText("Deleted since the page was built")).toBeInTheDocument();
+  });
+
   it("without resolveViewerInBrowser it renders the given props and asks for no viewer data", () => {
     render(
       <PublicPlanDetail
