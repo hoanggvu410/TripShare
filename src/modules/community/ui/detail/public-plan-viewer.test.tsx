@@ -163,6 +163,20 @@ describe("public plan detail on a static page", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
+  it("session request failing: the page still loads its data and the like button is not stuck (V1 m4)", async () => {
+    document.cookie = SIGNED_IN_HINT_COOKIE + "=1; Path=/";
+    serve({}, true);
+    const served = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === "/api/auth/session") throw new TypeError("offline");
+      return served(input, init);
+    });
+    renderStatic();
+    const like = await screen.findByRole("button", { name: "Like this itinerary, 7 likes" });
+    expect(like.closest("[inert]")).toBeNull();
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain("/api/auth/session");
+  });
+
   it("without resolveViewerInBrowser it renders the given props and asks for no viewer data", () => {
     render(
       <PublicPlanDetail

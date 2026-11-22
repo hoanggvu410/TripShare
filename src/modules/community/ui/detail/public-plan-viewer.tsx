@@ -97,7 +97,7 @@ type LikeProps = React.ComponentProps<typeof LikeButton>;
 export function ViewerLikeButton(props: LikeProps) {
   const state = useViewerState();
   if (!state) return <LikeButton {...props} />;
-  if (state.plan && (!state.signedIn || state.plan.likedByMe !== null)) {
+  if (state.plan) {
     return (
       <LikeButton
         // Remount: LikeButton keeps its own state from the first props.
@@ -132,6 +132,14 @@ export function ViewerCommentsSection(props: CommentsProps) {
   const page = state.comments ?? props.initialPage;
   const count = state.plan?.engagement.commentCount ?? props.initialCount;
   const viewer = state.viewerName ? { name: state.viewerName } : props.viewer;
+  if (state.signedIn && !state.comments) {
+    // V1 m5: the viewer's own page replaces this one; nothing typed or posted here would survive.
+    return (
+      <div inert aria-busy="true" className="opacity-70">
+        <CommentsSection {...props} viewer={viewer} />
+      </div>
+    );
+  }
   return (
     <CommentsSection
       // Remount when the viewer's own page arrives: CommentsSection keeps its list in state.

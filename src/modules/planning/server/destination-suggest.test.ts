@@ -70,6 +70,10 @@ describe("text helpers", () => {
     expect(matchesTyped("Hungary", "Huế")).toBe(false);
     expect(matchesTyped("Hanoi", "Hạ Long")).toBe(false);
     expect(matchesTyped("Hungary", "Hu")).toBe(true); // still typing
+    // V1 m1: "City", "Province", "Thành phố" are ignored on both sides.
+    expect(matchesTyped("Ho Chi Minh City", "Thành phố Hồ Chí Minh")).toBe(true);
+    expect(matchesTyped("Ha Giang province", "Tỉnh Hà Giang")).toBe(true);
+    expect(matchesTyped("Hanoi", "Thành phố Huế")).toBe(false);
   });
 
   it("recognises wards and communes", () => {

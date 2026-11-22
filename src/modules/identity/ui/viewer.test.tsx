@@ -101,12 +101,11 @@ describe("useViewer", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the hint's answer when the session request fails", async () => {
+  it("keeps the hint's answer when the session request fails, and stops waiting (V1 m4)", async () => {
     writeSignedInHint(true);
     fetchMock.mockRejectedValue(new TypeError("offline"));
     render(<Probe />);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(screen.getByText("in|guess|-")).toBeInTheDocument();
+    expect(await screen.findByText("in|confirmed|-")).toBeInTheDocument();
     expect(readSignedInHint()).toBe(true);
   });
 });

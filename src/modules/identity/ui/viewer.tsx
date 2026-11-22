@@ -33,7 +33,7 @@ export interface ViewerUser {
 export interface Viewer {
   /** From the hint before the session answers, then from the session. */
   signedIn: boolean;
-  /** The session answered (signed in or not). */
+  /** The session answered (signed in or not), or could not be asked. */
   confirmed: boolean;
   user: ViewerUser | null;
 }
@@ -93,7 +93,10 @@ export function useViewer(): Viewer {
         writeSignedInHint(user !== null);
         setViewer({ signedIn: user !== null, confirmed: true, user });
       },
-      () => undefined,
+      // The hint stays as it is; the page stops waiting so it can load its fresh data.
+      () => {
+        if (active) setViewer((current) => ({ ...current, confirmed: true }));
+      },
     );
     return () => {
       active = false;

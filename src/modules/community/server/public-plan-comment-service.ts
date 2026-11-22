@@ -13,6 +13,7 @@ import type {
   CreatePublicCommentInput,
   PublicCommentListQueryInput,
 } from "@/modules/community/domain/validation";
+import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -157,7 +158,7 @@ export async function createPublicPlanComment(
   publicPlanId: string,
   input: CreatePublicCommentInput,
 ): Promise<PublicCommentDto> {
-  return prisma.$transaction(async (transaction) => {
+  const comment = await prisma.$transaction(async (transaction) => {
     const user = await requireActiveUser(transaction, userId);
     const plan = await lockPublishedPlan(transaction, publicPlanId);
     const created = await transaction.publicPlanComment.create({
@@ -175,6 +176,9 @@ export async function createPublicPlanComment(
       plan.authorId,
     );
   });
+  // Plan 36 G-D6 (V1 M1): the plan's static page shows the first comment page.
+  revalidatePublicPlanPage(publicPlanId);
+  return comment;
 }
 
 /**
@@ -186,7 +190,7 @@ export async function deletePublicPlanComment(
   publicPlanId: string,
   commentId: string,
 ): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
+  const changed = await prisma.$transaction(async (transaction) => {
     await requireActiveUser(transaction, userId);
     const plan = await lockPublishedPlan(transaction, publicPlanId);
 
@@ -207,12 +211,15 @@ export async function deletePublicPlanComment(
         status: 403,
       });
     }
-    if (comment.deletedAt) return;
+    if (comment.deletedAt) return false;
 
     await transaction.$executeRaw`
       UPDATE "PublicPlanComment"
       SET "deletedAt" = now()
       WHERE "id" = ${commentId} AND "deletedAt" IS NULL
     `;
+    return true;
   });
+  // Plan 36 G-D6 (V1 M1): a deleted comment must leave the plan's static page at once.
+  if (changed) revalidatePublicPlanPage(publicPlanId);
 }

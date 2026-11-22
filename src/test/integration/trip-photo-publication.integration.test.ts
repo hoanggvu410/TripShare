@@ -18,6 +18,8 @@ import { encodePlanDocument } from "@/modules/collaboration/domain/yjs-document"
 import { clonePublicPlanSchema } from "@/modules/community/domain/validation";
 import {
   clonePublicPlan,
+  createPublicPlanComment,
+  deletePublicPlanComment,
   getPublicPlan,
   getTripPublication,
   listPublicPlans,
@@ -342,6 +344,25 @@ describe("static public plan page refresh (plan 36 G-D6)", () => {
     revalidatePublicPlanPage.mockReset();
     await deleteTrip(owner.id, t.id);
     expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+  });
+
+  it("clears the page when a comment is posted or deleted, once per real change (V1 M1)", async () => {
+    const { owner, trip: t } = await fixture(["a"]);
+    const { publication } = await publish(owner.id, t.id);
+    const reader = await user("Reader");
+    revalidatePublicPlanPage.mockReset();
+
+    const comment = await createPublicPlanComment(reader.id, publication.id, { content: "Nice" });
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+
+    revalidatePublicPlanPage.mockReset();
+    await deletePublicPlanComment(owner.id, publication.id, comment.id);
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+
+    // Deleting it again changes nothing.
+    revalidatePublicPlanPage.mockReset();
+    await deletePublicPlanComment(reader.id, publication.id, comment.id);
+    expect(revalidatePublicPlanPage).not.toHaveBeenCalled();
   });
 
   it("leaves the cache alone for a photo that is not public yet", async () => {

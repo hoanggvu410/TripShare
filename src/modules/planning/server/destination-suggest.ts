@@ -92,7 +92,15 @@ export function matchesTyped(name: string, typed: string): boolean {
   const wanted = compact(typed);
   if (wanted.length < NAME_FILTER_MIN_LENGTH) return true;
   const offered = compact(name);
-  return offered.includes(wanted) || wanted.includes(offered);
+  if (offered.includes(wanted) || wanted.includes(offered)) return true;
+  // V1 m1: without "City", "Province", "Thành phố", …: "Thành phố Hồ Chí Minh" finds "Ho Chi Minh City".
+  const wantedBase = baseName(typed);
+  const offeredBase = baseName(name);
+  return (
+    wantedBase.length >= NAME_FILTER_MIN_LENGTH &&
+    offeredBase.length > 0 &&
+    (offeredBase.includes(wantedBase) || wantedBase.includes(offeredBase))
+  );
 }
 
 const AFFIXES =
