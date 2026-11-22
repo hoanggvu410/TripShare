@@ -1,0 +1,81 @@
+"use client";
+
+import * as React from "react";
+import { useSearchParams } from "next/navigation";
+
+import { AuthModal } from "@/app/(landing)/_components/auth-modal";
+import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
+import { LoginForm, RegisterForm } from "@/modules/identity/ui/auth-forms";
+
+export interface AuthRouteModalProps {
+  mode: "login" | "register";
+  /** Google shows only when its OAuth client is configured (A-D11); read on the server. */
+  googleEnabled: boolean;
+  /** Set for the full /login and /register pages: closing goes here. */
+  closeHref?: string;
+}
+
+const COPY = {
+  login: { title: "Welcome back", description: "Sign in to your TripShare account." },
+  register: { title: "Create account", description: "Create a TripShare account." },
+} as const;
+
+/** What the query string asks for; never renders a provider error's value. */
+function readQuery(params: Pick<URLSearchParams, "get" | "has">) {
+  const callbackUrl = getSafeAuthRedirect(params.get("callbackUrl"));
+  const notice =
+    params.get("verified") === "1"
+      ? ("email-verified" as const)
+      : params.get("passwordReset") === "1"
+        ? ("password-reset" as const)
+        : undefined;
+  return { callbackUrl, notice, providerError: params.has("error") };
+}
+
+function Modal({
+  mode,
+  googleEnabled,
+  closeHref,
+  query,
+}: AuthRouteModalProps & { query: ReturnType<typeof readQuery> }) {
+  return (
+    <AuthModal
+      mode={mode}
+      callbackUrl={query.callbackUrl}
+      closeHref={closeHref}
+      title={COPY[mode].title}
+      description={COPY[mode].description}
+    >
+      {mode === "login" ? (
+        <LoginForm
+          redirectTo={query.callbackUrl}
+          googleEnabled={googleEnabled}
+          notice={query.notice}
+          providerError={query.providerError}
+        />
+      ) : (
+        <RegisterForm redirectTo={query.callbackUrl} googleEnabled={googleEnabled} />
+      )}
+    </AuthModal>
+  );
+}
+
+function ModalFromQuery(props: AuthRouteModalProps) {
+  return <Modal {...props} query={readQuery(useSearchParams())} />;
+}
+
+const EMPTY_QUERY = readQuery(new URLSearchParams());
+
+/**
+ * The sign-in or sign-up popup for /login and /register (UI-02 §4.8). Plan 36 G2: the pages are
+ * static, so the query string (callbackUrl, verified, passwordReset, error) is read in the
+ * browser. The static HTML already holds the popup with the defaults; the browser fills in the
+ * query before anyone can submit.
+ */
+export function AuthRouteModal(props: AuthRouteModalProps) {
+  return (
+    <React.Suspense fallback={<Modal {...props} query={EMPTY_QUERY} />}>
+      <ModalFromQuery {...props} />
+    </React.Suspense>
+  );
+}

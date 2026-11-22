@@ -73,3 +73,7 @@ Follow-up to plan 35 after E1 showed Hà Giang 2/8: every LocationIQ query conta
 ## 2026-11-19 — F-D10: draft radius floor 80 km
 
 Picked-suggestion drafts lost most stops as TOO_FAR on production. Trying F-D9 for picks did not help (the "Hà Giang" suggestion is "Hà Giang 1 Ward", no wider area of that name); dropped. User chose option 1: floor 30 → 80 km. Real picks: Hà Giang 1/9 → 4/7, Sa Pa 7/9. E1 8/13 OK (5 AI_UNAVAILABLE from Gemini), 74/79 kept.
+
+## 2026-11-22 — Wave G (plan 36) implemented on wave-g/wg
+
+User picked four items after a production test (suggestions, page speed, Plan wait, draft wait) and approved G-D1–G-D8. Measured first: suggestions duplicated/wrong on 20 real Photon answers (Hạ Long → Hanoi); every page dynamic, `/api/health` 1.9 s cold vs 0.27 s warm (function cold start, not DB); realtime-auth Liveblocks reads were already parallel (my earlier claim was wrong), each 1–2 s. Built G1 (suggestion filter/merge, fixture test), G2 (static pages, browser viewer, revalidatePath on publish/unpublish/trip delete/photo/comment changes), G3 (read-only preview from the read model), G4 (NDJSON progress). V1 FAIL on M1 (deleted comments cached ≤ 1 h) and m1/m4/m5 → fixed in 9c17415. Unit 1052/1053 (trips photo dialog flaky under load, passes alone), integration 258/258, build, E2E landing/auth/community/engagement/publication/plan-flow/plan-draft. Not merged or pushed.

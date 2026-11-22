@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
+import { useViewer } from "@/modules/identity/ui/viewer";
 import { Menu, Plus, UserRound } from "lucide-react";
 
 import { Brand } from "@/shared/layout/brand";
@@ -179,4 +181,16 @@ export function GlobalNavbar({
       </PageContainer>
     </header>
   );
+}
+
+/**
+ * Plan 36 G2: the navbar of a static page, which cannot read the session on the server. The
+ * account button shows the generic icon until the browser knows who is viewing, then the avatar.
+ */
+export function StaticPageNavbar(props: Omit<GlobalNavbarProps, "user">) {
+  const viewer = useViewer();
+  const user = viewer.user
+    ? { id: viewer.user.id, name: viewer.user.name, avatarUrl: viewer.user.image ?? undefined }
+    : undefined;
+  return <GlobalNavbar {...props} user={user} />;
 }

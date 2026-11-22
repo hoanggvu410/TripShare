@@ -187,7 +187,9 @@ function searchUrl(
 export const LOCATIONIQ_DESTINATION_LIMIT = 10;
 // WF-O1 (2026-11-14, real calls on the free key): cities, towns and regions only; without
 // `accept-language=en` autocomplete answers local names ("東京都"), with it "Tokyo" and "Hanoi".
-const DESTINATION_TAGS = "place:city,place:town,place:state,place:province,place:country";
+// Plan 36 G-D1: islands, archipelagos and bays as well.
+const DESTINATION_TAGS =
+  "place:city,place:town,place:state,place:province,place:country,place:island,place:archipelago,natural:bay";
 
 function autocompleteUrl(baseUrl: string, key: string, query: string): string {
   const params = new URLSearchParams({

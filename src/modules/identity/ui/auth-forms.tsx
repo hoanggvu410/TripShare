@@ -22,6 +22,7 @@ import {
   queueAuthNotification,
   setPendingAuthEmail,
 } from "@/modules/identity/ui/notifications";
+import { writeSignedInHint } from "@/modules/identity/ui/viewer";
 
 interface ApiErrorBody {
   error?: { code?: string };
@@ -312,6 +313,8 @@ export function LoginForm({
         else errorToast(message);
         return;
       }
+      // Plan 36 G-D5: static pages show the signed-in buttons from the first paint.
+      writeSignedInHint(true);
       queueAuthNotification("welcome-back");
       router.push(redirectTo);
       router.refresh();

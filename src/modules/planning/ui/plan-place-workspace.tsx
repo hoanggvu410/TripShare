@@ -22,7 +22,12 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import type { CommentDto, PlaceDto, PlaceSearchResultDto } from "@/modules/planning/domain/dto";
+import type {
+  CommentDto,
+  ItineraryDto,
+  PlaceDto,
+  PlaceSearchResultDto,
+} from "@/modules/planning/domain/dto";
 import { cn } from "@/shared/utils";
 
 interface PlanAccessState {
@@ -124,6 +129,8 @@ export interface PlanPlaceWorkspaceProps {
   currentUserId: string;
   initialAccess: PlanAccessState;
   initialPlaces: PlaceDto[];
+  /** Plan 36 G3: the database read model, shown read-only until realtime connects. */
+  initialItinerary?: ItineraryDto | null;
 }
 
 export function PlanPlaceWorkspace({
@@ -131,6 +138,7 @@ export function PlanPlaceWorkspace({
   currentUserId,
   initialAccess,
   initialPlaces,
+  initialItinerary = null,
 }: PlanPlaceWorkspaceProps) {
   const [access, setAccess] = useState(initialAccess);
   const [places, setPlaces] = useState(initialPlaces);
@@ -372,6 +380,7 @@ export function PlanPlaceWorkspace({
             <RealtimePlanBoundary
               tripId={tripId}
               places={places}
+              initialItinerary={initialItinerary}
               onPlaceSelect={openPlace}
               onRouteChange={onRouteChange}
             />

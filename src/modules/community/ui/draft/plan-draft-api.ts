@@ -3,10 +3,13 @@
 import { z } from "zod";
 
 import {
+  PLAN_DRAFT_STREAM_CONTENT_TYPE,
   planDraftSnapshotSchema,
   type CreateTripFromDraftRequest,
   type PlanDraftDto,
+  type PlanDraftProgress,
   type PlanDraftRequest,
+  type PlanDraftStreamEvent,
 } from "@/modules/community/domain/plan-draft";
 import type { ErrorEnvelope } from "@/shared/http/errors";
 
@@ -98,15 +101,109 @@ async function postJson(path: string, body: unknown, signal?: AbortSignal): Prom
   return payload;
 }
 
-/** POST /api/v1/plan-drafts. Rejects with `PlanDraftApiError`, or the abort reason if cancelled. */
+function incompleteDraft(): PlanDraftApiError {
+  return new PlanDraftApiError(502, "INVALID_RESPONSE", "The draft came back incomplete.", null);
+}
+
+/** Reads the NDJSON progress stream (plan 36 G4) up to its `done` or `error` event. */
+async function readDraftStream(
+  response: Response,
+  onProgress: (event: PlanDraftProgress) => void,
+  signal?: AbortSignal,
+): Promise<PlanDraftDto> {
+  const reader = response.body?.getReader();
+  if (!reader) throw incompleteDraft();
+  const decoder = new TextDecoder();
+  let buffered = "";
+  const handle = (line: string): PlanDraftDto | null => {
+    if (!line.trim()) return null;
+    let event: PlanDraftStreamEvent;
+    try {
+      event = JSON.parse(line) as PlanDraftStreamEvent;
+    } catch {
+      throw incompleteDraft();
+    }
+    if (event.type === "done") {
+      if (!isPlanDraftDto(event.draft)) throw incompleteDraft();
+      return event.draft;
+    }
+    if (event.type === "error") {
+      throw new PlanDraftApiError(event.status, event.code, event.message, null);
+    }
+    onProgress(event);
+    return null;
+  };
+  try {
+    for (;;) {
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch (cause) {
+        if (signal?.aborted) throw cause;
+        throw new PlanDraftApiError(0, "NETWORK_ERROR", NETWORK_MESSAGE, null);
+      }
+      buffered += decoder.decode(chunk.value ?? new Uint8Array(), { stream: !chunk.done });
+      const lines = buffered.split("\n");
+      buffered = chunk.done ? "" : (lines.pop() ?? "");
+      for (const line of lines) {
+        const draft = handle(line);
+        if (draft) return draft;
+      }
+      if (chunk.done) throw incompleteDraft();
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+/**
+ * POST /api/v1/plan-drafts. Rejects with `PlanDraftApiError`, or the abort reason if cancelled.
+ * With `onProgress`, asks for the NDJSON progress stream (plan 36 G4); errors raised before the
+ * draft starts (sign-in, validation, rate limits) still come back as JSON answers.
+ */
 export async function requestPlanDraft(
   request: PlanDraftRequest,
   signal?: AbortSignal,
+  onProgress?: (event: PlanDraftProgress) => void,
 ): Promise<PlanDraftDto> {
-  const payload = await postJson(PLAN_DRAFTS_PATH, request, signal);
-  if (!isPlanDraftDto(payload)) {
-    throw new PlanDraftApiError(502, "INVALID_RESPONSE", "The draft came back incomplete.", null);
+  if (!onProgress) {
+    const payload = await postJson(PLAN_DRAFTS_PATH, request, signal);
+    if (!isPlanDraftDto(payload)) throw incompleteDraft();
+    return payload;
   }
+  let response: Response;
+  try {
+    response = await fetch(PLAN_DRAFTS_PATH, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: `${PLAN_DRAFT_STREAM_CONTENT_TYPE}, application/json`,
+      },
+      body: JSON.stringify(request),
+      signal,
+    });
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    throw new PlanDraftApiError(0, "NETWORK_ERROR", NETWORK_MESSAGE, null);
+  }
+  if (
+    response.ok &&
+    (response.headers.get("content-type") ?? "").includes(PLAN_DRAFT_STREAM_CONTENT_TYPE)
+  ) {
+    return readDraftStream(response, onProgress, signal);
+  }
+  const payload: unknown = await response.json().catch(() => null);
+  if (signal?.aborted) throw new DOMException("The request was cancelled.", "AbortError");
+  if (!response.ok) {
+    const error = (payload as Partial<ErrorEnvelope> | null)?.error;
+    throw new PlanDraftApiError(
+      response.status,
+      typeof error?.code === "string" ? error.code : "UNKNOWN_ERROR",
+      typeof error?.message === "string" ? error.message : "The request failed.",
+      parseRetryAfter(response.headers.get("retry-after")),
+    );
+  }
+  if (!isPlanDraftDto(payload)) throw incompleteDraft();
   return payload;
 }
 

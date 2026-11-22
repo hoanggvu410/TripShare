@@ -12,16 +12,18 @@ import {
 import { loadTripWorkspaceCounts } from "@/app/trips/[tripId]/_components/workspace/workspace-counts";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
-import { listPlaces } from "@/modules/planning/server";
+import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
 
 export const metadata: Metadata = { title: "Plan · TripShare" };
 
 export default async function TripPlanPage({ params }: { params: Promise<{ tripId: string }> }) {
   const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
-  const [trip, members, places] = await Promise.all([
+  const [trip, members, places, itinerary] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
     listPlaces(user.id, tripId),
+    // Plan 36 G3: shown read-only while realtime connects; without it the skeleton shows.
+    getMaterializedItinerary(user.id, tripId).catch(() => null),
   ]);
   const routeBase: `/trips/${string}` = `/trips/${tripId}`;
   const counts = await loadTripWorkspaceCounts(
@@ -61,6 +63,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
             planMode: trip.planMode,
           }}
           initialPlaces={places}
+          initialItinerary={itinerary}
         />
       </PageContainer>
     </>

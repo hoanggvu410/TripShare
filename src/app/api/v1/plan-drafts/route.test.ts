@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppError } from "@/shared/http/errors";
 
-const { auth, prisma, generatePlanDraft, getAiProvider } = vi.hoisted(() => ({
+const { auth, prisma, generatePlanDraft, getAiProvider, streamPlanDraft } = vi.hoisted(() => ({
   auth: vi.fn(),
   prisma: {
     user: { findUnique: vi.fn() },
@@ -14,13 +14,18 @@ const { auth, prisma, generatePlanDraft, getAiProvider } = vi.hoisted(() => ({
   },
   generatePlanDraft: vi.fn(),
   getAiProvider: vi.fn(),
+  streamPlanDraft: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth }));
 vi.mock("@/shared/db", () => ({ prisma }));
 vi.mock("@/shared/env/server", () => ({
   getAuthEnvironment: () => ({ APP_URL: "https://tripshare.example" }),
 }));
-vi.mock("@/modules/community/server", () => ({ generatePlanDraft, getAiProvider }));
+vi.mock("@/modules/community/server", () => ({
+  generatePlanDraft,
+  getAiProvider,
+  streamPlanDraft,
+}));
 
 import { maxDuration, POST } from "@/app/api/v1/plan-drafts/route";
 import { rateLimitKey, RATE_LIMITS } from "@/shared/http/rate-limit";
@@ -37,12 +42,13 @@ const BODY = {
 const PROVIDER = { generateJson: vi.fn(), streamChat: vi.fn() };
 const DRAFT = { title: "Draft", destination: "Đà Lạt", durationDays: 2 };
 
-function post(body: unknown = BODY, origin: string | null = ORIGIN): Request {
+function post(body: unknown = BODY, origin: string | null = ORIGIN, accept?: string): Request {
   return new Request(`${ORIGIN}/api/v1/plan-drafts`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       ...(origin ? { origin } : {}),
+      ...(accept ? { accept } : {}),
     },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
@@ -72,9 +78,42 @@ afterEach(() => {
     prisma.$queryRaw,
     generatePlanDraft,
     getAiProvider,
+    streamPlanDraft,
   ]) {
     mock.mockReset();
   }
+});
+
+describe("POST /api/v1/plan-drafts with the progress stream (plan 36 G4)", () => {
+  const NDJSON = "application/x-ndjson, application/json";
+
+  it("streams NDJSON after the same checks and counts, without the JSON path", async () => {
+    streamPlanDraft.mockReturnValue(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"type":"destination"}\n'));
+          controller.close();
+        },
+      }),
+    );
+    const response = await POST(post(BODY, ORIGIN, NDJSON));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/x-ndjson; charset=utf-8");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).toBe('{"type":"destination"}\n');
+    expect(streamPlanDraft).toHaveBeenCalledWith("user-1", { ...BODY, note: undefined }, PROVIDER);
+    expect(generatePlanDraft).not.toHaveBeenCalled();
+    expect(countedKeys()).toHaveLength(3);
+  });
+
+  it("answers errors before the draft starts as JSON, even when the stream was asked for", async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([{ count: 6 }]).mockResolvedValueOnce([{ count: 6 }]);
+    const response = await POST(post(BODY, ORIGIN, NDJSON));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).not.toBeNull();
+    expect((await response.json()).error.code).toBe("RATE_LIMITED");
+    expect(streamPlanDraft).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/v1/plan-drafts", () => {

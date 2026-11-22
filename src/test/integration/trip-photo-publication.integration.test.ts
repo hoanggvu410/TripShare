@@ -1,6 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/auth", () => ({ auth: vi.fn(async () => null) }));
+// Plan 36 G-D6: which committed changes clear the static /plans/[id] page.
+const { revalidatePublicPlanPage } = vi.hoisted(() => ({ revalidatePublicPlanPage: vi.fn() }));
+vi.mock("@/shared/cache/public-plan-page", () => ({ revalidatePublicPlanPage }));
 vi.mock("@/modules/collaboration/server/liveblocks", () => ({
   canonicalRoomId: (tripId: string) => `trip:${tripId}`,
   quarantineRoomId: (tripId: string) => `trip:${tripId}:quarantine`,
@@ -15,6 +18,8 @@ import { encodePlanDocument } from "@/modules/collaboration/domain/yjs-document"
 import { clonePublicPlanSchema } from "@/modules/community/domain/validation";
 import {
   clonePublicPlan,
+  createPublicPlanComment,
+  deletePublicPlanComment,
   getPublicPlan,
   getTripPublication,
   listPublicPlans,
@@ -23,10 +28,12 @@ import {
 } from "@/modules/community/server";
 import { publicPlanListQuerySchema } from "@/modules/community/domain/validation";
 import {
+  deleteTrip,
   deleteTripPhoto,
   getTripForUser,
   listTripsForUser,
   reorderTripPhotos,
+  updateTripPhoto,
 } from "@/modules/trips/server";
 import { prisma } from "@/shared/db";
 import { createMemoryPhotoStorage } from "@/shared/storage/photo-storage";
@@ -119,6 +126,7 @@ const listQuery = publicPlanListQuerySchema.parse({});
 beforeEach(clearTables);
 afterEach(() => {
   vi.restoreAllMocks();
+  revalidatePublicPlanPage.mockReset();
 });
 afterAll(async () => {
   await clearTables();
@@ -312,5 +320,58 @@ describe("cloning a plan with photos", () => {
     expect(await prisma.tripPhoto.count({ where: { tripId: clone.id } })).toBe(0);
     expect((await getTripForUser(cloner.id, clone.id)).coverPhoto).toBeNull();
     expect(await prisma.tripPhoto.count({ where: { tripId: t.id } })).toBe(3);
+  });
+});
+
+describe("static public plan page refresh (plan 36 G-D6)", () => {
+  it("clears the page after publish, a public photo's caption change or deletion, unpublish and Trip deletion", async () => {
+    const { owner, trip: t, photos } = await fixture(["a", "b"]);
+    const { publication } = await publish(owner.id, t.id);
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+
+    revalidatePublicPlanPage.mockReset();
+    await updateTripPhoto(owner.id, t.id, photos[0]!.id, { caption: "New caption" });
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+
+    revalidatePublicPlanPage.mockReset();
+    await deleteTripPhoto(owner.id, t.id, photos[1]!.id, { storage });
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+
+    revalidatePublicPlanPage.mockReset();
+    await unpublishPlan(owner.id, t.id);
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+
+    revalidatePublicPlanPage.mockReset();
+    await deleteTrip(owner.id, t.id);
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+  });
+
+  it("clears the page when a comment is posted or deleted, once per real change (V1 M1)", async () => {
+    const { owner, trip: t } = await fixture(["a"]);
+    const { publication } = await publish(owner.id, t.id);
+    const reader = await user("Reader");
+    revalidatePublicPlanPage.mockReset();
+
+    const comment = await createPublicPlanComment(reader.id, publication.id, { content: "Nice" });
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+
+    revalidatePublicPlanPage.mockReset();
+    await deletePublicPlanComment(owner.id, publication.id, comment.id);
+    expect(revalidatePublicPlanPage.mock.calls).toEqual([[publication.id]]);
+
+    // Deleting it again changes nothing.
+    revalidatePublicPlanPage.mockReset();
+    await deletePublicPlanComment(reader.id, publication.id, comment.id);
+    expect(revalidatePublicPlanPage).not.toHaveBeenCalled();
+  });
+
+  it("leaves the cache alone for a photo that is not public yet", async () => {
+    const { owner, trip: t } = await fixture(["a"]);
+    await publish(owner.id, t.id);
+    const later = await addPhoto(t.id, owner.id, "later", 1);
+    revalidatePublicPlanPage.mockReset();
+    await updateTripPhoto(owner.id, t.id, later.id, { caption: "Private" });
+    await deleteTripPhoto(owner.id, t.id, later.id, { storage });
+    expect(revalidatePublicPlanPage).not.toHaveBeenCalled();
   });
 });

@@ -30,6 +30,7 @@ import {
   type PublishPlanInput,
 } from "@/modules/community/domain/validation";
 import type { PhotoViewDto } from "@/modules/trips/domain/photos";
+import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { syncItinerary } from "@/modules/planning/server";
@@ -307,7 +308,7 @@ export async function publishPlan(
   await prisma.$transaction((transaction) => requireActiveOwner(transaction, userId, tripId));
   await (dependencies.sync ?? syncItinerary)(tripId, userId);
 
-  return prisma.$transaction(
+  const result = await prisma.$transaction(
     async (transaction) => {
       const user = await requireActiveOwner(transaction, userId, tripId, { lockTrip: true });
       const snapshot = await authoritativeSnapshot(transaction, tripId);
@@ -365,6 +366,9 @@ export async function publishPlan(
     },
     { timeout: 30_000, maxWait: 10_000 },
   );
+  // Plan 36 G-D6: the static page shows the new snapshot and photos at once.
+  revalidatePublicPlanPage(result.publication.id);
+  return result;
 }
 
 export async function getTripPublication(
@@ -383,7 +387,7 @@ export async function getTripPublication(
 }
 
 export async function unpublishPlan(userId: string, tripId: string): Promise<void> {
-  await prisma.$transaction(async (transaction) => {
+  const publicPlanId = await prisma.$transaction(async (transaction) => {
     await requireActiveOwner(transaction, userId, tripId, { lockTrip: true });
     const publication = await transaction.publicPlan.findUnique({
       where: { sourceTripId: tripId },
@@ -396,7 +400,10 @@ export async function unpublishPlan(userId: string, tripId: string): Promise<voi
         data: { status: PublicPlanStatus.UNPUBLISHED },
       });
     }
+    return publication.id;
   });
+  // Plan 36 G-D6: the static page must stop showing the plan at once.
+  revalidatePublicPlanPage(publicPlanId);
 }
 
 export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<PublicPlanListDto> {

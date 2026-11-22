@@ -853,6 +853,7 @@ New private Trip
 - `UNPUBLISHED` plan không xuất hiện trong Explore. Public detail và clone của plan ẩn trả cùng `404 PUBLIC_PLAN_NOT_FOUND` như plan không tồn tại; không tiết lộ trạng thái ẩn.
 - Public read chỉ truy cập public-safe snapshot; không cấp quyền vào Trip nguồn, Expense, member list, private Comment hoặc Liveblocks room.
 - Anonymous public reader không được mutate hoặc clone cho tới khi đăng nhập.
+- Wave G (plan 36 G2): `/`, `/login`, `/register` và `/plans/[publicPlanId]` là trang tĩnh trên CDN; HTML của chúng là thứ khách chưa đăng nhập thấy và không bao giờ chứa dữ liệu của người xem. Trình duyệt biết ai đang xem qua `GET /api/auth/session` và cookie gợi ý `ts_signed_in=1` (không httpOnly, không chứa bí mật, `SameSite=Lax`, hết hạn như phiên): cookie chỉ chọn nút hiển thị, mọi thao tác vẫn kiểm quyền ở server. Trang plan công khai được làm mới ngay sau khi commit publish/republish, unpublish, xóa Trip nguồn, hoặc sửa/xóa ảnh công khai (`revalidatePublicPlanPage`), và tối đa sau 1 giờ. `softDeleteUser`/`banUser` chưa có route gọi; khi thêm route cho chúng phải gọi làm mới các trang plan của tác giả.
 
 ## Like, lượt xem và bình luận (Đợt B, `docs/plans/31`)
 

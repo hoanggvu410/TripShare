@@ -14,7 +14,11 @@ import {
   type PlanDraftFormNotice,
 } from "@/modules/community/ui/draft/plan-draft-form";
 import { PlanDraftPreview } from "@/modules/community/ui/draft/plan-draft-preview";
-import { PlanDraftWaiting } from "@/modules/community/ui/draft/plan-draft-waiting";
+import {
+  nextProgress,
+  PlanDraftWaiting,
+  type PlanDraftWaitingProgress,
+} from "@/modules/community/ui/draft/plan-draft-waiting";
 import { Button } from "@/shared/ui/button";
 
 type View =
@@ -86,6 +90,8 @@ export function PlanDraftWorkspace() {
   const [moved, setMoved] = React.useState(false);
   const [draftKey, setDraftKey] = React.useState(0);
   const controllerRef = React.useRef<AbortController | null>(null);
+  // Plan 36 G4: the steps the server has finished for the draft being generated.
+  const [progress, setProgress] = React.useState<PlanDraftWaitingProgress>({});
 
   // Leaving the page cancels a request that is still running.
   React.useEffect(() => () => controllerRef.current?.abort(), []);
@@ -98,9 +104,13 @@ export function PlanDraftWorkspace() {
     setRequest(next);
     setMoved(true);
     setView({ phase: "waiting", returnTo: view.phase === "preview" && draft ? "preview" : "form" });
+    setProgress({});
 
     try {
-      const result = await requestPlanDraft(next, controller.signal);
+      const result = await requestPlanDraft(next, controller.signal, (event) => {
+        if (controllerRef.current !== controller) return;
+        setProgress((current) => nextProgress(current, event));
+      });
       if (controller.signal.aborted) return;
       setDraft(result);
       setDraftKey((key) => key + 1);
@@ -151,7 +161,12 @@ export function PlanDraftWorkspace() {
   switch (view.phase) {
     case "waiting":
       return request ? (
-        <PlanDraftWaiting destination={request.destination} days={request.days} onCancel={cancel} />
+        <PlanDraftWaiting
+          destination={request.destination}
+          days={request.days}
+          progress={progress}
+          onCancel={cancel}
+        />
       ) : null;
     case "preview":
       return draft ? (
