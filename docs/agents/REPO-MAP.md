@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 9c17415 -->
-Generated 2026-11-22 from `wave-g/wg` @ `9c17415` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: edbf0fd -->
+Generated 2026-11-22 from `wave-h/wh` @ `edbf0fd` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -151,7 +151,6 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 15-m4-m8-implementation-plan (21 KB)
 - 16-m4-detailed-implementation-plan (47 KB)
 - 17-m5-detailed-implementation-plan (25 KB)
-- 18-auth-ux-01-implementation-plan (9 KB)
 - 18-m6-detailed-implementation-plan (13 KB)
 - 19-m7-detailed-implementation-plan (9 KB)
 - 20-m8-detailed-implementation-plan (11 KB)
@@ -170,4 +169,5 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 33-wave-d-trip-photos-plan (46 KB)
 - 34-wave-e-faster-ai-drafts-plan (27 KB)
 - 35-wave-f-draft-geocode-resilience-plan (25 KB)
-- 36-wave-g-suggestions-speed-plan (27 KB)
+- 36-wave-g-suggestions-speed-plan (29 KB)
+- 37-wave-h-member-lifecycle-plan (18 KB)
