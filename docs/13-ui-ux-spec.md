@@ -1098,7 +1098,10 @@ One client flow, four states, one `h1` each:
    personal information in the note." A ticket on the right (above the form on mobile) previews the
    request, like Create Trip. Validation uses the frozen `planDraftRequestSchema`; errors are inline
    and focus moves to the first invalid field.
-2. **Waiting** — "Usually takes under a minute", skeleton day boards and a map placeholder; focus
+2. **Waiting** — the current step as a polite status ("Finding <destination>", "Asking the AI
+   for a plan", "Checking places on the map: 5 of 12"; Wave G, plan 36 G-D8), a three-step
+   "Progress" list (done steps ticked), "Usually takes under a minute", skeleton day boards and a
+   map placeholder; focus
    moves to the heading; **Cancel** aborts the request (AbortController) and returns to the filled
    form, or to the previous draft when regenerating.
 3. **Preview** — yellow "AI draft — check opening hours before you go" badge, title, facts
@@ -2002,3 +2005,19 @@ When the Trip cover differs from the PublicPlan cover, the publication panel sho
 - OWNER sees "Change cover", which opens "Choose a cover photo": native radio inputs in one group, "No cover" first, then one labelled fieldset per catalog group, each option a 16:9 thumbnail with its label. Arrow keys move the selection; focus starts on the selected option; the focus ring and a check mark show on the tile.
 - "Save cover" is enabled only when the choice differs and sends `PUT /api/v1/trips/:tripId/cover`. While it runs, the preview shows the choice and the controls are disabled ("Saving…"). On success the picker closes, focus returns to "Change cover" and a status line confirms the change, without a reload. On error the preview rolls back, the picker stays open with the API message in an alert, and the choice is kept for a retry. Cancel discards the choice.
 - MEMBER sees the cover and "Only the owner can change the cover." with no controls. "Manage & share" itself is OWNER-only in the workspace; the server enforces OWNER on `PUT /cover`.
+
+## Wave G additions (plan 36, 2026-11-22)
+
+- **Destination suggestions:** one line per place (no duplicates, no wards or communes, no
+  airports); islands, archipelagos and bays are offered; nothing is offered whose name does not
+  contain what was typed (from 3 letters). An empty list is allowed: the field still takes free
+  text.
+- **Static public pages:** `/`, `/login`, `/register` and `/plans/[publicPlanId]` are served
+  from the CDN. Signed-in buttons on the landing page come from a hint cookie before paint, so a
+  signed-in visitor does not see "Sign in" first. On a public plan the navbar shows the generic
+  account icon until the session answers, then the avatar; the Like button of a signed-in viewer
+  is shown greyed (not clickable) until their own like state arrives.
+- **Plan tab while connecting:** instead of the skeleton, the saved plan from the database is
+  shown read-only ("View only" badge) with the note "Showing the saved plan. You can edit it once
+  you are connected."; the live plan replaces it when realtime is synced. A trip without saved
+  days keeps the skeleton.

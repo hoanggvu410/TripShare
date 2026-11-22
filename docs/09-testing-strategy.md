@@ -740,6 +740,8 @@ editing clone không mutate PublicPlan hoặc source Trip
 
 CI không gọi nhà cung cấp AI, LocationIQ hay Photon thật.
 
+Wave G (plan 36): `destination-suggest.test.ts` chạy `suggestDestinations` trên 20 response Photon thật đã ghi (`planning/server/__fixtures__/photon-suggest.json`, ghi lại bằng `photon-suggest-fixtures-eval.provider.test.ts`); `viewer.test.tsx` (cookie gợi ý, một request session cho cả trang, hint sai được sửa); `auth-route-modal.test.tsx` (callbackUrl an toàn, không render giá trị lỗi); `public-plan-viewer.test.tsx` (người xem đăng nhập/khách trên trang tĩnh); `app/plans/[publicPlanId]/page.test.tsx` (trang không import phiên, tải với viewer `null`, `revalidate = 3600`); `shared/cache/public-plan-page.test.ts`; integration `trip-photo-publication` kiểm các thao tác gọi `revalidatePublicPlanPage`; `plan-preview.test.ts` và `realtime-plan-boundary.test.tsx` (bản chỉ đọc khi đang kết nối); route, service, adapter và màn chờ cho stream NDJSON của bản nháp.
+
 Wave E (plan 34):
 
 - `locationiq-client.test.ts`: mapper trên 3 response LocationIQ thật đã ghi (`planning/server/__fixtures__/locationiq-*.json`: "Hội An", "Chùa Cầu" có bias, một 404), tham số request, 404 → `NO_RESULT`, 429 theo giây thử lại 1 lần, 401/5xx/timeout/body sai → lỗi, log không có query/key.

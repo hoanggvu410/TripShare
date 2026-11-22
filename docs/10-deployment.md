@@ -270,6 +270,10 @@ NEXT_PUBLIC_CARTO_BASEMAPS_KEY (tùy chọn, public)
 
 `EMAIL_FROM` phải thuộc sender/domain đã verify trong Resend. Preview/test không dùng production recipient list hoặc production API key.
 
+## Trang tĩnh và cache CDN (Wave G, plan 36)
+
+`/`, `/login`, `/register` (○ trong bảng route của `next build`) và `/plans/[publicPlanId]` (●, ISR: render ở lượt xem đầu, giữ tối đa 1 giờ, làm mới ngay khi publish, unpublish, xóa Trip hoặc đổi ảnh công khai qua `revalidatePath`) được Vercel phục vụ từ CDN, không khởi động function. Kiểm sau deploy: lần thứ hai mở trang có `X-Vercel-Cache: HIT`. Rollback từng trang: đặt lại `export const dynamic = "force-dynamic"`. Không có biến môi trường mới. Trang sau đăng nhập vẫn động (cold start ≈ 2 s khi function nguội, đo 2026-11-22: `/api/health` 1,9 s lần đầu, 0,27 s lần sau).
+
 ## Geocoding (tìm kiếm Place, FEAT-01)
 
 `GEOCODING_BASE_URL` là biến server-only, tùy chọn: base URL của một geocoder tương thích Photon (`<base>/api/?q=&limit=5[&lat=&lon=]`). Để trống hoặc không đặt thì dùng Photon public `https://photon.komoot.io`. Giá trị phải là URL `http(s)`; nếu sai, route tìm kiếm trả `500 INTERNAL_ERROR` (lỗi cấu hình, không gọi ra ngoài) còn các route khác không bị ảnh hưởng.

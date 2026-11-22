@@ -7,6 +7,7 @@
 - Cách làm đề xuất: G1 lọc và gộp gợi ý phía server, thêm đảo/quần đảo/vịnh; G2 cho trang chủ, đăng nhập/đăng ký và trang plan công khai thành trang tĩnh trên CDN, phần riêng của người xem tải ở trình duyệt; G3 hiện lịch trình chỉ đọc từ database trong lúc chờ realtime; G4 route bản nháp gửi tiến độ dạng NDJSON khi trình duyệt yêu cầu.
 - Không thêm dịch vụ (không Redis), không migration, không dependency mới.
 - User duyệt cả 8 quyết định G-D1 đến G-D8 (2026-11-22), theo đúng cột "Khuyến nghị" ở mục 2 (G-D5 = b, cookie gợi ý). Trạng thái: **FROZEN 2026-11-22**.
+- **Kết quả 2026-11-22 (mục 7):** O1, G1–G4, V1 (FAIL vì M1, đã sửa) và O2 xong trên `wave-g/wg`; unit 1052/1053 (1 test chập chờn có sẵn, chạy riêng 13/13 ×2), integration 258/258, build (`/`, `/login`, `/register` ○, `/plans/[publicPlanId]` ●), 7 E2E spec. Chưa gộp `main`, chưa push, chưa kiểm CDN trên production.
 - Ước lượng: O1 0,5 ngày; G1 1 ngày; G2 2–3 ngày; G3 1,5 ngày; G4 1,5 ngày; V1 + O2 0,5 ngày. Khoảng **7–8 ngày** (ước tính, chưa đo).
 - Không cải thiện được bằng plan này: lần khởi động function cho trang **sau đăng nhập** (My Trips, Trip, Plan) vẫn khoảng 2 s khi function nguội; thời gian thật của `realtime-auth` (~2 s) và của bản nháp (10–37 s).
 
@@ -136,4 +137,26 @@ Một nhánh `wave-g/wg`, tuần tự (máy không chịu được việc song s
 
 ## 7. Kết quả
 
-Chưa thực hiện.
+Thực hiện 2026-11-22 trên `wave-g/wg` (từ `main` @ `d5e0e18`).
+
+| Task | Kết quả                                                                                                                                                                                                                      | Bằng chứng                                                                                           |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| O1   | 20 response Photon thật làm fixture (`photon-suggest.json`)                                                                                                                                                                  | `photon-suggest-fixtures-eval.provider.test.ts` 1 passed                                             |
+| G1   | 20/20 điểm đến cho đúng kỳ vọng: Hà Giang 1 dòng (khung tỉnh cũ), Hạ Long → Hạ Long Bay, Côn Đảo có, Huế không còn Hungary/Hubei, Paris giữ 5 dòng. LocationIQ nhận `tag` mới (kiểm thật: "Côn Đảo District", "Hạ Long Bay") | `f917ec1`; `destination-suggest.test.ts`                                                             |
+| G2   | `/`, `/login`, `/register`, hai popup ○; `/plans/[publicPlanId]` ● (ISR 1 h); người xem lấy ở trình duyệt (cookie gợi ý + session); làm mới khi publish, unpublish, xóa Trip, sửa/xóa ảnh công khai, thêm/xóa bình luận      | `33c0a7e`, `9c17415`; bảng route `next build`; E2E landing, auth, community, engagement, publication |
+| G3   | Plan hiện bản chỉ đọc từ database khi đang kết nối                                                                                                                                                                           | `bf0ae42`; `realtime-plan-boundary.test.tsx`, E2E plan-flow                                          |
+| G4   | Stream NDJSON khi `Accept: application/x-ndjson`; màn chờ 3 bước                                                                                                                                                             | `aca6169`; route/service/adapter/waiting tests, E2E plan-draft                                       |
+| V1   | FAIL vì M1 (bình luận đã xóa còn trong HTML cache tới 1 h) → sửa; m1 (gõ "Thành phố Hồ Chí Minh"), m4 (lỗi session làm nút Like kẹt), m5 (mất chữ khi danh sách bình luận nạp lại) cũng sửa                                  | `9c17415`; integration 258/258                                                                       |
+| O2   | `docs/03`, `04`, `05`, `09`, `10`, `13`                                                                                                                                                                                      | commit closeout                                                                                      |
+
+Lệch so với thiết kế (V1 m2, m6), ghi lại theo yêu cầu verifier:
+
+- G1: khoảng gộp 80 km **hoặc** nằm trong khung của nhau (plan ghi 50 km); thêm luật loại sân bay (OSM gắn "Tokyo International Airport" là đảo) và tiền tố "Thị trấn"; đảo/quần đảo/vịnh được nhận **cả khi không có** `extent` ("Hạ Long Bay" không có); `boundary=national_park`/`protected_area` không còn được gợi ý; ranh giới cấp xã không có tiền tố "Phường/Xã" vẫn lọt.
+- G2: `/login`, `/register` tĩnh hoàn toàn nên `googleEnabled` cố định lúc build (đổi env Google cần deploy lại); `/` không có `revalidate` (không cần); cookie gợi ý đặt ở trình duyệt (sau đăng nhập bằng mật khẩu, khi session trả lời), không đổi `src/auth.ts`: sau đăng nhập Google, trang chủ hiện nút khách tới khi session trả lời lần đầu.
+- G2: mỗi lượt xem plan công khai gọi 3 function (session, plan, comments) + POST lượt xem (V1 m9): theo dõi Vercel Usage.
+
+Còn mở:
+
+- m3: `softDeleteUser`/`banUser` (identity) không làm mới trang plan; hiện không có route gọi (chỉ test). Backlog.
+- m7: chưa kiểm CDN trên production: mở một plan 2 lần (`X-Vercel-Cache: HIT`), unpublish rồi mở lại phải 404 ngay; xóa bình luận rồi xem nguồn trang.
+- Số dòng ngoại lệ trong AGENTS.md cũ (`trip-service.ts:130`, `realtime-service.ts:316`), có từ trước đợt này.
