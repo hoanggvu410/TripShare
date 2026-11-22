@@ -34,6 +34,8 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 
 ## Open decisions
 
+- **Member lifecycle bugs (user-reported 2026-11-22, confirmed in code, no plan opened):** (1) `leaveTrip`/`removeTripMember` (`trips/server/member-service.ts`) never check the expense balance, and `getExpenseDisplayNames` shows a former member's real `User.name` with no "left" label; (2) `updateExpense` re-runs `requireCurrentParticipants` on every PATCH, so an Expense touching a former member cannot be edited (even description only), and `updateExpense`/`deleteExpense` allow only `createdBy`, so an Expense whose creator left is undeletable; (3) invite tokens are stateless HMAC (`invite-token.ts`), so a removed member can rejoin with an unexpired link, and `trip.integration.test.ts` asserts that rejoin succeeds. User decisions 2026-11-23: warn + confirm (no block) for both leave and remove when the balance is non-zero; only the OWNER may edit/delete an Expense whose creator left; bar removed members per person (a link issued after the removal still works; members who left may rejoin). The user approved an additive `TripMemberRemoval` table (migration). Plan: **Wave H, `docs/plans/37-wave-h-member-lifecycle-plan.md`, FROZEN 2026-11-23** (H-D1–H-D8 approved); contracts `docs/agents/tasks/wh-contracts.md`. Next: WH-O1 (commit docs, create `wave-h/wh` worktree). No code yet.
+
 - Place cards abroad: Photon returns local-script names (Tokyo, Bangkok), so few cards appear; passing `lang=en` there would also turn Vietnamese names English. Not scheduled.
 
 ## Backlog (not scheduled)
