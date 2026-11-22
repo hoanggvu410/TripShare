@@ -2,12 +2,13 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ExpenseDashboard } from "@/modules/expenses/ui/expense-dashboard";
+import { ExpenseDashboard, canEditExpense } from "@/modules/expenses/ui/expense-dashboard";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 
 const props = {
   tripId: "trip-1",
   currentUserId: "user-1",
+  isOwner: false,
   currency: "VND",
   members: [{ userId: "user-1", name: "Linh" }],
   names: { "user-1": "Linh" },
@@ -232,5 +233,79 @@ describe("Expense dashboard", () => {
 
     expect(await screen.findByText("Dinner", { exact: true })).toBeVisible();
     expect(screen.getByText("Updating expenses…")).toBeVisible();
+  });
+
+  describe("who may edit an expense (plan 37 H-D4)", () => {
+    const members = [
+      { userId: "user-1", name: "Linh" },
+      { userId: "user-2", name: "Mai" },
+    ];
+
+    it.each([
+      ["the creator", "user-1", false, true],
+      ["the owner, for a current member's expense", "user-2", true, false],
+      ["the owner, once the creator has left", "user-3", true, true],
+      ["a member, once the creator has left", "user-3", false, false],
+      ["a member, for another member's expense", "user-2", false, false],
+    ] as const)("%s", (_label, createdBy, isOwner, expected) => {
+      expect(canEditExpense(createdBy, "user-1", isOwner, members)).toBe(expected);
+    });
+
+    const orphan: ExpenseDto = {
+      id: "expense-9",
+      tripId: "trip-1",
+      paidBy: "user-3",
+      createdBy: "user-3",
+      amount: "300000",
+      description: "Taxi",
+      category: null,
+      splitType: "EQUAL",
+      expenseDate: "2026-11-12T12:00:00.000Z",
+      createdAt: "2026-11-12T12:00:00.000Z",
+      splits: [
+        { userId: "user-1", amount: "150000", percentage: null },
+        { userId: "user-3", amount: "150000", percentage: null },
+      ],
+    };
+    const ownedByMai: ExpenseDto = {
+      ...orphan,
+      id: "expense-8",
+      paidBy: "user-2",
+      createdBy: "user-2",
+      description: "Ferry",
+    };
+    const orphanProps = {
+      ...props,
+      members,
+      names: { "user-1": "Linh", "user-2": "Mai", "user-3": "Bao (left)" },
+      initialExpenses: [orphan, ownedByMai],
+    };
+
+    it("gives the owner the menu for an orphaned expense only, and deletes it", async () => {
+      const user = userEvent.setup();
+      const fetchMock = vi.fn<typeof fetch>(async (_input, init) =>
+        init?.method === "DELETE"
+          ? new Response(null, { status: 204 })
+          : new Promise<Response>(() => {}),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      render(<ExpenseDashboard {...orphanProps} isOwner />);
+
+      expect(screen.queryByRole("button", { name: /Edit expense Ferry/ })).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Edit expense Taxi/ }));
+      await user.click(screen.getByRole("button", { name: "Delete expense" }));
+
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith("/api/v1/trips/trip-1/expenses/expense-9", {
+          method: "DELETE",
+        }),
+      );
+    });
+
+    it("gives a member no menu for an orphaned expense", () => {
+      render(<ExpenseDashboard {...orphanProps} />);
+      expect(screen.getByText("Taxi")).toBeVisible();
+      expect(screen.queryByRole("button", { name: /Edit expense/ })).not.toBeInTheDocument();
+    });
   });
 });

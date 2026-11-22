@@ -53,6 +53,8 @@ export interface ExpenseMemberOption {
 export interface ExpenseDashboardProps extends React.HTMLAttributes<HTMLElement> {
   tripId: string;
   currentUserId: string;
+  /** Plan 37 H-D4: the OWNER may edit or delete an Expense whose creator has left. */
+  isOwner: boolean;
   currency: string;
   members: ExpenseMemberOption[];
   names: Record<string, string>;
@@ -145,9 +147,23 @@ async function readApiError(response: Response): Promise<string> {
   return body?.error?.message ?? `Could not complete the request (${response.status}).`;
 }
 
+/** Plan 37 H-D4: the creator, or the OWNER once the creator is no longer a member. */
+export function canEditExpense(
+  createdBy: string,
+  currentUserId: string,
+  isOwner: boolean,
+  members: ExpenseMemberOption[],
+): boolean {
+  return (
+    createdBy === currentUserId ||
+    (isOwner && !members.some((member) => member.userId === createdBy))
+  );
+}
+
 export function ExpenseDashboard({
   tripId,
   currentUserId,
+  isOwner,
   currency,
   members,
   names,
@@ -197,6 +213,8 @@ export function ExpenseDashboard({
   const [pageError, setPageError] = React.useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = React.useState("all");
   const base = `/api/v1/trips/${encodeURIComponent(tripId)}`;
+  const canEdit = (expense: ExpenseDto) =>
+    canEditExpense(expense.createdBy, currentUserId, isOwner, members);
 
   const openAdd = () => {
     setOtherCategory(false);
@@ -206,7 +224,7 @@ export function ExpenseDashboard({
     setOpen(true);
   };
   const openEdit = (expense: ExpenseDto) => {
-    if (expense.createdBy !== currentUserId) return;
+    if (!canEdit(expense)) return;
     setOtherCategory(false);
     setEditing(expense);
     setDraft(editDraft(expense, members));
@@ -278,7 +296,7 @@ export function ExpenseDashboard({
     }
   };
   const remove = async () => {
-    if (!editing || editing.createdBy !== currentUserId) return;
+    if (!editing || !canEdit(editing)) return;
     setBusy(true);
     setError(null);
     try {
@@ -566,8 +584,8 @@ export function ExpenseDashboard({
                       ))}
                     </ul>
                   }
-                  canEdit={expense.createdBy === currentUserId}
-                  onMenu={expense.createdBy === currentUserId ? () => openEdit(expense) : undefined}
+                  canEdit={canEdit(expense)}
+                  onMenu={canEdit(expense) ? () => openEdit(expense) : undefined}
                 />
               ))}
             </Card>

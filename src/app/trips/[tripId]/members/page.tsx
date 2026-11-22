@@ -6,6 +6,7 @@ import {
   InviteLinkButton,
   LeaveTripButton,
   RemoveMemberButton,
+  type MemberBalanceView,
 } from "@/modules/trips/ui/members/member-actions";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
 import {
@@ -17,10 +18,23 @@ import { Avatar } from "@/shared/ui/avatar";
 import { formatCalendarRange } from "@/shared/format/date";
 import { LocalTime } from "@/shared/format/local-time";
 import { plural } from "@/shared/format/plural";
+import { currencyPrecision } from "@/modules/expenses/domain/money";
+import { getSettlement } from "@/modules/expenses/server";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 export const metadata: Metadata = { title: "Members · TripShare" };
+
+/** Plan 37 H-D1: signed settlement balance (> 0 is owed, < 0 owes) to the dialog view; zero is none. */
+function toBalanceView(
+  balance: string | undefined,
+  currency: string,
+): MemberBalanceView | undefined {
+  if (balance === undefined || Number(balance) === 0) return undefined;
+  return balance.startsWith("-")
+    ? { amount: balance.slice(1), currency, direction: "owes" }
+    : { amount: balance, currency, direction: "owed" };
+}
 
 export default async function TripMembersPage({ params }: { params: Promise<{ tripId: string }> }) {
   const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
@@ -28,11 +42,21 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
   ]);
-  const counts = await loadTripWorkspaceCounts(
-    user.id,
-    { id: tripId, currency: trip.currency },
-    { members },
-  );
+  let supported = true;
+  try {
+    currencyPrecision(trip.currency);
+  } catch {
+    supported = false;
+  }
+  const [counts, settlement] = await Promise.all([
+    loadTripWorkspaceCounts(user.id, { id: tripId, currency: trip.currency }, { members }),
+    supported ? getSettlement(user.id, tripId) : null,
+  ]);
+  const balanceOf = (userId: string) =>
+    toBalanceView(
+      settlement?.balances.find((entry) => entry.userId === userId)?.balance,
+      trip.currency,
+    );
   return (
     <>
       <GlobalNavbar
@@ -106,7 +130,12 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                       </p>
                     </div>
                     {trip.currentUserRole === "OWNER" && !owner ? (
-                      <RemoveMemberButton tripId={tripId} userId={member.userId} name={name} />
+                      <RemoveMemberButton
+                        tripId={tripId}
+                        userId={member.userId}
+                        name={name}
+                        balance={balanceOf(member.userId)}
+                      />
                     ) : null}
                   </li>
                 );
@@ -175,7 +204,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                 <p className="mb-4 mt-1.5 text-secondary-foreground">
                   Leaving removes the trip from your list.
                 </p>
-                <LeaveTripButton tripId={tripId} />
+                <LeaveTripButton tripId={tripId} balance={balanceOf(user.id)} />
               </section>
             )}
           </aside>
