@@ -23,6 +23,12 @@ import {
   truncate,
 } from "@/modules/planning/server/geocode-common";
 import {
+  classifyLocationIq,
+  classifyPhotonTags,
+  pickSuggestions,
+  type SuggestEntry,
+} from "@/modules/planning/server/destination-suggest";
+import {
   LocationIqUnavailable,
   locationIqCandidates,
   locationIqDestinations,
@@ -543,11 +549,14 @@ function logSuggestFallback(startedAt: number, reason: "photon_failed" | "photon
 }
 
 /** Destination candidates from LocationIQ autocomplete (plan 35 F-D4); 503 when it cannot answer. */
-async function locationIqDestinationCandidates(q: string): Promise<GeocodeCandidate[]> {
+async function locationIqDestinationCandidates(q: string): Promise<SuggestEntry[]> {
   if (!(await withinLocationIqDayCap())) throw geocodingUnavailable();
   try {
     const located = await locationIqDestinations(q);
-    return located === "NO_RESULT" ? [] : located;
+    return (located === "NO_RESULT" ? [] : located).map((candidate) => ({
+      candidate,
+      suggest: classifyLocationIq(candidate),
+    }));
   } catch (error) {
     if (error instanceof LocationIqUnavailable) throw geocodingUnavailable();
     throw error;
@@ -555,7 +564,7 @@ async function locationIqDestinationCandidates(q: string): Promise<GeocodeCandid
 }
 
 /** Photon first (English names); LocationIQ when Photon fails or its breaker is open. */
-async function destinationCandidates(q: string): Promise<GeocodeCandidate[]> {
+async function destinationCandidates(q: string): Promise<SuggestEntry[]> {
   const startedAt = Date.now();
   const backed = locationIqEnabled();
   if (backed && photonBreakerOpen()) {
@@ -575,7 +584,15 @@ async function destinationCandidates(q: string): Promise<GeocodeCandidate[]> {
     logSuggestFallback(startedAt, "photon_failed");
     return candidates;
   }
-  return usablePhotonFeatures(body, DESTINATION_SUGGEST_PHOTON_LIMIT).map(toCandidate);
+  return usablePhotonFeatures(body, DESTINATION_SUGGEST_PHOTON_LIMIT).map((usable) => {
+    const tags = photonKindSchema.safeParse(usable.feature);
+    return {
+      candidate: toCandidate(usable),
+      suggest: tags.success
+        ? classifyPhotonTags(tags.data.properties.osm_key, tags.data.properties.osm_value)
+        : null,
+    };
+  });
 }
 
 export const DESTINATION_SUGGEST_LIMIT = 5;
@@ -623,7 +640,9 @@ export function toDestinationSuggestion(
  * Up to five city/region suggestions for a destination field (wave A, plan 30 §4.3), in
  * the geocoder's order, without Trip access; the route checks the user and rate limit first.
  * Photon answers; when it fails or its breaker is open, LocationIQ autocomplete does (plan 35
- * F-D4). Suggestions with the same label are shown once. GEOCODING_UNAVAILABLE when no source
+ * F-D4). Plan 36 §4.1: only settlements, regions, islands and bays; names that do not contain
+ * what was typed and wards are dropped; candidates naming the same place are merged (widest
+ * extent). Suggestions with the same label are shown once. GEOCODING_UNAVAILABLE when no source
  * can answer. The query is never logged.
  */
 export async function suggestDestinations(query: string): Promise<DestinationSuggestionDto[]> {
@@ -631,8 +650,13 @@ export async function suggestDestinations(query: string): Promise<DestinationSug
   if (!q) return [];
   const suggestions: DestinationSuggestionDto[] = [];
   const labels = new Set<string>();
-  for (const candidate of await destinationCandidates(q)) {
-    const suggestion = toDestinationSuggestion(candidate);
+  const picked = pickSuggestions(
+    await destinationCandidates(q),
+    q,
+    DESTINATION_SUGGEST_PHOTON_LIMIT,
+  );
+  for (const { candidate, kind, extent } of picked) {
+    const suggestion = toDestinationSuggestion({ ...candidate, kind, extent });
     if (!suggestion) continue;
     const key = suggestion.label.toLocaleLowerCase();
     if (labels.has(key)) continue;

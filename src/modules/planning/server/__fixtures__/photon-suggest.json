@@ -1,0 +1,5561 @@
+{
+ "Hà Giang": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7098009,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Hà Giang",
+     "state": "Tuyen Quang province",
+     "country": "Vietnam",
+     "postcode": "20152",
+     "countrycode": "VN",
+     "extent": [
+      104.8632638,
+      22.8789506,
+      105.0750551,
+      22.754574
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.9504515,
+      22.8168007
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1903478,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Hà Giang Province",
+     "state": "Tuyen Quang province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      104.3343417,
+      23.3926918,
+      105.5741071,
+      22.1655603
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.959767,
+      22.7792173
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 3219720970,
+     "osm_key": "place",
+     "osm_value": "state",
+     "type": "other",
+     "name": "Ha Giang province",
+     "country": "Vietnam",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.0027271,
+      22.7336097
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19332319,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Giang Vo Ward",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "11110",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      105.8013534,
+      21.0370683,
+      105.8300072,
+      21.0165734
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8168301,
+      21.0270926
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1029702522,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Ha Giang Bridge",
+     "city": "Tống Sơn Commune",
+     "state": "Thanh Hoa province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      105.8071812,
+      20.0569198,
+      105.8083048,
+      20.0543731
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8077574,
+      20.0556402
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19317453,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "district",
+     "name": "Ha Giang 1 Ward",
+     "state": "Tuyen Quang province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      104.8632638,
+      22.8557276,
+      104.9953314,
+      22.754574
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.9818106,
+      22.815554
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1162485677,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Hanoi - Bac Giang Expressway",
+     "district": "Làng Móng",
+     "city": "Dai Dong",
+     "state": "Bac Ninh City",
+     "country": "Vietnam",
+     "postcode": "16300",
+     "countrycode": "VN",
+     "extent": [
+      106.0017927,
+      21.1275809,
+      106.0136986,
+      21.1198799
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.0077479,
+      21.123727
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1376935289,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Hanoi - Bac Giang Expressway",
+     "district": "Tien Phong Ward",
+     "city": "Bắc Ninh",
+     "state": "Bac Ninh City",
+     "country": "Vietnam",
+     "postcode": "26000",
+     "countrycode": "VN",
+     "extent": [
+      106.1977094,
+      21.2646461,
+      106.2002042,
+      21.2630222
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.1989568,
+      21.2638342
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1485412241,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Hanoi - Bac Giang Expressway",
+     "locality": "Khu Đô thị Nam Từ Sơn",
+     "district": "Tu Son Ward",
+     "city": "Tu Son",
+     "state": "Bac Ninh City",
+     "country": "Vietnam",
+     "postcode": "10165",
+     "countrycode": "VN",
+     "extent": [
+      105.958507,
+      21.0891257,
+      105.9596997,
+      21.0873905
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9590928,
+      21.0882654
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 369496721,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Hà Tiên",
+     "county": "Phường Hà Tiên",
+     "state": "An Giang Province",
+     "country": "Vietnam",
+     "postcode": "91513",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.4842766,
+      10.3801372
+     ]
+    }
+   }
+  ]
+ },
+ "Ha Giang": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 3219720970,
+     "osm_key": "place",
+     "osm_value": "state",
+     "type": "other",
+     "name": "Ha Giang province",
+     "country": "Vietnam",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.0027271,
+      22.7336097
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1029702522,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Ha Giang Bridge",
+     "city": "Tống Sơn Commune",
+     "state": "Thanh Hoa province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      105.8071812,
+      20.0569198,
+      105.8083048,
+      20.0543731
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8077574,
+      20.0556402
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19317453,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "district",
+     "name": "Ha Giang 1 Ward",
+     "state": "Tuyen Quang province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      104.8632638,
+      22.8557276,
+      104.9953314,
+      22.754574
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.9818106,
+      22.815554
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1903478,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Hà Giang Province",
+     "state": "Tuyen Quang province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      104.3343417,
+      23.3926918,
+      105.5741071,
+      22.1655603
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.959767,
+      22.7792173
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7098009,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Hà Giang",
+     "state": "Tuyen Quang province",
+     "country": "Vietnam",
+     "postcode": "20152",
+     "countrycode": "VN",
+     "extent": [
+      104.8632638,
+      22.8789506,
+      105.0750551,
+      22.754574
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.9504515,
+      22.8168007
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19332319,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Giang Vo Ward",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "11110",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      105.8013534,
+      21.0370683,
+      105.8300072,
+      21.0165734
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8168301,
+      21.0270926
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1162485677,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Hanoi - Bac Giang Expressway",
+     "district": "Làng Móng",
+     "city": "Dai Dong",
+     "state": "Bac Ninh City",
+     "country": "Vietnam",
+     "postcode": "16300",
+     "countrycode": "VN",
+     "extent": [
+      106.0017927,
+      21.1275809,
+      106.0136986,
+      21.1198799
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.0077479,
+      21.123727
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1376935289,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Hanoi - Bac Giang Expressway",
+     "district": "Tien Phong Ward",
+     "city": "Bắc Ninh",
+     "state": "Bac Ninh City",
+     "country": "Vietnam",
+     "postcode": "26000",
+     "countrycode": "VN",
+     "extent": [
+      106.1977094,
+      21.2646461,
+      106.2002042,
+      21.2630222
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.1989568,
+      21.2638342
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1485412241,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Hanoi - Bac Giang Expressway",
+     "locality": "Khu Đô thị Nam Từ Sơn",
+     "district": "Tu Son Ward",
+     "city": "Tu Son",
+     "state": "Bac Ninh City",
+     "country": "Vietnam",
+     "postcode": "10165",
+     "countrycode": "VN",
+     "extent": [
+      105.958507,
+      21.0891257,
+      105.9596997,
+      21.0873905
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9590928,
+      21.0882654
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 11367567,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Phường Giảng Võ",
+     "district": "Giang Vo Ward",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "11110",
+     "countrycode": "VN",
+     "extent": [
+      105.8112586,
+      21.0312662,
+      105.8248194,
+      21.0234032
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8211415,
+      21.0274819
+     ]
+    }
+   }
+  ]
+ },
+ "Sa Pa": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7097141,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Sa Pa",
+     "county": "Xã Tả Van",
+     "state": "Lao Cai province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      103.7286454,
+      22.4933446,
+      104.0835929,
+      22.1374235
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8399788,
+      22.3153883
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19428217,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Sa Pa Ward",
+     "state": "Lao Cai province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      103.7664604,
+      22.3799342,
+      103.8979626,
+      22.3073182
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8426607,
+      22.3333676
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 13617664962,
+     "osm_key": "amenity",
+     "osm_value": "fuel",
+     "type": "house",
+     "name": "Orlyn S.A.",
+     "street": "Carretera Panamericana",
+     "district": "San Mateo",
+     "city": "David Sur",
+     "county": "David",
+     "state": "Chiriquí",
+     "country": "Panama",
+     "postcode": "4001",
+     "countrycode": "PA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -82.4496286,
+      8.4277566
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 12822519,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Phường Sa Pả",
+     "city": "Sa Pa Ward",
+     "state": "Lao Cai province",
+     "country": "Vietnam",
+     "postcode": "33000",
+     "countrycode": "VN",
+     "extent": [
+      103.8549948,
+      22.3656737,
+      103.8979626,
+      22.3282654
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8720152,
+      22.3469281
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7144302,
+     "osm_key": "leisure",
+     "osm_value": "nature_reserve",
+     "type": "other",
+     "name": "Hoang Lien National Park",
+     "county": "Xã Tả Van",
+     "state": "Lao Cai province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      103.7506759,
+      22.3589229,
+      103.9936852,
+      22.1384198
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8747949,
+      22.2483906
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7144302,
+     "osm_key": "boundary",
+     "osm_value": "national_park",
+     "type": "other",
+     "name": "Hoang Lien National Park",
+     "county": "Xã Tả Van",
+     "state": "Lao Cai province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      103.7506759,
+      22.3589229,
+      103.9936852,
+      22.1384198
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8747949,
+      22.2483906
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 13428791065,
+     "osm_key": "amenity",
+     "osm_value": "fuel",
+     "type": "house",
+     "name": "Estación Orlyn S.A.",
+     "street": "Vía Volcán - Cerro Punta",
+     "city": "Volcán",
+     "county": "Tierras Altas",
+     "state": "Chiriquí",
+     "country": "Panama",
+     "countrycode": "PA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -82.6258073,
+      8.7983275
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 332957639,
+     "osm_key": "place",
+     "osm_value": "town",
+     "type": "district",
+     "name": "Sa'eer",
+     "county": "Area B",
+     "state": "West Bank",
+     "country": "Palestinian Territories",
+     "countrycode": "PS"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      35.1452192,
+      31.5829285
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 175818336,
+     "osm_key": "leisure",
+     "osm_value": "park",
+     "type": "other",
+     "name": "Sa'd Abad Museum Complex",
+     "street": "سعد آباد",
+     "district": "Pas Ghaleh",
+     "city": "دهستان رودبار قصران",
+     "county": "Shemiranat County",
+     "state": "Tehran",
+     "country": "Iran",
+     "countrycode": "IR",
+     "extent": [
+      51.4192674,
+      35.8229164,
+      51.4295306,
+      35.8106177
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      51.4246809,
+      35.816792
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 3515338891,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "district",
+     "name": "Darreh Ziarat-e Pa'in",
+     "city": "دهستان ذوالفقار",
+     "county": "Saqqez County",
+     "state": "Kurdistan",
+     "country": "Iran",
+     "countrycode": "IR"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      46.2847,
+      36.007
+     ]
+    }
+   }
+  ]
+ },
+ "Hội An": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7062047,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Hội An",
+     "county": "Hòn Cụ",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      108.2896384,
+      15.9810386,
+      108.6980241,
+      15.8112127
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.3367883,
+      15.8880397
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 6539106498,
+     "osm_key": "place",
+     "osm_value": "town",
+     "type": "city",
+     "name": "Hội An",
+     "county": "Xã Hội An",
+     "state": "An Giang Province",
+     "country": "Vietnam",
+     "postcode": "90221",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.5504686,
+      10.4319196
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19337533,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Hội An Tây Ward",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "postcode": "51321",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      108.2896384,
+      15.9216923,
+      108.3626767,
+      15.872457
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.3108797,
+      15.8973636
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19337535,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Hội An Ward",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "postcode": "51319",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      108.303675,
+      15.886089,
+      108.361196,
+      15.854582
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.3325425,
+      15.879426
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19337534,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Hội An Đông Ward",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "postcode": "51320",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      108.328563,
+      15.903177,
+      108.3937276,
+      15.858662
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.3639777,
+      15.878608
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 21210275,
+     "osm_key": "place",
+     "osm_value": "hamlet",
+     "type": "locality",
+     "name": "Hội An",
+     "district": "Tam Quan",
+     "city": "Hoai Nhon",
+     "state": "Gia Lai province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "9"
+     },
+     "extent": [
+      109.0064541,
+      14.5680058,
+      109.0226807,
+      14.5540329
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.0158779,
+      14.5613238
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 12013815342,
+     "osm_key": "place",
+     "osm_value": "hamlet",
+     "type": "district",
+     "name": "Hội An",
+     "county": "Xã Tân Hội",
+     "state": "Tây Ninh Province",
+     "country": "Vietnam",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.1917066,
+      11.6300287
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19261095,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "An Hội Đông",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "postcode": "71425",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      106.6556872,
+      10.8606907,
+      106.6768773,
+      10.8385975
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6650353,
+      10.8498483
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7629221,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "district",
+     "name": "Xã Tân An Hội",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "postcode": "75500",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      106.4260005,
+      11.0156262,
+      106.5155262,
+      10.9249569
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.4651356,
+      10.9702851
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19261097,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "An Hội Tây",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "postcode": "71427",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      106.6319429,
+      10.8607922,
+      106.657177,
+      10.8281991
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6386769,
+      10.8421489
+     ]
+    }
+   }
+  ]
+ },
+ "Huế": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1891483,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Huế",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      107.0343436,
+      17.1109141,
+      108.4805829,
+      15.9949311
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      107.5863388,
+      16.4639321
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 21335,
+     "osm_key": "place",
+     "osm_value": "country",
+     "type": "country",
+     "name": "Hungary",
+     "country": "Hungary",
+     "countrycode": "HU",
+     "extra": {
+      "admin_level": "2"
+     },
+     "extent": [
+      16.1138866,
+      48.585257,
+      22.8965048,
+      45.737128
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      19.5060937,
+      47.1817585
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 913106,
+     "osm_key": "place",
+     "osm_value": "state",
+     "type": "state",
+     "name": "Hubei",
+     "country": "China",
+     "countrycode": "CN",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      108.3624652,
+      33.2729924,
+      116.1321804,
+      29.0322254
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      112,
+      31
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 913073,
+     "osm_key": "place",
+     "osm_value": "state",
+     "type": "state",
+     "name": "Hunan Province",
+     "country": "China",
+     "countrycode": "CN",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      108.7860944,
+      30.1284258,
+      114.2560358,
+      24.6402179
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      111.7487063,
+      27.6662087
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 26701158,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Hull",
+     "county": "Kingston upon Hull",
+     "state": "England",
+     "country": "United Kingdom",
+     "postcode": "HU1 3DX",
+     "countrycode": "GB"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -0.3394758,
+      53.7435722
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2892476,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Humières",
+     "county": "Pas-de-Calais",
+     "state": "Hauts-de-France",
+     "country": "France",
+     "postcode": "62130",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      2.181833,
+      50.3975154,
+      2.239619,
+      50.3693966
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.2037707,
+      50.3872243
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2322522,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Humerœuille",
+     "county": "Pas-de-Calais",
+     "state": "Hauts-de-France",
+     "country": "France",
+     "postcode": "62130",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      2.1934416,
+      50.424839,
+      2.225973,
+      50.395277
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.2131773,
+      50.4038147
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1236000,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Humbercamps",
+     "county": "Pas-de-Calais",
+     "state": "Hauts-de-France",
+     "country": "France",
+     "postcode": "62158",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      2.553919,
+      50.198537,
+      2.5958743,
+      50.1748499
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.5739643,
+      50.1850081
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2351738,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Huclier",
+     "county": "Pas-de-Calais",
+     "state": "Hauts-de-France",
+     "country": "France",
+     "postcode": "62130",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      2.342333,
+      50.450199,
+      2.3703068,
+      50.4213485
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.35634,
+      50.42975
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2917956,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Hucqueliers",
+     "county": "Pas-de-Calais",
+     "state": "Hauts-de-France",
+     "country": "France",
+     "postcode": "62650",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      1.8967173,
+      50.5925849,
+      1.935421,
+      50.5522716
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      1.9071858,
+      50.5685486
+     ]
+    }
+   }
+  ]
+ },
+ "Đà Lạt": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19394120,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Đà Lạt",
+     "county": "Phường Xuân Hương - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      108.3152058,
+      12.0085517,
+      108.5946125,
+      11.8079789
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.4572089,
+      11.9082632
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 369486906,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Da Lat",
+     "county": "Phường Xuân Hương - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "postcode": "02633",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.4375758,
+      11.9402416
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 125165263,
+     "osm_key": "water",
+     "osm_value": "reservoir",
+     "type": "other",
+     "name": "Tuyen Lam Lake",
+     "city": "Da Lat",
+     "county": "Phường Xuân Hương - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      108.4089335,
+      11.9103935,
+      108.4400859,
+      11.8711707
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.4250836,
+      11.8907954
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 4502225092,
+     "osm_key": "waterway",
+     "osm_value": "waterfall",
+     "type": "other",
+     "name": "Datanla Falls",
+     "city": "Da Lat",
+     "county": "Phường Xuân Hương - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "postcode": "66116",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.4488444,
+      11.9011774
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 17877171,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "name": "Da Lat Railway Station",
+     "street": "Quang Trung",
+     "locality": "Ấp Cô Giang",
+     "district": "Lâm Viên",
+     "county": "Phường Lâm Viên - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "postcode": "66117",
+     "countrycode": "VN",
+     "extent": [
+      108.4542888,
+      11.9418774,
+      108.4546708,
+      11.9413383
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.4544331,
+      11.9415998
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 17012706,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "county",
+     "name": "Phường Xuân Hương - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      108.3914937,
+      11.9571071,
+      108.4985311,
+      11.853522
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.4484607,
+      11.9053178
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 17012708,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "county",
+     "name": "Phường Lâm Viên - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      108.4334761,
+      12.0085517,
+      108.5075761,
+      11.941939
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.4731291,
+      11.9752442
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 17012710,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "county",
+     "name": "Phường Xuân Trường - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      108.4710243,
+      11.9874481,
+      108.5946125,
+      11.8079789
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.5394587,
+      11.8976997
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 17012712,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "county",
+     "name": "Phường Cam Ly - Đà Lạt",
+     "state": "Lâm Đồng Province",
+     "country": "Vietnam",
+     "postcode": "66113",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      108.3152058,
+      11.9804807,
+      108.4343022,
+      11.878706
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.3651032,
+      11.9295941
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 13684519,
+     "osm_key": "natural",
+     "osm_value": "reef",
+     "type": "other",
+     "name": "Ladd Reef",
+     "city": "Trường Sa",
+     "state": "Khanh Hoa province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      111.6431308,
+      8.6828938,
+      111.7001653,
+      8.6583934
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      111.6645958,
+      8.6706253
+     ]
+    }
+   }
+  ]
+ },
+ "Phú Quốc": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 12852607,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Phú Quốc",
+     "state": "An Giang Province",
+     "country": "Vietnam",
+     "postcode": "92516",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      103.8080897,
+      10.4525966,
+      104.0984858,
+      9.801608
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.9587878,
+      10.2163457
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7135978,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Phú Quốc",
+     "county": "Đặc khu Thổ Châu",
+     "state": "An Giang Province",
+     "country": "Vietnam",
+     "postcode": "92515",
+     "countrycode": "VN",
+     "extent": [
+      103.4504313,
+      10.4525966,
+      104.0984858,
+      9.2542964
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.0143592,
+      10.2287856
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 12033833,
+     "osm_key": "place",
+     "osm_value": "island",
+     "type": "other",
+     "name": "Phu Quoc Island",
+     "state": "An Giang Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      103.832504,
+      10.4525966,
+      104.0822233,
+      10.0049652
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.0143592,
+      10.2287856
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 486311356,
+     "osm_key": "aeroway",
+     "osm_value": "aerodrome",
+     "type": "house",
+     "name": "Phu Quoc International Airport",
+     "street": "Trần Hưng Đạo",
+     "locality": "Cửa Lấp Dương Tơ",
+     "city": "Phú Quốc",
+     "state": "An Giang Province",
+     "country": "Vietnam",
+     "postcode": "92516",
+     "countrycode": "VN",
+     "extent": [
+      103.9692055,
+      10.1818533,
+      104.0160662,
+      10.1624716
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.9921531,
+      10.1727084
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 217466613,
+     "osm_key": "aeroway",
+     "osm_value": "aerodrome",
+     "type": "house",
+     "name": "Phu Bai International Airport",
+     "street": "Tran Hoan",
+     "locality": "Thủy Tân",
+     "district": "Huong Thuy Ward",
+     "city": "Huế",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      107.6877765,
+      16.4031632,
+      107.7214484,
+      16.3935445
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      107.7054596,
+      16.399655
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 15835921,
+     "osm_key": "leisure",
+     "osm_value": "nature_reserve",
+     "type": "other",
+     "name": "Phu Quoc National Park",
+     "state": "An Giang Province",
+     "country": "Vietnam",
+     "postcode": "92516",
+     "countrycode": "VN",
+     "extent": [
+      103.832504,
+      10.4525966,
+      104.0787072,
+      10.2043658
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.0246367,
+      10.3282981
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 15835921,
+     "osm_key": "boundary",
+     "osm_value": "national_park",
+     "type": "other",
+     "name": "Phu Quoc National Park",
+     "state": "An Giang Province",
+     "country": "Vietnam",
+     "postcode": "92516",
+     "countrycode": "VN",
+     "extent": [
+      103.832504,
+      10.4525966,
+      104.0787072,
+      10.2043658
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.0246367,
+      10.3282981
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 975167786,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "National Route 1",
+     "district": "Phú Xuyên Commune",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "13906",
+     "countrycode": "VN",
+     "extent": [
+      105.9116923,
+      20.7464815,
+      105.9134104,
+      20.7415006
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9125303,
+      20.7439838
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 322107914,
+     "osm_key": "highway",
+     "osm_value": "primary",
+     "type": "street",
+     "name": "Old National Route 1A",
+     "city": "Phủ Lý",
+     "state": "Ninh Binh province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      105.91696,
+      20.5153847,
+      105.9184169,
+      20.4985323
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9172021,
+      20.5069448
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 895045165,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "National Route 1",
+     "locality": "Phú Xuyên",
+     "district": "Chan May - Lang Co Commune",
+     "city": "Huế",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      107.9420627,
+      16.2724277,
+      107.9449773,
+      16.2723597
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      107.94352,
+      16.2723932
+     ]
+    }
+   }
+  ]
+ },
+ "Ninh Bình": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1900963,
+     "osm_key": "place",
+     "osm_value": "state",
+     "type": "state",
+     "name": "Ninh Binh province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      105.5416957,
+      20.7043816,
+      106.9523782,
+      19.4110754
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.1000359,
+      20.2867258
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 936706346,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "name": "Ninh Binh",
+     "street": "Đuờng Nguyễn Huệ",
+     "locality": "Nam Thành",
+     "district": "Hoa Lu Ward",
+     "city": "Hoa Lư",
+     "state": "Ninh Binh province",
+     "country": "Vietnam",
+     "postcode": "08000",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.974559,
+      20.2420727
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 14736643,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "county",
+     "name": "Xã Bình Ninh",
+     "state": "Đồng Tháp Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      106.3985469,
+      10.3487673,
+      106.5544472,
+      10.2972461
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.4555539,
+      10.3230579
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19539208,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Hoa Lư",
+     "state": "Ninh Binh province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      105.9013039,
+      20.3111079,
+      106.0102588,
+      20.2232143
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9718894,
+      20.2572484
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 842064122,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "Ninh Tien 1 Bridge",
+     "city": "Hoa Lư",
+     "state": "Ninh Binh province",
+     "country": "Vietnam",
+     "postcode": "08214",
+     "countrycode": "VN",
+     "extent": [
+      105.9554181,
+      20.2307824,
+      105.955448,
+      20.230466
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9554331,
+      20.2306242
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 751292794,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "Ninh Tien 2 Bridge",
+     "district": "Nam Hoa Lu Ward",
+     "state": "Ninh Binh province",
+     "country": "Vietnam",
+     "postcode": "08214",
+     "countrycode": "VN",
+     "extent": [
+      105.9577607,
+      20.2239999,
+      105.9579487,
+      20.2236939
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9578547,
+      20.2238469
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19392578,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Tây Ninh",
+     "county": "Phường Bình Minh",
+     "state": "Tây Ninh Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      106.0715255,
+      11.4388937,
+      106.1980624,
+      11.2922289
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.1296188,
+      11.3656049
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 751292794,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Ninh Tiến 2",
+     "street": "Ninh Tien 2 Bridge",
+     "district": "Nam Hoa Lu Ward",
+     "state": "Ninh Binh province",
+     "country": "Vietnam",
+     "postcode": "08214",
+     "countrycode": "VN",
+     "extent": [
+      105.9577607,
+      20.2239999,
+      105.9579487,
+      20.2236939
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9578547,
+      20.2238469
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 841384760,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Ninh Tiến 1",
+     "street": "Nguyen Minh Khong Road",
+     "city": "Hoa Lư",
+     "state": "Ninh Binh province",
+     "country": "Vietnam",
+     "postcode": "08214",
+     "countrycode": "VN",
+     "extent": [
+      105.9556632,
+      20.2307375,
+      105.9557087,
+      20.2303663
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.955686,
+      20.2305519
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 751292791,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Ninh Tiến 2",
+     "street": "Nguyen Minh Khong Road",
+     "city": "Hoa Lư",
+     "state": "Ninh Binh province",
+     "country": "Vietnam",
+     "postcode": "08214",
+     "countrycode": "VN",
+     "extent": [
+      105.9579722,
+      20.224153,
+      105.9581725,
+      20.2238281
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.9580724,
+      20.2239906
+     ]
+    }
+   }
+  ]
+ },
+ "Hạ Long": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 2707025319,
+     "osm_key": "natural",
+     "osm_value": "bay",
+     "type": "other",
+     "name": "Hạ Long Bay",
+     "city": "Quang Ninh",
+     "country": "Vietnam",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      107.0682782,
+      20.9084384
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 747954791,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "Hạ Long Bypass",
+     "district": "Thong Nhat Commune",
+     "city": "Quang Ninh",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      107.1303886,
+      21.0320947,
+      107.1305557,
+      21.0320099
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      107.1304722,
+      21.0320523
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 751784042,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "Hạ Long Bypass",
+     "district": "Hoanh Bo Ward",
+     "city": "Quang Ninh",
+     "country": "Vietnam",
+     "postcode": "01035",
+     "countrycode": "VN",
+     "extent": [
+      107.0383879,
+      21.0190554,
+      107.0388399,
+      21.0190159
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      107.0386139,
+      21.0190357
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1577202073,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "Hạ Long Bypass",
+     "district": "Quang Hanh Ward",
+     "city": "Quang Ninh",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      107.180041,
+      21.0267256,
+      107.1866128,
+      21.0067412
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      107.182645,
+      21.0166775
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1903516,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Hanoi",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      105.2889615,
+      21.3854176,
+      106.0200407,
+      20.5645154
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.854041,
+      21.0283334
+     ]
+    }
+   }
+  ]
+ },
+ "Đà Nẵng": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1891418,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Da Nang",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      107.2109165,
+      16.3340091,
+      109.0235567,
+      14.9513535
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.2240242,
+      16.068501
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 302872188,
+     "osm_key": "tourism",
+     "osm_value": "museum",
+     "type": "house",
+     "name": "Đà Nẵng Museum of Cham Sculpture",
+     "street": "Đường Bạch Đằng",
+     "locality": "Tổ dân phố 3",
+     "district": "Hòa Cường Ward",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "postcode": "02363",
+     "countrycode": "VN",
+     "extent": [
+      108.222632,
+      16.0608433,
+      108.2237041,
+      16.0595495
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.223084,
+      16.0601209
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 10553910677,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "name": "Da Nang",
+     "street": "Hai Phong",
+     "locality": "Tổ dân phố 14 Tân Chính",
+     "district": "Thanh Khê Ward",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "postcode": "50207",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.2093029,
+      16.071571
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 316236720,
+     "osm_key": "tourism",
+     "osm_value": "hotel",
+     "type": "house",
+     "housenumber": "15",
+     "name": "Tru by Hilton Da Nang City Centre",
+     "street": "Đường Lê Duẩn",
+     "locality": "Tổ dân phố 29 Hải Châu",
+     "district": "Hải Châu Ward",
+     "city": "Da Nang",
+     "state": "Da Nang City",
+     "country": "Vietnam",
+     "postcode": "50207",
+     "countrycode": "VN",
+     "extent": [
+      108.2214492,
+      16.0713664,
+      108.2215536,
+      16.0712677
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.2215014,
+      16.071317
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 217476265,
+     "osm_key": "aeroway",
+     "osm_value": "aerodrome",
+     "type": "house",
+     "name": "Da Nang International Airport",
+     "street": "K 122 Phan Thanh",
+     "locality": "Tổ dân phố 28 Thạc Gián",
+     "district": "Thanh Khê Ward",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "postcode": "50207",
+     "countrycode": "VN",
+     "extent": [
+      108.1886336,
+      16.0643598,
+      108.2081477,
+      16.0214395
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.1971613,
+      16.0425792
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 303615117,
+     "osm_key": "building",
+     "osm_value": "train_station",
+     "type": "house",
+     "name": "Da Nang Railway Station",
+     "street": "Hai Phong",
+     "locality": "Tổ dân phố 10 Tân Chính",
+     "district": "Thanh Khê Ward",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "postcode": "50207",
+     "countrycode": "VN",
+     "extent": [
+      108.2089658,
+      16.0717413,
+      108.2096353,
+      16.0714536
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.2092693,
+      16.0715831
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 314486143,
+     "osm_key": "amenity",
+     "osm_value": "university",
+     "type": "house",
+     "housenumber": "41",
+     "name": "Đại học Đà Nẵng",
+     "street": "Lê Duẩn",
+     "locality": "Tổ dân phố 28 Hải Châu",
+     "district": "Hải Châu Ward",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "postcode": "50207",
+     "countrycode": "VN",
+     "extent": [
+      108.2190932,
+      16.0712085,
+      108.220355,
+      16.0707036
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.2197343,
+      16.070912
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 16028838,
+     "osm_key": "natural",
+     "osm_value": "bay",
+     "type": "other",
+     "name": "Da Nang Bay",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      108.1232406,
+      16.2011678,
+      108.2425213,
+      16.0731689
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.1763896,
+      16.1369854
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 586350747,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Da Nang - Quang Ngai Expressway",
+     "district": "Tam Xuân Commune",
+     "city": "Da Nang",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      108.4897838,
+      15.5237023,
+      108.5377465,
+      15.4884199
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      108.5160656,
+      15.5090554
+     ]
+    }
+   }
+  ]
+ },
+ "Hà Nội": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1903516,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Hanoi",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      105.2889615,
+      21.3854176,
+      106.0200407,
+      20.5645154
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.854041,
+      21.0283334
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 10591743723,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "housenumber": "120",
+     "name": "Hanoi",
+     "street": "Le Duan Road",
+     "locality": "Yên Thế",
+     "district": "Van Mieu - Quoc Tu Giam Ward",
+     "city": "Hanoi",
+     "state": "Hà Nội",
+     "country": "Vietnam",
+     "postcode": "11508",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8410067,
+      21.0242336
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1576309499,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Ring Road 3 Expressway (Hanoi)",
+     "locality": "Sở Thượng",
+     "district": "Hoang Mai Ward",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "11720",
+     "countrycode": "VN",
+     "extent": [
+      105.8689998,
+      20.9645619,
+      105.8722636,
+      20.9642147
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8706408,
+      20.9643068
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 703408266,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Ring Road 3 Expressway (Hanoi)",
+     "locality": "Thúy Lĩnh",
+     "district": "Linh Nam Ward",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "11709",
+     "countrycode": "VN",
+     "extent": [
+      105.8894752,
+      20.9821229,
+      105.8916109,
+      20.9797233
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8905384,
+      20.9809273
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 703408265,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Ring Road 3 Expressway (Hanoi)",
+     "locality": "Nam Dư Thượng",
+     "district": "Vĩnh Hưng",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "11712",
+     "countrycode": "VN",
+     "extent": [
+      105.8893206,
+      20.982219,
+      105.8914299,
+      20.9798168
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8903934,
+      20.9810024
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1576256383,
+     "osm_key": "highway",
+     "osm_value": "motorway",
+     "type": "street",
+     "name": "Ring Road 3 Expressway (Hanoi)",
+     "locality": "Sở Thượng",
+     "district": "Yen So Ward",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "11707",
+     "countrycode": "VN",
+     "extent": [
+      105.8654958,
+      20.9640268,
+      105.8684669,
+      20.9639405
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8669813,
+      20.9639839
+     ]
+    }
+   }
+  ]
+ },
+ "Cần Thơ": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1874283,
+     "osm_key": "place",
+     "osm_value": "municipality",
+     "type": "city",
+     "name": "Cần Thơ",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      105.2256784,
+      10.3252088,
+      106.4538443,
+      8.702505
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.7872656,
+      10.0362046
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19274871,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Cần Thơ City (former)",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      105.2256784,
+      10.3252088,
+      105.8454722,
+      9.9195304
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.5178222,
+      10.122366
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 166552096,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "Can Tho Bridge",
+     "district": "Khóm Mỹ Hòa",
+     "city": "Binh Minh",
+     "county": "Phường Cái Vồn",
+     "state": "Vĩnh Long Province",
+     "country": "Vietnam",
+     "postcode": "94200",
+     "countrycode": "VN",
+     "extent": [
+      105.8005153,
+      10.0406427,
+      105.8199919,
+      10.0249819
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8102536,
+      10.0328123
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 566126248,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Cần Thơ",
+     "street": "Can Tho Bridge",
+     "district": "Khóm Mỹ Hòa",
+     "city": "Binh Minh",
+     "county": "Phường Cái Vồn",
+     "state": "Vĩnh Long Province",
+     "country": "Vietnam",
+     "postcode": "94200",
+     "countrycode": "VN",
+     "extent": [
+      105.800417,
+      10.0407599,
+      105.8198934,
+      10.0250993
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8101552,
+      10.0329296
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 166552096,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Cần Thơ",
+     "street": "Đường QL54-KCN Bình Minh",
+     "locality": "Khu công nghiệp Bình Minh",
+     "district": "Khóm Mỹ Hòa",
+     "city": "Binh Minh",
+     "county": "Phường Cái Vồn",
+     "state": "Vĩnh Long Province",
+     "country": "Vietnam",
+     "postcode": "94200",
+     "countrycode": "VN",
+     "extent": [
+      105.8005153,
+      10.0406427,
+      105.8199919,
+      10.0249819
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8102536,
+      10.0328123
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 144958697,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Cần Thơ",
+     "street": "National Route 1",
+     "county": "Phường Đông Thành",
+     "state": "Vĩnh Long Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      105.8348134,
+      10.0618506,
+      105.8349104,
+      10.0608406
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8348619,
+      10.0613456
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 75378577,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Cần Thơ",
+     "street": "National Route 1",
+     "county": "Phường Bình Minh",
+     "state": "Vĩnh Long Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      105.8336829,
+      10.0735046,
+      105.8339575,
+      10.0706616
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8338202,
+      10.0720831
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 566136715,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Cần Thơ",
+     "street": "National Route 1",
+     "county": "Phường Bình Minh",
+     "state": "Vĩnh Long Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      105.8335301,
+      10.0734823,
+      105.8338034,
+      10.0706513
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8336667,
+      10.0720668
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 566136717,
+     "osm_key": "bridge",
+     "osm_value": "yes",
+     "type": "house",
+     "name": "Cầu Cần Thơ",
+     "street": "National Route 1",
+     "county": "Phường Đông Thành",
+     "state": "Vĩnh Long Province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      105.8346593,
+      10.0618403,
+      105.8347563,
+      10.0608303
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8347078,
+      10.0613353
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 169186384,
+     "osm_key": "aeroway",
+     "osm_value": "aerodrome",
+     "type": "house",
+     "name": "Can Tho International Airport",
+     "street": "Hẻm",
+     "district": "Thới An Đông",
+     "city": "Cần Thơ",
+     "country": "Vietnam",
+     "postcode": "94108",
+     "countrycode": "VN",
+     "extent": [
+      105.6906189,
+      10.0935001,
+      105.7275912,
+      10.0724083
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.7120894,
+      10.0829341
+     ]
+    }
+   }
+  ]
+ },
+ "Mộc Châu": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7120760,
+     "osm_key": "boundary",
+     "osm_value": "historic",
+     "type": "other",
+     "name": "Mộc Châu",
+     "county": "Mộc Châu Ward",
+     "state": "Son La province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      104.4165392,
+      21.0709233,
+      104.8214294,
+      20.6701124
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.6292295,
+      20.8702795
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19563969,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "county",
+     "name": "Mộc Châu Ward",
+     "state": "Son La province",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      104.4663256,
+      20.9740506,
+      104.6480781,
+      20.757538
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.5812291,
+      20.8659974
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 369503485,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Moc Chau",
+     "county": "Mộc Sơn Ward",
+     "state": "Son La province",
+     "country": "Vietnam",
+     "postcode": "34719",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.6409869,
+      20.8449866
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 6689505071,
+     "osm_key": "office",
+     "osm_value": "yes",
+     "type": "house",
+     "housenumber": "29",
+     "name": "Mộc Châu Milk Company",
+     "street": "Cat Linh Street",
+     "locality": "Tổ dân phố 3",
+     "district": "O Cho Dua Ward",
+     "city": "Hanoi",
+     "country": "Vietnam",
+     "postcode": "11511",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      105.8295795,
+      21.0289912
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 13731718835,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Moc Chau Ward",
+     "county": "Mộc Châu Ward",
+     "state": "Son La province",
+     "country": "Vietnam",
+     "postcode": "34719",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.6183018,
+      20.8542376
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 11846065696,
+     "osm_key": "tourism",
+     "osm_value": "guest_house",
+     "type": "house",
+     "name": "Moc Chau Town",
+     "street": "Đường 6-3",
+     "district": "Moc Son Ward",
+     "city": "Moc Chau",
+     "county": "Mộc Sơn Ward",
+     "state": "Son La province",
+     "country": "Vietnam",
+     "postcode": "34719",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.6370497,
+      20.8422717
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 4764313819,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Nông trường Mộc Châu",
+     "county": "Thảo Nguyên Ward",
+     "state": "Son La province",
+     "country": "Vietnam",
+     "postcode": "34701",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.6825758,
+      20.8371297
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 1548519565,
+     "osm_key": "landuse",
+     "osm_value": "industrial",
+     "type": "locality",
+     "name": "Nhà máy Xử lý chất thải công nghiệp - nguy hại Mộc An Châu",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      106.6624944,
+      10.6732646,
+      106.665341,
+      10.6707301
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6639749,
+      10.6723361
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 6723003385,
+     "osm_key": "tourism",
+     "osm_value": "artwork",
+     "type": "house",
+     "name": "mocchau greenfarm",
+     "street": "Quốc lộ 6",
+     "city": "Vân Hồ",
+     "county": "Vân Hồ Commune",
+     "state": "Son La province",
+     "country": "Vietnam",
+     "postcode": "34701",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.7089509,
+      20.7965461
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 6876943785,
+     "osm_key": "shop",
+     "osm_value": "ticket",
+     "type": "house",
+     "name": "Moc Châu Happy Land",
+     "street": "Quốc lộ 43",
+     "district": "Moc Chau Ward",
+     "county": "Mộc Châu Ward",
+     "state": "Son La province",
+     "country": "Vietnam",
+     "postcode": "34719",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      104.5843636,
+      20.8365985
+     ]
+    }
+   }
+  ]
+ },
+ "Côn Đảo": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19392147,
+     "osm_key": "place",
+     "osm_value": "archipelago",
+     "type": "other",
+     "name": "Côn Đảo District",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      106.0879607,
+      8.7795525,
+      106.7437139,
+      8.5774685
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6067877,
+      8.700344
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 19392147,
+     "osm_key": "place",
+     "osm_value": "archipelago",
+     "type": "other",
+     "name": "Côn Đảo District",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      106.0879607,
+      8.7795525,
+      106.7437139,
+      8.5774685
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6067877,
+      8.700344
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 1357552700,
+     "osm_key": "tourism",
+     "osm_value": "hotel",
+     "type": "house",
+     "housenumber": "8",
+     "name": "Con Dao Resort",
+     "street": "Nguyen Duc Thuan Street",
+     "locality": "Khu 5",
+     "city": "Ho Chi Minh City",
+     "state": "Bà Rịa - Vũng Tàu",
+     "country": "Vietnam",
+     "postcode": "78400",
+     "countrycode": "VN"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6011901,
+      8.6778963
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 62060973,
+     "osm_key": "aeroway",
+     "osm_value": "aerodrome",
+     "type": "house",
+     "name": "Con Dao Airport",
+     "street": "Cỏ Ống",
+     "locality": "Côn Sơn",
+     "district": "Cỏ Ống",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "postcode": "78400",
+     "countrycode": "VN",
+     "extent": [
+      106.6231079,
+      8.7370427,
+      106.6423013,
+      8.7271445
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6322895,
+      8.7318724
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7144054,
+     "osm_key": "leisure",
+     "osm_value": "nature_reserve",
+     "type": "other",
+     "name": "Con Dao National Park",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      106.5364234,
+      8.7795525,
+      106.7437139,
+      8.6280614
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6879299,
+      8.6691065
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7144054,
+     "osm_key": "boundary",
+     "osm_value": "national_park",
+     "type": "other",
+     "name": "Con Dao National Park",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      106.5364234,
+      8.7795525,
+      106.7437139,
+      8.6280614
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6879299,
+      8.6691065
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 20739915,
+     "osm_key": "place",
+     "osm_value": "island",
+     "type": "other",
+     "name": "Con Son Island",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "postcode": "78400",
+     "countrycode": "VN",
+     "extent": [
+      106.5600376,
+      8.7609462,
+      106.6699612,
+      8.6397625
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6067877,
+      8.700344
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 751056639,
+     "osm_key": "natural",
+     "osm_value": "grassland",
+     "type": "other",
+     "name": "Trạm Khí tượng Hải văn Côn Đảo",
+     "locality": "Côn Sơn",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      106.6059865,
+      8.6844065,
+      106.6068837,
+      8.6835209
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.6064482,
+      8.6840121
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 244180711,
+     "osm_key": "landuse",
+     "osm_value": "industrial",
+     "type": "locality",
+     "name": "Con Dao Ferry Port",
+     "district": "Phước Thắng",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "postcode": "78225",
+     "countrycode": "VN",
+     "extent": [
+      107.1279773,
+      10.4142641,
+      107.1296975,
+      10.4123079
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      107.1288457,
+      10.41334
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 751277616,
+     "osm_key": "landuse",
+     "osm_value": "military",
+     "type": "other",
+     "name": "Con Dao Border Guards station",
+     "locality": "Côn Sơn",
+     "city": "Ho Chi Minh City",
+     "country": "Vietnam",
+     "countrycode": "VN",
+     "extent": [
+      106.6051917,
+      8.6815369,
+      106.6058123,
+      8.6809127
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      106.605502,
+      8.6812667
+     ]
+    }
+   }
+  ]
+ },
+ "Tokyo": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1543125,
+     "osm_key": "place",
+     "osm_value": "province",
+     "type": "city",
+     "name": "Tokyo",
+     "country": "Japan",
+     "countrycode": "JP",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      135.8536855,
+      35.8984245,
+      154.205541,
+      20.2145811
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.7638947,
+      35.6768601
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 2149761647,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "housenumber": "1",
+     "name": "Tōkyō",
+     "street": "9",
+     "locality": "Marunouchi 1",
+     "district": "Chiyoda",
+     "city": "Tokyo",
+     "state": "東京都",
+     "country": "Japan",
+     "postcode": "100-0005",
+     "countrycode": "JP"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.766706,
+      35.6812546
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 17864987,
+     "osm_key": "place",
+     "osm_value": "island",
+     "type": "other",
+     "name": "Tokyo International Airport",
+     "locality": "羽田空港",
+     "city": "Tokyo",
+     "country": "Japan",
+     "postcode": "144-0041",
+     "countrycode": "JP",
+     "extent": [
+      139.7539835,
+      35.5704477,
+      139.8257329,
+      35.5209727
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.7760994,
+      35.5456924
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 13904308,
+     "osm_key": "natural",
+     "osm_value": "bay",
+     "type": "other",
+     "name": "Tokyo Bay",
+     "state": "Chiba Prefecture",
+     "country": "Japan",
+     "countrycode": "JP",
+     "extent": [
+      139.6215726,
+      35.68371,
+      140.1270476,
+      35.2562939
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.8477024,
+      35.4700117
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 20028328,
+     "osm_key": "leisure",
+     "osm_value": "stadium",
+     "type": "house",
+     "housenumber": "61",
+     "name": "Tokyo Dome",
+     "street": "3",
+     "locality": "Kōraku 1",
+     "district": "Bunkyo",
+     "city": "Tokyo",
+     "state": "東京都",
+     "country": "Japan",
+     "postcode": "112-0004",
+     "countrycode": "JP",
+     "extent": [
+      139.75078,
+      35.7064952,
+      139.7531508,
+      35.704533
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.7519705,
+      35.7055706
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 25805283,
+     "osm_key": "highway",
+     "osm_value": "trunk",
+     "type": "street",
+     "name": "Tokyo Kanjo",
+     "locality": "Minamihashimoto 2-chome",
+     "district": "Chuo Ward",
+     "city": "Sagamihara",
+     "state": "Kanagawa Prefecture",
+     "country": "Japan",
+     "postcode": "252-0253",
+     "countrycode": "JP",
+     "extent": [
+      139.3495094,
+      35.5845117,
+      139.3508173,
+      35.5841288
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.3501652,
+      35.5843268
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 17864987,
+     "osm_key": "place",
+     "osm_value": "island",
+     "type": "house",
+     "name": "Tokyo International Airport",
+     "locality": "Haneda Airport",
+     "district": "Ota",
+     "city": "Tokyo",
+     "country": "Japan",
+     "postcode": "144-0041",
+     "countrycode": "JP",
+     "extent": [
+      139.7539835,
+      35.5704477,
+      139.8257329,
+      35.5209727
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.7760994,
+      35.5456924
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 68523634,
+     "osm_key": "amenity",
+     "osm_value": "studio",
+     "type": "house",
+     "name": "Tokyo FM",
+     "locality": "Kojimachi 1",
+     "district": "Chiyoda",
+     "city": "Tokyo",
+     "state": "東京都",
+     "country": "Japan",
+     "postcode": "102-8080",
+     "countrycode": "JP",
+     "extent": [
+      139.7433613,
+      35.683606,
+      139.7438325,
+      35.6833217
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.7434717,
+      35.6834679
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 188715669,
+     "osm_key": "amenity",
+     "osm_value": "university",
+     "type": "house",
+     "housenumber": "1",
+     "name": "Tokyo University of the Arts",
+     "street": "25",
+     "locality": "Senju 1-chome",
+     "district": "Senju",
+     "city": "Tokyo",
+     "state": "東京都",
+     "country": "Japan",
+     "postcode": "120-0034",
+     "countrycode": "JP",
+     "extent": [
+      139.8016315,
+      35.7475013,
+      139.8025381,
+      35.7467833
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.802157,
+      35.7472291
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 8129848,
+     "osm_key": "leisure",
+     "osm_value": "stadium",
+     "type": "house",
+     "name": "Tokyo Racecourse",
+     "street": "Racecourse Street",
+     "locality": "Miyamachi 3-chome",
+     "district": "Fuchu",
+     "city": "Tokyo",
+     "country": "Japan",
+     "postcode": "183-0027",
+     "countrycode": "JP",
+     "extent": [
+      139.4799914,
+      35.666932,
+      139.4934862,
+      35.6604
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      139.4854585,
+      35.6636986
+     ]
+    }
+   }
+  ]
+ },
+ "Bangkok": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 92277,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Bangkok",
+     "country": "Thailand",
+     "countrycode": "TH",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      100.3278772,
+      13.9551693,
+      100.9386039,
+      13.2191019
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      100.4935089,
+      13.7524938
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 7769630266,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "housenumber": "1",
+     "name": "Bangkok",
+     "street": "Rong Mueang Road",
+     "locality": "Hua Lamphong",
+     "district": "Pathum Wan",
+     "city": "Bangkok",
+     "state": "กรุงเทพมหานคร",
+     "country": "Thailand",
+     "postcode": "10330",
+     "countrycode": "TH"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      100.5166499,
+      13.7393113
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 10974601687,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Bangkok",
+     "county": "Boyolali",
+     "state": "Central Java",
+     "country": "Indonesia",
+     "postcode": "57382",
+     "countrycode": "ID"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      110.6589317,
+      -7.33495
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 1308663005,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "district",
+     "name": "Bangkok",
+     "city": "Gurah",
+     "county": "Kediri Regency",
+     "state": "East Java",
+     "country": "Indonesia",
+     "postcode": "64181",
+     "countrycode": "ID"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      112.1099997,
+      -7.8423244
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 1308657852,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Bangkok",
+     "county": "Lamongan",
+     "state": "East Java",
+     "country": "Indonesia",
+     "countrycode": "ID"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      112.5124298,
+      -7.0964164
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 18050303,
+     "osm_key": "building",
+     "osm_value": "train_station",
+     "type": "house",
+     "name": "Bangkok Railway Station",
+     "street": "Na Sathani Drive",
+     "locality": "Hua Lamphong",
+     "district": "Pathum Wan",
+     "city": "Bangkok",
+     "state": "กรุงเทพมหานคร",
+     "country": "Thailand",
+     "postcode": "10330",
+     "countrycode": "TH",
+     "extent": [
+      100.5162027,
+      13.7429403,
+      100.5176522,
+      13.7385513
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      100.517003,
+      13.7406689
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2942282,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Bangkok Noi",
+     "city": "Bangkok",
+     "country": "Thailand",
+     "postcode": "10700",
+     "countrycode": "TH",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      100.453447,
+      13.7877687,
+      100.4911291,
+      13.7427952
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      100.4782009,
+      13.7614899
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 20505832,
+     "osm_key": "tourism",
+     "osm_value": "museum",
+     "type": "house",
+     "name": "Bangkok National Museum",
+     "street": "Duan Tula Road",
+     "locality": "Tha Pra Chan",
+     "district": "Phra Nakhon",
+     "city": "Bangkok",
+     "country": "Thailand",
+     "postcode": "10200",
+     "countrycode": "TH",
+     "extent": [
+      100.4903648,
+      13.759239,
+      100.4926918,
+      13.757053
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      100.4914819,
+      13.758177
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2939953,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Bangkok Yai",
+     "city": "Bangkok",
+     "country": "Thailand",
+     "postcode": "10600",
+     "countrycode": "TH",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      100.4616116,
+      13.7480852,
+      100.4920261,
+      13.7221907
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      100.4854309,
+      13.7393851
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 48966995,
+     "osm_key": "tourism",
+     "osm_value": "gallery",
+     "type": "house",
+     "housenumber": "939",
+     "name": "Bangkok Art and Culture Centre",
+     "street": "Rama I Road",
+     "locality": "Wang Mai",
+     "district": "Pathum Wan",
+     "city": "Bangkok",
+     "state": "กรุงเทพมหานคร",
+     "country": "Thailand",
+     "postcode": "10330",
+     "countrycode": "TH",
+     "extent": [
+      100.5299278,
+      13.7470057,
+      100.5306192,
+      13.7464921
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      100.5302625,
+      13.746778
+     ]
+    }
+   }
+  ]
+ },
+ "Seoul": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2297418,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Seoul",
+     "country": "South Korea",
+     "countrycode": "KR",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      126.7644328,
+      37.7014794,
+      127.1837702,
+      37.4285424
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      126.9782914,
+      37.5666791
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 11917142,
+     "osm_key": "amenity",
+     "osm_value": "university",
+     "type": "house",
+     "housenumber": "1",
+     "name": "Seoul National University Gwanak Campus",
+     "street": "Gwanak-ro",
+     "district": "Nakseongdae-dong",
+     "city": "Seoul",
+     "country": "South Korea",
+     "postcode": "08826",
+     "countrycode": "KR",
+     "extent": [
+      126.9474475,
+      37.4692598,
+      126.9612239,
+      37.4470628
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      126.9521607,
+      37.458115
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 8223941732,
+     "osm_key": "amenity",
+     "osm_value": "university",
+     "type": "house",
+     "housenumber": "1447",
+     "name": "Seoul National University Pyeongchang Campus",
+     "street": "Pyeongchang-daero",
+     "district": "Jangpyeong-ri",
+     "city": "Yongpyeong",
+     "county": "Pyeongchang",
+     "state": "Gangwon State",
+     "country": "South Korea",
+     "postcode": "25317",
+     "countrycode": "KR"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      128.4385961,
+      37.5484041
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 7368810705,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "housenumber": "378",
+     "name": "Seoul Station",
+     "street": "Cheongpa-ro",
+     "locality": "Seogye-dong",
+     "district": "Cheongpa-dong",
+     "city": "Seoul",
+     "country": "South Korea",
+     "postcode": "04301",
+     "countrycode": "KR"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      126.9698806,
+      37.5538871
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 8414031491,
+     "osm_key": "railway",
+     "osm_value": "stop",
+     "type": "house",
+     "housenumber": "지하2",
+     "name": "Seoul Station",
+     "street": "Sejong-daero",
+     "locality": "Bongnae-dong 2-ga",
+     "district": "Hoehyeon-dong",
+     "city": "Seoul",
+     "country": "South Korea",
+     "postcode": "04527",
+     "countrycode": "KR"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      126.9722165,
+      37.5548238
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 6036160343,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "housenumber": "지하392",
+     "name": "Seoul Station",
+     "street": "Hangang-daero",
+     "locality": "Dongja-dong",
+     "district": "Namyeong-dong",
+     "city": "Seoul",
+     "country": "South Korea",
+     "postcode": "04323",
+     "countrycode": "KR"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      126.9725721,
+      37.5528527
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 8574527311,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "name": "Seoul Station",
+     "street": "Sejong-daero",
+     "locality": "Bongnae-dong 2-ga",
+     "district": "Hoehyeon-dong",
+     "city": "Seoul",
+     "country": "South Korea",
+     "postcode": "04509",
+     "countrycode": "KR"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      126.9725862,
+      37.5554175
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 8829280690,
+     "osm_key": "railway",
+     "osm_value": "station",
+     "type": "house",
+     "housenumber": "지하2",
+     "name": "Seoul Station",
+     "street": "Sejong-daero",
+     "locality": "Bongnae-dong 2-ga",
+     "district": "Hoehyeon-dong",
+     "city": "Seoul",
+     "country": "South Korea",
+     "postcode": "04527",
+     "countrycode": "KR"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      126.9723599,
+      37.5560719
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 168102974,
+     "osm_key": "leisure",
+     "osm_value": "stadium",
+     "type": "house",
+     "housenumber": "240",
+     "name": "Seoul World Cup Stadium",
+     "street": "World Cup-ro",
+     "locality": "Seongsan-dong",
+     "district": "Seongsan 2(i)-dong",
+     "city": "Seoul",
+     "country": "South Korea",
+     "postcode": "03932",
+     "countrycode": "KR",
+     "extent": [
+      126.8956518,
+      37.5696513,
+      126.8988382,
+      37.5668871
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      126.8972477,
+      37.5683021
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 6114540,
+     "osm_key": "leisure",
+     "osm_value": "stadium",
+     "type": "house",
+     "name": "Seoul Olympic Stadium",
+     "street": "종합운동장 나들목",
+     "locality": "Jamsil-dong",
+     "district": "Jamsil 2(i)-dong",
+     "city": "Seoul",
+     "country": "South Korea",
+     "postcode": "05500",
+     "countrycode": "KR",
+     "extent": [
+      127.0712988,
+      37.5170785,
+      127.0742796,
+      37.5146381
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      127.0727891,
+      37.5158632
+     ]
+    }
+   }
+  ]
+ },
+ "Paris": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 71525,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Paris",
+     "state": "Île-de-France",
+     "country": "France",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "6"
+     },
+     "extent": [
+      2.224122,
+      48.902156,
+      2.4697602,
+      48.8155755
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.3483915,
+      48.8534951
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 7444,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "district",
+     "name": "Paris",
+     "city": "Paris",
+     "state": "Île-de-France",
+     "country": "France",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      2.224122,
+      48.902156,
+      2.4697602,
+      48.8155755
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.320041,
+      48.8588897
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 115357,
+     "osm_key": "place",
+     "osm_value": "town",
+     "type": "city",
+     "name": "Paris",
+     "county": "Lamar",
+     "state": "Texas",
+     "country": "United States",
+     "countrycode": "US",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -95.6279045,
+      33.7383126,
+      -95.4354005,
+      33.6206314
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -95.555513,
+      33.6617962
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 130722,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Paris",
+     "county": "Bourbon",
+     "state": "Kentucky",
+     "country": "United States",
+     "postcode": "40361",
+     "countrycode": "US",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -84.307326,
+      38.238271,
+      -84.232089,
+      38.164922
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -84.2492072,
+      38.2132087
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1641193,
+     "osm_key": "boundary",
+     "osm_value": "administrative",
+     "type": "district",
+     "name": "Paris",
+     "city": "Paris",
+     "state": "Île-de-France",
+     "country": "France",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "7"
+     },
+     "extent": [
+      2.224122,
+      48.902156,
+      2.4697602,
+      48.8155755
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      2.320041,
+      48.8588897
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 6678712,
+     "osm_key": "place",
+     "osm_value": "town",
+     "type": "city",
+     "name": "Paris",
+     "county": "Logan",
+     "state": "Arkansas",
+     "country": "United States",
+     "postcode": "72855",
+     "countrycode": "US",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -93.761965,
+      35.3065882,
+      -93.6755169,
+      35.2681485
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -93.7294452,
+      35.2924747
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 126166,
+     "osm_key": "place",
+     "osm_value": "town",
+     "type": "city",
+     "name": "Paris",
+     "county": "Edgar",
+     "state": "Illinois",
+     "country": "United States",
+     "postcode": "61944",
+     "countrycode": "US",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -87.721046,
+      39.649981,
+      -87.649203,
+      39.581493
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -87.6961374,
+      39.611146
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 197171,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Paris",
+     "county": "Henry",
+     "state": "Tennessee",
+     "country": "United States",
+     "countrycode": "US",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -88.367113,
+      36.329016,
+      -88.265067,
+      36.266003
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -88.3258578,
+      36.3019461
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 12165996,
+     "osm_key": "place",
+     "osm_value": "town",
+     "type": "city",
+     "name": "Paris",
+     "county": "Oxford",
+     "state": "Maine",
+     "country": "United States",
+     "postcode": "04281",
+     "countrycode": "US",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -70.566213,
+      44.3124081,
+      -70.414966,
+      44.1754185
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -70.5128377,
+      44.2236314
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 3669583,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Paris",
+     "county": "Oneida",
+     "state": "New York",
+     "country": "United States",
+     "countrycode": "US",
+     "extra": {
+      "admin_level": "7"
+     },
+     "extent": [
+      -75.327514,
+      43.023448,
+      -75.207338,
+      42.935665
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -75.3137775,
+      43.0006253
+     ]
+    }
+   }
+  ]
+ },
+ "Bali": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1615621,
+     "osm_key": "place",
+     "osm_value": "state",
+     "type": "state",
+     "name": "Bali",
+     "country": "Indonesia",
+     "countrycode": "ID",
+     "extra": {
+      "admin_level": "4"
+     },
+     "extent": [
+      114.4126778,
+      -7.4627963,
+      115.8324222,
+      -9.0502287
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      115.1919203,
+      -8.2271303
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2130352,
+     "osm_key": "place",
+     "osm_value": "island",
+     "type": "other",
+     "name": "Bali Island",
+     "state": "Bali",
+     "country": "Indonesia",
+     "countrycode": "ID",
+     "extent": [
+      114.4315643,
+      -8.0615889,
+      115.7114992,
+      -8.8500253
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      115.2704299,
+      -8.4557209
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2878926,
+     "osm_key": "place",
+     "osm_value": "suburb",
+     "type": "district",
+     "name": "Bali",
+     "city": "New Taipei",
+     "country": "Taiwan",
+     "countrycode": "TW",
+     "extra": {
+      "admin_level": "7"
+     },
+     "extent": [
+      121.3660919,
+      25.1754982,
+      121.460927,
+      25.0798458
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      121.4035113,
+      25.1456917
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 529116037,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Balin",
+     "county": "Poddębice County",
+     "state": "Łódź Voivodeship",
+     "country": "Poland",
+     "postcode": "99-200",
+     "countrycode": "PL"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      18.8192247,
+      51.9377824
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "N",
+     "osm_id": 12055167875,
+     "osm_key": "place",
+     "osm_value": "island",
+     "type": "other",
+     "name": "Bali Island",
+     "city": "Penebel",
+     "county": "Tabanan",
+     "state": "Bali",
+     "country": "Indonesia",
+     "postcode": "82152",
+     "countrycode": "ID"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      115.1264298,
+      -8.3424944
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 287931,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Balinghem",
+     "county": "Pas-de-Calais",
+     "state": "Hauts-de-France",
+     "country": "France",
+     "postcode": "62610",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      1.9120419,
+      50.8828771,
+      1.9628835,
+      50.8426082
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      1.9435057,
+      50.8606589
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2146999,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Baliracq-Maumusson",
+     "county": "Pyrénées-Atlantiques",
+     "state": "Nouvelle-Aquitaine",
+     "country": "France",
+     "postcode": "64330",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -0.2631942,
+      43.560527,
+      -0.23664,
+      43.523912
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -0.2545832,
+      43.5454417
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 2812075,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Baliros",
+     "county": "Pyrénées-Atlantiques",
+     "state": "Nouvelle-Aquitaine",
+     "country": "France",
+     "postcode": "64510",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -0.325167,
+      43.244388,
+      -0.2923849,
+      43.218488
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -0.3067486,
+      43.2275722
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 963197,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Balizac",
+     "county": "Gironde",
+     "state": "Nouvelle-Aquitaine",
+     "country": "France",
+     "postcode": "33730",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      -0.5013195,
+      44.5240352,
+      -0.3985621,
+      44.4514606
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -0.4431809,
+      44.4874616
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1927538,
+     "osm_key": "place",
+     "osm_value": "village",
+     "type": "city",
+     "name": "Balignicourt",
+     "county": "Aube",
+     "state": "Great East",
+     "country": "France",
+     "postcode": "10330",
+     "countrycode": "FR",
+     "extra": {
+      "admin_level": "8"
+     },
+     "extent": [
+      4.4214938,
+      48.5543039,
+      4.4901511,
+      48.5036948
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      4.4596631,
+      48.5151142
+     ]
+    }
+   }
+  ]
+ },
+ "Singapore": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 536780,
+     "osm_key": "place",
+     "osm_value": "country",
+     "type": "country",
+     "name": "Singapore",
+     "country": "Singapore",
+     "countrycode": "SG",
+     "extra": {
+      "admin_level": "2"
+     },
+     "extent": [
+      103.5655797,
+      1.5143183,
+      104.5712337,
+      1.1266175
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8194992,
+      1.357107
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 17140517,
+     "osm_key": "place",
+     "osm_value": "city",
+     "type": "city",
+     "name": "Singapore",
+     "country": "Singapore",
+     "countrycode": "SG",
+     "extent": [
+      103.5655797,
+      1.4787511,
+      104.1305702,
+      1.1266175
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8519072,
+      1.2899175
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 1769123,
+     "osm_key": "place",
+     "osm_value": "island",
+     "type": "other",
+     "name": "Singapore",
+     "country": "Singapore",
+     "countrycode": "SG",
+     "extent": [
+      103.6056666,
+      1.4715641,
+      104.0436413,
+      1.2101324
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8302601,
+      1.34087
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 724307096,
+     "osm_key": "building",
+     "osm_value": "apartments",
+     "type": "house",
+     "housenumber": "1",
+     "name": "Singapore",
+     "street": "вуліца Лейтэнанта Кіжаватава",
+     "district": "Kurasoŭščyna",
+     "city": "Minsk",
+     "country": "Belarus",
+     "postcode": "220099",
+     "countrycode": "BY",
+     "extent": [
+      27.5272098,
+      53.8680034,
+      27.5278204,
+      53.8675799
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      27.5275151,
+      53.8677917
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 174037464,
+     "osm_key": "aeroway",
+     "osm_value": "aerodrome",
+     "type": "house",
+     "name": "Singapore Changi Airport",
+     "street": "Changi Village Road",
+     "locality": "Changi Village",
+     "district": "Changi",
+     "city": "Singapore",
+     "country": "Singapore",
+     "postcode": "500004",
+     "countrycode": "SG",
+     "extent": [
+      103.9708536,
+      1.3891088,
+      104.0193291,
+      1.3134571
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.9894095,
+      1.3510921
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 172472785,
+     "osm_key": "leisure",
+     "osm_value": "stadium",
+     "type": "house",
+     "name": "Singapore Indoor Stadium",
+     "street": "Stadium Park Connector",
+     "locality": "Tanjong Rhu",
+     "district": "Kallang",
+     "city": "Singapore",
+     "country": "Singapore",
+     "postcode": "397628",
+     "countrycode": "SG",
+     "extent": [
+      103.8736479,
+      1.3018522,
+      103.8751957,
+      1.2998279
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8743508,
+      1.3008679
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 896038835,
+     "osm_key": "natural",
+     "osm_value": "strait",
+     "type": "other",
+     "name": "Singapore Strait",
+     "state": "Riau Islands",
+     "country": "Indonesia",
+     "countrycode": "ID",
+     "extent": [
+      103.4109289,
+      1.2707695,
+      104.2173203,
+      1.146385
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8125267,
+      1.1719018
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 474168032,
+     "osm_key": "amenity",
+     "osm_value": "university",
+     "type": "house",
+     "housenumber": "81",
+     "name": "Singapore Management University",
+     "street": "Victoria Street",
+     "locality": "City Hall",
+     "district": "Downtown Core",
+     "city": "Singapore",
+     "country": "Singapore",
+     "postcode": "188065",
+     "countrycode": "SG",
+     "extent": [
+      103.8482949,
+      1.2984184,
+      103.8511361,
+      1.2939715
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8499494,
+      1.2961099
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "R",
+     "osm_id": 6971170,
+     "osm_key": "amenity",
+     "osm_value": "university",
+     "type": "house",
+     "name": "Singapore Management University Campus",
+     "street": "Waterloo Link",
+     "locality": "Victoria",
+     "district": "Rochor",
+     "city": "Singapore",
+     "country": "Singapore",
+     "postcode": "188549",
+     "countrycode": "SG",
+     "extent": [
+      103.8482949,
+      1.2984184,
+      103.852574,
+      1.2939715
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8499494,
+      1.2961099
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "osm_type": "W",
+     "osm_id": 47257476,
+     "osm_key": "leisure",
+     "osm_value": "park",
+     "type": "other",
+     "housenumber": "1",
+     "name": "Singapore Botanic Gardens",
+     "street": "Cluny Road",
+     "district": "Central Region",
+     "city": "Singapore",
+     "country": "Singapore",
+     "postcode": "259569",
+     "countrycode": "SG",
+     "extent": [
+      103.8125252,
+      1.3225919,
+      103.8195886,
+      1.3067474
+     ]
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      103.8156151,
+      1.3146321
+     ]
+    }
+   }
+  ]
+ }
+}

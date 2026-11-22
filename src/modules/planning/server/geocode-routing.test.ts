@@ -538,7 +538,7 @@ describe("suggestDestinations fallback to LocationIQ (plan 35 F-D4)", () => {
       key: "pk.test-key",
       q: "Toky",
       limit: "10",
-      tag: "place:city,place:town,place:state,place:province,place:country",
+      tag: "place:city,place:town,place:state,place:province,place:country,place:island,place:archipelago,natural:bay",
       "accept-language": "en",
       dedupe: "1",
     });
