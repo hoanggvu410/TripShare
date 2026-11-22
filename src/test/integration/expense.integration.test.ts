@@ -24,9 +24,17 @@ import {
   listExpenses,
   updateExpense,
   getSettlement,
+  getExpenseDisplayNames,
   readMemberBalance,
 } from "@/modules/expenses/server";
-import { createTrip, updateTrip } from "@/modules/trips/server";
+import {
+  acceptTripInvite,
+  createTrip,
+  issueTripInvite,
+  leaveTrip,
+  removeTripMember,
+  updateTrip,
+} from "@/modules/trips/server";
 
 async function clean() {
   await prisma.itinerary.deleteMany();
@@ -142,7 +150,7 @@ describe("M5 PostgreSQL expense accounting", () => {
     expect((await getExpense(creator.id, trip.id, expense.id)).description).toBe("Dinner");
   });
 
-  it("replaces splits atomically and requires current participants on every write", async () => {
+  it("replaces splits atomically and requires current participants for people an edit adds", async () => {
     const { trip, owner, creator, payer } = await fixture();
     const expense = await createExpense(
       creator.id,
@@ -163,9 +171,12 @@ describe("M5 PostgreSQL expense accounting", () => {
       }),
     );
     expect(updated.splits.map((split) => split.amount).sort()).toEqual(["25", "75"]);
-    await prisma.tripMember.delete({
-      where: { tripId_userId: { tripId: trip.id, userId: owner.id } },
+    const gone = await person("Gone");
+    await prisma.tripMember.create({ data: { tripId: trip.id, userId: gone.id, role: "MEMBER" } });
+    await prisma.tripMember.deleteMany({
+      where: { tripId: trip.id, userId: { in: [owner.id, gone.id] } },
     });
+    // Wave H (plan 37 H-D5): an edit that does not add the former member is allowed.
     await expect(
       updateExpense(
         creator.id,
@@ -173,8 +184,22 @@ describe("M5 PostgreSQL expense accounting", () => {
         expense.id,
         updateExpenseSchema.parse({ description: "Again" }),
       ),
+    ).resolves.toMatchObject({ description: "Again" });
+    await expect(
+      updateExpense(
+        creator.id,
+        trip.id,
+        expense.id,
+        updateExpenseSchema.parse({
+          splitType: "CUSTOM",
+          splits: [
+            { userId: gone.id, amount: "50" },
+            { userId: creator.id, amount: "50" },
+          ],
+        }),
+      ),
     ).rejects.toMatchObject({ code: "INVALID_SPLIT" });
-    expect((await getExpense(creator.id, trip.id, expense.id)).description).toBe("Dinner");
+    expect((await getExpense(creator.id, trip.id, expense.id)).description).toBe("Again");
   });
 
   it("locks currency after first expense including combined date and currency PATCH", async () => {
@@ -934,5 +959,223 @@ describe("Wave H readMemberBalance (plan 37 §4.1)", () => {
     await createExpense(creator.id, trip.id, input(creator.id, [owner.id], "100"));
     await prisma.trip.update({ where: { id: trip.id }, data: { currency: "GBP" } });
     expect(await balanceOf(trip.id, owner.id)).toBeNull();
+  });
+});
+
+describe("Wave H orphaned and former-member Expenses (plan 37 §4.2)", () => {
+  const confirmed = { confirmBalance: true, readBalance: readMemberBalance };
+  const describeOnly = (description: string) => updateExpenseSchema.parse({ description });
+
+  it("edits an Expense that names a former member without adding anyone (H-D5)", async () => {
+    const { trip, owner, creator, payer } = await fixture();
+    const expense = await createExpense(
+      creator.id,
+      trip.id,
+      input(payer.id, [payer.id, creator.id], "100"),
+    );
+    await leaveTrip(payer.id, trip.id, confirmed);
+    await expect(
+      updateExpense(creator.id, trip.id, expense.id, describeOnly("Renamed")),
+    ).resolves.toMatchObject({ description: "Renamed", paidBy: payer.id });
+    const resplit = await updateExpense(
+      creator.id,
+      trip.id,
+      expense.id,
+      updateExpenseSchema.parse({
+        amount: "200",
+        splitType: "CUSTOM",
+        splits: [
+          { userId: payer.id, amount: "120" },
+          { userId: creator.id, amount: "80" },
+        ],
+      }),
+    );
+    expect(resplit).toMatchObject({ amount: "200", paidBy: payer.id, createdBy: creator.id });
+    expect(resplit.splits.map((split) => [split.userId, split.amount])).toEqual(
+      expect.arrayContaining([
+        [payer.id, "120"],
+        [creator.id, "80"],
+      ]),
+    );
+    // The owner was never on this Expense, so making them payer adds a person: still checked.
+    await prisma.tripMember.delete({
+      where: { tripId_userId: { tripId: trip.id, userId: owner.id } },
+    });
+    await expect(
+      updateExpense(
+        creator.id,
+        trip.id,
+        expense.id,
+        updateExpenseSchema.parse({ paidBy: owner.id }),
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_SPLIT", status: 422 });
+    // Moving the payment to a current participant keeps the former member as a participant.
+    await expect(
+      updateExpense(
+        creator.id,
+        trip.id,
+        expense.id,
+        updateExpenseSchema.parse({ paidBy: creator.id }),
+      ),
+    ).resolves.toMatchObject({ paidBy: creator.id });
+  });
+
+  it("rejects adding a former member as payer or participant with 422 INVALID_SPLIT", async () => {
+    const { trip, owner, creator, payer } = await fixture();
+    const expense = await createExpense(
+      creator.id,
+      trip.id,
+      input(creator.id, [owner.id, creator.id]),
+    );
+    await leaveTrip(payer.id, trip.id, confirmed);
+    await expect(
+      updateExpense(
+        creator.id,
+        trip.id,
+        expense.id,
+        updateExpenseSchema.parse({ paidBy: payer.id }),
+      ),
+    ).rejects.toMatchObject({
+      code: "INVALID_SPLIT",
+      status: 422,
+      message: "Payer and participants must be current Trip members.",
+    });
+    await expect(
+      updateExpense(
+        creator.id,
+        trip.id,
+        expense.id,
+        updateExpenseSchema.parse({ splits: [{ userId: payer.id }, { userId: creator.id }] }),
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_SPLIT", status: 422 });
+    const persisted = await getExpense(creator.id, trip.id, expense.id);
+    expect(persisted.paidBy).toBe(creator.id);
+    expect(persisted.splits.map((split) => split.userId).sort()).toEqual(
+      [owner.id, creator.id].sort(),
+    );
+  });
+
+  it("lets only the OWNER edit and delete an Expense whose creator left (H-D4)", async () => {
+    const { trip, owner, creator, payer } = await fixture();
+    const expense = await createExpense(
+      creator.id,
+      trip.id,
+      input(payer.id, [owner.id, creator.id]),
+    );
+    await leaveTrip(creator.id, trip.id, confirmed);
+    await expect(
+      updateExpense(payer.id, trip.id, expense.id, describeOnly("Payer edit")),
+    ).rejects.toMatchObject({
+      code: "NOT_RESOURCE_OWNER",
+      status: 403,
+      message: "Only the Expense creator may change it.",
+    });
+    await expect(deleteExpense(payer.id, trip.id, expense.id)).rejects.toMatchObject({
+      code: "NOT_RESOURCE_OWNER",
+      status: 403,
+      message: "Only the Expense creator may delete it.",
+    });
+    const edited = await updateExpense(
+      owner.id,
+      trip.id,
+      expense.id,
+      updateExpenseSchema.parse({
+        description: "Owner fix",
+        amount: "300",
+        splitType: "CUSTOM",
+        splits: [
+          { userId: owner.id, amount: "200" },
+          { userId: creator.id, amount: "100" },
+        ],
+      }),
+    );
+    expect(edited).toMatchObject({
+      description: "Owner fix",
+      amount: "300",
+      createdBy: creator.id,
+    });
+    expect((await prisma.expense.findUniqueOrThrow({ where: { id: expense.id } })).createdBy).toBe(
+      creator.id,
+    );
+    await expect(deleteExpense(owner.id, trip.id, expense.id)).resolves.toBeUndefined();
+    expect(await prisma.expense.count({ where: { id: expense.id } })).toBe(0);
+  });
+
+  it("keeps a current member's Expense creator-only, also for the OWNER", async () => {
+    const { trip, owner, creator, payer } = await fixture();
+    const expense = await createExpense(creator.id, trip.id, input(payer.id, [owner.id]));
+    await expect(
+      updateExpense(owner.id, trip.id, expense.id, describeOnly("Owner edit")),
+    ).rejects.toMatchObject({
+      code: "NOT_RESOURCE_OWNER",
+      status: 403,
+      message: "Only the Expense creator may change it.",
+    });
+    await expect(deleteExpense(owner.id, trip.id, expense.id)).rejects.toMatchObject({
+      code: "NOT_RESOURCE_OWNER",
+      status: 403,
+      message: "Only the Expense creator may delete it.",
+    });
+    expect((await getExpense(owner.id, trip.id, expense.id)).description).toBe("Dinner");
+  });
+
+  it("makes an Expense creator-only again when its creator rejoins (leave and removal)", async () => {
+    const { trip, owner, creator, payer } = await fixture();
+    const expense = await createExpense(
+      creator.id,
+      trip.id,
+      input(payer.id, [owner.id, creator.id]),
+    );
+    const invite = await issueTripInvite(owner.id, trip.id);
+    await leaveTrip(creator.id, trip.id, confirmed);
+    await updateExpense(owner.id, trip.id, expense.id, describeOnly("While away"));
+    await acceptTripInvite(creator.id, invite.token);
+    await expect(
+      updateExpense(owner.id, trip.id, expense.id, describeOnly("Owner again")),
+    ).rejects.toMatchObject({ code: "NOT_RESOURCE_OWNER", status: 403 });
+    await expect(deleteExpense(owner.id, trip.id, expense.id)).rejects.toMatchObject({
+      code: "NOT_RESOURCE_OWNER",
+      status: 403,
+    });
+    await expect(
+      updateExpense(creator.id, trip.id, expense.id, describeOnly("Creator back")),
+    ).resolves.toMatchObject({ description: "Creator back", createdBy: creator.id });
+
+    await removeTripMember(owner.id, trip.id, creator.id, confirmed);
+    await updateExpense(owner.id, trip.id, expense.id, describeOnly("Removed meanwhile"));
+    const fresh = await issueTripInvite(owner.id, trip.id, new Date(Date.now() + 2000));
+    await acceptTripInvite(creator.id, fresh.token);
+    await expect(deleteExpense(owner.id, trip.id, expense.id)).rejects.toMatchObject({
+      code: "NOT_RESOURCE_OWNER",
+      status: 403,
+    });
+    await expect(deleteExpense(creator.id, trip.id, expense.id)).resolves.toBeUndefined();
+  });
+
+  it("labels referenced former members '(left)' and nameless ones 'Former member' (H-D3)", async () => {
+    const { trip, owner, creator, payer } = await fixture();
+    const nameless = await person("Nameless");
+    await prisma.tripMember.create({
+      data: { tripId: trip.id, userId: nameless.id, role: "MEMBER" },
+    });
+    await prisma.tripMember.update({
+      where: { tripId_userId: { tripId: trip.id, userId: owner.id } },
+      data: { nickname: "Boss" },
+    });
+    await createExpense(creator.id, trip.id, input(payer.id, [nameless.id, creator.id]));
+    await leaveTrip(payer.id, trip.id, confirmed);
+    await removeTripMember(owner.id, trip.id, nameless.id, confirmed);
+    await prisma.user.update({ where: { id: nameless.id }, data: { name: null } });
+    const names = await getExpenseDisplayNames(owner.id, trip.id, [
+      payer.id,
+      nameless.id,
+      creator.id,
+    ]);
+    expect(names).toEqual({
+      [payer.id]: "Payer (left)",
+      [nameless.id]: "Former member",
+      [creator.id]: "Creator",
+      [owner.id]: "Boss",
+    });
   });
 });
