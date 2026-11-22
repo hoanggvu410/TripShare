@@ -158,5 +158,6 @@ Lệch so với thiết kế (V1 m2, m6), ghi lại theo yêu cầu verifier:
 Còn mở:
 
 - m3: `softDeleteUser`/`banUser` (identity) không làm mới trang plan; hiện không có route gọi (chỉ test). Backlog.
-- m7: chưa kiểm CDN trên production: mở một plan 2 lần (`X-Vercel-Cache: HIT`), unpublish rồi mở lại phải 404 ngay; xóa bình luận rồi xem nguồn trang.
+- Production sau deploy `1ca63ae` (2026-11-22): log build trên Vercel cho đúng `○ /`, `○ /login`, `○ /register`, `● /plans/[publicPlanId]`. Ngay sau deploy các trang còn trả `private, no-store`/`MISS` (đo lúc bản mới chưa phủ hết edge); vài giờ sau: `/`, `/login`, `/register` `HIT`/`PRERENDER`, plan công khai `HIT`/`STALE`. TTFB 0,14–0,23 s (trước: lần đầu 2,4–2,9 s, ấm 0,22–0,35 s); `/discover` (động) 0,21–0,28 s.
+- m7 (phần cần đăng nhập) chưa kiểm: mở một plan 2 lần (`X-Vercel-Cache: HIT`), unpublish rồi mở lại phải 404 ngay; xóa bình luận rồi xem nguồn trang.
 - Số dòng ngoại lệ trong AGENTS.md cũ (`trip-service.ts:130`, `realtime-service.ts:316`), có từ trước đợt này.
