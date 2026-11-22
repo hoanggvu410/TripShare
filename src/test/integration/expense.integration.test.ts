@@ -24,6 +24,7 @@ import {
   listExpenses,
   updateExpense,
   getSettlement,
+  readMemberBalance,
 } from "@/modules/expenses/server";
 import { createTrip, updateTrip } from "@/modules/trips/server";
 
@@ -884,5 +885,54 @@ describe("FEAT-01-B2 PostgreSQL settlement payments", () => {
     expect(after.transfers).toEqual([]);
     expect(after.reduction).toEqual(before.reduction);
     expect(after.payments.every((payment) => payment.amount === "100.00")).toBe(true);
+  });
+});
+
+describe("Wave H readMemberBalance (plan 37 §4.1)", () => {
+  const balanceOf = (tripId: string, userId: string) =>
+    prisma.$transaction((transaction) => readMemberBalance(transaction, tripId, userId));
+
+  it("equals the settlement balance of every member, signed, and is null at zero", async () => {
+    const { trip, owner, creator, payer } = await fixture();
+    const idle = await person("Idle");
+    await prisma.tripMember.create({ data: { tripId: trip.id, userId: idle.id, role: "MEMBER" } });
+    await createExpense(creator.id, trip.id, input(payer.id, [owner.id, creator.id], "101"));
+    const { balances } = await getSettlement(owner.id, trip.id);
+    for (const { userId, balance } of balances) {
+      expect(await balanceOf(trip.id, userId)).toEqual(
+        /^-?0$/.test(balance) ? null : { balance, currency: "VND" },
+      );
+    }
+    expect(await balanceOf(trip.id, payer.id)).toEqual({ balance: "101", currency: "VND" });
+    expect(await balanceOf(trip.id, idle.id)).toBeNull();
+    expect(await balanceOf(`missing-${crypto.randomUUID()}`, payer.id)).toBeNull();
+  });
+
+  it("includes SettlementPayments, keeps currency precision, and still reads former members", async () => {
+    const { trip, owner, creator, payer } = await fixture("USD");
+    await createExpense(creator.id, trip.id, input(creator.id, [owner.id, payer.id], "10"));
+    expect(await balanceOf(trip.id, owner.id)).toEqual({ balance: "-5.00", currency: "USD" });
+    await createSettlementPayment(
+      owner.id,
+      trip.id,
+      createSettlementPaymentSchema.parse({
+        fromUserId: owner.id,
+        toUserId: creator.id,
+        amount: "5.00",
+      }),
+    );
+    expect(await balanceOf(trip.id, owner.id)).toBeNull();
+    expect(await balanceOf(trip.id, creator.id)).toEqual({ balance: "5.00", currency: "USD" });
+    await prisma.tripMember.delete({
+      where: { tripId_userId: { tripId: trip.id, userId: payer.id } },
+    });
+    expect(await balanceOf(trip.id, payer.id)).toEqual({ balance: "-5.00", currency: "USD" });
+  });
+
+  it("returns null for a Trip currency that Expenses do not support", async () => {
+    const { trip, owner, creator } = await fixture();
+    await createExpense(creator.id, trip.id, input(creator.id, [owner.id], "100"));
+    await prisma.trip.update({ where: { id: trip.id }, data: { currency: "GBP" } });
+    expect(await balanceOf(trip.id, owner.id)).toBeNull();
   });
 });

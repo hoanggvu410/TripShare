@@ -13,6 +13,48 @@ import { assertActiveUser } from "@/modules/identity/server";
 import { withPermissionCutover } from "@/modules/collaboration/server";
 import { getTripForUser } from "@/modules/trips/server/trip-service";
 
+/** Plan 37 H-D1/H-D2. Signed decimal, never zero: > 0 = is owed, < 0 = owes. */
+export interface MemberBalance {
+  balance: string;
+  currency: string;
+}
+
+/**
+ * Reads one member's live balance inside the cutover transaction. `trips` ranks below `expenses`,
+ * so `src/app` passes the reader in (`readMemberBalance` from `@/modules/expenses/server`).
+ */
+export type ReadMemberBalance = (
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+  userId: string,
+) => Promise<MemberBalance | null>;
+
+export interface DepartureOptions {
+  /** True once the user saw the balance warning (`?confirmBalance=1`). */
+  confirmBalance: boolean;
+  readBalance: ReadMemberBalance;
+}
+
+/** Runs last in `authorize`, so OUTSTANDING_BALANCE never hides an access or role error. */
+async function assertBalanceConfirmed(
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+  userId: string,
+  options: DepartureOptions,
+  message: (owes: boolean, amount: string, currency: string) => string,
+) {
+  if (options.confirmBalance) return;
+  const result = await options.readBalance(transaction, tripId, userId);
+  if (!result) return;
+  const owes = result.balance.startsWith("-");
+  const amount = owes ? result.balance.slice(1) : result.balance;
+  throw new AppError({
+    code: "OUTSTANDING_BALANCE",
+    message: message(owes, amount, result.currency),
+    status: 409,
+  });
+}
+
 async function requireOwner(userId: string, tripId: string) {
   await assertActiveUser(userId);
   const membership = await prisma.tripMember.findUnique({
@@ -73,8 +115,13 @@ export async function issueTripInvite(userId: string, tripId: string, now = new 
 export async function acceptTripInvite(userId: string, token: string, now = new Date()) {
   await assertActiveUser(userId);
   let tripId: string;
+  let issuedAt: number;
   try {
-    tripId = verifyInviteToken(token, getAuthEnvironment().TRIP_INVITE_SECRET, now).tripId;
+    ({ tripId, iat: issuedAt } = verifyInviteToken(
+      token,
+      getAuthEnvironment().TRIP_INVITE_SECRET,
+      now,
+    ));
   } catch (error) {
     if (error instanceof InviteTokenError) {
       throw new AppError({
@@ -87,11 +134,25 @@ export async function acceptTripInvite(userId: string, token: string, now = new 
   }
   if (!(await prisma.trip.count({ where: { id: tripId } })))
     throw new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 });
-  try {
-    const member = await prisma.tripMember.create({
-      data: { tripId, userId, role: TripRole.MEMBER },
-      select: { tripId: true, userId: true, role: true, joinedAt: true },
+  // Plan 37 H-D6: an OWNER removal revokes every invite issued at or before it, for that user only.
+  const removal = await prisma.tripMemberRemoval.findUnique({
+    where: { tripId_userId: { tripId, userId } },
+    select: { removedAt: true },
+  });
+  if (removal && issuedAt * 1000 <= removal.removedAt.getTime())
+    throw new AppError({
+      code: "MEMBER_REMOVED",
+      message: "You were removed from this trip. Ask the owner for a new invite link.",
+      status: 403,
     });
+  try {
+    const [member] = await prisma.$transaction([
+      prisma.tripMember.create({
+        data: { tripId, userId, role: TripRole.MEMBER },
+        select: { tripId: true, userId: true, role: true, joinedAt: true },
+      }),
+      prisma.tripMemberRemoval.deleteMany({ where: { tripId, userId } }),
+    ]);
     return { ...member, joinedAt: member.joinedAt.toISOString() };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -109,6 +170,7 @@ export async function removeTripMember(
   ownerId: string,
   tripId: string,
   targetUserId: string,
+  options: DepartureOptions,
 ): Promise<void> {
   await withPermissionCutover(
     tripId,
@@ -149,16 +211,37 @@ export async function removeTripMember(
           message: "The trip owner cannot be removed.",
           status: 409,
         });
+      await assertBalanceConfirmed(
+        transaction,
+        tripId,
+        targetUserId,
+        options,
+        (owes, amount, code) =>
+          owes
+            ? `This member still owes ${amount} ${code} in this trip.`
+            : `This member is still owed ${amount} ${code} in this trip.`,
+      );
     },
     async (transaction) => {
       await transaction.tripMember.delete({
         where: { tripId_userId: { tripId, userId: targetUserId } },
       });
+      // Plan 37 H-D6/H-D8: same clock as the invite `iat`; a second removal moves `removedAt`.
+      const removedAt = new Date();
+      await transaction.tripMemberRemoval.upsert({
+        where: { tripId_userId: { tripId, userId: targetUserId } },
+        create: { tripId, userId: targetUserId, removedAt },
+        update: { removedAt },
+      });
     },
   );
 }
 
-export async function leaveTrip(userId: string, tripId: string): Promise<void> {
+export async function leaveTrip(
+  userId: string,
+  tripId: string,
+  options: DepartureOptions,
+): Promise<void> {
   await withPermissionCutover(
     tripId,
     async (transaction) => {
@@ -188,8 +271,14 @@ export async function leaveTrip(userId: string, tripId: string): Promise<void> {
           message: "The trip owner cannot leave the trip.",
           status: 409,
         });
+      await assertBalanceConfirmed(transaction, tripId, userId, options, (owes, amount, code) =>
+        owes
+          ? `You still owe ${amount} ${code} in this trip.`
+          : `Other members still owe you ${amount} ${code} in this trip.`,
+      );
     },
     async (transaction) => {
+      // Leaving never writes a TripMemberRemoval row (plan 37 H-D6): the old link still works.
       await transaction.tripMember.delete({ where: { tripId_userId: { tripId, userId } } });
     },
   );
