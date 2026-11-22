@@ -164,3 +164,85 @@ describe("plan draft API adapter", () => {
     expect(isPlanDraftDto(null)).toBe(false);
   });
 });
+
+function ndjsonResponse(lines: unknown[], cut = false) {
+  const body = lines.map((line) => JSON.stringify(line)).join("\n") + (cut ? "" : "\n");
+  const bytes = new TextEncoder().encode(body);
+  // Split mid-line to check that partial lines are buffered.
+  const middle = Math.floor(bytes.length / 2);
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, middle));
+        controller.enqueue(bytes.slice(middle));
+        controller.close();
+      },
+    }),
+    { status: 200, headers: { "content-type": "application/x-ndjson; charset=utf-8" } },
+  );
+}
+
+describe("requestPlanDraft with progress (plan 36 G4)", () => {
+  it("asks for the stream, reports each step and resolves with the draft", async () => {
+    fetchMock.mockResolvedValueOnce(
+      ndjsonResponse([
+        { type: "destination" },
+        { type: "ai", stops: 3 },
+        { type: "places", checked: 1, total: 3 },
+        { type: "done", draft: planDraftFixture },
+      ]),
+    );
+    const progress: unknown[] = [];
+    const draft = await requestPlanDraft(planDraftRequestFixture, undefined, (event) =>
+      progress.push(event),
+    );
+    expect(draft).toEqual(planDraftFixture);
+    expect(progress).toEqual([
+      { type: "destination" },
+      { type: "ai", stops: 3 },
+      { type: "places", checked: 1, total: 3 },
+    ]);
+    const init = fetchMock.mock.calls[0]?.[1];
+    expect(new Headers(init?.headers).get("accept")).toContain("application/x-ndjson");
+  });
+
+  it("rejects with the streamed error's status and code", async () => {
+    fetchMock.mockResolvedValueOnce(
+      ndjsonResponse([
+        { type: "destination" },
+        { type: "error", status: 503, code: "GEOCODING_UNAVAILABLE", message: "Map down." },
+      ]),
+    );
+    await expect(
+      requestPlanDraft(planDraftRequestFixture, undefined, () => undefined),
+    ).rejects.toMatchObject({ status: 503, code: "GEOCODING_UNAVAILABLE" });
+  });
+
+  it("rejects a stream that ends without the draft, or with a malformed one", async () => {
+    fetchMock.mockResolvedValueOnce(ndjsonResponse([{ type: "destination" }], true));
+    await expect(
+      requestPlanDraft(planDraftRequestFixture, undefined, () => undefined),
+    ).rejects.toMatchObject({ status: 502, code: "INVALID_RESPONSE" });
+
+    fetchMock.mockResolvedValueOnce(ndjsonResponse([{ type: "done", draft: { title: "x" } }]));
+    await expect(
+      requestPlanDraft(planDraftRequestFixture, undefined, () => undefined),
+    ).rejects.toMatchObject({ status: 502, code: "INVALID_RESPONSE" });
+  });
+
+  it("still reads JSON answers: errors before the stream (429 with Retry-After) and old servers", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ error: { code: "RATE_LIMITED", message: "Slow down." } }, 429, {
+        "retry-after": "120",
+      }),
+    );
+    await expect(
+      requestPlanDraft(planDraftRequestFixture, undefined, () => undefined),
+    ).rejects.toMatchObject({ status: 429, code: "RATE_LIMITED", retryAfterSeconds: 120 });
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(planDraftFixture));
+    await expect(
+      requestPlanDraft(planDraftRequestFixture, undefined, () => undefined),
+    ).resolves.toEqual(planDraftFixture);
+  });
+});

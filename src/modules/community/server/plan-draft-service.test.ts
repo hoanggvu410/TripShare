@@ -31,6 +31,7 @@ import {
   GEOCODE_PACING,
   generatePlanDraft,
   PHOTON_ERROR_STREAK_LIMIT,
+  streamPlanDraft,
   REGION_WITHOUT_EXTENT_FLOOR_KM,
 } from "@/modules/community/server/plan-draft-service";
 
@@ -1077,5 +1078,73 @@ describe("generatePlanDraft — logging", () => {
         expect(line).not.toContain(secret);
       }
     }
+  });
+});
+
+async function readLines(stream: ReadableStream<Uint8Array>): Promise<unknown[]> {
+  const text = await new Response(stream).text();
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as unknown);
+}
+
+describe("progress (plan 36 G4)", () => {
+  it("reports the destination, the AI's stop count, then every checked stop, in order", async () => {
+    photon({ "a q": north(1), "b q": north(2), "c q": north(3) });
+    const events: unknown[] = [];
+    await generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a", "b"], ["c"]])), {
+      onProgress: (event) => events.push(event),
+    });
+    expect(events).toEqual([
+      { type: "destination" },
+      { type: "ai", stops: 3 },
+      { type: "places", checked: 1, total: 3 },
+      { type: "places", checked: 2, total: 3 },
+      { type: "places", checked: 3, total: 3 },
+    ]);
+  });
+
+  it("a listener that throws does not fail the draft", async () => {
+    photon({ "a q": north(1), "b q": north(2) });
+    const draft = await generatePlanDraft("user-1", REQUEST, provider(aiDraft([["a"], ["b"]])), {
+      onProgress: () => {
+        throw new Error("listener bug");
+      },
+    });
+    expect(draft.snapshot.days).toHaveLength(2);
+  });
+
+  it("streams the progress and ends with done and the draft", async () => {
+    photon({ "a q": north(1), "b q": north(2) });
+    const lines = await readLines(
+      streamPlanDraft("user-1", REQUEST, provider(aiDraft([["a"], ["b"]]))),
+    );
+    expect(lines.slice(0, 2)).toEqual([{ type: "destination" }, { type: "ai", stops: 2 }]);
+    const last = lines.at(-1) as { type: string; draft: { durationDays: number } };
+    expect(last.type).toBe("done");
+    expect(last.draft.durationDays).toBe(2);
+  });
+
+  it("ends with an error event carrying the JSON answer's status, code and message", async () => {
+    photon({}, null);
+    const lines = await readLines(streamPlanDraft("user-1", REQUEST, provider()));
+    expect(lines).toEqual([
+      {
+        type: "error",
+        status: 422,
+        code: "DESTINATION_NOT_FOUND",
+        message: "We couldn't find that destination on the map.",
+      },
+    ]);
+  });
+
+  it("hides unexpected errors behind the 500 envelope and logs them", async () => {
+    const bug = new TypeError("bad config");
+    geocodeCandidates.mockRejectedValue(bug);
+    const lines = await readLines(streamPlanDraft("user-1", REQUEST, provider()));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ type: "error", status: 500 });
+    expect(JSON.stringify(lines[0])).not.toContain("bad config");
   });
 });

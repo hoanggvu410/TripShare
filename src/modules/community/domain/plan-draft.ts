@@ -581,3 +581,23 @@ export const createTripFromDraftSchema = z.strictObject({
 
 export type CreateTripFromDraftRequest = z.input<typeof createTripFromDraftSchema>;
 export type CreateTripFromDraftInput = z.output<typeof createTripFromDraftSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Progress stream (plan 36 G4, G-D8). Sent as NDJSON when the request asks for
+// `Accept: application/x-ndjson`; without it the route answers one JSON draft as before.
+
+export const PLAN_DRAFT_STREAM_CONTENT_TYPE = "application/x-ndjson";
+
+export type PlanDraftProgress =
+  /** The destination is known (looked up, or the picked suggestion). */
+  | { type: "destination" }
+  /** The AI answered with `stops` places to check on the map. */
+  | { type: "ai"; stops: number }
+  /** `checked` of `total` places have been looked up on the map. */
+  | { type: "places"; checked: number; total: number };
+
+export type PlanDraftStreamEvent =
+  | PlanDraftProgress
+  | { type: "done"; draft: PlanDraftDto }
+  /** The same status, code and message as the JSON error answer. */
+  | { type: "error"; status: number; code: string; message: string };

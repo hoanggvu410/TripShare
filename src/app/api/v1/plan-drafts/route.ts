@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { planDraftRequestSchema } from "@/modules/community/domain/plan-draft";
+import {
+  PLAN_DRAFT_STREAM_CONTENT_TYPE,
+  planDraftRequestSchema,
+} from "@/modules/community/domain/plan-draft";
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { enforceRateLimits, RATE_LIMITS } from "@/shared/http/rate-limit";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
-import { generatePlanDraft, getAiProvider } from "@/modules/community/server";
+import { generatePlanDraft, getAiProvider, streamPlanDraft } from "@/modules/community/server";
 
 // AI-01 (plan 29 §6.3): up to two AI calls of at most 90 s each plus Photon lookups. 300 s is the
 // Vercel Hobby maximum with Fluid compute, as for the Liveblocks routes (M9-B6).
@@ -28,6 +31,16 @@ export async function POST(request: Request) {
       { rule: RATE_LIMITS.planDraftDay, subject: user.id },
     ]);
     await enforceRateLimits([{ rule: RATE_LIMITS.planDraftGlobalDay, subject: "global" }]);
+    // Plan 36 G4: progress as NDJSON when asked for; errors before this point stay JSON answers.
+    if ((request.headers.get("accept") ?? "").includes(PLAN_DRAFT_STREAM_CONTENT_TYPE)) {
+      return new Response(streamPlanDraft(user.id, input, provider), {
+        headers: {
+          "content-type": `${PLAN_DRAFT_STREAM_CONTENT_TYPE}; charset=utf-8`,
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
     return NextResponse.json(await generatePlanDraft(user.id, input, provider));
   } catch (error) {
     return errorResponse(error);

@@ -16,6 +16,8 @@ import {
   type NormalizedAiPlanDraft,
   type PlanDraftDestinationPlace,
   type PlanDraftDto,
+  type PlanDraftProgress,
+  type PlanDraftStreamEvent,
   type PlanDraftRequest,
   type RegionRadiusConfig,
 } from "@/modules/community/domain/plan-draft";
@@ -37,7 +39,8 @@ import {
   type GeocodeOutcome,
   type GeocodeSource,
 } from "@/modules/planning/server";
-import { AppError } from "@/shared/http/errors";
+import { AppError, serializeHttpError } from "@/shared/http/errors";
+import { logUnexpectedError } from "@/shared/http/log";
 
 // The route resolves the provider before counting rate limits, so a missing AI_API_KEY answers
 // 503 without using up the user's quota.
@@ -357,12 +360,17 @@ async function geocodeItems(
   draft: NormalizedAiPlanDraft,
   chosen: ChosenDestination,
   progress: DraftProgress,
+  report: (event: PlanDraftProgress) => void,
 ): Promise<ItemGeocode[][]> {
+  const total = draft.days.reduce((sum, day) => sum + day.items.length, 0);
+  let checked = 0;
   const results: ItemGeocode[][] = [];
   for (const day of draft.days) {
     const dayResults: ItemGeocode[] = [];
     for (const item of day.items) {
       dayResults.push(await geocodeItem(pace, item, chosen, progress));
+      checked += 1;
+      report({ type: "places", checked, total });
     }
     results.push(dayResults);
   }
@@ -380,12 +388,25 @@ function logDraft(fields: Record<string, unknown>): void {
  * costs no AI call. `userId` identifies the caller like every service; access and limits are
  * checked by the route before this runs.
  */
+export interface GeneratePlanDraftOptions {
+  /** Plan 36 G4: told when each step is done; a failing listener never fails the draft. */
+  onProgress?: (event: PlanDraftProgress) => void;
+}
+
 export async function generatePlanDraft(
   userId: string,
   input: PlanDraftRequest,
   provider: AiProvider = getAiProvider(),
+  options: GeneratePlanDraftOptions = {},
 ): Promise<PlanDraftDto> {
   const startedAt = Date.now();
+  const report = (event: PlanDraftProgress) => {
+    try {
+      options.onProgress?.(event);
+    } catch {
+      // The draft does not depend on who is listening.
+    }
+  };
   const progress: DraftProgress = {
     calls: 0,
     photonErrors: 0,
@@ -405,11 +426,13 @@ export async function generatePlanDraft(
       ? pickedDestination(input.destination, input.destinationPlace)
       : await findDestination(pace, input.destination, progress);
     const { destination } = chosen;
+    report({ type: "destination" });
     // Where the time goes (plan 29 §5.5): destination lookup, AI calls, Photon lookups of the stops.
     const destinationDoneAt = Date.now();
     const ai = await generateNormalizedDraft(provider, input, progress);
     const aiDoneAt = Date.now();
-    const geocodes = await geocodeItems(pace, ai, chosen, progress);
+    report({ type: "ai", stops: ai.days.reduce((sum, day) => sum + day.items.length, 0) });
+    const geocodes = await geocodeItems(pace, ai, chosen, progress, report);
     const geocodeDoneAt = Date.now();
     const result = buildPlanDraft({
       request: input,
@@ -466,4 +489,46 @@ export async function generatePlanDraft(
     }
     throw error;
   }
+}
+
+/**
+ * Plan 36 G4, G-D8: the draft as an NDJSON stream of `PlanDraftStreamEvent`s: progress events,
+ * then `done` with the draft or `error` with the same status, code and message as the JSON error
+ * answer. The route checks the user, origin and rate limits before calling this. Unexpected
+ * errors are logged as `errorResponse` does.
+ */
+export function streamPlanDraft(
+  userId: string,
+  input: PlanDraftRequest,
+  provider: AiProvider,
+): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let open = true;
+      const send = (event: PlanDraftStreamEvent) => {
+        if (!open) return;
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+        } catch {
+          // The browser went away (Cancel); the draft still finishes and is logged.
+          open = false;
+        }
+      };
+      try {
+        const draft = await generatePlanDraft(userId, input, provider, { onProgress: send });
+        send({ type: "done", draft });
+      } catch (error) {
+        const serialized = serializeHttpError(error);
+        if (serialized.status === 500) logUnexpectedError(error);
+        send({
+          type: "error",
+          status: serialized.status,
+          code: serialized.body.error.code,
+          message: serialized.body.error.message,
+        });
+      }
+      if (open) controller.close();
+    },
+  });
 }
