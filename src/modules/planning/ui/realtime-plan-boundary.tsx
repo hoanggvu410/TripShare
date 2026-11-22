@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@liveblocks/client";
 import { getYjsProviderForRoom } from "@liveblocks/yjs";
 import * as Y from "yjs";
@@ -11,7 +11,8 @@ import { plural } from "@/shared/format/plural";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
-import type { PlaceDto } from "@/modules/planning/domain/dto";
+import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
+import { buildPlanPreview } from "@/modules/planning/ui/plan-preview";
 import {
   decodePlanSnapshot,
   type PlanDocumentSnapshot,
@@ -53,15 +54,19 @@ function PlanDaysSkeleton() {
 export function RealtimePlanBoundary({
   tripId,
   places,
+  initialItinerary = null,
   onPlaceSelect,
   onRouteChange,
 }: {
   tripId: string;
   places: PlaceDto[];
+  /** Plan 36 G3, G-D7: shown read-only instead of the skeleton until realtime connects. */
+  initialItinerary?: ItineraryDto | null;
   onPlaceSelect: (placeId: string) => void;
   onRouteChange: (placeIds: string[]) => void;
 }) {
   const [generation, setGeneration] = useState(0);
+  const preview = useMemo(() => buildPlanPreview(initialItinerary), [initialItinerary]);
   const [connected, setConnected] = useState<ConnectedPlan | null>(null);
   const lastKnown = useRef<ConnectedPlan | null>(null);
   const [stale, setStale] = useState<ConnectedPlan | null>(null);
@@ -282,7 +287,23 @@ export function RealtimePlanBoundary({
         </>
       ) : (
         <>
-          {waitingForFirstPlan ? <PlanDaysSkeleton /> : null}
+          {waitingForFirstPlan && preview ? (
+            <>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Showing the saved plan. You can edit it once you are connected.
+              </p>
+              <CollaborativePlanWorkspace
+                document={preview.document}
+                snapshot={preview.snapshot}
+                places={places}
+                canWrite={false}
+                onPlaceSelect={onPlaceSelect}
+                onRouteChange={onRouteChange}
+              />
+            </>
+          ) : waitingForFirstPlan ? (
+            <PlanDaysSkeleton />
+          ) : null}
           {isOffline && stale ? (
             <Card variant="muted" className="mt-4 text-sm text-muted-foreground">
               The plan below has not received your group&apos;s latest changes.

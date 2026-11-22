@@ -12,7 +12,7 @@ import {
   decodePlanDocument,
   encodePlanDocument,
 } from "@/modules/collaboration/domain/yjs-document";
-import type { PlaceDto } from "@/modules/planning/domain/dto";
+import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
 
 vi.mock("@liveblocks/client", () => ({ createClient: vi.fn() }));
 vi.mock("@liveblocks/yjs", () => ({ getYjsProviderForRoom: vi.fn() }));
@@ -175,5 +175,59 @@ describe("RealtimePlanBoundary", () => {
     expect(screen.queryByTestId("plan-days-skeleton")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reconnect" })).not.toBeInTheDocument();
     expect(screen.getAllByText("1 place")).toHaveLength(2);
+  });
+
+  describe("while connecting, the saved plan from the database (plan 36 G3)", () => {
+    const itinerary: ItineraryDto = {
+      tripId: "trip-1",
+      planMode: "EDIT",
+      days: [
+        {
+          id: "day-1",
+          date: "2026-11-12",
+          dayIndex: 1,
+          notes: null,
+          items: [{ id: "item-1", placeId: place.id, order: 0, startTime: "09:00", notes: null }],
+        },
+      ],
+    };
+
+    it("is shown read-only instead of the skeleton", () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => new Promise(() => {})),
+      );
+      render(<RealtimePlanBoundary {...props} places={[place]} initialItinerary={itinerary} />);
+
+      expect(screen.getAllByText("Connecting…")).toHaveLength(1);
+      expect(screen.queryByTestId("plan-days-skeleton")).not.toBeInTheDocument();
+      expect(
+        screen.getByText("Showing the saved plan. You can edit it once you are connected."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("View only")).toBeInTheDocument();
+      expect(screen.getAllByText("Chùa Cầu").length).toBeGreaterThan(0);
+    });
+
+    it("gives way to the live plan once it is synced", async () => {
+      const room = mockRealtimeRoom();
+      render(<RealtimePlanBoundary {...props} places={[place]} initialItinerary={itinerary} />);
+      await room.entered();
+      room.emitStatus("connected");
+      room.provider.synced = true;
+
+      expect(await screen.findByText("1 person online")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Showing the saved plan. You can edit it once you are connected."),
+      ).not.toBeInTheDocument();
+    });
+
+    it("keeps the skeleton for a trip without saved days", () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => new Promise(() => {})),
+      );
+      render(<RealtimePlanBoundary {...props} initialItinerary={{ ...itinerary, days: [] }} />);
+      expect(screen.getByTestId("plan-days-skeleton")).toBeInTheDocument();
+    });
   });
 });
