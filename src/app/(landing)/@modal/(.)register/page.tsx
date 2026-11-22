@@ -1,31 +1,14 @@
-import { AuthModal } from "@/app/(landing)/_components/auth-modal";
-import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
-import { RegisterForm } from "@/modules/identity/ui/auth-forms";
+import { AuthRouteModal } from "@/app/(landing)/_components/auth-route-modal";
 import { getAuthEnvironment } from "@/shared/env/server";
 
-// /register opened from the landing page ("Start a trip"): the full page's form, in the popup.
-export default async function RegisterModal({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  const callback = Array.isArray(params.callbackUrl) ? params.callbackUrl[0] : params.callbackUrl;
-  const safeCallback = getSafeAuthRedirect(callback);
-  // Same flag as sign-in (A-D11): Google shows only when its OAuth client is configured.
+// /register reached by a client-side navigation from the landing page: the same form, in the popup.
+// Plan 36 G2: static; the popup reads the query string in the browser.
+export default function RegisterModal() {
   const environment = getAuthEnvironment();
-
   return (
-    <AuthModal
+    <AuthRouteModal
       mode="register"
-      callbackUrl={safeCallback}
-      title="Create account"
-      description="Create a TripShare account."
-    >
-      <RegisterForm
-        redirectTo={safeCallback}
-        googleEnabled={Boolean(environment.AUTH_GOOGLE_ID && environment.AUTH_GOOGLE_SECRET)}
-      />
-    </AuthModal>
+      googleEnabled={Boolean(environment.AUTH_GOOGLE_ID && environment.AUTH_GOOGLE_SECRET)}
+    />
   );
 }

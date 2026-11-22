@@ -2,17 +2,20 @@ import Link from "next/link";
 import { ArrowLeft, CalendarDays, MapPin, Route } from "lucide-react";
 
 import { PlanSnapshotView } from "@/modules/community/ui/detail/plan-snapshot-view";
-import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
 import { LocalTime } from "@/shared/format/local-time";
 import { Avatar } from "@/shared/ui/avatar";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { getCover } from "@/shared/covers/catalog";
 import { PhotoStack } from "@/shared/ui/photo-stack";
 import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
-import { CommentsSection } from "@/modules/community/ui/engagement/comments-section";
-import { EngagementStats } from "@/modules/community/ui/engagement/engagement-stats";
-import { LikeButton } from "@/modules/community/ui/engagement/like-button";
 import { ViewTracker } from "@/modules/community/ui/engagement/view-tracker";
+import {
+  PublicPlanViewerProvider,
+  ViewerClonePlanDialog,
+  ViewerCommentsSection,
+  ViewerEngagementStats,
+  ViewerLikeButton,
+} from "@/modules/community/ui/detail/public-plan-viewer";
 
 // Kept here for existing callers and tests; the component lives with the shared snapshot view.
 export { TripNotes } from "@/modules/community/ui/detail/plan-snapshot-view";
@@ -24,6 +27,11 @@ export interface PublicPlanDetailProps {
   comments: PublicCommentListDto;
   /** null for signed-out viewers. */
   viewer: { name: string } | null;
+  /**
+   * Plan 36 G2: the page is static and rendered for a signed-out visitor; the browser works out
+   * who is viewing and loads their own like and comment rights.
+   */
+  resolveViewerInBrowser?: boolean;
 }
 
 function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
@@ -47,12 +55,13 @@ export function PublicPlanDetail({
   isAuthenticated,
   comments,
   viewer,
+  resolveViewerInBrowser = false,
 }: PublicPlanDetailProps) {
   const cover = getCover(plan.coverKey);
   const signInHref = `/login?callbackUrl=${encodeURIComponent(`/plans/${encodeURIComponent(plan.id)}`)}`;
   const stopCount = plan.snapshot.days.reduce((total, day) => total + day.items.length, 0);
 
-  return (
+  const article = (
     <article className="pb-16">
       <ViewTracker publicPlanId={plan.id} />
       <Link
@@ -87,14 +96,14 @@ export function PublicPlanDetail({
             </p>
           ) : null}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <ClonePlanDialog
+            <ViewerClonePlanDialog
               publicPlanId={plan.id}
               title={plan.title}
               destination={plan.destination}
               durationDays={plan.durationDays}
               isAuthenticated={isAuthenticated}
             />
-            <LikeButton
+            <ViewerLikeButton
               publicPlanId={plan.id}
               initialLiked={plan.likedByMe}
               initialCount={plan.engagement.likeCount}
@@ -102,7 +111,7 @@ export function PublicPlanDetail({
             />
           </div>
           <div className="mt-5">
-            <EngagementStats engagement={plan.engagement} />
+            <ViewerEngagementStats engagement={plan.engagement} />
           </div>
           <div className="mt-7 border-t border-border pt-5">
             <PublishedBy plan={plan} />
@@ -140,7 +149,7 @@ export function PublicPlanDetail({
 
       <PlanSnapshotView snapshot={plan.snapshot} />
 
-      <CommentsSection
+      <ViewerCommentsSection
         publicPlanId={plan.id}
         initialPage={comments}
         initialCount={plan.engagement.commentCount}
@@ -148,5 +157,10 @@ export function PublicPlanDetail({
         signInHref={signInHref}
       />
     </article>
+  );
+  return resolveViewerInBrowser ? (
+    <PublicPlanViewerProvider publicPlanId={plan.id}>{article}</PublicPlanViewerProvider>
+  ) : (
+    article
   );
 }

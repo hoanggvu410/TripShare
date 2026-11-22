@@ -1,9 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { LANDING_CREDITS, LANDING_DESTINATIONS } from "@/app/(landing)/_components/landing-data";
 import { LandingPage } from "@/app/(landing)/_components/landing-page";
+import { resetViewerSession } from "@/modules/identity/ui/viewer";
 
 describe("LandingPage", () => {
   it("has one h1 and sends sign-in and sign-up to the auth routes the popup intercepts", () => {
@@ -70,6 +71,31 @@ describe("LandingPage", () => {
         "href",
         credit.source,
       );
+    }
+  });
+});
+
+describe("LandingPage for a signed-in visitor (plan 36 G-D5)", () => {
+  it("shows My Trips from the hint cookie, before the session answers", () => {
+    document.cookie = "ts_signed_in=1; Path=/";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+    try {
+      render(<LandingPage />);
+      expect(screen.getAllByRole("link", { name: "My Trips" })[0]).toHaveAttribute(
+        "href",
+        "/trips",
+      );
+      for (const link of screen.getAllByRole("link", { name: "Go to My Trips" })) {
+        expect(link).toHaveAttribute("href", "/trips");
+      }
+      expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    } finally {
+      document.cookie = "ts_signed_in=; Path=/; Max-Age=0";
+      vi.unstubAllGlobals();
+      resetViewerSession();
     }
   });
 });

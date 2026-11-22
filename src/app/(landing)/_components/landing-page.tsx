@@ -7,6 +7,7 @@ import {
   LANDING_RECEIPT,
 } from "@/app/(landing)/_components/landing-data";
 import { TicketExperience } from "@/app/(landing)/_components/ticket-experience";
+import { ViewerSwitch } from "@/modules/identity/ui/viewer";
 import { Brand } from "@/shared/layout/brand";
 import { buttonVariants } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
@@ -19,8 +20,9 @@ const navButton = "min-h-[2.875rem] px-5 text-[0.9375rem] font-extrabold";
 
 // "Sign in" and "Start a trip" are soft links: from this page the (landing) @modal slot opens
 // them as a popup. Typed, reloaded or redirected, /login and /register render this landing page
-// with the same popup open. Signed-in visitors get "My Trips" instead.
-function LandingNav({ signedIn }: { signedIn: boolean }) {
+// with the same popup open. Signed-in visitors get "My Trips" instead. Plan 36 G-D5: the page is
+// static, so the browser picks the signed-in or signed-out buttons (ViewerSwitch) before paint.
+function LandingNav() {
   return (
     <header className={cn(wrap, "flex items-center justify-between gap-4 py-[1.125rem]")}>
       <Brand href="/" />
@@ -40,50 +42,61 @@ function LandingNav({ signedIn }: { signedIn: boolean }) {
         ))}
       </nav>
       <div className="flex items-center gap-3">
-        {signedIn ? (
-          <Link href="/trips" className={cn(buttonVariants(), navButton)}>
-            My Trips
-          </Link>
-        ) : (
-          <>
-            <Link href="/login" className={cn(buttonVariants({ variant: "secondary" }), navButton)}>
-              Sign in
+        <ViewerSwitch
+          signedIn={
+            <Link href="/trips" className={cn(buttonVariants(), navButton)}>
+              My Trips
             </Link>
-            <Link href="/register" className={cn(buttonVariants(), navButton, "max-sm:hidden")}>
-              Start a trip
-            </Link>
-          </>
-        )}
+          }
+          signedOut={
+            <>
+              <Link
+                href="/login"
+                className={cn(buttonVariants({ variant: "secondary" }), navButton)}
+              >
+                Sign in
+              </Link>
+              <Link href="/register" className={cn(buttonVariants(), navButton, "max-sm:hidden")}>
+                Start a trip
+              </Link>
+            </>
+          }
+        />
       </div>
     </header>
   );
 }
 
-function CallsToAction({ signedIn, signInLabel }: { signedIn: boolean; signInLabel: string }) {
+function CallsToAction({ signInLabel }: { signInLabel: string }) {
   const primary = cn(buttonVariants({ size: "lg" }), "max-sm:flex-1");
   const secondary = cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:flex-1");
-  return signedIn ? (
-    <>
-      <Link href="/trips" className={primary}>
-        Go to My Trips
-      </Link>
-      <Link href="/discover" className={secondary}>
-        Explore plans
-      </Link>
-    </>
-  ) : (
-    <>
-      <Link href="/register" className={primary}>
-        Start a trip
-      </Link>
-      <Link href="/login" className={secondary}>
-        {signInLabel}
-      </Link>
-    </>
+  return (
+    <ViewerSwitch
+      signedIn={
+        <>
+          <Link href="/trips" className={primary}>
+            Go to My Trips
+          </Link>
+          <Link href="/discover" className={secondary}>
+            Explore plans
+          </Link>
+        </>
+      }
+      signedOut={
+        <>
+          <Link href="/register" className={primary}>
+            Start a trip
+          </Link>
+          <Link href="/login" className={secondary}>
+            {signInLabel}
+          </Link>
+        </>
+      }
+    />
   );
 }
 
-function HeroIntro({ signedIn }: { signedIn: boolean }) {
+function HeroIntro() {
   return (
     <div className="min-w-0">
       <h1 className="font-display text-[3.375rem] font-extrabold leading-[0.95] tracking-[-0.03em] motion-safe:animate-[rise_.7s_both] sm:text-[6rem]">
@@ -94,7 +107,7 @@ function HeroIntro({ signedIn }: { signedIn: boolean }) {
         one trip you all share.
       </p>
       <div className="mt-8 flex flex-wrap gap-3 motion-safe:animate-[rise_.7s_.18s_both]">
-        <CallsToAction signedIn={signedIn} signInLabel="I have an account" />
+        <CallsToAction signInLabel="I have an account" />
       </div>
     </div>
   );
@@ -226,7 +239,7 @@ function PostcardsSection() {
   );
 }
 
-function EndSection({ signedIn }: { signedIn: boolean }) {
+function EndSection() {
   return (
     <section aria-labelledby="end-heading" className={cn(wrap, "py-20 lg:pb-24 lg:pt-36")}>
       <h2
@@ -236,7 +249,7 @@ function EndSection({ signedIn }: { signedIn: boolean }) {
         Boarding now.
       </h2>
       <div className="mt-8 flex flex-wrap gap-3">
-        <CallsToAction signedIn={signedIn} signInLabel="Sign in" />
+        <CallsToAction signInLabel="Sign in" />
       </div>
     </section>
   );
@@ -245,22 +258,22 @@ function EndSection({ signedIn }: { signedIn: boolean }) {
 const footerLink =
   "inline-flex min-h-9 items-center text-[0.9375rem] font-medium text-secondary-foreground hover:text-foreground hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-const footerColumns = (
-  signedIn: boolean,
-): Array<{ title: string; links: Array<[string, string]> }> => [
-  {
-    title: "Product",
-    links: signedIn
-      ? [
-          ["/discover", "Explore plans"],
-          ["/trips", "My Trips"],
-        ]
-      : [
-          ["/discover", "Explore plans"],
-          ["/register", "Create an account"],
-          ["/login", "Sign in"],
-        ],
-  },
+type FooterLinks = Array<[string, string]>;
+
+const productLinks: Record<"signedIn" | "signedOut", FooterLinks> = {
+  signedIn: [
+    ["/discover", "Explore plans"],
+    ["/trips", "My Trips"],
+  ],
+  signedOut: [
+    ["/discover", "Explore plans"],
+    ["/register", "Create an account"],
+    ["/login", "Sign in"],
+  ],
+};
+
+const footerColumns: Array<{ title: string; links: FooterLinks | "product" }> = [
+  { title: "Product", links: "product" },
   {
     title: "Features",
     links: [
@@ -273,7 +286,25 @@ const footerColumns = (
   { title: "Help", links: [["#board", "How it works"]] },
 ];
 
-function LandingFooter({ signedIn }: { signedIn: boolean }) {
+function FooterLinkList({ links }: { links: FooterLinks }) {
+  return (
+    <>
+      {links.map(([href, label]) =>
+        href.startsWith("#") ? (
+          <a key={label} href={href} className={footerLink}>
+            {label}
+          </a>
+        ) : (
+          <Link key={label} href={href} className={footerLink}>
+            {label}
+          </Link>
+        ),
+      )}
+    </>
+  );
+}
+
+function LandingFooter() {
   return (
     <footer className="bg-surface-muted pb-7 pt-12 lg:pt-[4.5rem]">
       <div className={cn(wrap, "grid gap-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12")}>
@@ -284,21 +315,18 @@ function LandingFooter({ signedIn }: { signedIn: boolean }) {
           </p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3">
-          {footerColumns(signedIn).map((column) => (
+          {footerColumns.map((column) => (
             <div key={column.title} className="flex flex-col items-start gap-0.5">
               <h3 className="mb-2.5 font-display text-[1.0625rem] font-extrabold tracking-tight">
                 {column.title}
               </h3>
-              {column.links.map(([href, label]) =>
-                href.startsWith("#") ? (
-                  <a key={label} href={href} className={footerLink}>
-                    {label}
-                  </a>
-                ) : (
-                  <Link key={label} href={href} className={footerLink}>
-                    {label}
-                  </Link>
-                ),
+              {column.links === "product" ? (
+                <ViewerSwitch
+                  signedIn={<FooterLinkList links={productLinks.signedIn} />}
+                  signedOut={<FooterLinkList links={productLinks.signedOut} />}
+                />
+              ) : (
+                <FooterLinkList links={column.links} />
               )}
             </div>
           ))}
@@ -337,19 +365,19 @@ function LandingFooter({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
+export function LandingPage() {
   return (
     // overflow-x-clip: the ticket slides in from the right on load; without it the page briefly
     // scrolls sideways on phones.
     <div id="top" className="overflow-x-clip">
-      <LandingNav signedIn={signedIn} />
+      <LandingNav />
       <main id="main-content">
-        <TicketExperience intro={<HeroIntro signedIn={signedIn} />} />
+        <TicketExperience intro={<HeroIntro />} />
         <ReceiptSection />
         <PostcardsSection />
-        <EndSection signedIn={signedIn} />
+        <EndSection />
       </main>
-      <LandingFooter signedIn={signedIn} />
+      <LandingFooter />
     </div>
   );
 }

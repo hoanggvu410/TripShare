@@ -1,0 +1,145 @@
+"use client";
+
+import * as React from "react";
+
+import type {
+  PublicCommentListDto,
+  PublicPlanDetailDto,
+  PublicPlanEngagementDto,
+} from "@/modules/community/domain/dto";
+import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
+import { CommentsSection } from "@/modules/community/ui/engagement/comments-section";
+import { EngagementStats } from "@/modules/community/ui/engagement/engagement-stats";
+import { LikeButton } from "@/modules/community/ui/engagement/like-button";
+import { useViewer } from "@/modules/identity/ui/viewer";
+
+// Plan 36 G2: /plans/[publicPlanId] is a static page, so its HTML holds what a signed-out visitor
+// sees. For a signed-in visitor this provider loads their own view (likedByMe, which comments
+// they may delete) from the public plan routes and the parts below re-render with it. Fresh
+// counts are loaded for every visitor, since the static page may be up to an hour old.
+
+interface ViewerState {
+  signedIn: boolean;
+  viewerName: string | null;
+  /** Loaded from the routes; null until then (the static values are shown meanwhile). */
+  plan: Pick<PublicPlanDetailDto, "likedByMe" | "engagement"> | null;
+  comments: PublicCommentListDto | null;
+}
+
+const PublicPlanViewerContext = React.createContext<ViewerState | null>(null);
+
+async function getJson<T>(url: string): Promise<T | null> {
+  try {
+    const response = await fetch(url, { headers: { accept: "application/json" } });
+    return response.ok ? ((await response.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function PublicPlanViewerProvider({
+  publicPlanId,
+  children,
+}: {
+  publicPlanId: string;
+  children: React.ReactNode;
+}) {
+  const viewer = useViewer();
+  const [plan, setPlan] = React.useState<ViewerState["plan"]>(null);
+  const [comments, setComments] = React.useState<PublicCommentListDto | null>(null);
+  const confirmedUserId = viewer.confirmed ? (viewer.user?.id ?? "") : null;
+
+  React.useEffect(() => {
+    // Wait for the session so a signed-in visitor gets likedByMe and canDelete in one load.
+    if (confirmedUserId === null) return;
+    let active = true;
+    const base = `/api/v1/public-plans/${encodeURIComponent(publicPlanId)}`;
+    void getJson<PublicPlanDetailDto>(base).then((loaded) => {
+      if (active && loaded) setPlan({ likedByMe: loaded.likedByMe, engagement: loaded.engagement });
+    });
+    // Every visitor: comments deleted since the page was built disappear; a signed-in one also
+    // gets which comments they may delete.
+    void getJson<PublicCommentListDto>(`${base}/comments`).then((loaded) => {
+      if (active && loaded) setComments(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, [publicPlanId, confirmedUserId]);
+
+  const value = React.useMemo<ViewerState>(
+    () => ({
+      signedIn: viewer.signedIn,
+      viewerName: viewer.signedIn ? (viewer.user?.name ?? "Traveler") : null,
+      plan,
+      comments,
+    }),
+    [viewer.signedIn, viewer.user?.name, plan, comments],
+  );
+  return (
+    <PublicPlanViewerContext.Provider value={value}>{children}</PublicPlanViewerContext.Provider>
+  );
+}
+
+function useViewerState(): ViewerState | null {
+  return React.useContext(PublicPlanViewerContext);
+}
+
+type CloneProps = React.ComponentProps<typeof ClonePlanDialog>;
+
+export function ViewerClonePlanDialog(props: CloneProps) {
+  const state = useViewerState();
+  return <ClonePlanDialog {...props} isAuthenticated={state?.signedIn ?? props.isAuthenticated} />;
+}
+
+type LikeProps = React.ComponentProps<typeof LikeButton>;
+
+export function ViewerLikeButton(props: LikeProps) {
+  const state = useViewerState();
+  if (!state) return <LikeButton {...props} />;
+  if (state.plan && (!state.signedIn || state.plan.likedByMe !== null)) {
+    return (
+      <LikeButton
+        // Remount: LikeButton keeps its own state from the first props.
+        key={`loaded:${String(state.plan.likedByMe)}`}
+        {...props}
+        initialLiked={state.plan.likedByMe}
+        initialCount={state.plan.engagement.likeCount}
+      />
+    );
+  }
+  if (state.signedIn) {
+    // Signed in, own like not loaded yet: the button without the sign-in link, not clickable.
+    return (
+      <div inert aria-busy="true" className="opacity-70">
+        <LikeButton {...props} initialLiked={false} />
+      </div>
+    );
+  }
+  return <LikeButton {...props} />;
+}
+
+export function ViewerEngagementStats({ engagement }: { engagement: PublicPlanEngagementDto }) {
+  const state = useViewerState();
+  return <EngagementStats engagement={state?.plan?.engagement ?? engagement} />;
+}
+
+type CommentsProps = React.ComponentProps<typeof CommentsSection>;
+
+export function ViewerCommentsSection(props: CommentsProps) {
+  const state = useViewerState();
+  if (!state) return <CommentsSection {...props} />;
+  const page = state.comments ?? props.initialPage;
+  const count = state.plan?.engagement.commentCount ?? props.initialCount;
+  const viewer = state.viewerName ? { name: state.viewerName } : props.viewer;
+  return (
+    <CommentsSection
+      // Remount when the viewer's own page arrives: CommentsSection keeps its list in state.
+      key={state.comments ? "viewer" : "static"}
+      {...props}
+      initialPage={page}
+      initialCount={count}
+      viewer={viewer}
+    />
+  );
+}

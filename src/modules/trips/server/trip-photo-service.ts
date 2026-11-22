@@ -18,6 +18,7 @@ import {
   type UpdateTripPhotoInput,
 } from "@/modules/trips/domain/photos";
 import { requireMembership } from "@/modules/trips/server/trip-access";
+import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { logUnexpectedError } from "@/shared/http/log";
@@ -201,17 +202,29 @@ export async function uploadTripPhoto(
   }
 }
 
+/** The Trip's published plan, whose static page shows the published photos (plan 36 G-D6). */
+async function publishedPlanId(
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+): Promise<string | null> {
+  const plan = await transaction.publicPlan.findFirst({
+    where: { sourceTripId: tripId, status: "PUBLISHED" },
+    select: { id: true },
+  });
+  return plan?.id ?? null;
+}
+
 export async function updateTripPhoto(
   userId: string,
   tripId: string,
   photoId: string,
   input: UpdateTripPhotoInput,
 ): Promise<TripPhotoDto> {
-  return prisma.$transaction(async (transaction) => {
+  const { photo, publicPlanId } = await prisma.$transaction(async (transaction) => {
     await requireMembership(transaction, userId, tripId, true);
     const existing = await transaction.tripPhoto.findFirst({
       where: { id: photoId, tripId },
-      select: { id: true },
+      select: { id: true, publishedPosition: true },
     });
     if (!existing) throw photoError("PHOTO_NOT_FOUND");
     const row = await transaction.tripPhoto.update({
@@ -219,8 +232,15 @@ export async function updateTripPhoto(
       data: { caption: input.caption },
       select: photoSelect,
     });
-    return toDto(row);
+    return {
+      photo: toDto(row),
+      publicPlanId:
+        existing.publishedPosition === null ? null : await publishedPlanId(transaction, tripId),
+    };
   });
+  // A public photo's caption shows on the plan's static page.
+  if (publicPlanId) revalidatePublicPlanPage(publicPlanId);
+  return photo;
 }
 
 /** `photoIds` must be exactly the Trip's current photos; the array order becomes the order. */
@@ -276,7 +296,7 @@ export async function deleteTripPhoto(
   photoId: string,
   dependencies: TripPhotoDependencies = {},
 ): Promise<void> {
-  const storageKey = await prisma.$transaction(async (transaction) => {
+  const { storageKey, publicPlanId } = await prisma.$transaction(async (transaction) => {
     await requireMembership(transaction, userId, tripId, true);
     await lockTrip(transaction, tripId);
     const photo = await transaction.tripPhoto.findFirst({
@@ -295,8 +315,14 @@ export async function deleteTripPhoto(
         data: { publishedPosition: { decrement: 1 } },
       });
     }
-    return photo.storageKey;
+    return {
+      storageKey: photo.storageKey,
+      publicPlanId:
+        photo.publishedPosition === null ? null : await publishedPlanId(transaction, tripId),
+    };
   });
-  // After the commit: the photo is gone from the Trip and from Explore at once (D-D8).
+  // After the commit: the photo is gone from the Trip and from Explore at once (D-D8), and from
+  // the plan's static page (plan 36 G-D6).
+  if (publicPlanId) revalidatePublicPlanPage(publicPlanId);
   await deleteStoredFiles([storageKey], resolveStorage(dependencies));
 }

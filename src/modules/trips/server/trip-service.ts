@@ -14,6 +14,7 @@ import type {
   UpdateTripCoverInput,
   UpdateTripInput,
 } from "@/modules/trips/domain/validation";
+import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { assertTripCurrencyChangeAllowed } from "@/modules/trips/server/trip-currency-guard";
@@ -203,12 +204,19 @@ export async function updateTripPlanMode(userId: string, tripId: string, mode: P
 
 export async function deleteTrip(userId: string, tripId: string): Promise<void> {
   let photoKeys: string[] = [];
+  let publicPlanIds: string[] = [];
   await withTripDeletionCutover(
     tripId,
     async (transaction) => {
       await requireMembership(transaction, userId, tripId, true);
     },
     async (transaction) => {
+      publicPlanIds = (
+        await transaction.publicPlan.findMany({
+          where: { sourceTripId: tripId },
+          select: { id: true },
+        })
+      ).map((plan) => plan.id);
       await transaction.publicPlan.updateMany({
         where: { sourceTripId: tripId },
         data: { status: PublicPlanStatus.UNPUBLISHED, sourceTripId: null },
@@ -223,5 +231,7 @@ export async function deleteTrip(userId: string, tripId: string): Promise<void> 
       await transaction.trip.delete({ where: { id: tripId } });
     },
   );
+  // Plan 36 G-D6: the plan's static page stops showing it at once.
+  for (const publicPlanId of publicPlanIds) revalidatePublicPlanPage(publicPlanId);
   await deleteStoredFiles(photoKeys);
 }

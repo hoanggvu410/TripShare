@@ -3,6 +3,8 @@
 import { useState, useSyncExternalStore } from "react";
 import { signOut } from "next-auth/react";
 
+import { writeSignedInHint } from "@/modules/identity/ui/viewer";
+
 import { Button } from "@/shared/ui/button";
 
 // Light is the default and is never stored; only an explicit "dark" choice is saved.
@@ -76,6 +78,7 @@ export function SignOutButton() {
       disabled={pending}
       onClick={async () => {
         setPending(true);
+        writeSignedInHint(false);
         await signOut({ redirectTo: "/" });
       }}
     >
