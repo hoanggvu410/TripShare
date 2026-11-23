@@ -7,8 +7,9 @@
 - Cách làm: H1 backend thành viên (cảnh báo số dư phía server, bảng mới + migration, kiểm link); H2 backend khoản chi (chỉ kiểm người được thêm mới, OWNER xử lý khoản chi mồ côi, nhãn "(left)"); H3 frontend (hộp thoại có số tiền, nút sửa/xóa cho OWNER, thông báo link bị thu hồi).
 - Một migration chỉ thêm bảng, không đổi dữ liệu cũ. Phải áp dụng lên nhánh Neon **production trước khi push**. Không thêm dependency, không thêm dịch vụ.
 - Trạng thái: **FROZEN 2026-11-23**. User đã chốt cả 8 quyết định H-D1 đến H-D8 (H-D2, H-D3, H-D5, H-D8 theo đúng khuyến nghị, 2026-11-23). Task Contracts: `docs/agents/tasks/wh-contracts.md`.
-- **Kết quả 2026-11-23 (mục 7):** O1, H1, H2, H3, V1 (PASS kèm M1), H3b (sửa M1) và O2 xong trên `wave-h/wh`. Migration đã áp lên Neon production (user, `migrate status` up to date). Chưa push, chưa kiểm production.
-- Ước lượng: O1 0,5 ngày; H1 1,5 ngày; H2 1 ngày; H3 1,5 ngày; V1 + O2 0,5 ngày. Khoảng **5 ngày** (ước tính, chưa đo).
+- **CLOSED 2026-11-23 (mục 7):** O1, H1 `c0cbc98`, H2 `3542e9f`, H3 `51fdc6d`/`dcebb46`, V1 `2aa8b68` (PASS kèm M1), H3b `6b0d328` (sửa M1), O2 `3c54781`. Gộp `main` `53865d3`, push và deploy 2026-11-23. Migration đã áp lên Neon production trước push (user, `migrate status` up to date).
+- **Kiểm production 2026-11-23** (Orchestrator, Playwright; OWNER = tài khoản test, MEMBER = `+wh` tạo cho lần kiểm này): cảnh báo khi rời + `Leave anyway` (204, chuyển trang 1,1–2,4 s), `(left)`, OWNER xóa khoản chi mồ côi, form sửa giữ người đã rời và không tràn ở 390 px, cảnh báo khi xóa + `Remove anyway` (204), link cũ sau khi bị xóa → 403 `MEMBER_REMOVED` (không vào lại), link mới → vào được; chuyến tạm đã xóa.
+- Còn mở: `(left)` có thể bị cắt trong hàng của form sửa ở 390 px; rủi ro m1, m2, n1 user đã chấp nhận (mục 7).
 
 - Task family: WH. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `20a1925`), **[Khuyến nghị]**, **[Cần duyệt]**, **[User đã chốt]**.
 
@@ -107,4 +108,4 @@ H1 và H2 không sửa chung file, nhưng chạy **lần lượt** vì chỉ m�
 
 Rủi ro được user chấp nhận (2026-11-23): `acceptTripInvite` đọc dòng removal ngoài transaction tạo membership (race cùng mili giây, OWNER xóa lại được); `iat` theo giây (link tạo cùng giây với lúc xóa bị coi là cũ); xóa khoản chi chưa có bước xác nhận (có từ trước). Giới hạn đã biết: ở 390 px tên dài bị rút gọn nên `(left)` có thể bị cắt trong hàng của form sửa.
 
-Còn lại: push `main` (deploy), kiểm thử production theo `wh-contracts.md` WH-O2 bước 3, `plan-closeout`.
+Release 2026-11-23: user áp migration lên Neon production; gộp `main` `53865d3`; push (`c098338..53865d3`) và deploy (user xác nhận Ready). Kiểm production (Orchestrator, Playwright, 2 tài khoản): 14 bước đạt sau một lần chạy lại. Lần đầu có 2 lỗi do script (chưa chờ response xóa; lần rời đầu tiên chậm hơn 30 s, nhiều khả năng do Liveblocks), lần chạy lại có bằng chứng response: `POST leave?confirmBalance=1` → 204, `DELETE member?confirmBalance=1` → 204, link cũ → 403 `MEMBER_REMOVED` và danh sách thành viên không có MEMBER, link mới tạo sau khi xóa → vào được (lần chạy đầu). Chuyến tạm đã xóa (204). Tài khoản `hoangbi4102005+wh@gmail.com` (tạo cho lần kiểm này) vẫn còn trong database.

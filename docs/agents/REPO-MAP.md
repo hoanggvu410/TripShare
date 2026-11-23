@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: edbf0fd -->
-Generated 2026-11-22 from `wave-h/wh` @ `edbf0fd` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 53865d3 -->
+Generated 2026-11-23 from `main` @ `53865d3` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -34,9 +34,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 
 ### expenses
 - domain/: dto: 3 types | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema
-- server/: expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, getSettlement
+- server/: expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, readMemberBalance, getSettlement
 - ui/: {category-icon, expense-dashboard, expense-item, settle-up}
-- server.ts: * expense-service, * settlement-payment-service, getSettlement
+- server.ts: * expense-service, * settlement-payment-service, getSettlement, readMemberBalance
 
 ### planning
 - domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +5
@@ -93,8 +93,8 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - POST /api/v1/trips/[tripId]/invites → issueTripInvite
 - POST /api/v1/trips/[tripId]/itinerary-sync → syncItineraryHint
 - GET /api/v1/trips/[tripId]/itinerary → getMaterializedItinerary
-- POST /api/v1/trips/[tripId]/leave → leaveTrip
-- DELETE /api/v1/trips/[tripId]/members/[userId] → removeTripMember
+- POST /api/v1/trips/[tripId]/leave → readMemberBalance, leaveTrip
+- DELETE /api/v1/trips/[tripId]/members/[userId] → readMemberBalance, removeTripMember
 - GET /api/v1/trips/[tripId]/members → listTripMembers
 - PATCH/DELETE /api/v1/trips/[tripId]/photos/[photoId] → deleteTripPhoto, updateTripPhoto
 - PUT /api/v1/trips/[tripId]/photos/order → reorderTripPhotos
@@ -117,29 +117,29 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 /(auth)/forgot-password · /(auth)/login · /(auth)/register · /(auth)/reset-password · /(auth)/verify-email · /(landing)/@modal/(.)login · /(landing)/@modal/(.)register · /(landing) · /discover · /invites/accept · /plans/[publicPlanId] · /profile · /trips/[tripId]/(overview) · /trips/[tripId]/expenses · /trips/[tripId]/members · /trips/[tripId]/plan · /trips/new/draft · /trips/new · /trips · /ui-kit
 
 ## Database (prisma/)
-- Models (19): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto
+- Models (20): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus
-- Migrations: 11, latest `20261105000000_trip_photo`
+- Migrations: 12, latest `20261123000000_trip_member_removal`
 
 ## Tests
-- unit: 143 files colocated next to the code (`*.test.ts(x)`)
+- unit: 145 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-photo-publication, trip-photo-schema, trip-photo, trip
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
 
 ## Docs (source of truth; read a section, not the file: `rg -n "^#{1,2} " docs/<file>`)
 - 01-overview-final.md (20 KB) — TripShare — Product Overview
-- 02-erd-final.md (40 KB) — TripShare — Data Model (ERD)
-- 03-api-routes.md (87 KB) — TripShare — API Routes
-- 04-auth-permissions.md (36 KB) — TripShare — Authentication & Permissions
+- 02-erd-final.md (41 KB) — TripShare — Data Model (ERD)
+- 03-api-routes.md (89 KB) — TripShare — API Routes
+- 04-auth-permissions.md (37 KB) — TripShare — Authentication & Permissions
 - 05-services.md (57 KB) — TripShare — Service Layer
 - 06-debt-simplification-revised.md (17 KB) — TripShare — Debt Simplification
 - 07-realtime-sync.md (12 KB) — TripShare — Realtime Sync
 - 08-route-optimization.md (8 KB) — TripShare — Route Optimization
-- 09-testing-strategy.md (29 KB) — TripShare — Testing Strategy
+- 09-testing-strategy.md (30 KB) — TripShare — Testing Strategy
 - 10-deployment.md (25 KB) — TripShare — Deployment
 - 11-community-decisions.md (15 KB) — TripShare — Community Decisions
-- 13-ui-ux-spec.md (50 KB) — TripShare — UI/UX Specification
+- 13-ui-ux-spec.md (52 KB) — TripShare — UI/UX Specification
 - TRIPSHARE-CODEX-HANDOFF.md (25 KB) — TripShare — Codex Handoff Context
 - auth-account-lifecycle-runbook.md (5 KB) — TripShare — M1 Account Lifecycle Runbook
 - release-runbook.md (15 KB) — Runbook release (M9-D1)
@@ -151,6 +151,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 15-m4-m8-implementation-plan (21 KB)
 - 16-m4-detailed-implementation-plan (47 KB)
 - 17-m5-detailed-implementation-plan (25 KB)
+- 18-auth-ux-01-implementation-plan (9 KB)
 - 18-m6-detailed-implementation-plan (13 KB)
 - 19-m7-detailed-implementation-plan (9 KB)
 - 20-m8-detailed-implementation-plan (11 KB)
@@ -170,4 +171,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 34-wave-e-faster-ai-drafts-plan (27 KB)
 - 35-wave-f-draft-geocode-resilience-plan (25 KB)
 - 36-wave-g-suggestions-speed-plan (29 KB)
-- 37-wave-h-member-lifecycle-plan (18 KB)
+- 37-wave-h-member-lifecycle-plan (22 KB)
