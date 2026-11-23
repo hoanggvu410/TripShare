@@ -618,9 +618,11 @@ check User ACTIVE
    ↓
 check Trip exists
    ↓
+TripMemberRemoval có và iat * 1000 <= removedAt? → 403 MEMBER_REMOVED (Đợt H)
+   ↓
 check not already member
    ↓
-create TripMember(MEMBER)
+create TripMember(MEMBER) + delete TripMemberRemoval (một transaction)
 ```
 
 ## removeMember()
@@ -629,10 +631,13 @@ Chỉ OWNER.
 
 Không được remove OWNER.
 
+Chữ ký (Đợt H): `removeTripMember(ownerId, tripId, targetUserId, options: DepartureOptions)` với `DepartureOptions = { confirmBalance: boolean; readBalance: ReadMemberBalance }`. `trips` không import `expenses`: route trong `src/app` truyền `readMemberBalance` của expenses vào. Trong `authorize` của permission cutover, sau mọi kiểm tra quyền: số dư ≠ 0 mà `!confirmBalance` → `409 OUTSTANDING_BALANCE`. `readMemberBalance` đọc thường, không khóa dòng (cảnh báo chỉ để báo); tiền tệ không hỗ trợ hoặc số dư 0 → `null`.
+
 Action:
 
 ```text
 DELETE TripMember
+UPSERT TripMemberRemoval(tripId, userId, removedAt = now)
 ```
 
 Dữ liệu lịch sử của user không bị xóa:
@@ -652,6 +657,8 @@ Membership mất hiệu lực ngay từ request tiếp theo.
 Chỉ MEMBER.
 
 OWNER không được leave vì v1 chưa có transfer ownership.
+
+Chữ ký (Đợt H): `leaveTrip(userId, tripId, options: DepartureOptions)`, cùng cảnh báo số dư như `removeMember()`. Leave không ghi `TripMemberRemoval`.
 
 Action:
 

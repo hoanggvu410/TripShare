@@ -297,6 +297,19 @@ TripMember removed
 historical Expense/Comment/Place retained
 ```
 
+Đợt H (plan 37), integration `trip`/`expense` và E2E `trip-flow`/`expense-flow`:
+
+```text
+balance ≠ 0, no confirmBalance → 409 OUTSTANDING_BALANCE (leave and remove, both directions)
+confirmBalance=1 → 204; zero balance (incl. after a settlement payment) → no 409
+removed member + old invite → 403 MEMBER_REMOVED; invite issued after removal → joins, removal row deleted
+member who left + old invite → joins
+remove twice → removedAt upserted; trip delete cascades removal rows
+edit Expense with a former participant → OK; adding a former member → 422 INVALID_SPLIT
+OWNER edit/delete orphaned Expense → OK; OWNER on a current member's Expense → 403
+edit form keeps former members ("(left)") and does not overflow the dialog at 390 px
+```
+
 ## Place và itinerary read model
 
 ```text

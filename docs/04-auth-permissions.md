@@ -692,11 +692,15 @@ Rule:
 
 ```text
 Expense.createdBy == currentUser.id
+|| (TripMember(tripId, currentUser.id).role == OWNER
+    && TripMember(tripId, Expense.createdBy) không tồn tại)
 ```
 
 mới được update/delete.
 
-OWNER không có quyền override expense của user khác trong v1.
+OWNER chỉ xử lý được khoản chi **mồ côi**: người tạo đã rời hoặc bị xóa (Đợt H, plan 37 H-D4). Khoản chi của member còn trong trip vẫn chỉ người tạo sửa/xóa; người tạo vào lại trip thì lại chỉ người tạo. `createdBy` không bao giờ đổi. Membership của người tạo được đọc `FOR SHARE` trong cùng transaction, sau khóa User `FOR SHARE` → Trip `FOR UPDATE` → TripMember của actor.
+
+Khi sửa, chỉ người trả/người chia **được thêm mới** phải là member hiện tại (H-D5); người đã rời có sẵn trong khoản chi được giữ nguyên. Người đã rời hiện là `"{name} (left)"` (H-D3).
 
 ## 16.1 Settle-up: đánh dấu đã trả (FEAT-01 S4, S5, S8)
 
@@ -726,8 +730,10 @@ currentUser.id == fromUserId || currentUser.id == toUserId
 | Xem settlement | ✅ | ✅ |
 | Sửa expense của mình | ✅ | ✅ |
 | Xóa expense của mình | ✅ | ✅ |
-| Sửa expense người khác | ❌ | ❌ |
-| Xóa expense người khác | ❌ | ❌ |
+| Sửa expense người khác (người tạo còn trong trip) | ❌ | ❌ |
+| Xóa expense người khác (người tạo còn trong trip) | ❌ | ❌ |
+| Sửa expense mồ côi (người tạo đã rời/bị xóa) | ✅ | ❌ |
+| Xóa expense mồ côi (người tạo đã rời/bị xóa) | ✅ | ❌ |
 | Tick/bỏ tick giao dịch mà mình là payer hoặc payee (member hiện tại, `ACTIVE`) | ✅ | ✅ |
 | Tick/bỏ tick giao dịch của hai người khác | ❌ | ❌ |
 
@@ -921,7 +927,9 @@ Trình duyệt không gọi nhà cung cấp AI hay Photon. Log chỉ có model, 
 | `NOT_RESOURCE_OWNER` | 403 | cố sửa/xóa expense/comment không thuộc ownership của mình |
 | `SETTLEMENT_CHANGED` | 409 | tick một giao dịch không còn khớp danh sách gợi ý hiện tại (FEAT-01) |
 | `SETTLEMENT_PAYMENT_NOT_FOUND` | 404 | bỏ tick payment không thuộc Trip (FEAT-01) |
-| `OWNER_CANNOT_LEAVE` | 403 | OWNER cố leave trip |
+| `OWNER_CANNOT_LEAVE` | 409 | OWNER cố leave trip (code trả 409; doc ghi 403 trước Đợt H) |
+| `OUTSTANDING_BALANCE` | 409 | leave/remove khi số dư ≠ 0 mà chưa có `?confirmBalance=1` (Đợt H) |
+| `MEMBER_REMOVED` | 403 | người bị OWNER xóa dùng link mời tạo trước lúc bị xóa (Đợt H) |
 | `INVALID_INVITE_TOKEN` | 400 | signed invite không hợp lệ |
 | `INVITE_EXPIRED` | 400 | invite hết hạn |
 | `ALREADY_MEMBER` | 409 | user đã thuộc trip |
@@ -959,9 +967,11 @@ Expense tồn tại?
    ↓
 User còn thuộc Trip?
    ↓
-expense.createdBy == user.id?
+expense.createdBy == user.id, hoặc user là OWNER và người tạo không còn là member?
    ↓
 validate split
+   ↓
+người trả/người chia được thêm mới là member hiện tại?
    ↓
 update
 ```
@@ -1028,7 +1038,7 @@ IP lấy từ `x-forwarded-for` (phần tử đầu, do host đặt), rồi `x-r
 10. Password reset token phải one-time + expiry.
 11. Invite token phải signed + expiry.
 12. Realtime permission phải được cấp từ server dựa trên trạng thái DB hiện tại.
-13. OWNER không có quyền override ownership của Expense/Comment trong v1.
+13. OWNER không override ownership của Expense/Comment của member còn trong trip; ngoại lệ duy nhất: Expense mồ côi (người tạo không còn là member) do OWNER sửa/xóa (Đợt H, H-D4).
 14. PublicPlan read không được suy rộng thành quyền truy cập private Trip nguồn.
 15. Publish/clone chỉ lấy public-safe Plan data; không lấy expense/member/private comment.
 16. Public read và clone chỉ dùng `PUBLISHED` snapshot; hidden plan trả `404`.

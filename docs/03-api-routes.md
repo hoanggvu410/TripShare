@@ -519,8 +519,9 @@ Server phải:
 1. verify signature;
 2. verify expiration;
 3. lấy `tripId` từ token;
-4. kiểm tra user chưa là member;
-5. tạo `TripMember(role = MEMBER)`.
+4. nếu có `TripMemberRemoval(tripId, userId)` và `iat * 1000 <= removedAt` → `403 MEMBER_REMOVED` (Đợt H, plan 37 H-D6). Link tạo sau `removedAt` vẫn dùng được. Người tự rời không có dòng này nên link cũ vẫn dùng được;
+5. kiểm tra user chưa là member;
+6. tạo `TripMember(role = MEMBER)` và xóa dòng `TripMemberRemoval` (nếu có) trong cùng transaction.
 
 **Response `201`:**
 
@@ -539,6 +540,7 @@ Các error chính:
 - `INVITE_EXPIRED`
 - `ALREADY_MEMBER`
 - `TRIP_NOT_FOUND`
+- `MEMBER_REMOVED` (403, `You were removed from this trip. Ask the owner for a new invite link.`)
 
 ---
 
@@ -551,6 +553,10 @@ Xóa một MEMBER khỏi trip.
 OWNER không dùng route này để tự xóa chính mình.
 
 Việc remove membership không xóa tài khoản User hay dữ liệu lịch sử đã tạo trong trip; các expense/comment/place trước đó vẫn giữ tham chiếu tới User theo ERD.
+
+**Query:** `?confirmBalance=1` (Đợt H, plan 37 H-D2). Không có cờ này mà số dư của member ≠ 0 → `409 OUTSTANDING_BALANCE`, kiểm sau mọi kiểm tra quyền nên không che `FORBIDDEN`, `MEMBER_NOT_FOUND`, `OWNER_CANNOT_BE_REMOVED`. Message: `This member still owes {amount} {currency} in this trip.` hoặc `This member is still owed {amount} {currency} in this trip.` Khoản nợ vẫn nằm trong Settle up sau khi xóa.
+
+Xóa thành công ghi hoặc cập nhật `TripMemberRemoval(tripId, userId, removedAt = now)`: link mời tạo trước thời điểm đó không còn dùng được cho người này.
 
 **Response:** `204 No Content`.
 
@@ -566,7 +572,9 @@ OWNER không được leave ở v1 vì chưa hỗ trợ transfer ownership; mu�
 
 Không có notification/activity persistence khi member leave trong v1.
 
-Việc leave chỉ xóa `TripMember`; dữ liệu lịch sử user đã tạo trong trip không bị xóa theo.
+Việc leave chỉ xóa `TripMember`; dữ liệu lịch sử user đã tạo trong trip không bị xóa theo. Leave không ghi `TripMemberRemoval`, nên người tự rời vào lại được bằng link cũ còn hạn.
+
+**Query:** `?confirmBalance=1` (Đợt H). Không có cờ này mà số dư ≠ 0 → `409 OUTSTANDING_BALANCE`, message `You still owe {amount} {currency} in this trip.` hoặc `Other members still owe you {amount} {currency} in this trip.`
 
 **Response:** `204 No Content`.
 
@@ -574,6 +582,7 @@ Error đáng chú ý:
 
 ```text
 OWNER_CANNOT_LEAVE
+OUTSTANDING_BALANCE
 ```
 
 ---
@@ -1155,7 +1164,7 @@ Lấy chi tiết expense.
 
 Sửa expense.
 
-**Permission:** chỉ `Expense.createdBy`.
+**Permission:** `Expense.createdBy`; hoặc OWNER của trip khi `createdBy` không còn là member hiện tại (khoản chi mồ côi; Đợt H, plan 37 H-D4). Người tạo còn trong trip (kể cả đã rời rồi vào lại) thì chỉ người tạo. Vi phạm → `403 NOT_RESOURCE_OWNER`. OWNER sửa thì `createdBy` không đổi.
 
 Không phụ thuộc `planMode`.
 
@@ -1171,6 +1180,8 @@ Có thể sửa:
 
 Nếu thay đổi split-related field, service validate lại và cập nhật `Expense` + `ExpenseSplit` trong cùng transaction.
 
+Chỉ người trả/người chia **được thêm mới** so với bản trước phải là member hiện tại (plan 37 H-D5). Giữ nguyên người đã rời (làm payer hoặc người chia) thì được, kể cả khi đổi số tiền hoặc cách chia. Thêm người không còn là member → `422 INVALID_SPLIT`.
+
 **Response:** `200`.
 
 ---
@@ -1179,9 +1190,7 @@ Nếu thay đổi split-related field, service validate lại và cập nhật `
 
 Xóa expense.
 
-**Permission:** chỉ `Expense.createdBy`.
-
-OWNER không override expense của người khác.
+**Permission:** `Expense.createdBy`; hoặc OWNER khi `createdBy` không còn là member hiện tại (khoản chi mồ côi; Đợt H, H-D4). OWNER không override expense của member còn trong trip. Vi phạm → `403 NOT_RESOURCE_OWNER`.
 
 Không phụ thuộc `planMode`.
 
