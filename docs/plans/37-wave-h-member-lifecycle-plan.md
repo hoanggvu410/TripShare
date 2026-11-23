@@ -7,6 +7,7 @@
 - Cách làm: H1 backend thành viên (cảnh báo số dư phía server, bảng mới + migration, kiểm link); H2 backend khoản chi (chỉ kiểm người được thêm mới, OWNER xử lý khoản chi mồ côi, nhãn "(left)"); H3 frontend (hộp thoại có số tiền, nút sửa/xóa cho OWNER, thông báo link bị thu hồi).
 - Một migration chỉ thêm bảng, không đổi dữ liệu cũ. Phải áp dụng lên nhánh Neon **production trước khi push**. Không thêm dependency, không thêm dịch vụ.
 - Trạng thái: **FROZEN 2026-11-23**. User đã chốt cả 8 quyết định H-D1 đến H-D8 (H-D2, H-D3, H-D5, H-D8 theo đúng khuyến nghị, 2026-11-23). Task Contracts: `docs/agents/tasks/wh-contracts.md`.
+- **Kết quả 2026-11-23 (mục 7):** O1, H1, H2, H3, V1 (PASS kèm M1), H3b (sửa M1) và O2 xong trên `wave-h/wh`. Migration đã áp lên Neon production (user, `migrate status` up to date). Chưa push, chưa kiểm production.
 - Ước lượng: O1 0,5 ngày; H1 1,5 ngày; H2 1 ngày; H3 1,5 ngày; V1 + O2 0,5 ngày. Khoảng **5 ngày** (ước tính, chưa đo).
 
 - Task family: WH. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `20a1925`), **[Khuyến nghị]**, **[Cần duyệt]**, **[User đã chốt]**.
@@ -92,4 +93,18 @@ H1 và H2 không sửa chung file, nhưng chạy **lần lượt** vì chỉ m�
 
 ## 7. Kết quả
 
-Chưa bắt đầu.
+2026-11-23, nhánh `wave-h/wh`. Bằng chứng chi tiết: `docs/plans/wh-drafts/{h1,h2,h3,h3b}-handoff.md`, `v1-docs.md`.
+
+| Task | Commit               | Kết quả                                                                                                                                                                                                                                                                                              |
+| ---- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O1   | `edbf0fd`, `7269461` | Plan + contracts trên `main`; worktree `wave-h`; repo map tạo lại.                                                                                                                                                                                                                                   |
+| H1   | `c0cbc98`            | Bảng + migration, cảnh báo số dư phía server, `MEMBER_REMOVED`. Integration `trip` 16/16, `expense` 30/30, `plan` 14/14; unit 1054/1054.                                                                                                                                                             |
+| H2   | `3542e9f`            | Khoản chi mồ côi, chỉ kiểm người được thêm mới, nhãn `(left)`. Integration `expense` 36/36; toàn bộ 271/272 (1 lỗi realtime-auth chỉ khi chạy cả bộ, chạy riêng 10/10). Sửa một test M5 trái với H-D5.                                                                                               |
+| H3   | `51fdc6d`, `dcebb46` | Hộp thoại có số tiền, nút OWNER, thông báo link bị thu hồi. Unit 1073/1073; E2E `expense-flow` đạt. `trip-flow` còn khẳng định vào lại bằng link cũ: Orchestrator sửa thành link cũ bị từ chối, link mới vào được (1 passed).                                                                        |
+| V1   | `2aa8b68`            | **PASS** kèm M1 (Major): form sửa khoản chi bỏ người đã rời khỏi phần chia. Build đạt; toàn bộ integration 271/272 (lỗi còn lại là timeout mạng tới Liveblocks, chạy riêng 14/14); E2E `expense-flow`, `trip-flow`, `plan-flow` đạt. m1, m2, n1 được user chấp nhận.                                 |
+| H3b  | `6b0d328`            | Sửa M1 (user chọn cách 1): form giữ người trả/người chia đã rời với nhãn `(left)`. Agent treo trước khi chạy gates; Orchestrator hoàn tất, phát hiện và sửa lỗi tràn ngang 48 px ở 390 px (`fieldset` → `grid min-w-0 grid-cols-1`). Unit 116 file / 1078 test; E2E `expense-flow`, `trip-flow` đạt. |
+| O2   | (commit này)         | Docs dùng chung 02, 03, 04 (kèm sửa `OWNER_CANNOT_LEAVE` 403 → 409 theo code), 05, 09, 13.                                                                                                                                                                                                           |
+
+Rủi ro được user chấp nhận (2026-11-23): `acceptTripInvite` đọc dòng removal ngoài transaction tạo membership (race cùng mili giây, OWNER xóa lại được); `iat` theo giây (link tạo cùng giây với lúc xóa bị coi là cũ); xóa khoản chi chưa có bước xác nhận (có từ trước). Giới hạn đã biết: ở 390 px tên dài bị rút gọn nên `(left)` có thể bị cắt trong hàng của form sửa.
+
+Còn lại: push `main` (deploy), kiểm thử production theo `wh-contracts.md` WH-O2 bước 3, `plan-closeout`.

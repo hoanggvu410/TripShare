@@ -551,6 +551,18 @@ Index mới khác: `PublicPlan(status, likeCount DESC, id DESC)` cho "Most liked
 
 Index `(tripId, position)` và `(tripId, publishedPosition)`. Ảnh công khai của một PublicPlan là các `TripPhoto` của `sourceTripId` có `publishedPosition` khác null; clone không copy ảnh.
 
+## TripMemberRemoval (Đợt H, migration `20261123000000_trip_member_removal`)
+
+Ghi lại lần OWNER xóa một member, để link mời tạo trước lúc xóa không cho người đó vào lại (plan 37 H-D6). Người tự rời không có dòng nào.
+
+| Field | Type | Ràng buộc | Mô tả |
+|---|---|---|---|
+| tripId | String | PK (cùng userId), FK → Trip, `ON DELETE CASCADE` | |
+| userId | String | PK (cùng tripId), FK → User, `ON DELETE CASCADE` | User chỉ bị xóa mềm nên cascade không xảy ra trong thực tế |
+| removedAt | Timestamptz(3) | | App ghi `new Date()` (cùng đồng hồ với `iat` của token mời), không có default ở DB |
+
+Index `(userId)`. Xóa lại cùng người thì cập nhật `removedAt`. `acceptTripInvite` từ chối token có `iat * 1000 <= removedAt` (`403 MEMBER_REMOVED`); vào lại bằng link mới thì dòng này bị xóa trong cùng transaction tạo `TripMember`. Migration chỉ tạo bảng, không đổi dữ liệu cũ.
+
 ## RateLimitBucket (M9-B2)
 
 | Field | Type | Ràng buộc | Mô tả |

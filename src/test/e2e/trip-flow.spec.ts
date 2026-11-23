@@ -122,7 +122,20 @@ test("two users create, join, manage, remove, and reuse a generic Trip invite", 
   const tripId = new URL(tripUrl).pathname.split("/").pop();
   const denied = await memberPage.request.get(`/api/v1/trips/${tripId}`);
   expect(denied.status()).toBe(403);
+  // Plan 37 H-D6: the old link no longer works for someone the owner removed.
   await memberPage.goto(inviteUrl);
+  await memberPage.getByRole("button", { name: "Join trip" }).click();
+  await expect(
+    memberPage.getByText("You were removed from this trip. Ask the owner for a new invite link."),
+  ).toBeVisible();
+
+  // A link issued after the removal works. Invite tokens carry whole seconds, so wait past the
+  // removal second before creating it.
+  await ownerPage.waitForTimeout(1500);
+  await ownerPage.getByRole("button", { name: "Create invitation link" }).click();
+  const newInviteUrl = await ownerPage.getByLabel("Trip invitation link").inputValue();
+  expect(newInviteUrl).not.toBe(inviteUrl);
+  await memberPage.goto(newInviteUrl);
   await memberPage.getByRole("button", { name: "Join trip" }).click();
   await expect(memberPage.getByRole("heading", { name: "Hoi An Weekend" }).first()).toBeVisible();
 

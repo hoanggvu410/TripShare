@@ -93,6 +93,7 @@ export default async function TripExpensesPage({
           <ExpenseDashboard
             tripId={tripId}
             currentUserId={user.id}
+            isOwner={trip.currentUserRole === "OWNER"}
             currency={trip.currency}
             members={members.map((member) => ({
               userId: member.userId,

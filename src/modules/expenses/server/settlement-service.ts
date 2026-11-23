@@ -98,6 +98,59 @@ export async function readTripSettlement(
   };
 }
 
+/** Structurally equal to `MemberBalance` in `trips/server/member-service.ts` (plan 37 §4.1). */
+export interface MemberBalance {
+  /** Signed decimal, never zero: > 0 the member is owed, < 0 the member owes. */
+  balance: string;
+  currency: string;
+}
+
+/**
+ * One member's live balance (Expenses plus SettlementPayments, the same sums as
+ * `calculateSettlement`) for the departure warning (plan 37 H-D2). Plain reads, no row locks: the
+ * warning informs, it is not an invariant. Unsupported Trip currency or a zero balance → null.
+ */
+export async function readMemberBalance(
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+  userId: string,
+): Promise<MemberBalance | null> {
+  const trip = await transaction.trip.findUnique({
+    where: { id: tripId },
+    select: { currency: true },
+  });
+  if (!trip) return null;
+  const { currency } = trip;
+  try {
+    currencyPrecision(currency);
+  } catch {
+    return null;
+  }
+  const [paid, splits, sent, received] = await Promise.all([
+    transaction.expense.findMany({ where: { tripId, paidBy: userId }, select: { amount: true } }),
+    transaction.expenseSplit.findMany({
+      where: { userId, expense: { tripId } },
+      select: { amount: true },
+    }),
+    transaction.settlementPayment.findMany({
+      where: { tripId, fromUserId: userId },
+      select: { amount: true },
+    }),
+    transaction.settlementPayment.findMany({
+      where: { tripId, toUserId: userId },
+      select: { amount: true },
+    }),
+  ]);
+  const sum = (rows: Array<{ amount: Prisma.Decimal }>, allowZero = false) =>
+    rows.reduce(
+      (total, row) => total + decimalToMinorUnits(row.amount.toString(), currency, { allowZero }),
+      0n,
+    );
+  const balance = sum(paid) - sum(splits, true) + sum(sent) - sum(received);
+  if (balance === 0n) return null;
+  return { balance: minorUnitsToDecimalString(balance, currency), currency };
+}
+
 export async function getSettlement(userId: string, tripId: string): Promise<SettlementDto> {
   return prisma.$transaction(
     async (transaction) => {

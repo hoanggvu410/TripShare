@@ -66,6 +66,7 @@ model User {
   publicPlanLikes    PublicPlanLike[]
   publicPlanComments PublicPlanComment[] @relation("PublicPlanCommentAuthor")
   tripPhotos         TripPhoto[]         @relation("TripPhotoUploader")
+  tripMemberRemovals TripMemberRemoval[]
 
   @@index([status])
 }
@@ -97,6 +98,7 @@ model Trip {
   expenses                 Expense[]
   settlementPayments       SettlementPayment[]
   photos                   TripPhoto[]
+  memberRemovals           TripMemberRemoval[]
 
   @@index([createdBy])
   @@index([updatedAt, id])
@@ -375,4 +377,19 @@ model TripPhoto {
 
   @@index([tripId, position])
   @@index([tripId, publishedPosition])
+}
+
+/// Wave H (plan 37 H-D6, H-D8): the OWNER removed this user from the Trip at `removedAt`. Invite
+/// links issued at or before that instant are refused (MEMBER_REMOVED); a later link deletes the
+/// row on join. Leaving never writes a row. `removedAt` is set by the app (`new Date()`), the same
+/// clock as the invite `iat`, never by a database default.
+model TripMemberRemoval {
+  tripId    String
+  userId    String
+  removedAt DateTime @db.Timestamptz(3)
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([tripId, userId])
+  @@index([userId])
 }

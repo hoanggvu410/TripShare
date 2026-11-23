@@ -2,12 +2,13 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ExpenseDashboard } from "@/modules/expenses/ui/expense-dashboard";
+import { ExpenseDashboard, canEditExpense } from "@/modules/expenses/ui/expense-dashboard";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 
 const props = {
   tripId: "trip-1",
   currentUserId: "user-1",
+  isOwner: false,
   currency: "VND",
   members: [{ userId: "user-1", name: "Linh" }],
   names: { "user-1": "Linh" },
@@ -232,5 +233,199 @@ describe("Expense dashboard", () => {
 
     expect(await screen.findByText("Dinner", { exact: true })).toBeVisible();
     expect(screen.getByText("Updating expenses…")).toBeVisible();
+  });
+
+  describe("who may edit an expense (plan 37 H-D4)", () => {
+    const members = [
+      { userId: "user-1", name: "Linh" },
+      { userId: "user-2", name: "Mai" },
+    ];
+
+    it.each([
+      ["the creator", "user-1", false, true],
+      ["the owner, for a current member's expense", "user-2", true, false],
+      ["the owner, once the creator has left", "user-3", true, true],
+      ["a member, once the creator has left", "user-3", false, false],
+      ["a member, for another member's expense", "user-2", false, false],
+    ] as const)("%s", (_label, createdBy, isOwner, expected) => {
+      expect(canEditExpense(createdBy, "user-1", isOwner, members)).toBe(expected);
+    });
+
+    const orphan: ExpenseDto = {
+      id: "expense-9",
+      tripId: "trip-1",
+      paidBy: "user-3",
+      createdBy: "user-3",
+      amount: "300000",
+      description: "Taxi",
+      category: null,
+      splitType: "EQUAL",
+      expenseDate: "2026-11-12T12:00:00.000Z",
+      createdAt: "2026-11-12T12:00:00.000Z",
+      splits: [
+        { userId: "user-1", amount: "150000", percentage: null },
+        { userId: "user-3", amount: "150000", percentage: null },
+      ],
+    };
+    const ownedByMai: ExpenseDto = {
+      ...orphan,
+      id: "expense-8",
+      paidBy: "user-2",
+      createdBy: "user-2",
+      description: "Ferry",
+    };
+    const orphanProps = {
+      ...props,
+      members,
+      names: { "user-1": "Linh", "user-2": "Mai", "user-3": "Bao (left)" },
+      initialExpenses: [orphan, ownedByMai],
+    };
+
+    it("gives the owner the menu for an orphaned expense only, and deletes it", async () => {
+      const user = userEvent.setup();
+      const fetchMock = vi.fn<typeof fetch>(async (_input, init) =>
+        init?.method === "DELETE"
+          ? new Response(null, { status: 204 })
+          : new Promise<Response>(() => {}),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      render(<ExpenseDashboard {...orphanProps} isOwner />);
+
+      expect(screen.queryByRole("button", { name: /Edit expense Ferry/ })).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Edit expense Taxi/ }));
+      await user.click(screen.getByRole("button", { name: "Delete expense" }));
+
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith("/api/v1/trips/trip-1/expenses/expense-9", {
+          method: "DELETE",
+        }),
+      );
+    });
+
+    describe("former members in the edit form (V1 M1)", () => {
+      const sentBody = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) => {
+        const call = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+        return JSON.parse(String(call?.[1]?.body)) as {
+          paidBy: string;
+          description: string;
+          splits: Array<{ userId: string; amount?: string; percentage?: number }>;
+        };
+      };
+      const stub = () => {
+        const fetchMock = vi.fn<typeof fetch>(async (_input, init) =>
+          init?.method === "PATCH"
+            ? Response.json(orphan, { status: 200 })
+            : new Promise<Response>(() => {}),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+        return fetchMock;
+      };
+      const openTaxi = async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.click(screen.getByRole("button", { name: /Edit expense Taxi/ }));
+        return screen.getByRole("dialog", { name: "Edit expense" });
+      };
+
+      it("lists the former participant checked and the former payer selected; an unchanged save keeps the split", async () => {
+        const user = userEvent.setup();
+        const fetchMock = stub();
+        render(<ExpenseDashboard {...orphanProps} isOwner />);
+        const dialog = await openTaxi(user);
+        expect(within(dialog).getByRole("checkbox", { name: /Bao \(left\)/ })).toBeChecked();
+        expect(within(dialog).getByRole("combobox", { name: "Paid by" })).toHaveValue("user-3");
+        expect(within(dialog).getAllByText(/Bao \(left\)/)).toHaveLength(3);
+        await user.type(within(dialog).getByRole("textbox", { name: /^Expense$/ }), "!");
+        await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        const body = sentBody(fetchMock);
+        expect(body.paidBy).toBe("user-3");
+        expect(body.description).toBe("Taxi!");
+        expect(body.splits).toEqual([{ userId: "user-1" }, { userId: "user-3" }]);
+      });
+
+      it.each([
+        ["PERCENTAGE", { percentage: 50 }],
+        ["CUSTOM", { amount: "150000" }],
+      ] as const)("keeps the former member's %s value", async (splitType, extra) => {
+        const user = userEvent.setup();
+        const fetchMock = stub();
+        const custom: ExpenseDto = {
+          ...orphan,
+          splitType,
+          splits: [
+            {
+              userId: "user-1",
+              amount: "150000",
+              percentage: splitType === "PERCENTAGE" ? 50 : null,
+            },
+            {
+              userId: "user-3",
+              amount: "150000",
+              percentage: splitType === "PERCENTAGE" ? 50 : null,
+            },
+          ],
+        };
+        render(<ExpenseDashboard {...orphanProps} initialExpenses={[custom]} isOwner />);
+        const dialog = await openTaxi(user);
+        const label = splitType === "PERCENTAGE" ? "Percentage" : "Amount";
+        expect(within(dialog).getByLabelText(`${label} for Bao (left)`)).toHaveValue(
+          String(Object.values(extra)[0]),
+        );
+        await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        expect(sentBody(fetchMock).splits).toContainEqual({ userId: "user-3", ...extra });
+      });
+
+      it("removes the former member when unchecked, and allows re-checking", async () => {
+        const user = userEvent.setup();
+        const fetchMock = stub();
+        render(<ExpenseDashboard {...orphanProps} isOwner />);
+        const dialog = await openTaxi(user);
+        const box = within(dialog).getByRole("checkbox", { name: /Bao \(left\)/ });
+        await user.click(box);
+        expect(box).not.toBeChecked();
+        await user.click(box);
+        expect(box).toBeChecked();
+        await user.click(box);
+        await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        expect(sentBody(fetchMock).splits).toEqual([{ userId: "user-1" }]);
+      });
+
+      it("does not offer the former member in a new expense or an unrelated edit", async () => {
+        const user = userEvent.setup();
+        render(
+          <ExpenseDashboard
+            {...orphanProps}
+            initialExpenses={[
+              orphan,
+              {
+                ...ownedByMai,
+                createdBy: "user-1",
+                splits: [
+                  { userId: "user-1", amount: "150000", percentage: null },
+                  { userId: "user-2", amount: "150000", percentage: null },
+                ],
+              },
+            ]}
+            isOwner
+          />,
+        );
+        await user.click(screen.getByRole("button", { name: "Add expense" }));
+        let dialog = screen.getByRole("dialog", { name: "Add expense" });
+        expect(within(dialog).queryByRole("checkbox", { name: /Bao/ })).not.toBeInTheDocument();
+        expect(within(dialog).queryByRole("option", { name: /Bao/ })).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+        await user.click(screen.getByRole("button", { name: /Edit expense Ferry/ }));
+        dialog = screen.getByRole("dialog", { name: "Edit expense" });
+        expect(within(dialog).queryByRole("checkbox", { name: /Bao/ })).not.toBeInTheDocument();
+        expect(within(dialog).queryByRole("option", { name: /Bao/ })).not.toBeInTheDocument();
+      });
+    });
+
+    it("gives a member no menu for an orphaned expense", () => {
+      render(<ExpenseDashboard {...orphanProps} />);
+      expect(screen.getByText("Taxi")).toBeVisible();
+      expect(screen.queryByRole("button", { name: /Edit expense/ })).not.toBeInTheDocument();
+    });
   });
 });

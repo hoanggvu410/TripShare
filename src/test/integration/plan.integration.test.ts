@@ -156,7 +156,10 @@ describe("M3 PostgreSQL Place, Comment, and itinerary read model", () => {
     await expect(deleteComment(owner.id, trip.id, place.id, comment.id)).rejects.toMatchObject({
       status: 403,
     });
-    await removeTripMember(owner.id, trip.id, member.id);
+    await removeTripMember(owner.id, trip.id, member.id, {
+      confirmBalance: true,
+      readBalance: async () => null,
+    });
     expect((await listComments(owner.id, trip.id, place.id))[0].author.userId).toBe(member.id);
     await expect(deleteComment(member.id, trip.id, place.id, comment.id)).rejects.toMatchObject({
       status: 403,
@@ -171,7 +174,10 @@ describe("M3 PostgreSQL Place, Comment, and itinerary read model", () => {
   it("preserves historical Place authors after removal and rejects disabled members", async () => {
     const { owner, member, trip } = await fixture();
     const place = await createPlace(member.id, trip.id, placeInput);
-    await removeTripMember(owner.id, trip.id, member.id);
+    await removeTripMember(owner.id, trip.id, member.id, {
+      confirmBalance: true,
+      readBalance: async () => null,
+    });
     expect((await prisma.place.findUniqueOrThrow({ where: { id: place.id } })).addedBy).toBe(
       member.id,
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Link2, LogOut, Trash2 } from "lucide-react";
 
@@ -15,14 +15,30 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/ui/dialog";
+import { formatMoney } from "@/shared/money/format-money";
+
+class RequestError extends Error {
+  readonly code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+  }
+}
 
 async function request(path: string, method: string) {
   const response = await fetch(path, { method });
   const payload =
     response.status === 204
       ? null
-      : ((await response.json()) as { inviteUrl?: string; error?: { message?: string } });
-  if (!response.ok) throw new Error(payload?.error?.message ?? "Could not complete this action.");
+      : ((await response.json()) as {
+          inviteUrl?: string;
+          error?: { code?: string; message?: string };
+        });
+  if (!response.ok)
+    throw new RequestError(
+      payload?.error?.message ?? "Could not complete this action.",
+      payload?.error?.code,
+    );
   return payload;
 }
 
@@ -84,29 +100,87 @@ export function InviteLinkButton({ tripId }: { tripId: string }) {
   );
 }
 
+/** Plan 37 H-D1: a member's settlement balance. `amount` is absolute; `direction` says who owes. */
+export interface MemberBalanceView {
+  amount: string;
+  currency: string;
+  direction: "owes" | "owed";
+}
+
+type Router = ReturnType<typeof useRouter>;
+
+/**
+ * Shared submit logic of the leave and remove dialogs. A known balance, or a 409
+ * OUTSTANDING_BALANCE from the server (the page did not know it), turns the confirm button into
+ * the "anyway" variant, which sends `?confirmBalance=1`.
+ */
+function useDeparture(
+  path: string,
+  method: string,
+  balance: MemberBalanceView | undefined,
+  fallback: string,
+  onDone: (router: Router) => void,
+) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
+  const [balanceReported, setBalanceReported] = useState(false);
+  const confirm = Boolean(balance) || balanceReported;
+  async function submit() {
+    setPending(true);
+    setError(undefined);
+    try {
+      await request(confirm ? `${path}?confirmBalance=1` : path, method);
+      onDone(router);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : fallback);
+      if (caught instanceof RequestError && caught.code === "OUTSTANDING_BALANCE") {
+        setBalanceReported(true);
+        router.refresh();
+      }
+      setPending(false);
+    }
+  }
+  return { pending, error, confirm, submit };
+}
+
+/** Ids for the dialog description; the balance warning sits outside the header (full width). */
+function useDescribedBy(balance: MemberBalanceView | undefined) {
+  const description = useId();
+  const warning = useId();
+  return { description, warning, describedBy: balance ? `${description} ${warning}` : description };
+}
+
+function BalanceWarning({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p
+      id={id}
+      className="text-pretty rounded-control bg-coral-soft px-4 py-3 text-sm font-semibold leading-6 text-foreground"
+    >
+      {children}
+    </p>
+  );
+}
+
 export function RemoveMemberButton({
   tripId,
   userId,
   name,
+  balance,
 }: {
   tripId: string;
   userId: string;
   name: string;
+  balance?: MemberBalanceView;
 }) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
-  async function remove() {
-    setPending(true);
-    setError(undefined);
-    try {
-      await request(`/api/v1/trips/${tripId}/members/${userId}`, "DELETE");
-      router.refresh();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not remove the member.");
-      setPending(false);
-    }
-  }
+  const { pending, error, confirm, submit } = useDeparture(
+    `/api/v1/trips/${tripId}/members/${userId}`,
+    "DELETE",
+    balance,
+    "Could not remove the member.",
+    (router) => router.refresh(),
+  );
+  const ids = useDescribedBy(balance);
   return (
     <>
       <Dialog>
@@ -123,11 +197,21 @@ export function RemoveMemberButton({
             </span>
           </Button>
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent aria-describedby={ids.describedBy}>
           <DialogHeader>
             <DialogTitle>Remove {name} from the trip?</DialogTitle>
-            <DialogDescription>They lose access right away. Their account stays.</DialogDescription>
+            <DialogDescription id={ids.description}>
+              They lose access right away. Their account stays.{" "}
+              {"They can't rejoin with an old invite link."}
+            </DialogDescription>
           </DialogHeader>
+          {balance ? (
+            <BalanceWarning id={ids.warning}>
+              {name} {balance.direction === "owes" ? "still owes" : "is still owed"}{" "}
+              {formatMoney(balance.amount, balance.currency)}. It stays in Settle up after they
+              leave.
+            </BalanceWarning>
+          ) : null}
           {error ? (
             <p role="alert" className="text-sm text-foreground">
               {error}
@@ -139,8 +223,8 @@ export function RemoveMemberButton({
                 Cancel
               </Button>
             </DialogClose>
-            <Button variant="destructive" onClick={remove} disabled={pending}>
-              {pending ? "Removing…" : "Remove member"}
+            <Button variant="destructive" onClick={submit} disabled={pending}>
+              {pending ? "Removing…" : confirm ? "Remove anyway" : "Remove member"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -149,22 +233,24 @@ export function RemoveMemberButton({
   );
 }
 
-export function LeaveTripButton({ tripId }: { tripId: string }) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string>();
-  async function leave() {
-    setPending(true);
-    setError(undefined);
-    try {
-      await request(`/api/v1/trips/${tripId}/leave`, "POST");
+export function LeaveTripButton({
+  tripId,
+  balance,
+}: {
+  tripId: string;
+  balance?: MemberBalanceView;
+}) {
+  const { pending, error, confirm, submit } = useDeparture(
+    `/api/v1/trips/${tripId}/leave`,
+    "POST",
+    balance,
+    "Could not leave the trip.",
+    (router) => {
       router.push("/trips");
       router.refresh();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not leave the trip.");
-      setPending(false);
-    }
-  }
+    },
+  );
+  const ids = useDescribedBy(balance);
   return (
     <>
       <Dialog>
@@ -174,13 +260,20 @@ export function LeaveTripButton({ tripId }: { tripId: string }) {
             Leave trip
           </Button>
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent aria-describedby={ids.describedBy}>
           <DialogHeader>
             <DialogTitle>Leave this trip?</DialogTitle>
-            <DialogDescription>
+            <DialogDescription id={ids.description}>
               You lose access right away. An invite link lets you rejoin.
             </DialogDescription>
           </DialogHeader>
+          {balance ? (
+            <BalanceWarning id={ids.warning}>
+              {balance.direction === "owes" ? "You still owe" : "Others still owe you"}{" "}
+              {formatMoney(balance.amount, balance.currency)}. It stays in Settle up after you
+              leave.
+            </BalanceWarning>
+          ) : null}
           {error ? (
             <p role="alert" className="text-sm text-foreground">
               {error}
@@ -192,8 +285,8 @@ export function LeaveTripButton({ tripId }: { tripId: string }) {
                 Cancel
               </Button>
             </DialogClose>
-            <Button variant="destructive" onClick={leave} disabled={pending}>
-              {pending ? "Leaving…" : "Leave trip"}
+            <Button variant="destructive" onClick={submit} disabled={pending}>
+              {pending ? "Leaving…" : confirm ? "Leave anyway" : "Leave trip"}
             </Button>
           </DialogFooter>
         </DialogContent>
