@@ -106,8 +106,24 @@ function freshDraft(members: ExpenseMemberOption[], currentUserId: string): Draf
   };
 }
 
-function editDraft(expense: ExpenseDto, members: ExpenseMemberOption[]): Draft {
+/**
+ * Plan 37 H-D5 / V1 M1: people an Expense references (payer or split) who are no longer members.
+ * They exist for that edit only; `names` already carries "{name} (left)" or "Former member".
+ */
+function formerMembersOf(
+  expense: ExpenseDto | null,
+  members: ExpenseMemberOption[],
+  names: Record<string, string>,
+): ExpenseMemberOption[] {
+  if (!expense) return [];
   const currentIds = new Set(members.map((member) => member.userId));
+  const ids = [expense.paidBy, ...expense.splits.map((split) => split.userId)];
+  return [...new Set(ids)]
+    .filter((id) => !currentIds.has(id))
+    .map((userId) => ({ userId, name: names[userId] ?? "Former member" }));
+}
+
+function editDraft(expense: ExpenseDto): Draft {
   return {
     paidBy: expense.paidBy,
     amount: expense.amount,
@@ -115,7 +131,7 @@ function editDraft(expense: ExpenseDto, members: ExpenseMemberOption[]): Draft {
     category: expense.category ?? "",
     splitType: expense.splitType,
     expenseDate: localDateTime(new Date(expense.expenseDate)),
-    participants: expense.splits.map((split) => split.userId).filter((id) => currentIds.has(id)),
+    participants: expense.splits.map((split) => split.userId),
     values: Object.fromEntries(
       expense.splits.map((split) => [
         split.userId,
@@ -213,6 +229,9 @@ export function ExpenseDashboard({
   const [pageError, setPageError] = React.useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = React.useState("all");
   const base = `/api/v1/trips/${encodeURIComponent(tripId)}`;
+  const formerMembers = formerMembersOf(editing, members, names);
+  const formerPayer = formerMembers.find((member) => member.userId === editing?.paidBy);
+  const participantRows = [...members, ...formerMembers];
   const canEdit = (expense: ExpenseDto) =>
     canEditExpense(expense.createdBy, currentUserId, isOwner, members);
 
@@ -227,7 +246,7 @@ export function ExpenseDashboard({
     if (!canEdit(expense)) return;
     setOtherCategory(false);
     setEditing(expense);
-    setDraft(editDraft(expense, members));
+    setDraft(editDraft(expense));
     setError(null);
     setOpen(true);
   };
@@ -647,6 +666,9 @@ export function ExpenseDashboard({
                       {member.userId === currentUserId ? `${member.name} (you)` : member.name}
                     </option>
                   ))}
+                  {formerPayer ? (
+                    <option value={formerPayer.userId}>{formerPayer.name}</option>
+                  ) : null}
                 </select>
               </div>
             </div>
@@ -735,9 +757,12 @@ export function ExpenseDashboard({
                 ))}
               </div>
             </div>
-            <fieldset className="grid">
+            {/* A fieldset defaults to min-width: min-content and an implicit grid column to auto;
+                both defeat `truncate` on long names such as "{name} (left)" and push the rows past
+                the dialog at 390 px. grid-cols-1 is minmax(0, 1fr). */}
+            <fieldset className="grid min-w-0 grid-cols-1">
               <legend className="mb-1 text-sm font-semibold">People sharing this expense</legend>
-              {members.map((member) => {
+              {participantRows.map((member) => {
                 const selected = draft.participants.includes(member.userId);
                 return (
                   <div

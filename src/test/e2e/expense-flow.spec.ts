@@ -190,12 +190,36 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   await expect(ownerPage.getByText(/-101\s*₫/).first()).toBeVisible();
   // H-D3: the former member is labelled; H-D4: the owner may delete their Expense.
   await expect(ownerPage.getByText(/Expense Member \(left\)/).first()).toBeVisible();
+  // V1 M1: editing the description keeps the former member in the split, balances unchanged.
   await ownerPage.getByRole("button", { name: "Edit expense Dinner" }).click();
+  const orphanEdit = ownerPage.getByRole("dialog", { name: "Edit expense" });
+  await expect(orphanEdit.getByRole("checkbox", { name: /Expense Member \(left\)/ })).toBeChecked();
+  // The "(left)" row must not widen the dialog on a phone.
+  await ownerPage.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      orphanEdit.evaluate((dialog) => {
+        const right = dialog.getBoundingClientRect().right;
+        return [...dialog.querySelectorAll("*")]
+          .filter((node) => node.getBoundingClientRect().right > right + 1)
+          .map((node) => `${node.tagName}.${String(node.className).slice(0, 60)}`);
+      }),
+    )
+    .toEqual([]);
+  await ownerPage.setViewportSize({ width: 1280, height: 720 });
+  await orphanEdit.getByRole("textbox", { name: "Expense", exact: true }).fill("Dinner out");
+  await orphanEdit.getByRole("button", { name: "Save changes" }).click();
+  await expect(orphanEdit).toHaveCount(0);
+  await expect(ownerPage.getByText("Dinner out", { exact: true })).toBeVisible();
+  await expect(ownerPage.getByText(/-101\s*₫/).first()).toBeVisible();
+  await ownerPage.getByText("View split").first().click();
+  await expect(ownerPage.getByText(/Expense Member \(left\)/).first()).toBeVisible();
+  await ownerPage.getByRole("button", { name: "Edit expense Dinner out" }).click();
   await ownerPage
     .getByRole("dialog", { name: "Edit expense" })
     .getByRole("button", { name: "Delete expense" })
     .click();
-  await expect(ownerPage.getByText("Dinner", { exact: true })).toHaveCount(0);
+  await expect(ownerPage.getByText("Dinner out", { exact: true })).toHaveCount(0);
   await ownerPage.setViewportSize({ width: 390, height: 844 });
   await expect(
     ownerPage.getByRole("heading", { name: "Shared expenses", exact: true }),
