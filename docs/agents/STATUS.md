@@ -45,7 +45,7 @@ verify-email waiting tab does not detect verification (plan 30 §7) · missing p
 | Worktree                                         | Branch                                                  | State                                             |
 | ------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------- |
 | `D:/tripshare`                                   | `main`                                                  | merged Wave H (`53865d3`); pushed                 |
-| `wave-h`                                         | `wave-h/wh`                                             | merged into `main`; removable                     |
+| (removed 2026-11-23)                             | `wave-h/wh`                                             | merged into `main`; worktree deleted, branch kept |
 | `wave-e`, `wave-d`, `wave-c`, `wave-b`, `wave-a` | `wave-e/we`, `wave-d/wd`, `wave-c/wc`, `wb-f4/…`, `wa-f/integration` | merged into `main`; removable        |
 | `wa-a4`, `wa-a5`                                 | `wa-f1/…`, `wa-f2/…`                                    | merged into `main`; removable                     |
 | `wa-a2`, `wa-a3`, `b6`, `ai-01`                  | old agent/ai branches                                   | merged earlier; removable with the user's consent |
