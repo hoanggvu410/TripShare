@@ -392,12 +392,7 @@ export function ExpenseDashboard({
               button, the AI launcher owns the bottom-right corner. The --primary edge is
               the fill colour in light theme and lifts the fill off the dark cell (3:1). */}
           <dd className="mt-4">
-            <Button
-              id={addButtonId}
-              size="lg"
-              className="w-full sm:w-auto"
-              onClick={openAdd}
-            >
+            <Button id={addButtonId} size="lg" className="w-full sm:w-auto" onClick={openAdd}>
               <Plus aria-hidden="true" /> Add expense
             </Button>
           </dd>
