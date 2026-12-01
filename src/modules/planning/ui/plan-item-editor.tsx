@@ -195,7 +195,7 @@ export function PlanItemEditor({
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)] gap-3">
+      <div className="mt-4 grid gap-3 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)]">
         <BoardSelect
           id={`edit-day-${itemId}`}
           label="Day"
