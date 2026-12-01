@@ -235,6 +235,10 @@ export function ExpenseDashboard({
   const canEdit = (expense: ExpenseDto) =>
     canEditExpense(expense.createdBy, currentUserId, isOwner, members);
 
+  // Shared Button takes no ref, so focus return finds the buttons by id.
+  const addButtonId = React.useId();
+  const emptyAddId = React.useId();
+  const openedFromEmpty = React.useRef(false);
   const openAdd = () => {
     setOtherCategory(false);
     setEditing(null);
@@ -368,17 +372,12 @@ export function ExpenseDashboard({
 
   return (
     <section className={cn("mt-7", className)} aria-labelledby="expenses-heading" {...props}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <h2
-          id="expenses-heading"
-          className="font-display text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl"
-        >
-          Shared expenses
-        </h2>
-        <Button size="lg" className="w-full sm:w-auto" onClick={openAdd}>
-          <Plus aria-hidden="true" /> Add expense
-        </Button>
-      </div>
+      <h2
+        id="expenses-heading"
+        className="font-display text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl"
+      >
+        Shared expenses
+      </h2>
 
       <dl className="mt-6 grid grid-cols-2 rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] lg:grid-cols-3">
         <div className="col-span-2 px-5 py-4 shadow-[inset_0_-1px_0_var(--border)] lg:col-span-1 lg:px-6 lg:py-5 lg:shadow-none">
@@ -388,6 +387,19 @@ export function ExpenseDashboard({
           </dd>
           <dd className="mt-1.5 text-[0.8125rem] text-muted-foreground">
             {plural(expenses.length, "expense")} recorded
+          </dd>
+          {/* Plan 38 I-D11: the main action sits with the total it changes; no floating
+              button, the AI launcher owns the bottom-right corner. The --primary edge is
+              the fill colour in light theme and lifts the fill off the dark cell (3:1). */}
+          <dd className="mt-4">
+            <Button
+              id={addButtonId}
+              size="lg"
+              className="w-full shadow-[inset_0_0_0_1.5px_var(--primary)] sm:w-auto"
+              onClick={openAdd}
+            >
+              <Plus aria-hidden="true" /> Add expense
+            </Button>
           </dd>
         </div>
         <div className="px-5 py-4 lg:px-6 lg:py-5 lg:shadow-[inset_1px_0_0_var(--border)]">
@@ -617,16 +629,38 @@ export function ExpenseDashboard({
               <h3 className="mt-4 text-lg font-bold">
                 {expenses.length ? "No expenses in this category" : "No expenses yet"}
               </h3>
-              <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                {expenses.length ? "Try another category." : "Add the first one."}
-              </p>
+              {expenses.length ? (
+                <p className="mt-2 max-w-sm text-sm text-muted-foreground">Try another category.</p>
+              ) : (
+                <Button
+                  id={emptyAddId}
+                  variant="secondary"
+                  className="mt-5"
+                  onClick={() => {
+                    openedFromEmpty.current = true;
+                    openAdd();
+                  }}
+                >
+                  <Plus aria-hidden="true" /> Add the first expense
+                </Button>
+              )}
             </Card>
           )}
         </div>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent
+          className="max-h-[90vh] overflow-y-auto"
+          onCloseAutoFocus={(event) => {
+            // The empty-state button is gone once the first expense is saved.
+            if (openedFromEmpty.current && !document.getElementById(emptyAddId)) {
+              event.preventDefault();
+              document.getElementById(addButtonId)?.focus();
+            }
+            openedFromEmpty.current = false;
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{editing ? "Edit expense" : "Add expense"}</DialogTitle>
             <DialogDescription>Who paid and how to split it.</DialogDescription>
