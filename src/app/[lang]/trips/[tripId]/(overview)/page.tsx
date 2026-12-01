@@ -1,0 +1,93 @@
+import type { Metadata } from "next";
+import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { TripAttribution } from "@/modules/trips/ui/trip-attribution";
+import { TripOverviewBento } from "@/app/[lang]/trips/[tripId]/_components/overview/trip-overview-bento";
+import { todayInHoChiMinh } from "@/app/[lang]/trips/[tripId]/_components/overview/trip-overview-data";
+import { formatCalendarRange } from "@/shared/format/date";
+import { PageContainer } from "@/shared/layout/page-container";
+import { TripHeader } from "@/modules/trips/ui/trip-header";
+import {
+  TripWorkspaceTabs,
+  TripWorkspaceTopBar,
+} from "@/app/[lang]/trips/[tripId]/_components/workspace/trip-workspace-shell";
+import {
+  loadTripWorkspaceCounts,
+  tripSupportsExpenses,
+} from "@/app/[lang]/trips/[tripId]/_components/workspace/workspace-counts";
+import { requireCurrentUser } from "@/modules/identity/session";
+import { listExpenses } from "@/modules/expenses/server";
+import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
+import { listTripMembers, listTripPhotos, getTripForUser } from "@/modules/trips/server";
+import { TripPhotosPanel } from "@/app/[lang]/trips/[tripId]/_components/overview/trip-photos-panel";
+import { isPhotoStorageEnabled } from "@/shared/storage/photo-storage";
+
+export const metadata: Metadata = { title: "Trip Overview · TripShare" };
+
+export default async function TripOverviewPage({
+  params,
+}: {
+  params: Promise<{ tripId: string }>;
+}) {
+  const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+  const [trip, members, itinerary, places, photos] = await Promise.all([
+    getTripForUser(user.id, tripId),
+    listTripMembers(user.id, tripId),
+    getMaterializedItinerary(user.id, tripId),
+    listPlaces(user.id, tripId),
+    listTripPhotos(user.id, tripId),
+  ]);
+  const expenses = tripSupportsExpenses(trip.currency) ? await listExpenses(user.id, tripId) : null;
+  const routeBase: `/trips/${string}` = `/trips/${tripId}`;
+  const counts = await loadTripWorkspaceCounts(
+    user.id,
+    { id: tripId, currency: trip.currency },
+    { places, expenses, members },
+  );
+
+  return (
+    <>
+      <GlobalNavbar
+        activeHref={routeBase}
+        newTripHref="/trips/new"
+        profileHref="/profile"
+        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+      />
+      <PageContainer as="main" className="pb-24">
+        <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
+        <TripHeader
+          className="pt-2"
+          showBackLink={false}
+          title={trip.name}
+          destination={trip.destination}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
+          members={members.map((member) => ({
+            name: member.nickname ?? member.name ?? "Member",
+            seed: member.userId,
+            src: member.image ?? undefined,
+          }))}
+        />
+        <TripWorkspaceTabs tripId={tripId} counts={counts} active="overview" />
+        <TripOverviewBento
+          trip={trip}
+          members={members}
+          itinerary={itinerary}
+          places={places}
+          expenses={expenses}
+          today={todayInHoChiMinh()}
+          routeBase={routeBase}
+          photos={
+            <TripPhotosPanel
+              tripId={tripId}
+              tripName={trip.name}
+              destination={trip.destination}
+              initialPhotos={photos}
+              canManage={trip.currentUserRole === "OWNER"}
+              uploadsEnabled={isPhotoStorageEnabled()}
+            />
+          }
+        />
+        <TripAttribution attribution={trip.attribution} />
+      </PageContainer>
+    </>
+  );
+}

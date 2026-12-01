@@ -1,0 +1,180 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+const { listDestinationSuggestions, listPublicPlans, resolveCurrentUser } = vi.hoisted(() => ({
+  listDestinationSuggestions: vi.fn().mockResolvedValue(["Đà Nẵng", "Hội An", "Tokyo", "Paris"]),
+  listPublicPlans: vi.fn(),
+  resolveCurrentUser: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock("@/modules/community/server", () => ({ listDestinationSuggestions, listPublicPlans }));
+vi.mock("@/modules/identity/session", () => ({ resolveCurrentUser }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/discover",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+import DiscoverPage from "@/app/[lang]/discover/page";
+
+const engagement = { likeCount: 2, viewCount: 30, commentCount: 1, cloneCount: 0 };
+
+function planItem(id: string) {
+  return {
+    id,
+    title: `Plan ${id}`,
+    description: null,
+    destination: "Hue",
+    durationDays: 2,
+    author: { name: "Minh Le" },
+    publishedAt: "2026-10-05T09:30:00.000Z",
+    coverKey: null,
+    engagement,
+  };
+}
+
+describe("DiscoverPage", () => {
+  it("rejects invalid query values without reading public plans", async () => {
+    const page = await DiscoverPage({
+      searchParams: Promise.resolve({ durationDays: "0" }),
+    });
+    render(page);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Filters couldn't be applied");
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/discover",
+    );
+    expect(listPublicPlans).not.toHaveBeenCalled();
+  });
+
+  it("renders real service results and preserves filters in cursor continuation", async () => {
+    listPublicPlans.mockResolvedValueOnce({
+      items: [
+        {
+          id: "public-plan-1",
+          title: "Kyoto Cultural Escape",
+          description: null,
+          destination: "Kyoto, Japan",
+          durationDays: 4,
+          author: { name: "Minh Le" },
+          publishedAt: "2026-10-05T09:30:00.000Z",
+          coverKey: null,
+          engagement,
+        },
+      ],
+      nextCursor: "opaque-cursor",
+    });
+
+    const page = await DiscoverPage({
+      searchParams: Promise.resolve({
+        q: "  temple  ",
+        destination: "Kyoto, Japan",
+        durationDays: "4",
+      }),
+    });
+    render(page);
+
+    expect(listPublicPlans).toHaveBeenCalledWith({
+      q: "temple",
+      destination: "Kyoto, Japan",
+      durationDays: 4,
+      limit: 20,
+      sort: "newest",
+    });
+    expect(screen.getByRole("heading", { name: "Kyoto Cultural Escape" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(
+      "href",
+      "/discover?q=temple&destination=Kyoto%2C+Japan&durationDays=4&cursor=opaque-cursor",
+    );
+    expect(screen.queryByText(/undefined|null/i)).not.toBeInTheDocument();
+  });
+
+  it("shows the signed-in user in the navbar", async () => {
+    resolveCurrentUser.mockResolvedValueOnce({ name: "Linh", image: null });
+
+    render(await DiscoverPage({ searchParams: Promise.resolve({ durationDays: "0" }) }));
+
+    for (const link of screen.getAllByRole("link", { name: "Open Linh's profile" })) {
+      expect(link).toHaveAttribute("href", "/profile");
+    }
+    expect(screen.queryByRole("link", { name: "Account" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the guest navbar when the session cannot be resolved", async () => {
+    resolveCurrentUser.mockRejectedValueOnce(new Error("Account is disabled."));
+
+    render(await DiscoverPage({ searchParams: Promise.resolve({ durationDays: "0" }) }));
+
+    for (const link of screen.getAllByRole("link", { name: "Account" })) {
+      expect(link).toHaveAttribute("href", "/profile");
+    }
+    expect(screen.queryByRole("link", { name: /profile$/ })).not.toBeInTheDocument();
+  });
+
+  it("passes sort=likes to the service, labels the list and keeps the sort in links (Wave B)", async () => {
+    listPublicPlans.mockClear();
+    listPublicPlans.mockResolvedValueOnce({ items: [planItem("a")], nextCursor: "likes-cursor" });
+
+    render(
+      await DiscoverPage({
+        searchParams: Promise.resolve({ sort: "likes", destination: "Hue" }),
+      }),
+    );
+
+    expect(listPublicPlans).toHaveBeenCalledWith(expect.objectContaining({ sort: "likes" }));
+    expect(screen.getByRole("heading", { name: "Most liked itineraries" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(
+      "href",
+      "/discover?destination=Hue&sort=likes&cursor=likes-cursor",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sort itineraries, currently Most liked" }),
+    );
+    const menu = screen.getByRole("menu", { name: "Sort itineraries" });
+    expect(within(menu).getByRole("menuitemradio", { name: "Most liked" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(within(menu).getByRole("menuitemradio", { name: "Newest" })).toHaveAttribute(
+      "href",
+      "/discover?destination=Hue",
+    );
+    expect(within(menu).getByRole("menuitemradio", { name: "Newest" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+
+  it("never writes sort=newest into links", async () => {
+    listPublicPlans.mockResolvedValueOnce({ items: [planItem("a")], nextCursor: "c1" });
+
+    render(await DiscoverPage({ searchParams: Promise.resolve({ q: "beach" }) }));
+
+    expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(
+      "href",
+      "/discover?q=beach&cursor=c1",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sort itineraries, currently Newest" }),
+    );
+    const menu = screen.getByRole("menu", { name: "Sort itineraries" });
+    expect(within(menu).getByRole("menuitemradio", { name: "Most liked" })).toHaveAttribute(
+      "href",
+      "/discover?q=beach&sort=likes",
+    );
+    expect(within(menu).getByRole("menuitemradio", { name: "Newest" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  it("treats an unknown sort as an invalid filter", async () => {
+    listPublicPlans.mockClear();
+
+    render(await DiscoverPage({ searchParams: Promise.resolve({ sort: "popular" }) }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Filters couldn't be applied");
+    expect(listPublicPlans).not.toHaveBeenCalled();
+  });
+});

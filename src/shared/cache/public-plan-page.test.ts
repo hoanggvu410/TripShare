@@ -12,9 +12,11 @@ afterEach(() => {
 });
 
 describe("revalidatePublicPlanPage (plan 36 G-D6)", () => {
-  it("clears the plan's static page", () => {
+  it("clears the plan's static page in both locales (plan 39 J-D3)", () => {
     revalidatePublicPlanPage("sample-da-lat-public");
-    expect(revalidatePath).toHaveBeenCalledWith("/plans/sample-da-lat-public");
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
+    expect(revalidatePath).toHaveBeenCalledWith("/en/plans/sample-da-lat-public");
+    expect(revalidatePath).toHaveBeenCalledWith("/vi/plans/sample-da-lat-public");
   });
 
   it("logs instead of throwing outside a Next.js request, without the plan id", () => {
