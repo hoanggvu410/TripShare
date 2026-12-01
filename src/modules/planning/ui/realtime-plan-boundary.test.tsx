@@ -177,6 +177,23 @@ describe("RealtimePlanBoundary", () => {
     expect(screen.getAllByText("1 place")).toHaveLength(2);
   });
 
+  it("forwards Add a new place… from the live plan with the day that asked", async () => {
+    const room = mockRealtimeRoom();
+    const onRequestNewPlace = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RealtimePlanBoundary {...props} places={[place]} onRequestNewPlace={onRequestNewPlace} />,
+    );
+    await room.entered();
+    room.emitStatus("connected");
+    room.provider.synced = true;
+
+    await user.click(await screen.findByRole("combobox", { name: "Add a place to Day 1" }));
+    await user.click(screen.getByRole("option", { name: "Add a new place…" }));
+    expect(onRequestNewPlace).toHaveBeenCalledWith("day-1");
+    expect(screen.getByRole("button", { name: "Edit Chùa Cầu" })).toBeInTheDocument();
+  });
+
   describe("while connecting, the saved plan from the database (plan 36 G3)", () => {
     const itinerary: ItineraryDto = {
       tripId: "trip-1",
@@ -206,6 +223,10 @@ describe("RealtimePlanBoundary", () => {
       ).toBeInTheDocument();
       expect(screen.getByText("View only")).toBeInTheDocument();
       expect(screen.getAllByText("Chùa Cầu").length).toBeGreaterThan(0);
+      // The same row as the live plan, read-only: the time shows, nothing can be edited.
+      expect(screen.getByText("09:00")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Edit / })).not.toBeInTheDocument();
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     });
 
     it("gives way to the live plan once it is synced", async () => {

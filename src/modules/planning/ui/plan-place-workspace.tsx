@@ -15,6 +15,7 @@ import {
 import { PlaceMapLoader } from "@/modules/planning/ui/place-map-loader";
 import { PlaceSearch } from "@/modules/planning/ui/place-search";
 import { RealtimePlanBoundary } from "@/modules/planning/ui/realtime-plan-boundary";
+import type { PendingPlaceAddition } from "@/modules/planning/ui/collaborative-plan-workspace";
 import { plural } from "@/shared/format/plural";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
@@ -155,6 +156,11 @@ export function PlanPlaceWorkspace({
   const [pending, setPending] = useState(false);
   const [mobileListOpen, setMobileListOpen] = useState(false);
   const [routePlaceIds, setRoutePlaceIds] = useState<string[]>([]);
+  // Plan 38 I-D10: "Add a new place…" from a day (and maybe a stop's Edit form) waits for the sheet.
+  const [pendingDayId, setPendingDayId] = useState<string>();
+  const [pendingItemId, setPendingItemId] = useState<string>();
+  const [pendingAddition, setPendingAddition] = useState<PendingPlaceAddition | null>(null);
+  const onPendingAdditionHandled = useCallback(() => setPendingAddition(null), []);
 
   const selected = places.find((place) => place.id === selectedId);
   const canWrite = access.currentUserRole === "OWNER" || access.planMode === "EDIT";
@@ -186,7 +192,19 @@ export function PlanPlaceWorkspace({
     [tripId],
   );
 
+  function clearNewPlaceRequest() {
+    setPendingDayId(undefined);
+    setPendingItemId(undefined);
+  }
+
+  /** Closing the sheet without saving drops a pending "Add a new place…" request. */
+  function onSheetOpenChange(open: boolean) {
+    setSheetOpen(open);
+    if (!open) clearNewPlaceRequest();
+  }
+
   function openPlace(placeId: string) {
+    clearNewPlaceRequest();
     setSelectedId(placeId);
     setCreating(false);
     setEditing(false);
@@ -195,8 +213,13 @@ export function PlanPlaceWorkspace({
     void loadComments(placeId);
   }
 
-  function openCreate(coordinates?: { latitude: number; longitude: number }) {
+  function openCreate(
+    coordinates?: { latitude: number; longitude: number },
+    request?: { dayId: string; itemId?: string },
+  ) {
     if (!canWrite) return;
+    setPendingDayId(request?.dayId);
+    setPendingItemId(request?.itemId);
     setSelectedId(undefined);
     setCreating(true);
     setEditing(true);
@@ -234,9 +257,20 @@ export function PlanPlaceWorkspace({
           body: JSON.stringify(body),
         });
         setPlaces((current) => [...current, created]);
-        setSelectedId(created.id);
-        setComments([]);
         setCreating(false);
+        if (pendingDayId) {
+          // Back to the plan: the new place goes into the day (or the Edit form) that asked.
+          setPendingAddition({
+            dayId: pendingDayId,
+            placeId: created.id,
+            ...(pendingItemId ? { itemId: pendingItemId } : {}),
+          });
+          clearNewPlaceRequest();
+          setSheetOpen(false);
+        } else {
+          setSelectedId(created.id);
+          setComments([]);
+        }
       } else if (selected) {
         const updated = await api<PlaceDto>(`/api/v1/trips/${tripId}/places/${selected.id}`, {
           method: "PATCH",
@@ -383,6 +417,9 @@ export function PlanPlaceWorkspace({
               initialItinerary={initialItinerary}
               onPlaceSelect={openPlace}
               onRouteChange={onRouteChange}
+              onRequestNewPlace={(dayId, itemId) => openCreate(undefined, { dayId, itemId })}
+              pendingAddition={pendingAddition}
+              onPendingAdditionHandled={onPendingAdditionHandled}
             />
             <section
               className="mt-8 border-t border-border pt-6"
@@ -460,7 +497,7 @@ export function PlanPlaceWorkspace({
         </Card>
       </div>
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+      <Sheet open={sheetOpen} onOpenChange={onSheetOpenChange}>
         <SheetContent
           side="right"
           className="w-full overflow-y-auto sm:w-[min(90vw,30rem)]"
@@ -558,7 +595,7 @@ export function PlanPlaceWorkspace({
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => (creating ? setSheetOpen(false) : setEditing(false))}
+                  onClick={() => (creating ? onSheetOpenChange(false) : setEditing(false))}
                 >
                   Cancel
                 </Button>
