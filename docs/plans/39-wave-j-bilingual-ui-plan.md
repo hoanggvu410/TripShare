@@ -15,7 +15,7 @@
 - Không dịch: nội dung người dùng nhập, kết quả AI, email, trang `/ui-kit`, và `message` của API ngoài danh sách mã lỗi đã dịch.
 - Làm **sau** khi plan 38 (Wave I) gộp xong, vì đợt này chạm gần như mọi file giao diện.
 - Ước lượng: J0 1 ngày; J1 1,5 ngày; J2–J5 khoảng 3 ngày (chạy tuần tự hoặc song song theo module); V1 + O2 0,5 ngày. Tổng khoảng **6 ngày** (ước tính).
-- Trạng thái: **FROZEN 2026-12-01** (user: "duyệt thuật ngữ, bắt đầu wave J"). J-D7 (`next.config.ts`, `globalNotFound`) chưa được trả lời riêng: chỉ nằm trên nhánh thử J0, hỏi user trước khi gộp. Task Contracts: `docs/agents/tasks/wj-contracts.md`.
+- Trạng thái: **FROZEN 2026-12-01** (user duyệt thuật ngữ). J-D7 (`experimental.globalNotFound`) được user duyệt 2026-12-02. J0 xong `945c8e3` (10/10 E2E, build giữ 4 trang tĩnh cho cả `en`/`vi`, bản build chạy ở máy cho `x-nextjs-cache: HIT` từng ngôn ngữ). Vercel bỏ qua build của nhánh không phải production nên không có preview: kiểm cache CDN và TTFB **sau khi gộp** (cách A), rollback bằng Instant Rollback nếu chậm. Task Contracts: `docs/agents/tasks/wj-contracts.md`.
 
 - Task family: WJ. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `d5f56c8`), **[Đã xác minh trong docs]** (`node_modules/next/dist/docs/01-app/02-guides/internationalization.md`, `03-api-reference/03-file-conventions/{proxy,not-found}.md`), **[Khuyến nghị]**, **[User đã chốt]**, **[Cần duyệt]**.
 
@@ -45,7 +45,7 @@
 | J-D4 | Thư viện | Không thêm. Từ điển có kiểu tự viết. | [Khuyến nghị] (AGENTS.md cấm thêm dependency khi chưa duyệt) |
 | J-D5 | Đổi ngôn ngữ xong thì sao | Ghi cookie rồi `window.location.reload()`. Lý do: router cache của client giữ các trang đã prefetch theo URL, và URL không đổi giữa hai ngôn ngữ, nên reload là cách chắc chắn nhất. Đây là thao tác hiếm. | [Khuyến nghị] |
 | J-D6 | Lỗi từ API | Client đổi `code` sang câu đã dịch theo bảng mã lỗi của từng module. Mã không có trong bảng thì hiện `message` tiếng Anh của server như hiện nay. | [Khuyến nghị] |
-| J-D7 | Trang 404 khi URL không khớp route nào | Root layout nằm dưới segment động, nên dùng `global-not-found.tsx` (cờ `experimental.globalNotFound` trong `next.config.ts`; theo docs, đây là trường hợp dành cho nó). Nếu J0 cho thấy cờ thử nghiệm này không ổn định thì báo lại. | [Khuyến nghị]; đổi `next.config.ts` = global config, cần user duyệt ở O1 |
+| J-D7 | Trang 404 khi URL không khớp route nào | Root layout nằm dưới segment động, nên dùng `global-not-found.tsx` (cờ `experimental.globalNotFound` trong `next.config.ts`; theo docs, đây là trường hợp dành cho nó). Nếu J0 cho thấy cờ thử nghiệm này không ổn định thì báo lại. | [User đã duyệt 2026-12-02]; J0 xác nhận bắt buộc (không có thì URL lạ hiện 404 trần của Next). Cờ nằm trong `next.config.js`. |
 | J-D8 | Thuật ngữ tiếng Việt | Bảng ở mục 4.5. | [User đã chốt 2026-12-01] |
 
 ## 3. Hiện trạng [Đã xác minh trong repo]
