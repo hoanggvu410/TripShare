@@ -16,7 +16,7 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 
 ## Right now
 
-1. Plans **38 (Wave I**: plan-item Edit/Save, Add expense placement, Explore filters by people + spend tier; 1 migration) and **39 (Wave J**: EN/VI UI, navbar toggle) exist. Plan 38 is **FROZEN 2026-12-01** and runs on `wave-i/wi` in `D:/tripshare-worktrees/wave-i` (contracts `docs/agents/tasks/wi-contracts.md`, I1 first). Plan 39 is DRAFT (glossary §4.5 and the `next.config.ts` change still need the user); it starts after Wave I closes. Do not touch the user's uncommitted `button.tsx`, `settle-up.tsx`, `ui-kit/page.tsx`.
+1. Plans **38 (Wave I**: plan-item Edit/Save, Add expense placement, Explore filters by people + spend tier; 1 migration) and **39 (Wave J**: EN/VI UI, navbar toggle) exist. Plan 38 is **FROZEN 2026-12-01** and runs on `wave-i/wi` in `D:/tripshare-worktrees/wave-i` (contracts `docs/agents/tasks/wi-contracts.md`, I1 first). Plan 39 is DRAFT (glossary §4.5 and the `next.config.ts` change still need the user); it starts after Wave I closes. The user's test edits (`button.tsx`, `settle-up.tsx`, `ui-kit/page.tsx`) live on branch `test-code` (`efc9abb`); never merge it.
 2. Wave E: p50/p90 on production beyond two drafts not measured (read `plan_draft` `geocodeSources` in Vercel logs); light/dark screenshots of the draft attribution line at 1440/390 px not taken.
 3. Destination suggestions ask Photon for `lang=en` ("Hanoi", not "Hà Nội": user accepted 2026-11-07). Pushed; not measured on production.
 4. Optional: run the engagement seed on production (`docs/release-runbook.md`).
