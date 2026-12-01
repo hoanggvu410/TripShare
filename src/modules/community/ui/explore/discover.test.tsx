@@ -30,6 +30,8 @@ const publicPlan: PublicPlanListItemDto = {
   publishedAt: "2026-09-24T09:30:00.000Z",
   coverKey: null,
   coverPhoto: null,
+  groupSize: null,
+  spend: null,
   engagement: { likeCount: 0, viewCount: 0, commentCount: 0, cloneCount: 0 },
 };
 

@@ -70,6 +70,8 @@ export default async function DiscoverPage({
     cursor: raw.cursor,
     limit: raw.limit,
     sort: raw.sort,
+    people: raw.people,
+    spend: raw.spend,
   });
   const filters = parsed.success ? parsed.data : null;
 

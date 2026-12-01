@@ -59,7 +59,7 @@ async function republish(userId: string, tripId: string) {
   await publishPlan(
     userId,
     tripId,
-    { title: "A plan", description: null, destination: "Da Nang" },
+    { title: "A plan", description: null, destination: "Da Nang", showSpend: true },
     { sync: async (id) => ({ tripId: id, dayCount: 1 }) },
   );
 }

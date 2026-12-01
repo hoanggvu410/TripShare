@@ -21,6 +21,8 @@ const plan: PublicPlanDetailDto = {
   publishedAt: "2027-03-03T08:30:00.000Z",
   coverKey: null,
   coverPhoto: null,
+  groupSize: null,
+  spend: null,
   photos: [],
   engagement: { likeCount: 0, viewCount: 0, commentCount: 1, cloneCount: 0 },
   likedByMe: null,

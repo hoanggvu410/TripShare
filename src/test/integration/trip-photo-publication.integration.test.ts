@@ -105,7 +105,7 @@ const publish = (userId: string, tripId: string) =>
   publishPlan(
     userId,
     tripId,
-    { title: "A plan", description: null, destination: "Hoi An" },
+    { title: "A plan", description: null, destination: "Hoi An", showSpend: true },
     { sync: async (id) => ({ tripId: id, dayCount: 1 }) },
   );
 

@@ -6,6 +6,7 @@ import {
   PUBLIC_COMMENT_PAGE_SIZE,
   PUBLIC_PLAN_SORTS,
 } from "@/modules/community/domain/engagement";
+import { PEOPLE_FILTERS, SPEND_FILTERS } from "@/modules/community/domain/spend";
 import { isCalendarDate } from "@/shared/calendar/calendar-date";
 
 const nullableTrimmedDescription = z
@@ -20,6 +21,8 @@ export const publishPlanSchema = z
     title: z.string().trim().min(1),
     description: nullableTrimmedDescription,
     destination: z.string().trim().min(1),
+    // Wave I (I-D3): "Show total cost"; a body from before Wave I has no key and publishes spend.
+    showSpend: z.boolean().default(true),
   })
   .strict();
 
@@ -45,6 +48,9 @@ export const publicPlanListQuerySchema = z
     cursor: z.string().min(1).optional(),
     limit: positiveIntegerQuery.refine((value) => value <= 50).default(20),
     sort: z.enum(PUBLIC_PLAN_SORTS).default("newest"),
+    // Wave I (I-D4, I-D1): group size and spend tier; plans with a null value never match.
+    people: z.enum(PEOPLE_FILTERS).optional(),
+    spend: z.enum(SPEND_FILTERS).optional(),
   })
   .strict();
 
