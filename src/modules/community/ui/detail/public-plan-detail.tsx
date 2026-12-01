@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, MapPin, Route } from "lucide-react";
+import { ArrowLeft, CalendarDays, Gauge, MapPin, Route, Users, Wallet } from "lucide-react";
 
 import { PlanSnapshotView } from "@/modules/community/ui/detail/plan-snapshot-view";
 import { LocalTime } from "@/shared/format/local-time";
@@ -9,6 +9,7 @@ import { getCover } from "@/shared/covers/catalog";
 import { PhotoStack } from "@/shared/ui/photo-stack";
 import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
 import { ViewTracker } from "@/modules/community/ui/engagement/view-tracker";
+import { SPEND_TIER_LABELS, spendTotalLabel } from "@/modules/community/ui/spend-label";
 import {
   PublicPlanViewerProvider,
   ViewerClonePlanDialog,
@@ -60,6 +61,8 @@ export function PublicPlanDetail({
   const cover = getCover(plan.coverKey);
   const signInHref = `/login?callbackUrl=${encodeURIComponent(`/plans/${encodeURIComponent(plan.id)}`)}`;
   const stopCount = plan.snapshot.days.reduce((total, day) => total + day.items.length, 0);
+  const factClass =
+    "inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold";
 
   const article = (
     <article className="pb-16">
@@ -77,18 +80,39 @@ export function PublicPlanDetail({
             {plan.title}
           </h1>
           <ul className="mt-5 flex flex-wrap gap-2" aria-label="Itinerary facts">
-            <li className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold">
+            <li className={factClass}>
               <MapPin aria-hidden="true" className="size-3.5 text-stamp" />
               {plan.destination}
             </li>
-            <li className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold">
+            <li className={factClass}>
               <CalendarDays aria-hidden="true" className="size-3.5" />
               {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
             </li>
-            <li className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold">
+            <li className={factClass}>
               <Route aria-hidden="true" className="size-3.5" />
               {stopCount} {stopCount === 1 ? "stop" : "stops"}
             </li>
+            {/* Wave I (plan 38 §4.3): group size is always public; spend only when the owner chose
+                "Show total cost" and the Trip had expenses. */}
+            {plan.groupSize !== null && plan.groupSize > 0 ? (
+              <li className={factClass}>
+                <Users aria-hidden="true" className="size-3.5" />
+                {plan.groupSize === 1 ? "Solo trip" : `Group of ${plan.groupSize}`}
+              </li>
+            ) : null}
+            {plan.spend ? (
+              <li className={factClass}>
+                <Wallet aria-hidden="true" className="size-3.5" />
+                {spendTotalLabel(plan.spend)}
+              </li>
+            ) : null}
+            {plan.spend?.tier ? (
+              <li className={factClass}>
+                <Gauge aria-hidden="true" className="size-3.5" />
+                <span className="sr-only">Budget level: </span>
+                {SPEND_TIER_LABELS[plan.spend.tier]}
+              </li>
+            ) : null}
           </ul>
           {plan.description ? (
             <p className="mt-5 max-w-[52ch] text-lg leading-relaxed text-secondary-foreground">

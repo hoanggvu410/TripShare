@@ -5,7 +5,10 @@ import { createClient } from "@liveblocks/client";
 import { getYjsProviderForRoom } from "@liveblocks/yjs";
 import * as Y from "yjs";
 
-import { CollaborativePlanWorkspace } from "@/modules/planning/ui/collaborative-plan-workspace";
+import {
+  CollaborativePlanWorkspace,
+  type PendingPlaceAddition,
+} from "@/modules/planning/ui/collaborative-plan-workspace";
 import { SyncHintController, type SyncState } from "@/modules/planning/ui/sync-hint-controller";
 import { plural } from "@/shared/format/plural";
 import { Badge } from "@/shared/ui/badge";
@@ -57,6 +60,9 @@ export function RealtimePlanBoundary({
   initialItinerary = null,
   onPlaceSelect,
   onRouteChange,
+  onRequestNewPlace,
+  pendingAddition = null,
+  onPendingAdditionHandled,
 }: {
   tripId: string;
   places: PlaceDto[];
@@ -64,6 +70,11 @@ export function RealtimePlanBoundary({
   initialItinerary?: ItineraryDto | null;
   onPlaceSelect: (placeId: string) => void;
   onRouteChange: (placeIds: string[]) => void;
+  /** Plan 38 I-D10: "Add a new place…" from a day's picker or a stop's Edit form. */
+  onRequestNewPlace?: (dayId: string, itemId?: string) => void;
+  /** A place created for that request; only the live, connected plan acts on it. */
+  pendingAddition?: PendingPlaceAddition | null;
+  onPendingAdditionHandled?: () => void;
 }) {
   const [generation, setGeneration] = useState(0);
   const preview = useMemo(() => buildPlanPreview(initialItinerary), [initialItinerary]);
@@ -283,6 +294,9 @@ export function RealtimePlanBoundary({
             canWrite={connected.canWrite && !isOffline}
             onPlaceSelect={onPlaceSelect}
             onRouteChange={onRouteChange}
+            onRequestNewPlace={onRequestNewPlace}
+            pendingAddition={pendingAddition}
+            onPendingAdditionHandled={onPendingAdditionHandled}
           />
         </>
       ) : (

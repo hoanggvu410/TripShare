@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Search,
   Sparkles,
+  Users,
   X,
 } from "lucide-react";
 
@@ -26,6 +27,18 @@ import type {
   PublicPlanListItemDto,
 } from "@/modules/community/domain/dto";
 import { formatEngagementCount, type PublicPlanSort } from "@/modules/community/domain/engagement";
+import {
+  PEOPLE_FILTERS,
+  SPEND_FILTERS,
+  type PeopleFilter,
+  type SpendFilter,
+} from "@/modules/community/domain/spend";
+import {
+  PEOPLE_FILTER_LABELS,
+  peopleFilterDescription,
+  planCardSpendLine,
+  SPEND_FILTER_LABELS,
+} from "@/modules/community/ui/spend-label";
 import { cn } from "@/shared/utils";
 
 function formatPublishedContext(publishedAt: string, referenceDate: string) {
@@ -60,6 +73,11 @@ export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
   planDraftEnabled?: boolean;
   /** Where "Plan with AI" leads; signed-out visitors go through sign-in first (plan 30 §4.4). */
   planDraftHref?: string;
+  /** Wave I: the People and Budget filters stay applied when the visitor searches. */
+  people?: PeopleFilter;
+  spend?: SpendFilter;
+  /** Wave I: the People/Budget chip rows, shown under the search and its suggestions. */
+  filters?: React.ReactNode;
 }
 
 export function DiscoverHero({
@@ -67,6 +85,9 @@ export function DiscoverHero({
   suggestions = [],
   planDraftEnabled = false,
   planDraftHref = "/trips/new/draft",
+  people,
+  spend,
+  filters,
   className,
   ...props
 }: DiscoverHeroProps) {
@@ -84,6 +105,8 @@ export function DiscoverHero({
         role="search"
         className="mx-auto mt-8 flex max-w-[42.5rem] items-center gap-2 rounded-full bg-surface p-1.5 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] focus-within:ring-2 focus-within:ring-ring"
       >
+        {people ? <input type="hidden" name="people" value={people} /> : null}
+        {spend ? <input type="hidden" name="spend" value={spend} /> : null}
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Search itineraries</span>
           <Search
@@ -111,7 +134,7 @@ export function DiscoverHero({
           {suggestions.map((destination) => (
             <li key={destination}>
               <Link
-                href={buildDiscoverHref({ query: destination })}
+                href={buildDiscoverHref({ query: destination, people, spend })}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-[0.9375rem] font-bold outline-none transition-[background-color,transform] hover:-translate-y-px hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
               >
                 <MapPin aria-hidden="true" className="size-3.5 text-stamp" />
@@ -121,6 +144,8 @@ export function DiscoverHero({
           ))}
         </ul>
       ) : null}
+
+      {filters}
 
       {planDraftEnabled ? (
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
@@ -139,6 +164,10 @@ export interface DiscoverHrefInput {
   query?: string;
   destination?: string;
   durationDays?: string;
+  /** Wave I: group-size filter (I-D4). */
+  people?: PeopleFilter;
+  /** Wave I: spend-tier filter (I-D1). */
+  spend?: SpendFilter;
   /** Only "likes" is written; "newest" is the default and stays out of URLs. */
   sort?: PublicPlanSort;
   cursor?: string;
@@ -148,6 +177,8 @@ export function buildDiscoverHref({
   query,
   destination,
   durationDays,
+  people,
+  spend,
   sort,
   cursor,
 }: DiscoverHrefInput = {}) {
@@ -155,28 +186,147 @@ export function buildDiscoverHref({
   if (query) params.set("q", query);
   if (destination) params.set("destination", destination);
   if (durationDays) params.set("durationDays", durationDays);
+  if (people) params.set("people", people);
+  if (spend) params.set("spend", spend);
   if (sort === "likes") params.set("sort", "likes");
   if (cursor) params.set("cursor", cursor);
   const serialized = params.toString();
   return serialized ? `/discover?${serialized}` : "/discover";
 }
 
-export interface PublicPlanFiltersProps extends React.HTMLAttributes<HTMLElement> {
+/** The filters currently applied on Explore; every Explore link is built from these. */
+interface DiscoverFilterState {
   query: string;
   destination: string;
   durationDays: string;
+  people?: PeopleFilter;
+  spend?: SpendFilter;
   sort?: PublicPlanSort;
 }
+
+const filterChipClass =
+  "inline-flex min-h-10 items-center rounded-full px-4 text-[0.9375rem] font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const filterChipIdle = "bg-surface-muted text-foreground hover:bg-surface-raised";
+const filterChipActive = "bg-foreground text-background";
+
+interface FilterChipOption {
+  /** Query value; `undefined` is "Any". */
+  value: string | undefined;
+  label: string;
+  /** Accessible name when the visible label is too bare, e.g. "2 people" for "2". */
+  name?: string;
+}
+
+function FilterChipRow({
+  id,
+  label,
+  options,
+  current,
+  hrefFor,
+}: {
+  id: string;
+  label: string;
+  options: FilterChipOption[];
+  current: string | undefined;
+  hrefFor: (value: string | undefined) => string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-labelledby={id}
+      className="-mx-1 flex items-center gap-3 overflow-x-auto px-1 py-1 text-left"
+    >
+      <span id={id} className="w-16 shrink-0 text-sm font-semibold text-secondary-foreground">
+        {label}
+      </span>
+      <ul className="flex shrink-0 gap-2">
+        {options.map((option) => {
+          const active = option.value === current;
+          return (
+            <li key={option.value ?? "any"}>
+              <Link
+                href={hrefFor(option.value)}
+                aria-current={active ? "true" : undefined}
+                aria-label={option.name}
+                className={cn(filterChipClass, active ? filterChipActive : filterChipIdle)}
+              >
+                {option.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export type DiscoverFilterChipsProps = DiscoverFilterState & { className?: string };
+
+/**
+ * Wave I (plan 38 §4.3): People and Budget link chips under the search. Each chip keeps every
+ * other filter and the sort, and drops the cursor so the list starts again from the top.
+ */
+export function DiscoverFilterChips({
+  query,
+  destination,
+  durationDays,
+  people,
+  spend,
+  sort,
+  className,
+}: DiscoverFilterChipsProps) {
+  const base = { query, destination, durationDays, people, spend, sort };
+  return (
+    <div className={cn("mx-auto mt-6 flex w-fit max-w-full flex-col gap-1.5", className)}>
+      <FilterChipRow
+        id="discover-filter-people"
+        label="People"
+        current={people}
+        options={[
+          { value: undefined, label: "Any", name: "Any group size" },
+          ...PEOPLE_FILTERS.map((value) => ({
+            value,
+            label: PEOPLE_FILTER_LABELS[value],
+            name: value === "1" ? undefined : peopleFilterDescription(value),
+          })),
+        ]}
+        hrefFor={(value) => buildDiscoverHref({ ...base, people: value as PeopleFilter })}
+      />
+      <FilterChipRow
+        id="discover-filter-budget"
+        label="Budget"
+        current={spend}
+        options={[
+          { value: undefined, label: "Any", name: "Any budget" },
+          ...SPEND_FILTERS.map((value) => ({ value, label: SPEND_FILTER_LABELS[value] })),
+        ]}
+        hrefFor={(value) => buildDiscoverHref({ ...base, spend: value as SpendFilter })}
+      />
+    </div>
+  );
+}
+
+/** True when anything narrows the list: search, destination, duration, people or budget. */
+export function hasActiveDiscoverFilters(filters: Omit<DiscoverFilterState, "sort">) {
+  return Boolean(
+    filters.query || filters.destination || filters.durationDays || filters.people || filters.spend,
+  );
+}
+
+export type PublicPlanFiltersProps = React.HTMLAttributes<HTMLElement> & DiscoverFilterState;
 
 export function PublicPlanFilters({
   query,
   destination,
   durationDays,
+  people,
+  spend,
   sort,
   className,
   ...props
 }: PublicPlanFiltersProps) {
-  if (!query && !destination && !durationDays) return null;
+  const base = { query, destination, durationDays, people, spend, sort };
+  if (!hasActiveDiscoverFilters(base)) return null;
 
   return (
     <section className={className} aria-label="Active filters" {...props}>
@@ -185,7 +335,7 @@ export function PublicPlanFilters({
           {destination ? (
             <Button asChild size="sm" variant="secondary">
               <Link
-                href={buildDiscoverHref({ query, durationDays, sort })}
+                href={buildDiscoverHref({ ...base, destination: undefined })}
                 aria-label={`Remove destination filter ${destination}`}
               >
                 {destination}
@@ -196,10 +346,32 @@ export function PublicPlanFilters({
           {durationDays ? (
             <Button asChild size="sm" variant="secondary">
               <Link
-                href={buildDiscoverHref({ query, destination, sort })}
+                href={buildDiscoverHref({ ...base, durationDays: undefined })}
                 aria-label={`Remove ${durationDays}-day filter`}
               >
                 {durationDays} {durationDays === "1" ? "day" : "days"}
+                <X aria-hidden="true" className="size-3.5" />
+              </Link>
+            </Button>
+          ) : null}
+          {people ? (
+            <Button asChild size="sm" variant="secondary">
+              <Link
+                href={buildDiscoverHref({ ...base, people: undefined })}
+                aria-label={`Remove people filter ${peopleFilterDescription(people)}`}
+              >
+                {peopleFilterDescription(people)}
+                <X aria-hidden="true" className="size-3.5" />
+              </Link>
+            </Button>
+          ) : null}
+          {spend ? (
+            <Button asChild size="sm" variant="secondary">
+              <Link
+                href={buildDiscoverHref({ ...base, spend: undefined })}
+                aria-label={`Remove budget filter ${SPEND_FILTER_LABELS[spend]}`}
+              >
+                {SPEND_FILTER_LABELS[spend]}
                 <X aria-hidden="true" className="size-3.5" />
               </Link>
             </Button>
@@ -276,6 +448,7 @@ export function PublicPlanCard({
   ...props
 }: PublicPlanCardProps) {
   const sharedLabel = formatPublishedContext(plan.publishedAt, referenceDate);
+  const spendLine = planCardSpendLine(plan.groupSize, plan.spend);
   return (
     <article
       className={cn(
@@ -324,6 +497,12 @@ export function PublicPlanCard({
           {plan.description}
         </p>
       ) : null}
+      {spendLine ? (
+        <p className="mt-2.5 flex items-start gap-1.5 px-1.5 text-sm font-semibold leading-5 text-secondary-foreground">
+          <Users aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-stamp" />
+          {spendLine}
+        </p>
+      ) : null}
       <CardEngagement engagement={plan.engagement} />
       <div className="mt-auto flex items-center gap-2.5 px-1.5 pt-3.5">
         <Avatar name={plan.author.name} size="sm" aria-hidden="true" />
@@ -343,8 +522,11 @@ export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElemen
   plans: PublicPlanListItemDto[];
   referenceDate: string;
   nextHref?: string;
-  /** True when a search, destination or duration filter is applied. */
+  /** True when a search, destination, duration, people or budget filter is applied. */
   hasActiveFilters?: boolean;
+  /** Wave I: People or Budget filter applied; the empty state explains plans without data. */
+  peopleFilterActive?: boolean;
+  budgetFilterActive?: boolean;
   isAuthenticated?: boolean;
   /** Current ordering (Wave B); "newest" when omitted. */
   sort?: PublicPlanSort;
@@ -357,6 +539,8 @@ export function LatestPlansSection({
   referenceDate,
   nextHref,
   hasActiveFilters = false,
+  peopleFilterActive = false,
+  budgetFilterActive = false,
   isAuthenticated = false,
   sort = "newest",
   sortHrefs,
@@ -402,7 +586,12 @@ export function LatestPlansSection({
             No matching itineraries
           </h3>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            Try a broader search.
+            {peopleFilterActive || budgetFilterActive
+              ? "No plans match these filters yet."
+              : "Try a broader search."}
+            {budgetFilterActive
+              ? " Plans published before December 2026 have no budget until their owner republishes."
+              : null}
           </p>
           <Button asChild variant="secondary" className="mt-5">
             <Link href="/discover">Clear filters</Link>

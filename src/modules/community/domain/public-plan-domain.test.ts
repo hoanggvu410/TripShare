@@ -97,7 +97,13 @@ describe("M6 PublicPlan domain", () => {
         destination: "  Da Nang ",
         description: "   ",
       }),
-    ).toEqual({ title: "Da Nang highlights", destination: "Da Nang", description: null });
+    ).toEqual({
+      title: "Da Nang highlights",
+      destination: "Da Nang",
+      description: null,
+      // Wave I (I-D3): a body without the key publishes spend.
+      showSpend: true,
+    });
     expect(() => publishPlanSchema.parse({ title: " ", destination: "Da Nang" })).toThrow();
     expect(() =>
       publishPlanSchema.parse({ title: "Valid", destination: "Da Nang", snapshot: {} }),

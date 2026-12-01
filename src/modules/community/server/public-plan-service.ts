@@ -19,16 +19,25 @@ import type {
   PublicPlanListItemDto,
   PublicPlanManagementDto,
   PublicPlanSnapshotV1,
+  PublicPlanSpendDto,
+  PublicPlanSpendTier,
 } from "@/modules/community/domain/dto";
 import {
   projectPublicPlanSnapshot,
   referencedPlaceIds,
 } from "@/modules/community/domain/projector";
 import {
+  perPersonPerDayMinor,
+  spendTierFor,
+  type PeopleFilter,
+  type SpendFilter,
+} from "@/modules/community/domain/spend";
+import {
   publicPlanSnapshotV1Schema,
   type PublicPlanListQueryInput,
   type PublishPlanInput,
 } from "@/modules/community/domain/validation";
+import { currencyPrecision, minorUnitsToDecimalString } from "@/modules/expenses/domain/money";
 import type { PhotoViewDto } from "@/modules/trips/domain/photos";
 import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
@@ -49,6 +58,12 @@ const publicPlanSelect = {
   updatedAt: true,
   snapshot: true,
   coverKey: true,
+  groupSize: true,
+  showSpend: true,
+  spendCurrency: true,
+  spendTotalMinor: true,
+  spendPerPersonDayMinor: true,
+  spendTier: true,
 } satisfies Prisma.PublicPlanSelect;
 
 type PublicPlanRow = Prisma.PublicPlanGetPayload<{ select: typeof publicPlanSelect }>;
@@ -64,6 +79,12 @@ const publicReadSelect = {
   coverKey: true,
   likeCount: true,
   viewCount: true,
+  groupSize: true,
+  showSpend: true,
+  spendCurrency: true,
+  spendTotalMinor: true,
+  spendPerPersonDayMinor: true,
+  spendTier: true,
 } satisfies Prisma.PublicPlanSelect;
 
 type PublicReadRow = Prisma.PublicPlanGetPayload<{ select: typeof publicReadSelect }>;
@@ -107,6 +128,74 @@ function normalizeAuthorName(name: string | null): string {
   return name?.trim() || "Traveler";
 }
 
+interface SpendColumns {
+  showSpend: boolean;
+  spendCurrency: string | null;
+  spendTotalMinor: bigint | null;
+  spendPerPersonDayMinor: bigint | null;
+  spendTier: PublicPlanSpendTier | null;
+}
+
+const NO_SPEND = {
+  spendCurrency: null,
+  spendTotalMinor: null,
+  spendPerPersonDayMinor: null,
+  spendTier: null,
+} as const;
+
+/** Wave I: `null` when hidden, when the Trip had no Expense, or for plans published before it. */
+function toSpendDto(row: SpendColumns): PublicPlanSpendDto | null {
+  if (
+    !row.showSpend ||
+    row.spendCurrency === null ||
+    row.spendTotalMinor === null ||
+    row.spendPerPersonDayMinor === null
+  ) {
+    return null;
+  }
+  // BigInt(): raw queries may hand int8 back as a string depending on the driver.
+  return {
+    tier: row.spendTier,
+    currency: row.spendCurrency,
+    total: minorUnitsToDecimalString(BigInt(row.spendTotalMinor), row.spendCurrency),
+    perPersonPerDay: minorUnitsToDecimalString(
+      BigInt(row.spendPerPersonDayMinor),
+      row.spendCurrency,
+    ),
+  };
+}
+
+/**
+ * Wave I (plan 38 §4.1): the four spend columns for a publish. Only Expenses count; a
+ * SettlementPayment moves money between members and is not spend. Expenses exist only for
+ * currencies the money helpers support, so a non-zero sum always has a precision.
+ */
+async function computeSpend(
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+  currency: string,
+  groupSize: number,
+  days: number,
+): Promise<Omit<SpendColumns, "showSpend">> {
+  const { _sum } = await transaction.expense.aggregate({
+    where: { tripId },
+    _sum: { amount: true },
+  });
+  const sum = _sum.amount;
+  if (!sum || sum.isZero()) return NO_SPEND;
+  const totalMinor = BigInt(
+    sum.mul(new Prisma.Decimal(10).pow(currencyPrecision(currency))).toFixed(0),
+  );
+  const perDay = perPersonPerDayMinor(totalMinor, groupSize, days);
+  if (perDay === null) return NO_SPEND;
+  return {
+    spendCurrency: currency,
+    spendTotalMinor: totalMinor,
+    spendPerPersonDayMinor: perDay,
+    spendTier: spendTierFor(currency, perDay),
+  };
+}
+
 function toManagementDto(
   publication: PublicPlanRow,
   publishedPhotoIds: string[],
@@ -127,6 +216,9 @@ function toManagementDto(
     snapshot: snapshot.data,
     coverKey: publication.coverKey,
     publishedPhotoIds,
+    groupSize: publication.groupSize,
+    showSpend: publication.showSpend,
+    spend: toSpendDto(publication),
   };
 }
 
@@ -146,6 +238,8 @@ function toPublicListItem(
     coverKey: publication.coverKey,
     coverPhoto,
     engagement,
+    groupSize: publication.groupSize,
+    spend: toSpendDto(publication),
   };
 }
 
@@ -314,10 +408,16 @@ export async function publishPlan(
       const snapshot = await authoritativeSnapshot(transaction, tripId);
       // M9-F5: the cover is copied like the snapshot; later Trip cover changes stay private
       // until the next publish. Read after lockTrip so a concurrent cover change serializes.
-      const { coverKey } = await transaction.trip.findUniqueOrThrow({
+      const { coverKey, currency } = await transaction.trip.findUniqueOrThrow({
         where: { id: tripId },
-        select: { coverKey: true },
+        select: { coverKey: true, currency: true },
       });
+      // Wave I (plan 38 §4.1): recomputed on every publish, after lockTrip like the cover.
+      const groupSize = await transaction.tripMember.count({ where: { tripId } });
+      const spend = input.showSpend
+        ? await computeSpend(transaction, tripId, currency, groupSize, snapshot.days.length)
+        : NO_SPEND;
+      const audience = { groupSize, showSpend: input.showSpend, ...spend };
       const existing = await transaction.publicPlan.findUnique({
         where: { sourceTripId: tripId },
         select: { id: true },
@@ -336,6 +436,7 @@ export async function publishPlan(
           status: PublicPlanStatus.PUBLISHED,
           snapshot: snapshot as unknown as Prisma.InputJsonValue,
           coverKey,
+          ...audience,
           publishedAt: now,
           createdAt: now,
           updatedAt: now,
@@ -350,6 +451,7 @@ export async function publishPlan(
           status: PublicPlanStatus.PUBLISHED,
           snapshot: snapshot as unknown as Prisma.InputJsonValue,
           coverKey,
+          ...audience,
           publishedAt: now,
           updatedAt: now,
         },
@@ -406,6 +508,19 @@ export async function unpublishPlan(userId: string, tripId: string): Promise<voi
   revalidatePublicPlanPage(publicPlanId);
 }
 
+const PEOPLE_CONDITIONS: Record<PeopleFilter, Prisma.Sql> = {
+  "1": Prisma.sql`p."groupSize" = 1`,
+  "2": Prisma.sql`p."groupSize" = 2`,
+  "3-5": Prisma.sql`p."groupSize" BETWEEN 3 AND 5`,
+  "6+": Prisma.sql`p."groupSize" >= 6`,
+};
+
+const SPEND_TIERS: Record<SpendFilter, PublicPlanSpendTier> = {
+  low: "LOW",
+  medium: "MEDIUM",
+  high: "HIGH",
+};
+
 export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<PublicPlanListDto> {
   // Plan 31 B-D7: each sort has its own cursor kind; the wrong kind is INVALID_CURSOR.
   const byLikes = input.sort === "likes";
@@ -426,6 +541,11 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
   }
   if (input.durationDays) {
     conditions.push(Prisma.sql`p."durationDays" = ${input.durationDays}`);
+  }
+  // Wave I: a NULL groupSize/spendTier never matches, so older or hidden plans drop out.
+  if (input.people) conditions.push(PEOPLE_CONDITIONS[input.people]);
+  if (input.spend) {
+    conditions.push(Prisma.sql`p."spendTier" = ${SPEND_TIERS[input.spend]}::"PublicPlanSpendTier"`);
   }
   if (cursor) {
     conditions.push(Prisma.sql`
@@ -458,7 +578,13 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
       p."publishedAt",
       p."coverKey",
       p."likeCount",
-      p."viewCount"
+      p."viewCount",
+      p."groupSize",
+      p."showSpend",
+      p."spendCurrency",
+      p."spendTotalMinor",
+      p."spendPerPersonDayMinor",
+      p."spendTier"
     FROM "PublicPlan" AS p
     WHERE ${Prisma.join(conditions, " AND ")}
     ORDER BY ${orderBy}

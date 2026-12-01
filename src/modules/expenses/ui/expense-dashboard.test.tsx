@@ -72,6 +72,57 @@ describe("Expense dashboard", () => {
     expect(screen.getByText("1 person")).toBeVisible();
   });
 
+  it("puts Add expense inside the Group total cell (plan 38 I-D11)", () => {
+    render(<ExpenseDashboard {...props} />);
+    const cell = screen.getByText("Group total").parentElement!;
+    expect(within(cell).getByRole("button", { name: "Add expense" })).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Add expense" })).toHaveLength(1);
+  });
+
+  it("opens the same dialog from the empty state and returns focus to Add expense after saving", async () => {
+    const user = userEvent.setup();
+    const saved: ExpenseDto = {
+      id: "expense-1",
+      tripId: "trip-1",
+      paidBy: "user-1",
+      createdBy: "user-1",
+      amount: "101",
+      description: "Dinner",
+      category: null,
+      splitType: "EQUAL",
+      expenseDate: "2026-11-12T12:00:00.000Z",
+      createdAt: "2026-11-12T12:00:00.000Z",
+      splits: [{ userId: "user-1", amount: "101", percentage: null }],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_input, init) => {
+        if (init?.method === "POST") return Response.json(saved, { status: 201 });
+        return new Promise<Response>(() => {});
+      }),
+    );
+    render(<ExpenseDashboard {...props} />);
+
+    await user.click(screen.getByRole("button", { name: "Add the first expense" }));
+    const dialog = screen.getByRole("dialog", { name: "Add expense" });
+    await user.type(within(dialog).getByRole("textbox", { name: /^Expense$/ }), "Dinner");
+    await user.type(within(dialog).getByLabelText("Amount (₫)"), "101");
+    await user.click(within(dialog).getByRole("button", { name: "Save expense" }));
+
+    expect(await screen.findByText("Dinner", { exact: true })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add the first expense" })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add expense" })).toHaveFocus());
+  });
+
+  it("reaches Add expense first by keyboard and opens the dialog with Enter", async () => {
+    const user = userEvent.setup();
+    render(<ExpenseDashboard {...props} />);
+    await user.keyboard("{Tab}");
+    expect(screen.getByRole("button", { name: "Add expense" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("dialog", { name: "Add expense" })).toBeVisible();
+  });
+
   it("shows real Vietnamese balances, suggested transfers and split details without expense edit actions", async () => {
     const user = userEvent.setup();
     const initialExpenses: ExpenseDto[] = [

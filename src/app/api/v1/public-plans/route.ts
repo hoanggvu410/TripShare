@@ -14,6 +14,8 @@ export async function GET(request: Request) {
       cursor: searchParams.get("cursor") ?? undefined,
       limit: searchParams.get("limit") ?? undefined,
       sort: searchParams.get("sort") ?? undefined,
+      people: searchParams.get("people") ?? undefined,
+      spend: searchParams.get("spend") ?? undefined,
     });
     return NextResponse.json(await listPublicPlans(input));
   } catch (error) {

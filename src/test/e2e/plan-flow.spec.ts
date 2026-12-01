@@ -207,31 +207,32 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await expect(memberPage.getByRole("status").getByText("Connected", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
-  await ownerItinerary
-    .getByLabel("Choose a place for day 1")
-    .selectOption({ label: "My Khe Beach" });
-  await ownerItinerary.getByRole("button", { name: "Add to day" }).first().click();
+  // Plan 38 I2: picking a saved place adds it to the day at once.
+  await ownerItinerary.getByRole("combobox", { name: "Add a place to Day 1" }).fill("My Khe");
+  await ownerItinerary.getByRole("option", { name: /My Khe Beach/ }).click();
   await expect(memberItinerary.locator("ol").first().getByText("My Khe Beach")).toBeVisible();
-  await ownerItinerary.locator("details > summary").first().click();
-  await ownerItinerary.getByRole("button", { name: "Move to next day" }).first().click();
+  // Day and Position in the Edit form replace the old move arrows; nothing is shared before Save.
+  await ownerItinerary.getByRole("button", { name: "Edit My Khe Beach" }).first().click();
+  const ownerEditForm = ownerItinerary.getByRole("form", { name: "Edit My Khe Beach" });
+  await ownerEditForm.getByLabel("Day", { exact: true }).selectOption({ index: 1 });
+  await ownerEditForm.getByRole("button", { name: "Save", exact: true }).click();
   await memberItinerary.getByRole("button", { name: /^Day 2/ }).click();
   await expect(
     memberItinerary.getByRole("button", { name: "Remove My Khe Beach from day 2" }),
   ).toBeVisible();
-  await memberItinerary.locator("details > summary").first().click();
-  const memberItemNotes = memberItinerary.getByLabel(/^Note for /).first();
-  await memberItemNotes.fill("Two-browser note");
-  await memberItemNotes.blur();
+  await memberItinerary.getByRole("button", { name: "Edit My Khe Beach" }).click();
+  const memberEditForm = memberItinerary.getByRole("form", { name: "Edit My Khe Beach" });
+  await memberEditForm.getByLabel("Note", { exact: true }).fill("Two-browser note");
+  await memberEditForm.getByRole("button", { name: "Save", exact: true }).click();
   await ownerItinerary.getByRole("button", { name: /^Day 2/ }).click();
-  await ownerItinerary.locator("details > summary").first().click();
-  await expect(ownerItinerary.getByLabel(/^Note for /).first()).toHaveValue("Two-browser note");
+  await expect(ownerItinerary.locator("ol").first().getByText("Two-browser note")).toBeVisible();
   // Map markers are named "N. Place name" too, so open the place from the Saved places list.
   await memberPage
     .getByRole("region", { name: "Saved places" })
     .getByRole("button", { name: /My Khe Beach/ })
     .click();
   await expect(memberPage.getByRole("dialog")).toBeVisible();
-  await expect(memberPage.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(memberPage.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 
   await ownerPage.goto(tripUrl);
   await ownerPage.getByRole("button", { name: "Manage & share" }).click();

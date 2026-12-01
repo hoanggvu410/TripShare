@@ -10,7 +10,7 @@
   --surface-raised: light-dark(#fcded6, #2a3b5b);
   --primary: light-dark(#204ecf, #a9beff);
   --primary-hover: light-dark(#173fae, #d4dfff);
-  --primary-fill: #204ecf;
+  --primary-fill: light-dark(#204ecf, #3d6aea);
   --primary-fill-hover: light-dark(#173fae, #315fdb);
   --primary-foreground: #ffffff;
   --primary-soft: light-dark(#e6ecfc, #2b3f68);
@@ -27,6 +27,8 @@
   --text-muted: light-dark(#5c6680, #aebbd3);
   --border: light-dark(#eadcd4, #2f3e5c);
   --border-strong: light-dark(#9a8a83, #8794b3);
+  /* Edge of the selected item in a segmented control: the shadow-xs lift is invisible on dark. */
+  --control-selected-edge: light-dark(transparent, #8794b3);
   --ring: var(--primary);
   /* Travel-ticket theme (UI-02): ink and paper, the coral stamp, and the departure board. */
   --stamp: var(--accent-coral-text);
@@ -73,6 +75,7 @@
   --color-muted-foreground: var(--text-muted);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-control-selected-edge: var(--control-selected-edge);
   --color-ring: var(--ring);
   --color-stamp: var(--stamp);
   --color-board: var(--board);

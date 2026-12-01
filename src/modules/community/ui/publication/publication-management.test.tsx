@@ -18,6 +18,9 @@ const publication: PublicPlanManagementDto = {
   updatedAt: "2027-03-01T09:30:00.000Z",
   coverKey: null,
   publishedPhotoIds: [],
+  groupSize: null,
+  showSpend: false,
+  spend: null,
   snapshot: {
     schemaVersion: 1,
     places: [],
@@ -120,6 +123,7 @@ describe("PublicationManagement", () => {
           title: "Public Japan route",
           destination: "Tokyo, Japan",
           description: null,
+          showSpend: true,
         }),
       }),
     );
@@ -181,6 +185,7 @@ describe("PublicationManagement", () => {
     expect(screen.getByLabelText("Public plan name")).toBeDisabled();
     expect(screen.getByLabelText("Destination")).toBeDisabled();
     expect(screen.getByLabelText(/Description/)).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Show total cost" })).toBeDisabled();
 
     resolvePublish(jsonResponse(publication, 201));
     expect(await screen.findByRole("button", { name: "Update plan template" })).toBeEnabled();
@@ -362,5 +367,80 @@ describe("PublicationManagement photos (Wave D)", () => {
     await waitFor(() =>
       expect(screen.queryByText(/Photos changed since you last shared/)).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("PublicationManagement Show total cost (Wave I)", () => {
+  const spend = {
+    tier: "MEDIUM" as const,
+    currency: "VND",
+    total: "18400000",
+    perPersonPerDay: "1234567",
+  };
+
+  it("checks Show total cost on a first publish and explains what it shares", async () => {
+    fetchMock.mockResolvedValueOnce(publicationNotFound());
+    render(<PublicationManagement {...defaultProps} />);
+
+    const checkbox = await screen.findByRole("checkbox", { name: "Show total cost" });
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toHaveAccessibleDescription(
+      "Shows the group total and cost per person per day. Individual expenses stay private.",
+    );
+    expect(screen.queryByText("No expenses recorded yet")).not.toBeInTheDocument();
+  });
+
+  it("starts from the stored choice and sends the toggled value", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ ...publication, showSpend: true, spend }))
+      .mockResolvedValueOnce(jsonResponse({ ...publication, showSpend: false, spend: null }));
+
+    render(<PublicationManagement {...defaultProps} />);
+
+    const checkbox = await screen.findByRole("checkbox", { name: "Show total cost" });
+    expect(checkbox).toBeChecked();
+    expect(
+      screen.getByText("Last shared: Total ₫18.4M · ~₫1.2M per person/day · Mid-range"),
+    ).toBeVisible();
+
+    await user.click(checkbox);
+    await user.click(screen.getByRole("button", { name: "Update plan template" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const body = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)) as Record<string, unknown>;
+    expect(body.showSpend).toBe(false);
+    await waitFor(() => expect(screen.queryByText(/^Last shared: Total/)).not.toBeInTheDocument());
+    expect(screen.getByRole("checkbox", { name: "Show total cost" })).not.toBeChecked();
+  });
+
+  it("leaves the box unchecked for a plan stored with the cost hidden", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...publication, showSpend: false }));
+    render(<PublicationManagement {...defaultProps} />);
+
+    expect(await screen.findByRole("checkbox", { name: "Show total cost" })).not.toBeChecked();
+    expect(screen.queryByText("No expenses recorded yet")).not.toBeInTheDocument();
+  });
+
+  it("says there was nothing to share when the trip had no expenses", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ...publication, showSpend: true, spend: null }));
+    render(<PublicationManagement {...defaultProps} />);
+
+    expect(await screen.findByText("No expenses recorded yet")).toBeVisible();
+  });
+
+  it("shows the amount without a tier for a currency outside the rate table", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        ...publication,
+        showSpend: true,
+        spend: { tier: null, currency: "VND", total: "900000", perPersonPerDay: "75000" },
+      }),
+    );
+    render(<PublicationManagement {...defaultProps} />);
+
+    expect(
+      await screen.findByText("Last shared: Total ₫900K · ~₫75K per person/day"),
+    ).toBeVisible();
   });
 });

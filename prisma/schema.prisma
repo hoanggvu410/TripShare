@@ -39,6 +39,13 @@ enum PublicPlanStatus {
   UNPUBLISHED
 }
 
+/// Wave I (plan 38 I-D1): per-person-per-day spend converted to VND with a static rate table.
+enum PublicPlanSpendTier {
+  LOW
+  MEDIUM
+  HIGH
+}
+
 model User {
   id                 String              @id @default(cuid())
   name               String?             @db.VarChar(80)
@@ -240,32 +247,43 @@ model SettlementPayment {
 }
 
 model PublicPlan {
-  id                 String              @id @default(cuid())
-  sourceTripId       String?             @unique
-  authorId           String
-  authorNameSnapshot String              @db.Text
-  title              String              @db.Text
-  description        String?             @db.Text
-  destination        String              @db.Text
-  durationDays       Int
-  status             PublicPlanStatus    @default(PUBLISHED)
-  snapshot           Json
-  coverKey           String?             @db.VarChar(64)
-  likeCount          Int                 @default(0)
-  viewCount          Int                 @default(0)
-  publishedAt        DateTime            @db.Timestamptz(3)
-  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
-  sourceTrip         Trip?               @relation("PublicPlanSourceTrip", fields: [sourceTripId], references: [id], onDelete: Restrict)
-  author             User                @relation("PublicPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-  derivedTrips       Trip[]              @relation("TripSourcePublicPlan")
-  likes              PublicPlanLike[]
-  views              PublicPlanView[]
-  comments           PublicPlanComment[]
+  id                     String               @id @default(cuid())
+  sourceTripId           String?              @unique
+  authorId               String
+  authorNameSnapshot     String               @db.Text
+  title                  String               @db.Text
+  description            String?              @db.Text
+  destination            String               @db.Text
+  durationDays           Int
+  status                 PublicPlanStatus     @default(PUBLISHED)
+  snapshot               Json
+  coverKey               String?              @db.VarChar(64)
+  likeCount              Int                  @default(0)
+  viewCount              Int                  @default(0)
+  publishedAt            DateTime             @db.Timestamptz(3)
+  createdAt              DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime             @updatedAt @db.Timestamptz(3)
+  /// Wave I: TripMember count at the last publish (backfilled for older plans, I-D12).
+  groupSize              Int?
+  /// Wave I: the owner chose "Show total cost" at the last publish (I-D3).
+  showSpend              Boolean              @default(false)
+  /// Wave I: the four spend columns are all null when hidden or when the Trip had no Expense.
+  spendCurrency          String?              @db.VarChar(3)
+  spendTotalMinor        BigInt?
+  spendPerPersonDayMinor BigInt?
+  spendTier              PublicPlanSpendTier?
+  sourceTrip             Trip?                @relation("PublicPlanSourceTrip", fields: [sourceTripId], references: [id], onDelete: Restrict)
+  author                 User                 @relation("PublicPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  derivedTrips           Trip[]               @relation("TripSourcePublicPlan")
+  likes                  PublicPlanLike[]
+  views                  PublicPlanView[]
+  comments               PublicPlanComment[]
 
   @@index([status, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([status, likeCount(sort: Desc), id(sort: Desc)])
   @@index([status, durationDays, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, spendTier, publishedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, groupSize, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([authorId, status])
 }
 

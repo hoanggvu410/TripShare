@@ -30,6 +30,20 @@ export interface PublicPlanSnapshotV1 {
 
 import type { PhotoViewDto } from "@/modules/trips/domain/photos";
 
+/** Wave I (plan 38 I-D1): per-person-per-day spend in VND; LOW < 800,000 <= MEDIUM <= 2,500,000 < HIGH. */
+export type PublicPlanSpendTier = "LOW" | "MEDIUM" | "HIGH";
+
+export interface PublicPlanSpendDto {
+  /** null: the currency has no rate in the static table (I-D2). */
+  tier: PublicPlanSpendTier | null;
+  /** Trip currency at publish time. */
+  currency: string;
+  /** Canonical decimal string of the sum of the Trip's Expenses. */
+  total: string;
+  /** Canonical decimal string, rounded down. */
+  perPersonPerDay: string;
+}
+
 export interface PublicPlanManagementDto {
   id: string;
   title: string;
@@ -46,6 +60,12 @@ export interface PublicPlanManagementDto {
   coverKey: string | null;
   /** Wave D: ids of the Trip photos made public at the last publish/republish, in public order. */
   publishedPhotoIds: string[];
+  /** Wave I: Trip member count at the last publish; null only for rows without a source Trip. */
+  groupSize: number | null;
+  /** Wave I: the owner chose "Show total cost" at the last publish (I-D3). */
+  showSpend: boolean;
+  /** Wave I: null when hidden, when the Trip had no Expense, or published before Wave I. */
+  spend: PublicPlanSpendDto | null;
 }
 
 export interface PublicPlanListItemDto {
@@ -61,6 +81,10 @@ export interface PublicPlanListItemDto {
   /** Wave D: the first public photo of the plan (D-D7); wins over `coverKey` when present. */
   coverPhoto: PhotoViewDto | null;
   engagement: PublicPlanEngagementDto;
+  /** Wave I: Trip member count at the last publish (I-D3: always public, a number only). */
+  groupSize: number | null;
+  /** Wave I: null when hidden, when the Trip had no Expense, or published before Wave I. */
+  spend: PublicPlanSpendDto | null;
 }
 
 export interface PublicPlanEngagementDto {
