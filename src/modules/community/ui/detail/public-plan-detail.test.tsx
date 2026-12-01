@@ -241,3 +241,46 @@ describe("PublicPlanDetail", () => {
     expect(screen.getByText("Pack light")).toBeVisible();
   });
 });
+
+describe("PublicPlanDetail group size and spend (Wave I)", () => {
+  it("lists the group size, the total, the daily cost and the tier as facts", () => {
+    render(
+      <Detail
+        plan={{
+          ...plan,
+          groupSize: 4,
+          spend: { tier: "HIGH", currency: "VND", total: "18400000", perPersonPerDay: "2600000" },
+        }}
+        isAuthenticated={false}
+      />,
+    );
+    const facts = within(screen.getByRole("list", { name: "Itinerary facts" }));
+    expect(facts.getByText("Group of 4")).toBeVisible();
+    expect(facts.getByText("Total ₫18.4M · ~₫2.6M per person/day")).toBeVisible();
+    expect(facts.getByText("Premium")).toBeVisible();
+    expect(facts.getAllByRole("listitem").at(-1)).toHaveTextContent("Budget level: Premium");
+  });
+
+  it("shows the amount without a tier label when the currency has no rate", () => {
+    render(
+      <Detail
+        plan={{
+          ...plan,
+          groupSize: 1,
+          spend: { tier: null, currency: "CHF", total: "900.00", perPersonPerDay: "450.00" },
+        }}
+        isAuthenticated={false}
+      />,
+    );
+    const facts = within(screen.getByRole("list", { name: "Itinerary facts" }));
+    expect(facts.getByText("Solo trip")).toBeVisible();
+    expect(facts.getByText(/^Total CHF\s900 · ~CHF\s450 per person\/day$/)).toBeVisible();
+    expect(facts.queryByText(/Budget level/)).not.toBeInTheDocument();
+  });
+
+  it("adds nothing for a plan without group size or spend", () => {
+    render(<Detail plan={plan} isAuthenticated={false} />);
+    const facts = within(screen.getByRole("list", { name: "Itinerary facts" }));
+    expect(facts.getAllByRole("listitem")).toHaveLength(3);
+  });
+});
