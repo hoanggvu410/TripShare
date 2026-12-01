@@ -5,7 +5,9 @@ import { AlertCircle } from "lucide-react";
 import {
   buildDiscoverHref,
   DiscoverCreatorCallout,
+  DiscoverFilterChips,
   DiscoverHero,
+  hasActiveDiscoverFilters,
   LatestPlansSection,
   PublicPlanFilters,
 } from "@/modules/community/ui/explore/discover";
@@ -91,29 +93,24 @@ export default async function DiscoverPage({
     }
   }
 
-  const nextHref =
-    result?.nextCursor && filters
-      ? buildDiscoverHref({
-          query: filters.q,
-          destination: filters.destination,
-          durationDays: filters.durationDays?.toString(),
-          sort: filters.sort,
-          cursor: result.nextCursor,
-        })
-      : undefined;
-  const sortHrefs = filters
+  // Every Explore link keeps the applied filters (Wave I: also people and spend).
+  const filterState = filters
     ? {
-        newest: buildDiscoverHref({
-          query: filters.q,
-          destination: filters.destination,
-          durationDays: filters.durationDays?.toString(),
-        }),
-        likes: buildDiscoverHref({
-          query: filters.q,
-          destination: filters.destination,
-          durationDays: filters.durationDays?.toString(),
-          sort: "likes" as const,
-        }),
+        query: filters.q ?? "",
+        destination: filters.destination ?? "",
+        durationDays: filters.durationDays?.toString() ?? "",
+        people: filters.people,
+        spend: filters.spend,
+      }
+    : null;
+  const nextHref =
+    result?.nextCursor && filterState && filters
+      ? buildDiscoverHref({ ...filterState, sort: filters.sort, cursor: result.nextCursor })
+      : undefined;
+  const sortHrefs = filterState
+    ? {
+        newest: buildDiscoverHref(filterState),
+        likes: buildDiscoverHref({ ...filterState, sort: "likes" as const }),
       }
     : undefined;
 
@@ -132,6 +129,13 @@ export default async function DiscoverPage({
         <DiscoverHero
           query={query}
           suggestions={suggestions}
+          people={filters?.people}
+          spend={filters?.spend}
+          filters={
+            filterState && filters ? (
+              <DiscoverFilterChips {...filterState} sort={filters.sort} />
+            ) : null
+          }
           planDraftEnabled={isPlanDraftEnabled()}
           planDraftHref={
             user
@@ -143,17 +147,14 @@ export default async function DiscoverPage({
           <InvalidQueryState />
         ) : (
           <>
-            <PublicPlanFilters
-              query={filters.q ?? ""}
-              destination={filters.destination ?? ""}
-              durationDays={filters.durationDays?.toString() ?? ""}
-              sort={filters.sort}
-            />
+            {filterState ? <PublicPlanFilters {...filterState} sort={filters.sort} /> : null}
             <LatestPlansSection
               plans={result.items}
               referenceDate={new Date().toISOString()}
               nextHref={nextHref}
-              hasActiveFilters={Boolean(filters.q || filters.destination || filters.durationDays)}
+              hasActiveFilters={filterState ? hasActiveDiscoverFilters(filterState) : false}
+              peopleFilterActive={Boolean(filters.people)}
+              budgetFilterActive={Boolean(filters.spend)}
               isAuthenticated={Boolean(user)}
               sort={filters.sort}
               sortHrefs={sortHrefs}

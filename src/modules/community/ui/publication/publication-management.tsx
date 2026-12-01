@@ -27,6 +27,7 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import type { PublicPlanManagementDto } from "@/modules/community/domain/dto";
+import { SPEND_TIER_LABELS, spendTotalLabel } from "@/modules/community/ui/spend-label";
 import { cn } from "@/shared/utils";
 
 export interface PublicationManagementProps extends React.HTMLAttributes<HTMLElement> {
@@ -101,6 +102,8 @@ export function PublicationManagement({
   const [loadState, setLoadState] = React.useState<LoadState>("loading");
   const [publication, setPublication] = React.useState<PublicPlanManagementDto | null>(null);
   const [fields, setFields] = React.useState<PublicationFields>(initialFields);
+  // Wave I (I-D3): on for a first publish; afterwards the choice stored at the last publish.
+  const [showSpend, setShowSpend] = React.useState(true);
   const [pendingAction, setPendingAction] = React.useState<PendingAction>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [mutationError, setMutationError] = React.useState<string | null>(null);
@@ -108,6 +111,7 @@ export function PublicationManagement({
   const titleId = React.useId();
   const destinationId = React.useId();
   const descriptionId = React.useId();
+  const showSpendId = React.useId();
   const baseUrl = `/api/v1/trips/${encodeURIComponent(tripId)}/publication`;
   const busy = pendingAction !== null;
 
@@ -118,6 +122,7 @@ export function PublicationManagement({
         const nextPublication = (await response.json()) as PublicPlanManagementDto;
         setPublication(nextPublication);
         setFields(fieldsFromPublication(nextPublication));
+        setShowSpend(nextPublication.showSpend);
         setLoadState("ready");
         return;
       }
@@ -126,6 +131,7 @@ export function PublicationManagement({
       if (response.status === 404 && body.error?.code === "PUBLICATION_NOT_FOUND") {
         setPublication(null);
         setFields(initialFields);
+        setShowSpend(true);
         setLoadState("never-published");
         return;
       }
@@ -156,6 +162,7 @@ export function PublicationManagement({
           title: fields.title.trim(),
           destination: fields.destination.trim(),
           description: fields.description.trim() || null,
+          showSpend,
         }),
       });
       if (!response.ok) {
@@ -166,6 +173,7 @@ export function PublicationManagement({
       const nextPublication = (await response.json()) as PublicPlanManagementDto;
       setPublication(nextPublication);
       setFields(fieldsFromPublication(nextPublication));
+      setShowSpend(nextPublication.showSpend);
       setLoadState("ready");
     } catch (cause) {
       setMutationError(cause instanceof Error ? cause.message : "Could not share the plan.");
@@ -252,6 +260,14 @@ export function PublicationManagement({
   const hasPublication = publication !== null;
   const submitLabel = hasPublication ? "Update plan template" : "Share plan";
   const pendingLabel = hasPublication ? "Updating…" : "Sharing…";
+  // What the last publish made public; nothing when the owner hid the cost (I-D3).
+  const publishedSpend = !publication?.showSpend
+    ? null
+    : publication.spend
+      ? `Last shared: ${spendTotalLabel(publication.spend)}${
+          publication.spend.tier ? ` · ${SPEND_TIER_LABELS[publication.spend.tier]}` : ""
+        }`
+      : "No expenses recorded yet";
   const coverOutdated =
     publication !== null &&
     tripCoverKey !== undefined &&
@@ -397,6 +413,39 @@ export function PublicationManagement({
                 className="min-h-24 w-full resize-y rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] font-normal text-foreground outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60"
               />
             </label>
+
+            <div className="grid gap-1">
+              <label
+                htmlFor={showSpendId}
+                className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold has-disabled:cursor-not-allowed has-disabled:opacity-60"
+              >
+                <input
+                  id={showSpendId}
+                  type="checkbox"
+                  name="showSpend"
+                  checked={showSpend}
+                  onChange={(event) => setShowSpend(event.target.checked)}
+                  disabled={busy}
+                  aria-describedby={`${showSpendId}-hint${publishedSpend ? ` ${showSpendId}-shared` : ""}`}
+                  className="size-5 shrink-0 accent-primary"
+                />
+                Show total cost
+              </label>
+              <p
+                id={`${showSpendId}-hint`}
+                className="pl-8 text-sm leading-6 text-muted-foreground"
+              >
+                Shows the group total and cost per person per day. Individual expenses stay private.
+              </p>
+              {publishedSpend ? (
+                <p
+                  id={`${showSpendId}-shared`}
+                  className="pl-8 text-sm font-semibold leading-6 text-secondary-foreground"
+                >
+                  {publishedSpend}
+                </p>
+              ) : null}
+            </div>
 
             {mutationError ? (
               <p

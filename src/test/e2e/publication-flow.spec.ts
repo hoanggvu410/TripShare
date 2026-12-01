@@ -112,6 +112,9 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await pickCover(ownerPage, tripId, "Santorini", "santorini");
   await ownerPage.getByLabel("Public plan name").fill("Three days in Da Nang");
   await ownerPage.getByLabel(/Description/).fill("Food and city highlights");
+  // Wave I (I-D3): "Show total cost" is on for a first publish.
+  const showSpend = ownerPage.getByRole("checkbox", { name: "Show total cost" });
+  await expect(showSpend).toBeChecked();
 
   const [firstPublish] = await Promise.all([
     ownerPage.waitForResponse(
@@ -122,13 +125,20 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
     ownerPage.getByRole("button", { name: "Share plan" }).click(),
   ]);
   expect(firstPublish.status()).toBe(201);
+  expect(firstPublish.request().postDataJSON()).toMatchObject({ showSpend: true });
   const firstPublication = (await firstPublish.json()) as {
     id: string;
     status: string;
     coverKey: string | null;
+    groupSize: number | null;
+    showSpend: boolean;
+    spend: unknown;
   };
   expect(firstPublication.status).toBe("PUBLISHED");
   expect(firstPublication.coverKey).toBe("santorini");
+  // The Trip has no Expense yet, so nothing is public beyond the group size.
+  expect(firstPublication).toMatchObject({ groupSize: 1, showSpend: true, spend: null });
+  await expect(ownerPage.getByText("No expenses recorded yet")).toBeVisible();
   const republishHint = ownerPage.getByText("Republish to update the public cover.");
   await expect(republishHint).toHaveCount(0);
   await expect(ownerPage.getByText("Shared", { exact: true }).first()).toBeVisible();
@@ -150,6 +160,10 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await pickCover(ownerPage, tripId, "Eiffel Tower", "eiffel-tower");
   await expect(republishHint).toBeVisible();
 
+  // The stored choice is kept; turning it off hides the cost at the next publish.
+  await expect(showSpend).toBeChecked();
+  await showSpend.uncheck();
+
   const [republish] = await Promise.all([
     ownerPage.waitForResponse(
       (response) =>
@@ -159,17 +173,24 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
     ownerPage.getByRole("button", { name: "Update plan template" }).click(),
   ]);
   expect(republish.status()).toBe(200);
+  expect(republish.request().postDataJSON()).toMatchObject({ showSpend: false });
   const republished = (await republish.json()) as {
     id: string;
     status: string;
     coverKey: string | null;
+    showSpend: boolean;
+    spend: unknown;
   };
   expect(republished).toMatchObject({
     id: firstPublication.id,
     status: "PUBLISHED",
     coverKey: "eiffel-tower",
+    showSpend: false,
+    spend: null,
   });
   await expect(republishHint).toHaveCount(0);
+  await expect(showSpend).not.toBeChecked();
+  await expect(ownerPage.getByText("No expenses recorded yet")).toHaveCount(0);
 
   await ownerPage.setViewportSize({ width: 390, height: 844 });
   expect(
@@ -201,6 +222,32 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
       .getByRole("link", { name: "Open trip Da Nang Highlights" })
       .locator('[data-cover-key="eiffel-tower"]'),
   ).toHaveCount(1);
+
+  // Wave I (plan 38 §4.3): filter Explore by group size and budget with the link chips.
+  await ownerPage.goto("/discover");
+  const planHeading = ownerPage.getByRole("heading", { name: "Three days in Da Nang" });
+  const planCard = ownerPage.getByRole("article").filter({ has: planHeading });
+  await ownerPage
+    .getByRole("group", { name: "People" })
+    .getByRole("link", { name: "Solo", exact: true })
+    .click();
+  await expect(ownerPage).toHaveURL(/\/discover\?people=1$/);
+  await expect(
+    ownerPage.getByRole("group", { name: "People" }).getByRole("link", { name: "Solo" }),
+  ).toHaveAttribute("aria-current", "true");
+  await expect(planCard).toContainText("1 person");
+  await expect(planCard).not.toContainText("per person/day");
+
+  // The cost is hidden, so no budget filter matches this plan.
+  await ownerPage
+    .getByRole("group", { name: "Budget" })
+    .getByRole("link", { name: "Premium", exact: true })
+    .click();
+  await expect(ownerPage).toHaveURL(/\/discover\?people=1&spend=high$/);
+  await expect(planHeading).toHaveCount(0);
+  await ownerPage.getByRole("link", { name: "Remove budget filter Premium" }).click();
+  await expect(ownerPage).toHaveURL(/\/discover\?people=1$/);
+  await expect(planHeading).toBeVisible();
 
   const memberContext = await browser.newContext();
   const memberPage = await memberContext.newPage();

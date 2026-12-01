@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   buildDiscoverHref,
+  DiscoverFilterChips,
   DiscoverHero,
+  hasActiveDiscoverFilters,
   LatestPlansSection,
   PublicPlanCard,
   PublicPlanFilters,
@@ -349,5 +351,215 @@ describe("Discover", () => {
       "href",
       "/discover?sort=likes",
     );
+  });
+});
+
+function accessibleName(link: HTMLElement) {
+  return link.getAttribute("aria-label") ?? link.textContent;
+}
+
+describe("Discover people and budget filters (Wave I)", () => {
+  const noFilters = { query: "", destination: "", durationDays: "" };
+
+  it("carries people and spend in every Explore link, before sort and cursor", () => {
+    expect(
+      buildDiscoverHref({
+        query: "temple",
+        destination: "Kyoto, Japan",
+        durationDays: "4",
+        people: "3-5",
+        spend: "medium",
+        sort: "likes",
+        cursor: "abc",
+      }),
+    ).toBe(
+      "/discover?q=temple&destination=Kyoto%2C+Japan&durationDays=4&people=3-5&spend=medium&sort=likes&cursor=abc",
+    );
+    expect(buildDiscoverHref({ people: "6+" })).toBe("/discover?people=6%2B");
+    expect(buildDiscoverHref({ spend: "low" })).toBe("/discover?spend=low");
+  });
+
+  it("offers People and Budget chips with the current one marked", () => {
+    render(<DiscoverFilterChips {...noFilters} people="2" />);
+
+    const people = screen.getByRole("group", { name: "People" });
+    expect(within(people).getAllByRole("link").map(accessibleName)).toEqual([
+      "Any group size",
+      "Solo",
+      "2 people",
+      "3–5 people",
+      "6+ people",
+    ]);
+    expect(within(people).getByRole("link", { name: "2 people" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(within(people).getByRole("link", { name: "Any group size" })).not.toHaveAttribute(
+      "aria-current",
+    );
+
+    const budget = screen.getByRole("group", { name: "Budget" });
+    expect(within(budget).getAllByRole("link").map(accessibleName)).toEqual([
+      "Any budget",
+      "Budget",
+      "Mid-range",
+      "Premium",
+    ]);
+    // No budget filter: "Any" is the current chip.
+    expect(within(budget).getByRole("link", { name: "Any budget" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  it("keeps the other filters and the sort in chip links and drops the cursor", () => {
+    render(
+      <DiscoverFilterChips
+        query="temple"
+        destination="Kyoto"
+        durationDays="4"
+        people="1"
+        spend="high"
+        sort="likes"
+      />,
+    );
+    const people = screen.getByRole("group", { name: "People" });
+    expect(within(people).getByRole("link", { name: "3–5 people" })).toHaveAttribute(
+      "href",
+      "/discover?q=temple&destination=Kyoto&durationDays=4&people=3-5&spend=high&sort=likes",
+    );
+    expect(within(people).getByRole("link", { name: "Any group size" })).toHaveAttribute(
+      "href",
+      "/discover?q=temple&destination=Kyoto&durationDays=4&spend=high&sort=likes",
+    );
+    const budget = screen.getByRole("group", { name: "Budget" });
+    expect(within(budget).getByRole("link", { name: "Mid-range" })).toHaveAttribute(
+      "href",
+      "/discover?q=temple&destination=Kyoto&durationDays=4&people=1&spend=medium&sort=likes",
+    );
+    expect(within(budget).getByRole("link", { name: "Any budget" })).toHaveAttribute(
+      "href",
+      "/discover?q=temple&destination=Kyoto&durationDays=4&people=1&sort=likes",
+    );
+  });
+
+  it("removes the people or budget filter one at a time", () => {
+    render(<PublicPlanFilters {...noFilters} people="3-5" spend="low" sort="likes" />);
+
+    expect(screen.getByRole("link", { name: "Remove people filter 3–5 people" })).toHaveAttribute(
+      "href",
+      "/discover?spend=low&sort=likes",
+    );
+    expect(screen.getByRole("link", { name: "Remove budget filter Budget" })).toHaveAttribute(
+      "href",
+      "/discover?people=3-5&sort=likes",
+    );
+    expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/discover?sort=likes",
+    );
+  });
+
+  it("keeps people and spend when another filter is removed", () => {
+    render(
+      <PublicPlanFilters query="" destination="Kyoto" durationDays="" people="1" spend="medium" />,
+    );
+    expect(screen.getByRole("link", { name: "Remove destination filter Kyoto" })).toHaveAttribute(
+      "href",
+      "/discover?people=1&spend=medium",
+    );
+    expect(screen.getByRole("link", { name: "Remove people filter Solo" })).toBeVisible();
+  });
+
+  it("counts people and budget as active filters", () => {
+    expect(hasActiveDiscoverFilters(noFilters)).toBe(false);
+    expect(hasActiveDiscoverFilters({ ...noFilters, people: "2" })).toBe(true);
+    expect(hasActiveDiscoverFilters({ ...noFilters, spend: "high" })).toBe(true);
+  });
+
+  it("keeps people and spend when the visitor searches or picks a suggestion", () => {
+    const { unmount } = render(
+      <DiscoverHero query="" suggestions={["Hue"]} people="6+" spend="low" />,
+    );
+    const search = screen.getByRole("search");
+    expect(search.querySelector('input[type="hidden"][name="people"]')).toHaveValue("6+");
+    expect(search.querySelector('input[type="hidden"][name="spend"]')).toHaveValue("low");
+    expect(screen.getByRole("link", { name: "Hue" })).toHaveAttribute(
+      "href",
+      "/discover?q=Hue&people=6%2B&spend=low",
+    );
+    unmount();
+
+    render(<DiscoverHero query="" />);
+    expect(document.querySelectorAll('input[type="hidden"]')).toHaveLength(0);
+  });
+
+  it("renders the chip rows passed to the hero after the suggestions", () => {
+    render(
+      <DiscoverHero
+        query=""
+        suggestions={["Hue"]}
+        filters={<DiscoverFilterChips {...noFilters} />}
+      />,
+    );
+    const suggestions = screen.getByRole("list", { name: "Suggested destinations" });
+    const people = screen.getByRole("group", { name: "People" });
+    expect(
+      suggestions.compareDocumentPosition(people) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("shows group size and spend per person per day on the card", () => {
+    const { unmount } = render(
+      <PublicPlanCard
+        plan={{
+          ...publicPlan,
+          groupSize: 4,
+          spend: { tier: "MEDIUM", currency: "VND", total: "18400000", perPersonPerDay: "1234567" },
+        }}
+        referenceDate="2026-09-26T00:00:00.000Z"
+      />,
+    );
+    expect(screen.getByText("4 people · ~₫1.2M per person/day")).toBeVisible();
+    unmount();
+
+    const { unmount: unmountPeopleOnly } = render(
+      <PublicPlanCard plan={{ ...publicPlan, groupSize: 4 }} referenceDate="2026-09-26" />,
+    );
+    expect(screen.getByText("4 people")).toBeVisible();
+    expect(screen.queryByText(/per person\/day/)).not.toBeInTheDocument();
+    unmountPeopleOnly();
+
+    // A plan without a source Trip and without spend shows neither.
+    render(<PublicPlanCard plan={publicPlan} referenceDate="2026-09-26" />);
+    expect(screen.queryByText(/\d (people|person)/)).not.toBeInTheDocument();
+  });
+
+  it("explains the empty result of a people or budget filter", () => {
+    const { unmount } = render(
+      <LatestPlansSection
+        plans={[]}
+        referenceDate="2026-09-26T00:00:00.000Z"
+        hasActiveFilters
+        budgetFilterActive
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "No matching itineraries" })).toBeVisible();
+    expect(
+      screen.getByText(
+        "No plans match these filters yet. Plans published before December 2026 have no budget until their owner republishes.",
+      ),
+    ).toBeVisible();
+    unmount();
+
+    render(
+      <LatestPlansSection
+        plans={[]}
+        referenceDate="2026-09-26T00:00:00.000Z"
+        hasActiveFilters
+        peopleFilterActive
+      />,
+    );
+    expect(screen.getByText("No plans match these filters yet.")).toBeVisible();
   });
 });
