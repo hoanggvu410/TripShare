@@ -77,5 +77,13 @@ describe("globals.css", () => {
     it.each(["background", "surface"])("--border-strong on --%s reaches 3:1", (ground) => {
       expect(contrast("border-strong", ground, scheme)).toBeGreaterThanOrEqual(3);
     });
+
+    // Wave I: a filled primary button must stand out from the page and card it sits on.
+    it.each(["background", "surface", "surface-muted"])(
+      "--primary-fill on --%s reaches 3:1",
+      (ground) => {
+        expect(contrast("primary-fill", ground, scheme)).toBeGreaterThanOrEqual(3);
+      },
+    );
   });
 });

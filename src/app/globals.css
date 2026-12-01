@@ -10,7 +10,7 @@
   --surface-raised: light-dark(#fcded6, #2a3b5b);
   --primary: light-dark(#204ecf, #a9beff);
   --primary-hover: light-dark(#173fae, #d4dfff);
-  --primary-fill: #204ecf;
+  --primary-fill: light-dark(#204ecf, #3d6aea);
   --primary-fill-hover: light-dark(#173fae, #315fdb);
   --primary-foreground: #ffffff;
   --primary-soft: light-dark(#e6ecfc, #2b3f68);

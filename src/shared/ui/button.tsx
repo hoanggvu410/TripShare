@@ -16,7 +16,7 @@ export const buttonVariants = cva(
         outline: "border-[1.5px] border-primary bg-transparent text-primary hover:bg-primary-soft",
         ghost: "bg-transparent text-foreground hover:bg-surface-muted",
         accent: "bg-yellow text-board hover:brightness-95",
-        destructive: "bg-coral-fill text-foreground hover:brightness-95",
+        destructive: "bg-crab text-board hover:brightness-95",
         link: "h-auto rounded-none p-0 text-primary underline-offset-4 hover:text-primary-hover hover:underline",
       },
       size: {

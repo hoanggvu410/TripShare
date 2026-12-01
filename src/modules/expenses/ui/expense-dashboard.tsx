@@ -395,7 +395,7 @@ export function ExpenseDashboard({
             <Button
               id={addButtonId}
               size="lg"
-              className="w-full shadow-[inset_0_0_0_1.5px_var(--primary)] sm:w-auto"
+              className="w-full sm:w-auto"
               onClick={openAdd}
             >
               <Plus aria-hidden="true" /> Add expense
