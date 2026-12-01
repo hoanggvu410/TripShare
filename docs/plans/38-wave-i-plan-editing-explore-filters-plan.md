@@ -15,7 +15,9 @@
 - Một migration: thêm cột và enum, backfill `groupSize`. Phải áp lên Neon **production trước khi push**. Không thêm dependency, không thêm dịch vụ.
 - Song ngữ Anh/Việt **không** thuộc đợt này: xem plan 39 (Wave J), làm sau khi đợt này gộp xong.
 - Ước lượng: I1 1,5 ngày; I2 2,5 ngày; I3 1 ngày; I4 0,5 ngày; V1 + O2 0,5 ngày. Tổng khoảng **6 ngày** (ước tính, chưa đo).
-- Trạng thái: **FROZEN 2026-12-01** (user duyệt bản plan). Task Contracts: `docs/agents/tasks/wi-contracts.md`. Thực hiện trên một nhánh `wave-i/wi` (worktree `D:/tripshare-worktrees/wave-i`), các task chạy **lần lượt** I1 → I4 → I2 → I3, giống Wave H. Lý do: máy chỉ chạy được một việc nặng mỗi lúc, nên nhánh riêng cho từng task không đem lại lợi ích.
+- Trạng thái: **FROZEN 2026-12-01** (user duyệt bản plan). Task Contracts: `docs/agents/tasks/wi-contracts.md`. Ban đầu định chạy lần lượt trên một nhánh; theo yêu cầu "làm nhanh" của user, I2, I3, I4 được **code song song** trong worktree riêng (`wave-i/i2`, `i3`, `i4`), chỉ chạy test theo file; các bước nặng (gate đầy đủ, build, E2E) chạy một lượt sau khi gộp.
+- **CLOSED 2026-12-01 (mục 7).** I1 `cf059d6`, I4 `99da1aa`, I3 `8cb58cc`, I2 `2444c09`. Orchestrator sửa thêm: nút ở chế độ tối (`3db80e0`, `bf0098b`, `f69e96f`) theo yêu cầu user, form Edit ở 390 px (`0189d28`). Gộp `main` `8f1ddaa`, sửa test CI `66f8940`. Push và deploy; production chạy bản mới từ 22:35. User áp migration lên Neon trước push.
+- Chưa làm: kiểm tra độc lập V1 (bỏ để làm nhanh, user đồng ý), kiểm production khi đã đăng nhập (Edit/Save, Publish với "Show total cost"), điện thoại thật.
 
 - Task family: WI. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `d5f56c8`), **[Đã xác minh trong docs]** (`node_modules/next/dist/docs`), **[Khuyến nghị]**, **[User đã chốt]**, **[Ước lượng]**.
 
@@ -340,4 +342,20 @@ Day       [ Day 1 · Mon 8 Dec ▾ ]   Position [ 1 of 4 ▾ ]
 
 ## 7. Kết quả
 
-_(Điền khi đóng đợt.)_
+| Task | Kết quả | Bằng chứng |
+| ---- | ------- | ---------- |
+| I1 | 6 cột + enum, tính tiền khi publish, lọc `people`/`spend`, DTO mới | `cf059d6`; unit 117 file / 1088 test; integration 276/276 (lần 2; lần 1 fail 1 test kiểm khóa DTO, đã sửa); build; migration áp lên test và dev ở máy, dev có 15 plan được backfill đúng |
+| I4 | Nút Add expense trong ô Group total; nút "Add the first expense" khi trống | `99da1aa`; test file 20/20 |
+| I3 | Chip People/Budget, dòng chi phí trên card/chi tiết, ô "Show total cost" | `8cb58cc`; test 4 file / 79 |
+| I2 | Dòng xem + Edit (Place, Time 24h, Note, Day, Position), Save/Cancel, bộ chọn có "Add a new place…" | `2444c09`; test 7 file / 72 |
+| Chế độ tối | Nền nút chính `#3d6aea` (chữ 4,72:1, nền 3,1–3,9:1); nút xóa coral `#f26749` chữ tối; token `--control-selected-edge` cho ô đang chọn (4,8:1) | `3db80e0`, `bf0098b`, `f69e96f`; test `globals-css` thêm kiểm `--primary-fill` ≥ 3:1; quét Playwright 15 trang + hộp thoại ở chế độ tối: không lỗi chữ nào, 3 nhóm nút chọn ở 1,09:1 → đã sửa |
+| Bố cục 390 px | Ô Day bị cắt chữ → Day/Position xếp dọc dưới 420 px | `0189d28`; ảnh chụp 1440/390 sáng/tối |
+
+- Gate trên `wave-i/wi` (trước khi gộp): typecheck, lint, format, toàn bộ unit, client boundary (66 file, 0 rò rỉ), số import ngược 1/1, build: PASS. E2E `expense-flow`, `plan-flow`, `publication-flow` PASS; `community-flow` PASS khi chạy lại. Lần đầu cả 4 fail vì server nguội; lần sau `community-flow` fail vì spec ghi cứng `origin: localhost:3000` trong khi config tạm dùng cổng 3100 (cổng 3000 bị dev server của user chiếm).
+- CI trên `8f1ddaa`: 1 unit fail (`trip-photos-dialog.test.tsx`, chạy đua trong harness có từ Wave D) → `66f8940` (dùng `useLayoutEffect`), chạy lại 3 lần đều 13/13. CI trên `66f8940`: integration `date-change` fail 4 test do Liveblocks chậm (test đầu chờ 26 s, ba test sau fail dây chuyền khi dọn dẹp); cùng file chạy ở máy 11/11. Production vẫn giữ bản cũ đến khi deployment mới được gán domain lúc 22:35.
+- Kiểm production 22:35 (không đăng nhập): health `ok`; `/`, `/login`, `/discover` có bộ lọc: 200; `/api/v1/public-plans?people=4` → 400; `groupSize` có trên 12 plan (11 plan 1 người, 1 plan 3 người); `spend` đều `null` cho tới khi chủ plan publish lại. Lần đầu mở `/discover` 3,4 s (function nguội).
+
+**Còn mở:**
+- Kiểm tra độc lập V1; kiểm production khi đã đăng nhập (Edit/Save, "Add a new place…", Publish với "Show total cost" rồi lọc theo Budget); điện thoại thật.
+- Chip có nền gần trùng nền trang ở cả hai chế độ (kiểu thiết kế có sẵn); "Go to your trips" trên nền `surface-raised` 2,4:1; viền avatar/nút trợ lý 1,6:1; chip People/Budget cuộn ngang ở 390 px.
+- Test `date-change` phụ thuộc Liveblocks thật, hay fail trên CI khi mạng chậm.
