@@ -204,7 +204,7 @@ export function AuthSwitcher({
       className={cn(
         "inline-flex min-h-10 items-center rounded-[0.625rem] px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
         mode === value
-          ? "bg-surface text-foreground shadow-xs"
+          ? "bg-surface text-foreground shadow-xs inset-ring inset-ring-control-selected-edge"
           : "text-secondary-foreground hover:text-foreground",
       )}
     >

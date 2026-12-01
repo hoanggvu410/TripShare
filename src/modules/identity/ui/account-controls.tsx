@@ -58,7 +58,7 @@ export function ThemeControl() {
           onClick={() => updateTheme(value)}
           className={
             theme === value
-              ? "min-h-10 rounded-[0.625rem] bg-surface px-4 text-sm font-semibold text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              ? "min-h-10 rounded-[0.625rem] bg-surface px-4 text-sm font-semibold text-foreground shadow-xs inset-ring inset-ring-control-selected-edge outline-none focus-visible:ring-2 focus-visible:ring-ring"
               : "min-h-10 rounded-[0.625rem] px-4 text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           }
         >
