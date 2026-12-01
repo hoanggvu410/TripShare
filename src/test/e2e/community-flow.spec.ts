@@ -213,21 +213,14 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await ownerPage.getByRole("button", { name: "Close panel" }).click();
 
   const ownerItinerary = ownerPage.getByRole("region", { name: "Collaborative plan" });
-  await ownerItinerary
-    .getByLabel("Choose a place for day 1")
-    .selectOption({ label: "Nanzen-ji Temple" });
-  await ownerItinerary.getByRole("button", { name: "Add to day" }).first().click();
-  await ownerItinerary.locator("details > summary").first().click();
-  await ownerItinerary.getByLabel("Start time").first().fill("09:30");
-  await ownerItinerary.getByLabel("Start time").first().blur();
-  await ownerItinerary
-    .getByLabel(/^Note for /)
-    .first()
-    .fill("Walk through the quiet garden.");
-  await ownerItinerary
-    .getByLabel(/^Note for /)
-    .first()
-    .blur();
+  await ownerItinerary.getByRole("combobox", { name: "Add a place to Day 1" }).click();
+  await ownerItinerary.getByRole("option", { name: /Nanzen-ji Temple/ }).click();
+  // Plan 38 I2: the time opens the stop's Edit form; time and note are shared on Save.
+  await ownerItinerary.getByRole("button", { name: "Add time for Nanzen-ji Temple" }).click();
+  const ownerEditForm = ownerItinerary.getByRole("form", { name: "Edit Nanzen-ji Temple" });
+  await ownerEditForm.getByLabel("Time", { exact: true }).fill("09:30");
+  await ownerEditForm.getByLabel("Note", { exact: true }).fill("Walk through the quiet garden.");
+  await ownerEditForm.getByRole("button", { name: "Save", exact: true }).click();
   await expect(ownerPage.getByRole("status").getByText("Saved", { exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -451,11 +444,8 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
   await expect(
     clonedItinerary.getByRole("button", { name: "Remove Nanzen-ji Temple from day 1" }),
   ).toBeVisible();
-  await clonedItinerary.locator("details > summary").first().click();
-  await expect(clonedItinerary.getByLabel("Start time").first()).toHaveValue("09:30");
-  await expect(clonedItinerary.getByLabel(/^Note for /).first()).toHaveValue(
-    "Walk through the quiet garden.",
-  );
+  await expect(clonedItinerary.getByText("09:30", { exact: true })).toBeVisible();
+  await expect(clonedItinerary.getByText("Walk through the quiet garden.")).toBeVisible();
 
   const clonedPlacesResponse = await clonerPage.request.get(`/api/v1/trips/${cloned.id}/places`);
   expect(clonedPlacesResponse.status()).toBe(200);

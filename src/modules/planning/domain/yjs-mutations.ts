@@ -152,8 +152,11 @@ export function setPlanItemNotes(document: Y.Doc, itemId: string, notes: string 
   });
 }
 
+const START_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const PLAN_ITEM_NOTES_MAX_LENGTH = 2000;
+
 export function setPlanItemStartTime(document: Y.Doc, itemId: string, time: string | null) {
-  if (time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+  if (time != null && !START_TIME_PATTERN.test(time)) {
     throw new Error("Start time must use HH:mm.");
   }
   document.transact(() => {
@@ -162,6 +165,95 @@ export function setPlanItemStartTime(document: Y.Doc, itemId: string, time: stri
     if (time) item.set("startTime", time);
     else item.delete("startTime");
   });
+}
+
+export function setPlanItemPlace(document: Y.Doc, itemId: string, placeId: string) {
+  if (!placeId) throw new Error("An active Place must be selected.");
+  document.transact(() => {
+    const { items, index } = locateItem(document, itemId);
+    items.get(index).set("placeId", placeId);
+  });
+}
+
+/**
+ * Plan 38 I2: what Save in a stop's Edit form changes. A missing key keeps the current value, so a
+ * Save only overwrites what the person changed. `startTime`/`notes` of `null` clear the value.
+ * `dayId` + `index` place the stop at that position (0-based) of that day.
+ */
+export interface PlanItemUpdate {
+  placeId?: string;
+  startTime?: string | null;
+  notes?: string | null;
+  dayId?: string;
+  index?: number;
+}
+
+export type PlanItemUpdateResult =
+  | { ok: true }
+  /** Someone else removed the stop, or its day, while it was being edited. Nothing changed. */
+  | { ok: false; reason: "ITEM_NOT_FOUND" | "DAY_NOT_FOUND" };
+
+function findItem(document: Y.Doc, itemId: string) {
+  try {
+    return locateItem(document, itemId);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Applies a whole Edit form in one `document.transact`, so other people see a single change:
+ * fields first, then a move when the day or position changes. Values equal to the current ones
+ * are not written again.
+ */
+export function updatePlanItem(
+  document: Y.Doc,
+  itemId: string,
+  update: PlanItemUpdate,
+): PlanItemUpdateResult {
+  if (update.placeId !== undefined && !update.placeId) {
+    throw new Error("An active Place must be selected.");
+  }
+  if (update.startTime != null && !START_TIME_PATTERN.test(update.startTime)) {
+    throw new Error("Start time must use HH:mm.");
+  }
+  let result: PlanItemUpdateResult = { ok: true };
+  document.transact(() => {
+    const source = findItem(document, itemId);
+    if (!source) {
+      result = { ok: false, reason: "ITEM_NOT_FOUND" };
+      return;
+    }
+    const toDayId = update.dayId ?? String(source.day.get("id"));
+    const destination = daysOf(document)
+      .toArray()
+      .find((day) => day.get("id") === toDayId);
+    if (!destination) {
+      result = { ok: false, reason: "DAY_NOT_FOUND" };
+      return;
+    }
+
+    const item = source.items.get(source.index);
+    if (update.placeId !== undefined && item.get("placeId") !== update.placeId) {
+      item.set("placeId", update.placeId);
+    }
+    if (update.startTime !== undefined && (item.get("startTime") ?? null) !== update.startTime) {
+      if (update.startTime) item.set("startTime", update.startTime);
+      else item.delete("startTime");
+    }
+    if (update.notes !== undefined) {
+      const notes = update.notes?.trim().slice(0, PLAN_ITEM_NOTES_MAX_LENGTH) || null;
+      if ((item.get("notes") ?? null) !== notes) {
+        if (notes) item.set("notes", notes);
+        else item.delete("notes");
+      }
+    }
+
+    const sameDay = toDayId === source.day.get("id");
+    const toIndex = update.index ?? (sameDay ? source.index : Number.MAX_SAFE_INTEGER);
+    if (!sameDay || toIndex !== source.index) movePlanItem(document, itemId, toDayId, toIndex);
+  });
+  return result;
 }
 
 /** Server-only calendar operation; ordinary UI must not call or expose this. */
