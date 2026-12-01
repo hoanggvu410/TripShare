@@ -49,7 +49,9 @@ function Harness({
   pickOnOpen?: boolean;
 }) {
   const [photos, setPhotos] = React.useState(initial);
-  React.useEffect(() => {
+  // A layout effect: `latest` must already be current when the DOM shows the change, or
+  // an assertion right after `waitFor` can read the previous list on a slow runner (CI).
+  React.useLayoutEffect(() => {
     latest = photos;
   });
   return (
