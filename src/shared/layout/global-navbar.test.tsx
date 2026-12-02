@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetViewerSession } from "@/modules/identity/ui/viewer";
 import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 
@@ -14,6 +15,8 @@ vi.mock("next/navigation", () => ({
 describe("GlobalNavbar", () => {
   beforeEach(() => {
     usePathname.mockReturnValue("/trips/japan-spring-2027");
+    resetViewerSession();
+    document.cookie = "ts_signed_in=; Path=/; Max-Age=0";
   });
 
   it("uses one shared set of real global destinations on Trip Overview", () => {
@@ -111,14 +114,56 @@ describe("GlobalNavbar", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps a neutral account link on routes that do not supply user props", () => {
+  it("keeps a neutral account link for a signed-in visitor on routes that do not supply user props", () => {
     usePathname.mockReturnValue("/discover");
+    document.cookie = "ts_signed_in=1; Path=/";
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
     render(<GlobalNavbar />);
     expect(screen.getAllByRole("link", { name: "Account" })).toHaveLength(2);
     for (const link of screen.getAllByRole("link", { name: "Account" })) {
       expect(link).toHaveAttribute("href", "/profile");
     }
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
+  it("shows a labelled Sign in button to a visitor who is not signed in, back to the same page", async () => {
+    usePathname.mockReturnValue("/discover");
+    document.cookie = "ts_signed_in=; Path=/; Max-Age=0";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ user: null }) }),
+    );
+    render(<GlobalNavbar />);
+
+    const links = await screen.findAllByRole("link", { name: "Sign in" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "/login?callbackUrl=%2Fdiscover");
+    }
+    expect(screen.queryByRole("link", { name: "Account" })).not.toBeInTheDocument();
+  });
+
+  it("offers Sign in in the mobile menu and Vietnamese labels it Đăng nhập", async () => {
+    usePathname.mockReturnValue("/discover");
+    document.cookie = "ts_signed_in=; Path=/; Max-Age=0";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ user: null }) }),
+    );
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider locale="vi">
+        <GlobalNavbar />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Mở menu điều hướng" }));
+    const mobileNav = screen.getByRole("navigation", { name: "Điều hướng trên di động" });
+    expect(within(mobileNav).getByRole("link", { name: "Đăng nhập" })).toHaveAttribute(
+      "href",
+      "/login?callbackUrl=%2Fdiscover",
+    );
+    expect(screen.queryByRole("link", { name: "Tài khoản" })).not.toBeInTheDocument();
   });
 
   it("marks the mobile Expenses picker current, and not My Trips, on a trip's Expenses tab", async () => {

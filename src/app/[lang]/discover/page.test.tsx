@@ -120,8 +120,9 @@ describe("DiscoverPage", () => {
       await DiscoverPage({ params: EN, searchParams: Promise.resolve({ durationDays: "0" }) }),
     );
 
-    for (const link of screen.getAllByRole("link", { name: "Account" })) {
-      expect(link).toHaveAttribute("href", "/profile");
+    // A guest gets a labelled Sign in button that returns to Explore, not an anonymous icon.
+    for (const link of screen.getAllByRole("link", { name: "Sign in" })) {
+      expect(link).toHaveAttribute("href", "/login?callbackUrl=%2Fdiscover");
     }
     expect(screen.queryByRole("link", { name: /profile$/ })).not.toBeInTheDocument();
   });

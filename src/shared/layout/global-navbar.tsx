@@ -52,6 +52,53 @@ const navigation: GlobalNavItem[] = [
 // Ticket theme (UI-02): a plain bar of text links and one primary action.
 const newTripClasses = buttonVariants({ variant: "primary" });
 
+/**
+ * The account control for a visitor whose name the page did not supply. Some routes (error and
+ * loading pages) never pass `user`, so "no user" does not mean signed out: the browser decides
+ * (hint cookie first, then the session). Signed out gets a labelled "Sign in" button, not just an
+ * anonymous icon; a signed-in visitor keeps the neutral account icon.
+ */
+function GuestAccount({ accountHref, signInHref }: { accountHref: string; signInHref: string }) {
+  const t = useMessages(layoutMessages).nav;
+  const viewer = useViewer();
+  if (viewer.signedIn) {
+    return (
+      <Link
+        href={accountHref}
+        aria-label={t.account}
+        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface-muted text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <UserRound size={18} aria-hidden="true" />
+      </Link>
+    );
+  }
+  return (
+    <Link href={signInHref} className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}>
+      {t.signIn}
+    </Link>
+  );
+}
+
+/** The mobile menu's account row: "Sign in" for a visitor who is not signed in. */
+function SheetAccountLink({
+  accountHref,
+  signInHref,
+  signedIn,
+}: {
+  accountHref: string;
+  signInHref: string;
+  signedIn: boolean;
+}) {
+  const t = useMessages(layoutMessages).nav;
+  const viewer = useViewer();
+  const known = signedIn || viewer.signedIn;
+  return (
+    <Button asChild variant="secondary" className="justify-start">
+      <Link href={known ? accountHref : signInHref}>{known ? t.account : t.signIn}</Link>
+    </Button>
+  );
+}
+
 export function GlobalNavbar({
   activeHref,
   newTripHref,
@@ -72,6 +119,11 @@ export function GlobalNavbar({
   const resolvedNewTripHref = newTripHref === undefined ? "/trips/new" : newTripHref;
   // Some public routes do not pass user. Do not infer that the visitor is signed out.
   const accountHref = profileHref === undefined ? "/profile" : profileHref;
+  // A visitor who signs in from here comes back to the page they were on.
+  const signInHref =
+    currentPath === "/" || currentPath.startsWith("/login") || currentPath.startsWith("/register")
+      ? "/login"
+      : `/login?callbackUrl=${encodeURIComponent(currentPath)}`;
 
   const isActive = ({ href, activeMatch = "prefix" }: GlobalNavItem) => {
     if (activeMatch === "none" || onExpenses) return false;
@@ -118,13 +170,7 @@ export function GlobalNavbar({
         />
       </Link>
     ) : (
-      <Link
-        href={accountHref}
-        aria-label={t.account}
-        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface-muted text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <UserRound size={18} aria-hidden="true" />
-      </Link>
+      <GuestAccount accountHref={accountHref} signInHref={signInHref} />
     );
 
   return (
@@ -177,9 +223,11 @@ export function GlobalNavbar({
                     </Link>
                   ) : null}
                   {accountHref ? (
-                    <Button asChild variant="secondary" className="justify-start">
-                      <Link href={accountHref}>{t.account}</Link>
-                    </Button>
+                    <SheetAccountLink
+                      accountHref={accountHref}
+                      signInHref={signInHref}
+                      signedIn={Boolean(user)}
+                    />
                   ) : null}
                 </nav>
                 <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-border-strong pt-4">
