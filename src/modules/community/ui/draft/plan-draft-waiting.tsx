@@ -4,7 +4,8 @@ import * as React from "react";
 import { Check, LoaderCircle } from "lucide-react";
 
 import type { PlanDraftProgress } from "@/modules/community/domain/plan-draft";
-import { pluralize } from "@/modules/community/ui/draft/plan-draft-options";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 
@@ -45,18 +46,22 @@ interface Step {
   state: StepState;
 }
 
-function steps(destination: string, progress: PlanDraftWaitingProgress): Step[] {
+function steps(
+  destination: string,
+  progress: PlanDraftWaitingProgress,
+  t: (typeof draftMessages)["en"]["waiting"],
+): Step[] {
   const aiDone = progress.stops !== undefined;
   const placesDone =
     aiDone && progress.checked !== undefined && progress.checked >= (progress.stops ?? 0);
   const places =
     aiDone && progress.stops
-      ? `Checking places on the map: ${progress.checked ?? 0} of ${progress.stops}`
-      : "Checking places on the map";
+      ? t.checkingCount({ checked: progress.checked ?? 0, total: progress.stops })
+      : t.checking;
   return [
-    { label: `Finding ${destination}`, state: progress.destination ? "done" : "current" },
+    { label: t.finding(destination), state: progress.destination ? "done" : "current" },
     {
-      label: "Asking the AI for a plan",
+      label: t.asking,
       state: aiDone ? "done" : progress.destination ? "current" : "next",
     },
     { label: places, state: placesDone ? "done" : aiDone ? "current" : "next" },
@@ -75,7 +80,9 @@ export function PlanDraftWaiting({
 }: PlanDraftWaitingProps) {
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => headingRef.current?.focus(), []);
-  const list = steps(destination, progress);
+  const messages = draftMessages[useLocale()];
+  const t = messages.waiting;
+  const list = steps(destination, progress, t);
   const current = list.find((step) => step.state === "current") ?? list[list.length - 1]!;
 
   return (
@@ -98,9 +105,9 @@ export function PlanDraftWaiting({
             tabIndex={-1}
             className="mt-2 break-words font-display text-4xl font-extrabold leading-none tracking-[-0.03em] outline-none sm:text-5xl"
           >
-            Drafting {pluralize(days, "day")} in {destination}…
+            {t.heading({ days: messages.days(days), destination })}
           </h1>
-          <ol aria-label="Progress" className="mt-4 grid gap-1.5 text-sm">
+          <ol aria-label={t.progress} className="mt-4 grid gap-1.5 text-sm">
             {list.map((step) => (
               <li
                 key={step.label.split(":")[0]}
@@ -124,17 +131,15 @@ export function PlanDraftWaiting({
                 )}
                 <span>
                   {step.label}
-                  {step.state === "done" ? <span className="sr-only"> (done)</span> : null}
+                  {step.state === "done" ? <span className="sr-only">{t.done}</span> : null}
                 </span>
               </li>
             ))}
           </ol>
-          <p className="mt-3 max-w-[60ch] text-secondary-foreground">
-            Usually takes under a minute
-          </p>
+          <p className="mt-3 max-w-[60ch] text-secondary-foreground">{t.usually}</p>
         </div>
         <Button type="button" variant="secondary" size="lg" onClick={onCancel}>
-          Cancel
+          {t.cancel}
         </Button>
       </div>
 

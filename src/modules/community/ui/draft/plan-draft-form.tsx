@@ -18,25 +18,21 @@ import {
   type PlanDraftInterest,
   type PlanDraftRequest,
 } from "@/modules/community/domain/plan-draft";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
 import {
-  BUDGET_LABELS,
   budgetHint,
   budgetRangeText,
-  GROUP_LABELS,
-  INTEREST_LABELS,
-  PACE_LABELS,
   paceHint,
-  pluralize,
 } from "@/modules/community/ui/draft/plan-draft-options";
 import type { DestinationSuggestionDto } from "@/modules/planning/domain/dto";
 import { DestinationCombobox } from "@/modules/planning/ui/destination-combobox";
 import { Button, buttonVariants } from "@/shared/ui/button";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/utils";
 
 /** D9 (plan 29 §2), verbatim. Sits directly under the note field. */
-export const PLAN_DRAFT_PRIVACY_NOTICE =
-  "Your request is sent to a third-party AI provider (Google Gemini, free tier), which may use it to improve its models. Please don't enter personal information in the note.";
+export const PLAN_DRAFT_PRIVACY_NOTICE = draftMessages.en.form.privacy;
 
 const MAX_INTERESTS = 5;
 const NOTE_MAX = PLAN_DRAFT_NOTE_MAX;
@@ -44,12 +40,14 @@ const DESTINATION_MAX = 120;
 
 type Field = "destination" | "days" | "interests" | "note";
 const FIELD_ORDER: Field[] = ["destination", "days", "interests", "note"];
-const FIELD_MESSAGES: Record<Field, string> = {
-  destination: "Enter a destination of 2 to 120 characters.",
-  days: `Choose 1 to ${PLAN_DRAFT_MAX_DAYS} days.`,
-  interests: `Choose 1 to ${MAX_INTERESTS} interests.`,
-  note: `Keep the note to ${NOTE_MAX} characters or fewer.`,
-};
+function fieldMessages(t: (typeof draftMessages)["en"]["form"]): Record<Field, string> {
+  return {
+    destination: t.destinationError,
+    days: t.daysError(PLAN_DRAFT_MAX_DAYS),
+    interests: t.interestsError(MAX_INTERESTS),
+    note: t.noteError(NOTE_MAX),
+  };
+}
 
 export interface PlanDraftFormNotice {
   message: string;
@@ -167,6 +165,9 @@ export function PlanDraftForm({
   onSubmit,
   onBackToDraft,
 }: PlanDraftFormProps) {
+  const locale = useLocale();
+  const messages = draftMessages[locale];
+  const t = messages.form;
   const [destination, setDestination] = React.useState(initialRequest?.destination ?? "");
   // Set only by picking a suggestion and cleared by any edit (plan 30 §4.4); it also decides
   // whether the budget ranges are domestic or international (A-D6).
@@ -268,7 +269,8 @@ export function PlanDraftForm({
           .filter((field): field is Field => FIELD_ORDER.includes(field as Field)),
       );
       const next: Partial<Record<Field, string>> = {};
-      for (const field of FIELD_ORDER) if (invalid.has(field)) next[field] = FIELD_MESSAGES[field];
+      const texts = fieldMessages(t);
+      for (const field of FIELD_ORDER) if (invalid.has(field)) next[field] = texts[field];
       setErrors(next);
       const first = FIELD_ORDER.find((field) => invalid.has(field));
       if (first === "destination") focusById(ids.destination);
@@ -302,11 +304,9 @@ export function PlanDraftForm({
             tabIndex={-1}
             className="font-display text-4xl font-extrabold leading-none tracking-[-0.03em] outline-none sm:text-5xl"
           >
-            Plan with AI
+            {t.title}
           </h1>
-          <p className="mt-2.5 text-secondary-foreground">
-            Tell us where and how you like to travel. You review the draft before anything is saved.
-          </p>
+          <p className="mt-2.5 text-secondary-foreground">{t.lead}</p>
         </div>
 
         {status ? (
@@ -316,13 +316,13 @@ export function PlanDraftForm({
         ) : null}
 
         <div className={fieldClass}>
-          <label htmlFor={ids.destination}>Destination</label>
+          <label htmlFor={ids.destination}>{t.destination}</label>
           <DestinationCombobox
             id={ids.destination}
             name="destination"
             required
             maxLength={DESTINATION_MAX}
-            placeholder="For example: Đà Lạt"
+            placeholder={t.destinationPlaceholder}
             value={destination}
             invalid={Boolean(errors.destination)}
             aria-describedby={errors.destination ? ids.destinationError : undefined}
@@ -340,13 +340,13 @@ export function PlanDraftForm({
         </div>
 
         <div className={fieldClass}>
-          <label htmlFor={ids.days}>Days</label>
+          <label htmlFor={ids.days}>{t.daysLabel}</label>
           <div className="flex items-center gap-2">
             <Button
               type="button"
               variant="secondary"
               size="icon"
-              aria-label="Fewer days"
+              aria-label={t.fewerDays}
               aria-controls={ids.days}
               disabled={daysValid && dayCount <= 1}
               onClick={() => stepDays(-1)}
@@ -375,14 +375,14 @@ export function PlanDraftForm({
               type="button"
               variant="secondary"
               size="icon"
-              aria-label="More days"
+              aria-label={t.moreDays}
               aria-controls={ids.days}
               disabled={daysValid && dayCount >= PLAN_DRAFT_MAX_DAYS}
               onClick={() => stepDays(1)}
             >
               <Plus aria-hidden="true" />
             </Button>
-            <span className={hintClass}>Up to {PLAN_DRAFT_MAX_DAYS} days</span>
+            <span className={hintClass}>{t.upTo(PLAN_DRAFT_MAX_DAYS)}</span>
           </div>
           {errors.days ? (
             <span id={ids.daysError} className={errorClass}>
@@ -396,9 +396,9 @@ export function PlanDraftForm({
           className="grid gap-2"
           aria-describedby={describedBy(ids.interestsHint, errors.interests && ids.interestsError)}
         >
-          <legend className="text-sm font-semibold">Interests</legend>
+          <legend className="text-sm font-semibold">{t.interests}</legend>
           <p id={ids.interestsHint} className={cn(hintClass, "-mt-1 mb-1")}>
-            Choose 1 to {MAX_INTERESTS}. {interests.length} of {MAX_INTERESTS} chosen.
+            {t.interestsHint({ max: MAX_INTERESTS, chosen: interests.length })}
           </p>
           <div className="flex flex-wrap gap-2">
             {PLAN_DRAFT_INTERESTS.map((interest) => {
@@ -419,7 +419,7 @@ export function PlanDraftForm({
                   ) : (
                     <Plus aria-hidden="true" className="size-4" />
                   )}
-                  {INTEREST_LABELS[interest]}
+                  {messages.interests[interest]}
                 </label>
               );
             })}
@@ -432,34 +432,37 @@ export function PlanDraftForm({
         </fieldset>
 
         <Segmented
-          legend="Pace"
+          legend={t.pace}
           name="pace"
           values={PLAN_DRAFT_PACES}
           value={pace}
-          labels={PACE_LABELS}
-          hint={paceHint}
+          labels={messages.paces}
+          hint={(option) => paceHint(option, locale)}
           columns="grid-cols-3"
           onChange={setPace}
         />
 
         <div className="grid gap-6">
           <Segmented
-            legend="Budget"
+            legend={t.budget}
             name="budget"
             values={PLAN_DRAFT_BUDGETS}
             value={budget}
-            labels={BUDGET_LABELS}
-            hint={(option) => budgetHint(budgetScope, option)}
-            description={{ id: ids.budgetRange, text: budgetRangeText(budgetScope, budget) }}
+            labels={messages.budgets}
+            hint={(option) => budgetHint(budgetScope, option, locale)}
+            description={{
+              id: ids.budgetRange,
+              text: budgetRangeText(budgetScope, budget, locale),
+            }}
             columns="grid-cols-3"
             onChange={setBudget}
           />
           <Segmented
-            legend="Travelling as"
+            legend={t.group}
             name="group"
             values={PLAN_DRAFT_GROUPS}
             value={group}
-            labels={GROUP_LABELS}
+            labels={messages.groups}
             columns="grid-cols-2 min-[420px]:grid-cols-4"
             onChange={setGroup}
           />
@@ -468,7 +471,7 @@ export function PlanDraftForm({
         <div className={fieldClass}>
           <div className="flex items-baseline justify-between gap-3">
             <label htmlFor={ids.note}>
-              Note <span className="font-medium text-muted-foreground">(optional)</span>
+              {t.note} <span className="font-medium text-muted-foreground">{t.optional}</span>
             </label>
             <span
               id={ids.noteCount}
@@ -483,7 +486,7 @@ export function PlanDraftForm({
             name="note"
             rows={3}
             autoComplete="off"
-            placeholder="For example: no seafood, travelling with a toddler"
+            placeholder={t.notePlaceholder}
             value={note}
             aria-invalid={errors.note ? true : undefined}
             aria-describedby={describedBy(
@@ -498,7 +501,7 @@ export function PlanDraftForm({
             className="w-full rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] font-normal outline-none placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft aria-invalid:border-coral aria-invalid:ring-2 aria-invalid:ring-coral/20"
           />
           <p id={ids.noteNotice} className={hintClass}>
-            {PLAN_DRAFT_PRIVACY_NOTICE}
+            {t.privacy}
           </p>
           {errors.note ? (
             <span id={ids.noteError} className={errorClass}>
@@ -522,7 +525,7 @@ export function PlanDraftForm({
                   href={notice.signInHref}
                   className="font-bold text-primary underline-offset-4 hover:underline"
                 >
-                  Sign in
+                  {t.signIn}
                 </Link>
               </>
             ) : null}
@@ -532,38 +535,38 @@ export function PlanDraftForm({
         <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
           {onBackToDraft ? (
             <Button type="button" variant="ghost" onClick={onBackToDraft}>
-              Back to your draft
+              {t.backToDraft}
             </Button>
           ) : (
             <Link href="/trips/new" className={buttonVariants({ variant: "ghost" })}>
-              Plan it myself
+              {t.myself}
             </Link>
           )}
           <Button type="submit" size="lg">
             <Sparkles aria-hidden="true" />
-            Draft my trip
+            {t.submit}
           </Button>
         </div>
       </form>
 
-      <aside className="lg:sticky lg:top-24" aria-label="Request preview">
-        <p className="mb-3 text-sm font-semibold text-muted-foreground">Your request</p>
+      <aside className="lg:sticky lg:top-24" aria-label={t.requestPreview}>
+        <p className="mb-3 text-sm font-semibold text-muted-foreground">{t.yourRequest}</p>
         <div
           className="grid grid-cols-[minmax(0,1fr)_9rem] rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-[minmax(0,1fr)_12.5rem] lg:-rotate-1"
           aria-hidden="true"
         >
           <div className="min-w-0 p-5 sm:p-6">
-            <p className="text-[0.8125rem] text-muted-foreground">To</p>
+            <p className="text-[0.8125rem] text-muted-foreground">{t.to}</p>
             <p className="break-words font-condensed text-[2.75rem] font-extrabold leading-[0.95]">
-              {destination.trim() || "Somewhere new"}
+              {destination.trim() || t.somewhere}
             </p>
             <p className="mt-3.5 text-sm text-secondary-foreground">
               {interests.length > 0
-                ? interests.map((interest) => INTEREST_LABELS[interest]).join(" · ")
-                : "Pick what you enjoy"}
+                ? interests.map((interest) => messages.interests[interest]).join(" · ")
+                : t.pickInterests}
             </p>
             <p className="mt-1.5 text-sm text-secondary-foreground">
-              {PACE_LABELS[pace]} · {BUDGET_LABELS[budget]} · {GROUP_LABELS[group]}
+              {messages.paces[pace]} · {messages.budgets[budget]} · {messages.groups[group]}
             </p>
           </div>
           <div className="ticket-stub relative grid place-content-center rounded-r-card-lg px-4 pr-10 text-center">
@@ -573,15 +576,13 @@ export function PlanDraftForm({
               {daysValid ? dayCount : "–"}
             </span>
             <span className="font-condensed text-xl font-extrabold">
-              {daysValid && dayCount === 1 ? "day" : "days"}
+              {daysValid && dayCount === 1 ? t.stubDay : t.stubDays}
             </span>
           </div>
         </div>
         <p className="mt-5 flex max-w-[44ch] items-start gap-2 text-sm text-muted-foreground">
           <ArrowRight aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {daysValid
-            ? `You get a ${pluralize(dayCount, "day")} draft with places checked on the map. Nothing is saved until you create the trip.`
-            : "You get a draft with places checked on the map. Nothing is saved until you create the trip."}
+          {daysValid ? t.outcome(messages.days(dayCount)) : t.outcomeNoDays}
         </p>
       </aside>
     </div>

@@ -6,53 +6,57 @@ import {
   type PlanDraftPace,
   type PlanDraftRequest,
 } from "@/modules/community/domain/plan-draft";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { INTL_LOCALE, isLocale, type Locale } from "@/shared/i18n/locales";
 import { currencyLabel } from "@/shared/money/format-money";
 
+// Wave J (plan 39): helpers take an optional trailing `locale` (default "en", output unchanged).
+// Callers may pass a helper straight to `Array.map`, where the index lands in `locale`.
+function messagesFor(locale: Locale) {
+  return draftMessages[isLocale(locale) ? locale : "en"];
+}
+
 /** English labels for the frozen request enums (plan 29 §5.1); the values are sent as is. */
-export const INTEREST_LABELS: Record<PlanDraftInterest, string> = {
-  food: "Food",
-  cafe: "Cafés",
-  nature: "Nature",
-  beach: "Beaches",
-  history: "History",
-  culture: "Culture",
-  shopping: "Shopping",
-  nightlife: "Nightlife",
-  photography: "Photo spots",
-  adventure: "Adventure",
-  family: "Family-friendly",
-};
+export const INTEREST_LABELS: Record<PlanDraftInterest, string> = { ...draftMessages.en.interests };
 
-export const PACE_LABELS: Record<PlanDraftPace, string> = {
-  relaxed: "Relaxed",
-  balanced: "Balanced",
-  packed: "Packed",
-};
+export const PACE_LABELS: Record<PlanDraftPace, string> = { ...draftMessages.en.paces };
 
-export function paceHint(pace: PlanDraftPace): string {
+export function paceHint(pace: PlanDraftPace, locale: Locale = "en"): string {
   const { min, max } = PLAN_DRAFT_STOPS_PER_DAY[pace];
-  return `${min}–${max} stops a day`;
+  return messagesFor(locale).paceHint(`${min}–${max}`);
 }
 
 /** Plan 30 A-D2: the enum values stay `budget | moderate | premium`. */
 export const BUDGET_LABELS: Record<PlanDraftRequest["budget"], string> = {
-  budget: "Low budget",
-  moderate: "Medium",
-  premium: "Premium",
+  ...draftMessages.en.budgets,
+};
+
+export const GROUP_LABELS: Record<PlanDraftRequest["group"], string> = {
+  ...draftMessages.en.groups,
 };
 
 type BudgetRange = { min: number | null; max: number | null };
 
-const compactVnd = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-const fullVnd = new Intl.NumberFormat("en-US");
+function compactVnd(locale: Locale) {
+  return new Intl.NumberFormat(isLocale(locale) ? INTL_LOCALE[locale] : "en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+}
 
-function formatRange(range: BudgetRange, format: (amount: number) => string): string {
-  const currency = `\u00a0${currencyLabel("VND")}`;
-  if (range.min === null && range.max !== null) return `Under ${format(range.max)}${currency}`;
-  if (range.max === null && range.min !== null) return `Over ${format(range.min)}${currency}`;
+function fullVnd(locale: Locale) {
+  return new Intl.NumberFormat(isLocale(locale) ? INTL_LOCALE[locale] : "en-US");
+}
+
+function formatRange(
+  range: BudgetRange,
+  format: (amount: number) => string,
+  locale: Locale,
+): string {
+  const t = messagesFor(locale);
+  const currency = ` ${currencyLabel("VND")}`;
+  if (range.min === null && range.max !== null) return `${t.under(format(range.max))}${currency}`;
+  if (range.max === null && range.min !== null) return `${t.over(format(range.min))}${currency}`;
   return `${format(range.min ?? 0)}–${format(range.max ?? 0)}${currency}`;
 }
 
@@ -60,9 +64,13 @@ function formatRange(range: BudgetRange, format: (amount: number) => string): st
 export function budgetHint(
   scope: PlanDraftBudgetScope,
   budget: PlanDraftRequest["budget"],
+  locale: Locale = "en",
 ): string {
-  return formatRange(PLAN_DRAFT_BUDGET_RANGES_VND[scope][budget], (amount) =>
-    compactVnd.format(amount),
+  const format = compactVnd(locale);
+  return formatRange(
+    PLAN_DRAFT_BUDGET_RANGES_VND[scope][budget],
+    (amount) => format.format(amount),
+    locale,
   );
 }
 
@@ -73,40 +81,41 @@ export function budgetHint(
 export function budgetRangeText(
   scope: PlanDraftBudgetScope,
   budget: PlanDraftRequest["budget"],
+  locale: Locale = "en",
 ): string {
-  const range = formatRange(PLAN_DRAFT_BUDGET_RANGES_VND[scope][budget], (amount) =>
-    fullVnd.format(amount),
+  const format = fullVnd(locale);
+  const range = formatRange(
+    PLAN_DRAFT_BUDGET_RANGES_VND[scope][budget],
+    (amount) => format.format(amount),
+    locale,
   );
-  return `${scope === "domestic" ? "In Vietnam" : "Abroad"}: ${range}/person/day · estimate, flights excluded`;
+  return messagesFor(locale).budgetRange({ domestic: scope === "domestic", range });
 }
 
-export const GROUP_LABELS: Record<PlanDraftRequest["group"], string> = {
-  solo: "Solo",
-  couple: "Couple",
-  friends: "Friends",
-  family: "Family",
-};
-
 /** Label for an interest key from `interestCoverage`, which is typed as a plain string. */
-export function interestLabel(key: string): string {
-  return key in INTEREST_LABELS ? INTEREST_LABELS[key as PlanDraftInterest] : key;
+export function interestLabel(key: string, locale: Locale = "en"): string {
+  const labels = messagesFor(locale).interests;
+  return key in labels ? labels[key as PlanDraftInterest] : key;
 }
 
 /** Currencies Expenses supports, as on the Create Trip form (UI-02 decision 2026-10-24). */
-export const DRAFT_TRIP_CURRENCIES: Array<[string, string]> = [
-  ["VND", "Vietnamese đồng"],
-  ["USD", "US dollar"],
-  ["EUR", "Euro"],
-  ["JPY", "Japanese yen"],
-];
+export const DRAFT_TRIP_CURRENCIES: Array<[string, string]> = Object.entries(
+  draftMessages.en.currencies,
+);
+
+/** The currency options in `locale`: `[code, name]`. */
+export function draftTripCurrencies(locale: Locale = "en"): Array<[string, string]> {
+  return Object.entries(messagesFor(locale).currencies);
+}
 
 export function pluralize(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** "Day 2", "Days 2 and 3", "Days 1, 2 and 4". */
-export function formatDayList(dayIndexes: number[]): string {
+/** "Day 2", "Days 2 and 3", "Days 1, 2 and 4"; vi "Ngày 2", "Ngày 1, 2 và 4". */
+export function formatDayList(dayIndexes: number[], locale: Locale = "en"): string {
+  const t = messagesFor(locale);
   const sorted = [...dayIndexes].sort((first, second) => first - second);
-  if (sorted.length === 1) return `Day ${sorted[0]}`;
-  return `Days ${sorted.slice(0, -1).join(", ")} and ${sorted[sorted.length - 1]}`;
+  if (sorted.length === 1) return t.day(sorted[0]!);
+  return t.dayList({ first: sorted.slice(0, -1).join(", "), last: sorted[sorted.length - 1]! });
 }

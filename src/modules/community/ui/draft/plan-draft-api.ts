@@ -11,7 +11,10 @@ import {
   type PlanDraftRequest,
   type PlanDraftStreamEvent,
 } from "@/modules/community/domain/plan-draft";
+import { apiErrorMessage } from "@/modules/community/ui/api-errors";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
 import type { ErrorEnvelope } from "@/shared/http/errors";
+import type { Locale } from "@/shared/i18n/locales";
 
 export const PLAN_DRAFTS_PATH = "/api/v1/plan-drafts";
 export const PLAN_DRAFT_TRIPS_PATH = "/api/v1/plan-drafts/trips";
@@ -63,12 +66,12 @@ export function parseRetryAfter(header: string | null, now = Date.now()): number
 }
 
 /** "in about 12 minutes", "in about 3 hours"; "later" when the wait is unknown. */
-export function formatRetryAfter(seconds: number | null): string {
-  if (seconds === null) return "later";
-  if (seconds <= 60) return "in about a minute";
-  if (seconds < 60 * 60) return `in about ${Math.ceil(seconds / 60)} minutes`;
-  const hours = Math.ceil(seconds / (60 * 60));
-  return `in about ${hours} ${hours === 1 ? "hour" : "hours"}`;
+export function formatRetryAfter(seconds: number | null, locale: Locale = "en"): string {
+  const t = draftMessages[locale].retry;
+  if (seconds === null) return t.later;
+  if (seconds <= 60) return t.minute;
+  if (seconds < 60 * 60) return t.minutes(Math.ceil(seconds / 60));
+  return t.hours(Math.ceil(seconds / (60 * 60)));
 }
 
 const NETWORK_MESSAGE = "Couldn't reach TripShare. Check your connection and try again.";
@@ -225,77 +228,46 @@ const DRAFT_PATH = "/trips/new/draft";
 export const PLAN_DRAFT_SIGN_IN_HREF = `/login?callbackUrl=${encodeURIComponent(DRAFT_PATH)}`;
 
 /** Where and how the draft page shows an error from `requestPlanDraft`. */
-export function describePlanDraftError(error: unknown): PlanDraftErrorView {
+export function describePlanDraftError(error: unknown, locale: Locale = "en"): PlanDraftErrorView {
+  const t = draftMessages[locale].errors;
   if (!(error instanceof PlanDraftApiError)) {
-    return {
-      kind: "failed",
-      title: "Something went wrong",
-      message: "We couldn't draft this trip. Try again.",
-    };
+    return { kind: "failed", title: t.genericTitle, message: t.generic };
   }
   switch (error.status) {
     case 0:
-      return { kind: "failed", title: "Couldn't reach TripShare", message: NETWORK_MESSAGE };
+      return { kind: "failed", title: t.networkTitle, message: t.network };
     case 400:
-      return { kind: "form", message: "Some answers aren't valid. Check the form and try again." };
+      return { kind: "form", message: t.invalid };
     case 401:
-      return {
-        kind: "form",
-        message: "Your session has ended. Sign in again to draft a trip.",
-        signIn: true,
-      };
+      return { kind: "form", message: t.session, signIn: true };
     case 403:
-      return { kind: "form", message: error.message };
+      return { kind: "form", message: apiErrorMessage(locale, error.code, error.message) };
     case 422:
-      return {
-        kind: "destination",
-        message: "We couldn't find this place on the map. Try a city or province name.",
-      };
+      return { kind: "destination", message: t.destination };
     case 429:
-      return {
-        kind: "form",
-        message: `You've used all your AI drafts for now. Try again ${formatRetryAfter(error.retryAfterSeconds)}.`,
-      };
+      return { kind: "form", message: t.quota(formatRetryAfter(error.retryAfterSeconds, locale)) };
     case 502:
-      return {
-        kind: "failed",
-        title: "This draft didn't work out",
-        // 502 covers too few places on the map, unusable JSON, a cut-off answer and a refusal.
-        message:
-          "We couldn't turn the AI's answer into a usable plan this time. Trying again usually helps.",
-      };
+      // 502 covers too few places on the map, unusable JSON, a cut-off answer and a refusal.
+      return { kind: "failed", title: t.unusableTitle, message: t.unusable };
     case 503:
       return error.code === "GEOCODING_UNAVAILABLE"
-        ? {
-            kind: "failed",
-            title: "Map search is unavailable",
-            message: "We couldn't check places on the map. Try again in a few minutes.",
-          }
-        : {
-            kind: "failed",
-            title: "The AI planner is unavailable",
-            message: "It's busy or has reached its free quota for now. Try again in a few minutes.",
-          };
+        ? { kind: "failed", title: t.mapTitle, message: t.map }
+        : { kind: "failed", title: t.aiTitle, message: t.ai };
     default:
-      return {
-        kind: "failed",
-        title: "Something went wrong",
-        message: "We couldn't draft this trip. Try again.",
-      };
+      return { kind: "failed", title: t.genericTitle, message: t.generic };
   }
 }
 
 /** Message for a failed `createTripFromDraft`, shown inside the dialog. */
-export function describeCreateTripError(error: unknown): string {
-  if (!(error instanceof PlanDraftApiError)) return "Couldn't create the trip. Try again.";
-  if (error.status === 0) return NETWORK_MESSAGE;
-  if (error.status === 401) return "Your session has ended. Sign in again, then create the trip.";
+export function describeCreateTripError(error: unknown, locale: Locale = "en"): string {
+  const t = draftMessages[locale].errors;
+  if (!(error instanceof PlanDraftApiError)) return t.createFailed;
+  if (error.status === 0) return t.network;
+  if (error.status === 401) return t.createSession;
   if (error.status === 429) {
-    return `You've created many trips in a short time. Try again ${formatRetryAfter(error.retryAfterSeconds)}.`;
+    return t.createQuota(formatRetryAfter(error.retryAfterSeconds, locale));
   }
-  if (error.status === 400) {
-    return "This draft can't be saved as it is. Generate it again, then create the trip.";
-  }
-  if (error.status === 403) return error.message;
-  return "Couldn't create the trip. Try again.";
+  if (error.status === 400) return t.createInvalid;
+  if (error.status === 403) return apiErrorMessage(locale, error.code, error.message);
+  return t.createFailed;
 }
