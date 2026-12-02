@@ -16,6 +16,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 import DiscoverPage from "@/app/[lang]/discover/page";
+import DiscoverError from "@/app/[lang]/discover/error";
+import DiscoverLoading from "@/app/[lang]/discover/loading";
+import { generateMetadata } from "@/app/[lang]/discover/page";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
+
+const EN = Promise.resolve({ lang: "en" });
 
 const engagement = { likeCount: 2, viewCount: 30, commentCount: 1, cloneCount: 0 };
 
@@ -36,6 +44,7 @@ function planItem(id: string) {
 describe("DiscoverPage", () => {
   it("rejects invalid query values without reading public plans", async () => {
     const page = await DiscoverPage({
+      params: EN,
       searchParams: Promise.resolve({ durationDays: "0" }),
     });
     render(page);
@@ -67,6 +76,7 @@ describe("DiscoverPage", () => {
     });
 
     const page = await DiscoverPage({
+      params: EN,
       searchParams: Promise.resolve({
         q: "  temple  ",
         destination: "Kyoto, Japan",
@@ -93,7 +103,9 @@ describe("DiscoverPage", () => {
   it("shows the signed-in user in the navbar", async () => {
     resolveCurrentUser.mockResolvedValueOnce({ name: "Linh", image: null });
 
-    render(await DiscoverPage({ searchParams: Promise.resolve({ durationDays: "0" }) }));
+    render(
+      await DiscoverPage({ params: EN, searchParams: Promise.resolve({ durationDays: "0" }) }),
+    );
 
     for (const link of screen.getAllByRole("link", { name: "Open Linh's profile" })) {
       expect(link).toHaveAttribute("href", "/profile");
@@ -104,7 +116,9 @@ describe("DiscoverPage", () => {
   it("keeps the guest navbar when the session cannot be resolved", async () => {
     resolveCurrentUser.mockRejectedValueOnce(new Error("Account is disabled."));
 
-    render(await DiscoverPage({ searchParams: Promise.resolve({ durationDays: "0" }) }));
+    render(
+      await DiscoverPage({ params: EN, searchParams: Promise.resolve({ durationDays: "0" }) }),
+    );
 
     for (const link of screen.getAllByRole("link", { name: "Account" })) {
       expect(link).toHaveAttribute("href", "/profile");
@@ -118,6 +132,7 @@ describe("DiscoverPage", () => {
 
     render(
       await DiscoverPage({
+        params: EN,
         searchParams: Promise.resolve({ sort: "likes", destination: "Hue" }),
       }),
     );
@@ -149,7 +164,7 @@ describe("DiscoverPage", () => {
   it("never writes sort=newest into links", async () => {
     listPublicPlans.mockResolvedValueOnce({ items: [planItem("a")], nextCursor: "c1" });
 
-    render(await DiscoverPage({ searchParams: Promise.resolve({ q: "beach" }) }));
+    render(await DiscoverPage({ params: EN, searchParams: Promise.resolve({ q: "beach" }) }));
 
     expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(
       "href",
@@ -172,9 +187,49 @@ describe("DiscoverPage", () => {
   it("treats an unknown sort as an invalid filter", async () => {
     listPublicPlans.mockClear();
 
-    render(await DiscoverPage({ searchParams: Promise.resolve({ sort: "popular" }) }));
+    render(await DiscoverPage({ params: EN, searchParams: Promise.resolve({ sort: "popular" }) }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("Filters couldn't be applied");
     expect(listPublicPlans).not.toHaveBeenCalled();
+  });
+});
+
+describe("DiscoverPage in Vietnamese (Wave J)", () => {
+  it("translates the metadata, the page and the invalid filter state", async () => {
+    const VI = Promise.resolve({ lang: "vi" });
+    expect(await generateMetadata({ params: VI })).toEqual({
+      title: "Khám phá lịch trình · TripShare",
+      description: "Tìm lịch trình do cộng đồng TripShare chia sẻ.",
+    });
+
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        {await DiscoverPage({ params: VI, searchParams: Promise.resolve({ durationDays: "0" }) })}
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Đi đâu tiếp đây?" })).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("Không áp dụng được bộ lọc");
+    expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute("href", "/discover");
+    expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
+  });
+
+  it("translates the loading and error states", () => {
+    const { container, unmount } = render(
+      <LocaleProvider locale="vi">
+        <DiscoverLoading />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Đang tìm lịch trình" })).toBeVisible();
+    expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
+    unmount();
+
+    const error = render(
+      <LocaleProvider locale="vi">
+        <DiscoverError reset={() => {}} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Không tải được lịch trình" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeVisible();
+    expect(findEnglishLeft(error.container, [exploreMessages])).toEqual([]);
   });
 });

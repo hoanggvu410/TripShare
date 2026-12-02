@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   buildDiscoverHref,
+  DiscoverCreatorCallout,
   DiscoverFilterChips,
   DiscoverHero,
   hasActiveDiscoverFilters,
@@ -13,6 +14,10 @@ import {
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 import { COVER_KEYS, coverImagePath } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { communityMessages } from "@/modules/community/ui/messages";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const routerPush = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush, refresh: vi.fn() }) }));
@@ -561,5 +566,95 @@ describe("Discover people and budget filters (Wave I)", () => {
       />,
     );
     expect(screen.getByText("No plans match these filters yet.")).toBeVisible();
+  });
+});
+
+describe("Discover in Vietnamese (Wave J)", () => {
+  const spendPlan: PublicPlanListItemDto = {
+    ...publicPlan,
+    groupSize: 4,
+    spend: { tier: "MEDIUM", currency: "VND", total: "18400000", perPersonPerDay: "1234567" },
+    engagement: { likeCount: 1200, viewCount: 3, commentCount: 1, cloneCount: 2 },
+  };
+
+  it("translates the hero, chips, active filters, cards, list and callout", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <DiscoverHero
+          locale="vi"
+          query=""
+          suggestions={["Đà Nẵng"]}
+          planDraftEnabled
+          filters={<DiscoverFilterChips locale="vi" query="" destination="" durationDays="" />}
+        />
+        <PublicPlanFilters
+          locale="vi"
+          query=""
+          destination="Huế"
+          durationDays="3"
+          people="3-5"
+          spend="low"
+        />
+        <LatestPlansSection
+          locale="vi"
+          plans={[spendPlan]}
+          referenceDate="2026-09-25T00:00:00.000Z"
+          nextHref="/discover?cursor=c"
+          sort="likes"
+          sortHrefs={{ newest: "/discover", likes: "/discover?sort=likes" }}
+        />
+        <DiscoverCreatorCallout locale="vi" />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Đi đâu tiếp đây?" })).toBeVisible();
+    expect(screen.getByPlaceholderText("Tìm một điểm đến")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Tìm" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /Lên lịch trình với AI/ })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Số người" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Mọi số người" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Một mình" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Tiết kiệm" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Bỏ lọc số người 3–5 người" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Bỏ lọc chi phí Tiết kiệm" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Bỏ lọc 3 ngày" })).toHaveTextContent("3 ngày");
+    expect(screen.getByRole("heading", { name: "Lịch trình được thích nhiều nhất" })).toBeVisible();
+    expect(screen.getByText("4 ngày")).toBeVisible();
+    expect(screen.getByText("Hôm qua")).toBeVisible();
+    expect(screen.getByText(/^4 người · ~1,2\sTr\s₫\/người\/ngày$/)).toBeVisible();
+    expect(screen.getByText("1200 lượt thích")).toBeInTheDocument();
+    expect(screen.getByText(/^1,2\sN$/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sắp xếp lịch trình, hiện tại: Được thích nhiều nhất" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Thêm thao tác cho Kyoto Cultural Escape" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /Xem thêm lịch trình/ })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Bạn có lịch trình đáng chia sẻ?" })).toBeVisible();
+    expect(
+      findEnglishLeft(container, [exploreMessages, communityMessages], ["people", "likes"]),
+    ).toEqual([]);
+  });
+
+  it("translates the empty states", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <LatestPlansSection
+          locale="vi"
+          plans={[]}
+          referenceDate="2026-09-26T00:00:00.000Z"
+          hasActiveFilters
+          budgetFilterActive
+        />
+        <LatestPlansSection locale="vi" plans={[]} referenceDate="2026-09-26T00:00:00.000Z" />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Không có lịch trình phù hợp" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Chưa có lịch trình nào được chia sẻ" }),
+    ).toBeVisible();
+    expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
   });
 });

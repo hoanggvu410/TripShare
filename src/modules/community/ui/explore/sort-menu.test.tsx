@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { SortMenu } from "@/modules/community/ui/explore/sort-menu";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const hrefs = { newest: "/discover?q=a", likes: "/discover?q=a&sort=likes" } as const;
 
@@ -66,5 +69,22 @@ describe("SortMenu", () => {
 
     await userEvent.click(screen.getByText("Elsewhere"));
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+});
+
+describe("SortMenu in Vietnamese (Wave J)", () => {
+  it("names the button, the menu and both orderings in Vietnamese", async () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <SortMenu sort="newest" hrefs={hrefs} />
+      </LocaleProvider>,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sắp xếp lịch trình, hiện tại: Mới nhất" }),
+    );
+    const menu = screen.getByRole("menu", { name: "Sắp xếp lịch trình" });
+    expect(menu).toHaveTextContent("Được thích nhiều nhất");
+    expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
   });
 });

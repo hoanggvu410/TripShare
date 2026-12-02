@@ -11,6 +11,7 @@ import {
   LatestPlansSection,
   PublicPlanFilters,
 } from "@/modules/community/ui/explore/discover";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
 import { AssistantLauncher } from "@/modules/community/ui/assistant/assistant-launcher";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
@@ -21,11 +22,14 @@ import { AppError } from "@/shared/http/errors";
 import { listDestinationSuggestions, listPublicPlans } from "@/modules/community/server";
 import { resolveCurrentUser } from "@/modules/identity/session";
 import { isPlanDraftEnabled } from "@/shared/env/server";
+import { toLocale, type Locale } from "@/shared/i18n/locales";
 
-export const metadata: Metadata = {
-  title: "Explore itineraries · TripShare",
-  description: "Find itineraries shared by the TripShare community.",
-};
+type LangParams = { params: Promise<{ lang: string }> };
+
+export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
+  const t = exploreMessages[toLocale((await params).lang)];
+  return { title: t.metaTitle, description: t.metaDescription };
+}
 
 type DiscoverSearchParams = Record<string, string | string[] | undefined>;
 
@@ -33,7 +37,8 @@ function displayedValue(value: string | string[] | undefined) {
   return typeof value === "string" ? value : "";
 }
 
-function InvalidQueryState() {
+function InvalidQueryState({ locale }: { locale: Locale }) {
+  const t = exploreMessages[locale].filters;
   return (
     <Card
       variant="dashed"
@@ -41,22 +46,23 @@ function InvalidQueryState() {
       role="alert"
     >
       <AlertCircle className="size-9 text-coral" aria-hidden="true" />
-      <h2 className="mt-4 font-display text-xl font-semibold">Filters couldn&apos;t be applied</h2>
-      <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-        A filter is invalid or expired.
-      </p>
+      <h2 className="mt-4 font-display text-xl font-semibold">{t.invalidTitle}</h2>
+      <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{t.invalidBody}</p>
       <Button asChild variant="secondary" className="mt-5">
-        <Link href="/discover">Clear filters</Link>
+        <Link href="/discover">{t.clear}</Link>
       </Button>
     </Card>
   );
 }
 
+// Typed by hand: CI runs `tsc` before `next build` generates PageProps.
 export default async function DiscoverPage({
+  params,
   searchParams,
-}: {
+}: LangParams & {
   searchParams: Promise<DiscoverSearchParams>;
 }) {
+  const locale = toLocale((await params).lang);
   const raw = await searchParams;
   let user = null;
   try {
@@ -121,7 +127,11 @@ export default async function DiscoverPage({
         profileHref="/profile"
         user={
           user
-            ? { id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }
+            ? {
+                id: user.id,
+                name: user.name ?? exploreMessages[locale].fallbackUserName,
+                avatarUrl: user.image ?? undefined,
+              }
             : undefined
         }
       />
@@ -131,9 +141,10 @@ export default async function DiscoverPage({
           suggestions={suggestions}
           people={filters?.people}
           spend={filters?.spend}
+          locale={locale}
           filters={
             filterState && filters ? (
-              <DiscoverFilterChips {...filterState} sort={filters.sort} />
+              <DiscoverFilterChips {...filterState} sort={filters.sort} locale={locale} />
             ) : null
           }
           planDraftEnabled={isPlanDraftEnabled()}
@@ -144,10 +155,12 @@ export default async function DiscoverPage({
           }
         />
         {invalidQuery || !result || !filters ? (
-          <InvalidQueryState />
+          <InvalidQueryState locale={locale} />
         ) : (
           <>
-            {filterState ? <PublicPlanFilters {...filterState} sort={filters.sort} /> : null}
+            {filterState ? (
+              <PublicPlanFilters {...filterState} sort={filters.sort} locale={locale} />
+            ) : null}
             <LatestPlansSection
               plans={result.items}
               referenceDate={new Date().toISOString()}
@@ -158,9 +171,10 @@ export default async function DiscoverPage({
               isAuthenticated={Boolean(user)}
               sort={filters.sort}
               sortHrefs={sortHrefs}
+              locale={locale}
               className="mt-10"
             />
-            <DiscoverCreatorCallout className="mt-12" />
+            <DiscoverCreatorCallout locale={locale} className="mt-12" />
           </>
         )}
       </PageContainer>
