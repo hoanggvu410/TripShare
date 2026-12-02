@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { SignOutButton, ThemeControl } from "@/modules/identity/ui/account-controls";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { LocaleSelect } from "@/shared/layout/locale-select";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Avatar } from "@/shared/ui/avatar";
 import { requireCurrentUser } from "@/modules/identity/session";
@@ -92,6 +93,14 @@ export default async function ProfilePage({ params }: LangParams) {
             </h2>
             <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.appearanceNote}</p>
             <ThemeControl />
+          </section>
+
+          <section className={panel} aria-labelledby="language-heading">
+            <h2 id="language-heading" className={panelHeading}>
+              {t.language}
+            </h2>
+            <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.languageNote}</p>
+            <LocaleSelect />
           </section>
 
           <section className={panel} aria-labelledby="account-heading">

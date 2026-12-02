@@ -11,7 +11,7 @@ import { useLocale, useMessages } from "@/shared/i18n/locale-provider";
 import { stripLocalePrefix } from "@/shared/i18n/locales";
 import { Brand } from "@/shared/layout/brand";
 import { ExpenseTripPicker } from "@/shared/layout/expense-trip-picker";
-import { LocaleToggle } from "@/shared/layout/locale-toggle";
+import { LocaleSelect } from "@/shared/layout/locale-select";
 import { layoutMessages } from "@/shared/layout/messages";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Avatar } from "@/shared/ui/avatar";
@@ -108,6 +108,7 @@ export function GlobalNavbar({
   ...props
 }: GlobalNavbarProps) {
   const locale = useLocale();
+  const viewer = useViewer();
   const t = useMessages(layoutMessages).nav;
   // Prerendered pages see the rewritten path (/en/...); the address bar never shows it (J-D3).
   const pathname = stripLocalePrefix(usePathname() ?? "/");
@@ -124,6 +125,9 @@ export function GlobalNavbar({
     currentPath === "/" || currentPath.startsWith("/login") || currentPath.startsWith("/register")
       ? "/login"
       : `/login?callbackUrl=${encodeURIComponent(currentPath)}`;
+
+  // Language lives in Settings (profile) for signed-in people; a visitor has no profile page.
+  const showLanguage = !user && !viewer.signedIn;
 
   const isActive = ({ href, activeMatch = "prefix" }: GlobalNavItem) => {
     if (activeMatch === "none" || onExpenses) return false;
@@ -193,7 +197,7 @@ export function GlobalNavbar({
           </div>
 
           <div className="hidden items-center gap-3 justify-self-end lg:flex">
-            <LocaleToggle />
+            {showLanguage ? <LocaleSelect size="compact" /> : null}
             {account()}
           </div>
 
@@ -230,16 +234,18 @@ export function GlobalNavbar({
                     />
                   ) : null}
                 </nav>
-                <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-border-strong pt-4">
-                  {/* Both names, so a visitor who cannot read the current language still finds it. */}
-                  <span
-                    aria-hidden="true"
-                    className="text-sm font-semibold text-secondary-foreground"
-                  >
-                    <span lang="en">Language</span> / <span lang="vi">Ngôn ngữ</span>
-                  </span>
-                  <LocaleToggle size="sheet" />
-                </div>
+                {showLanguage ? (
+                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-border-strong pt-4">
+                    {/* Both names, so a visitor who cannot read the current language still finds it. */}
+                    <span
+                      aria-hidden="true"
+                      className="text-sm font-semibold text-secondary-foreground"
+                    >
+                      <span lang="en">Language</span> / <span lang="vi">Ngôn ngữ</span>
+                    </span>
+                    <LocaleSelect size="compact" />
+                  </div>
+                ) : null}
               </SheetContent>
             </Sheet>
           </div>

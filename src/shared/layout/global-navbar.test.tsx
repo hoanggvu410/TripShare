@@ -249,21 +249,24 @@ describe("GlobalNavbar in Vietnamese and on prerendered pages (plan 39)", () => 
     );
   });
 
-  it("places the language toggle left of the account avatar", () => {
+  it("hides the language dropdown from a signed-in person (it lives in Settings)", () => {
     render(<GlobalNavbar user={{ name: "Hoang Nguyen" }} />);
-    const toggle = screen.getByRole("radiogroup", { name: "Language" });
-    const avatars = screen.getAllByRole("link", { name: /open hoang nguyen's profile/i });
-    const desktopAvatar = avatars.find((link) =>
-      toggle.parentElement?.parentElement?.contains(link),
-    );
-    expect(desktopAvatar).toBeDefined();
-    expect(
-      toggle.compareDocumentPosition(desktopAvatar as HTMLElement) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull();
   });
 
-  it("renders every navbar label in Vietnamese, with the language row in the mobile sheet", async () => {
+  it("gives a visitor who is not signed in a language dropdown left of Sign in", async () => {
+    const user = userEvent.setup();
+    render(<GlobalNavbar />);
+    const select = screen.getByRole("combobox", { name: "Language" });
+    const signIn = screen.getAllByRole("link", { name: "Sign in" })[0];
+    expect(select.compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByRole("combobox", { name: "Language" })).toBeInTheDocument();
+    expect(sheet).toHaveTextContent("Language / Ngôn ngữ");
+  });
+
+  it("renders every navbar label in Vietnamese, and no language row for a signed-in person", async () => {
     const user = userEvent.setup();
     render(
       <LocaleProvider locale="vi">
@@ -283,7 +286,6 @@ describe("GlobalNavbar in Vietnamese and on prerendered pages (plan 39)", () => 
     );
     expect(screen.getByRole("link", { name: "TripShare — Chuyến đi của tôi" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Mở hồ sơ của Hoang Nguyen" })).toHaveLength(2);
-    expect(screen.getByRole("radiogroup", { name: "Ngôn ngữ" })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/Explore|My Trips|New Trip|Expenses/);
 
     await user.click(screen.getByRole("button", { name: "Mở menu điều hướng" }));
@@ -293,9 +295,6 @@ describe("GlobalNavbar in Vietnamese and on prerendered pages (plan 39)", () => 
     ).toBeVisible();
     expect(within(sheet).getByRole("link", { name: "Tài khoản" })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Đóng bảng" })).toBeInTheDocument();
-    const sheetToggle = within(sheet).getByRole("radiogroup", { name: "Ngôn ngữ" });
-    expect(within(sheetToggle).getByRole("radio", { name: "Tiếng Việt" })).toHaveClass("min-h-11");
-    expect(sheet).toHaveTextContent("Language / Ngôn ngữ");
     expect(within(sheet).queryByText(/Explore|My Trips|New Trip|Account/)).toBeNull();
   });
 });

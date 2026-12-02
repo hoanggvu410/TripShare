@@ -53,16 +53,13 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
 }
 
 async function switchTo(page: Page, locale: "EN" | "VI") {
-  const group = page.getByRole("radiogroup", { name: /Language|Ngôn ngữ/ }).first();
-  const radio = group.getByRole("radio", {
-    name: locale === "VI" ? /Tiếng Việt|VI/ : /English|EN/,
-  });
+  const select = page.getByRole("combobox", { name: /Language|Ngôn ngữ/ }).first();
   const target = locale === "VI" ? "vi" : "en";
   const reloaded = page.waitForEvent("load");
-  // A click before hydration does nothing; the toggle writes its cookie as soon as it works, so
-  // click until that cookie is there, then wait for the page to reload.
+  // A choice made before hydration does nothing; the dropdown writes its cookie once it works, so
+  // choose until that cookie is there, then wait for the page to reload.
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    await radio.click();
+    await select.selectOption(target);
     const cookies = await page.context().cookies();
     if (cookies.some((cookie) => cookie.name === "tripshare-locale" && cookie.value === target)) {
       break;
@@ -109,8 +106,10 @@ test("the language toggle switches the whole app, survives a reload and switches
   ).json();
   const tripId: string = trip.id;
 
-  await page.goto("/trips");
+  // Signed in, the language dropdown lives in Settings on the profile page.
+  await page.goto("/profile");
   await switchTo(page, "VI");
+  await page.goto("/trips");
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
   await expect(page.getByRole("heading", { name: "Chuyến đi của tôi" })).toBeVisible();
   await expect(page.getByText("My Trips", { exact: true })).toHaveCount(0);
@@ -124,7 +123,7 @@ test("the language toggle switches the whole app, survives a reload and switches
   await expect(page.getByText("Group total")).toHaveCount(0);
 
   // The choice is a cookie, so a new page load keeps it and the account stays signed in.
-  await page.goto("/discover");
+  await page.goto("/profile");
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
   await switchTo(page, "EN");
   await page.goto(`/trips/${tripId}/expenses`);
