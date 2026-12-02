@@ -116,10 +116,11 @@ export const LANDING_RECEIPT = {
   ],
   total: "2.720.000 ₫",
   each: "680.000 ₫",
+  /** "Trang pays Minh": the page words it in the visitor's language (Wave J). */
   transfers: [
-    { label: "Trang pays Minh", amount: "680.000 ₫" },
-    { label: "Huy pays Minh", amount: "500.000 ₫" },
-    { label: "Lan pays Minh", amount: "380.000 ₫" },
+    { from: "Trang", to: "Minh", amount: "680.000 ₫" },
+    { from: "Huy", to: "Minh", amount: "500.000 ₫" },
+    { from: "Lan", to: "Minh", amount: "380.000 ₫" },
   ],
   /** Settled bill by bill: each of the 4 expenses needs 3 payments. */
   directCount: 12,
@@ -128,21 +129,21 @@ export const LANDING_RECEIPT = {
 export const LANDING_POSTCARDS = [
   {
     title: "Hội An after dark",
-    meta: "3 days · 4 friends · 12 stops",
+    meta: { days: 3, friends: 4, stops: 12 },
     image: "/landing/hoian.jpg",
     alt: "Lantern workshops lit up at night in Hội An",
     aspect: "aspect-[4/3]",
   },
   {
     title: "Mũi Né at sunrise",
-    meta: "2 days · 4 friends · 7 stops",
+    meta: { days: 2, friends: 4, stops: 7 },
     image: "/landing/muine.jpg",
     alt: "Wind-rippled sand dunes at Mũi Né",
     aspect: "aspect-square",
   },
   {
     title: "Hạ Long by boat, slowly",
-    meta: "3 days · 6 friends · 11 stops",
+    meta: { days: 3, friends: 6, stops: 11 },
     image: "/landing/halong.jpg",
     alt: "Cruise boats among limestone islands in Hạ Long Bay",
     aspect: "aspect-[4/5]",

@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 
 import { LandingPage } from "@/app/[lang]/(landing)/_components/landing-page";
+import { landingMessages } from "@/app/[lang]/(landing)/_components/messages";
+import { toLocale } from "@/shared/i18n/locales";
 
-export const metadata: Metadata = {
-  title: "TripShare · Plan trips together",
-  description:
-    "Plan the route, log the bills and settle up with your friends, all in one shared trip.",
-};
+// Typed by hand: CI runs `tsc` before `next build` generates PageProps.
+type LangParams = { params: Promise<{ lang: string }> };
 
-// Plan 36 G2: static (served from the CDN). The browser picks the signed-in buttons.
-export default function HomePage() {
-  return <LandingPage />;
+export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
+  const t = landingMessages[toLocale((await params).lang)];
+  return { title: t.metaTitle, description: t.metaDescription };
+}
+
+// Plan 36 G2: static (served from the CDN), one page per `[lang]` (plan 39 J-D3). The browser
+// picks the signed-in buttons. The locale comes from params only: no cookie or header read here.
+export default async function HomePage({ params }: LangParams) {
+  return <LandingPage locale={toLocale((await params).lang)} />;
 }
