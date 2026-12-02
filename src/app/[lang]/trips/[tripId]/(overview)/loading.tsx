@@ -1,15 +1,21 @@
+"use client";
+
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 
 const block = "animate-pulse rounded-card-lg bg-surface-muted motion-reduce:animate-none";
 
+// A client component: loading.tsx gets no params, so the locale comes from LocaleProvider.
 export default function TripOverviewLoading() {
+  const t = useMessages(tripPagesMessages).loading;
   return (
     <>
       <GlobalNavbar />
       <PageContainer as="main" className="pb-24 pt-8">
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-          Loading trip overview…
+          {t.overview}
         </p>
         <div aria-hidden="true">
           <div className={`${block} mt-4 h-14 max-w-xl`} />

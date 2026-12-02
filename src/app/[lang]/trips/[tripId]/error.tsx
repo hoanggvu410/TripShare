@@ -3,9 +3,12 @@
 import Link from "next/link";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 
 export default function TripOverviewError({ reset }: { reset: () => void }) {
+  const t = useMessages(tripPagesMessages).tripError;
   return (
     <>
       <GlobalNavbar />
@@ -15,15 +18,15 @@ export default function TripOverviewError({ reset }: { reset: () => void }) {
       >
         <section role="alert" className="mx-auto max-w-xl text-center">
           <h1 className="font-display text-3xl font-extrabold tracking-tight">
-            Could not load this trip
+            {t.title}
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            No changes were made. Please try again.
+            {t.body}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Button onClick={reset}>Try again</Button>
+            <Button onClick={reset}>{t.retry}</Button>
             <Button asChild variant="secondary">
-              <Link href="/trips">Back to trips</Link>
+              <Link href="/trips">{t.backToTrips}</Link>
             </Button>
           </div>
         </section>

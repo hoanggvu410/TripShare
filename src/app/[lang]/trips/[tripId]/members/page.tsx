@@ -17,13 +17,18 @@ import { loadTripWorkspaceCounts } from "@/app/[lang]/trips/[tripId]/_components
 import { Avatar } from "@/shared/ui/avatar";
 import { formatCalendarRange } from "@/shared/format/date";
 import { LocalTime } from "@/shared/format/local-time";
-import { plural } from "@/shared/format/plural";
 import { currencyPrecision } from "@/modules/expenses/domain/money";
 import { getSettlement } from "@/modules/expenses/server";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
+import { toLocale } from "@/shared/i18n/locales";
 
-export const metadata: Metadata = { title: "Members · TripShare" };
+type TripMembersPageProps = { params: Promise<{ lang: string; tripId: string }> };
+
+export async function generateMetadata({ params }: TripMembersPageProps): Promise<Metadata> {
+  return { title: tripPagesMessages[toLocale((await params).lang)].meta.members };
+}
 
 /** Plan 37 H-D1: signed settlement balance (> 0 is owed, < 0 owes) to the dialog view; zero is none. */
 function toBalanceView(
@@ -36,8 +41,11 @@ function toBalanceView(
     : { amount: balance, currency, direction: "owed" };
 }
 
-export default async function TripMembersPage({ params }: { params: Promise<{ tripId: string }> }) {
-  const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+export default async function TripMembersPage({ params }: TripMembersPageProps) {
+  const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+  const locale = toLocale(lang);
+  const t = tripPagesMessages[locale];
+  const m = t.members;
   const [trip, members] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
@@ -63,7 +71,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
         activeHref="/trips"
         newTripHref="/trips/new"
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? t.fallbackName.traveler, avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
         <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
@@ -72,9 +80,9 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
           showBackLink={false}
           title={trip.name}
           destination={trip.destination}
-          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate, locale)}
           members={members.map((member) => ({
-            name: member.nickname ?? member.name ?? "Traveler",
+            name: member.nickname ?? member.name ?? t.fallbackName.traveler,
             seed: member.userId,
             src: member.image ?? undefined,
           }))}
@@ -89,11 +97,11 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
               id="members-heading"
               className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]"
             >
-              {plural(members.length, "person", "people")} on this trip
+              {m.peopleOnTrip(members.length)}
             </h2>
             <ul className="mt-2">
               {members.map((member) => {
-                const name = member.nickname ?? member.name ?? "Traveler";
+                const name = member.nickname ?? member.name ?? t.fallbackName.traveler;
                 const owner = member.role === "OWNER";
                 return (
                   <li
@@ -111,7 +119,7 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="break-words text-[1.0625rem] font-bold">{name}</h3>
                         {member.userId === user.id ? (
-                          <span className="text-[0.8125rem] text-muted-foreground">(you)</span>
+                          <span className="text-[0.8125rem] text-muted-foreground">{m.you}</span>
                         ) : null}
                       </div>
                       <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
@@ -122,10 +130,10 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                               : "rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-bold text-secondary-foreground"
                           }
                         >
-                          {owner ? "Owner" : "Member"}
+                          {owner ? m.owner : m.member}
                         </span>
                         <span>
-                          Joined <LocalTime value={member.joinedAt} />
+                          {m.joined} <LocalTime value={member.joinedAt} />
                         </span>
                       </p>
                     </div>
@@ -142,14 +150,14 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
               })}
             </ul>
           </div>
-          <aside className="grid content-start gap-6" aria-label="Roles and invitations">
+          <aside className="grid content-start gap-6" aria-label={m.aside}>
             {trip.currentUserRole === "OWNER" ? (
               <div className="relative mb-3 rounded-t-card-lg bg-surface px-6 pb-8 pt-6 shadow-card">
                 <h2 className="font-display text-[1.75rem] font-extrabold tracking-[-0.02em]">
-                  Invite your group
+                  {m.inviteHeading}
                 </h2>
                 <p className="mb-5 mt-1.5 text-secondary-foreground">
-                  Anyone with the link can join after signing in. Links stop working after 7 days.
+                  {m.inviteBody}
                 </p>
                 <InviteLinkButton tripId={tripId} />
                 <svg
@@ -170,22 +178,20 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                 id="permissions-heading"
                 className="font-display text-2xl font-extrabold tracking-[-0.02em]"
               >
-                Who can do what
+                {m.whoCanDo}
               </h2>
               <dl className="mt-2">
                 <div className="py-3.5 shadow-[0_1px_0_var(--border)]">
-                  <dt className="font-bold">Owner</dt>
+                  <dt className="font-bold">{m.ownerTerm}</dt>
                   <dd className="text-sm text-muted-foreground">
-                    Manages the trip and its members, and shares the plan.
+                    {m.ownerDetail}
                   </dd>
                 </div>
                 <div className="pt-3.5">
-                  <dt className="font-bold">Members</dt>
+                  <dt className="font-bold">{m.membersTerm}</dt>
                   <dd className="text-sm text-muted-foreground">
-                    Add expenses and comments.{" "}
-                    {trip.planMode === "EDIT"
-                      ? "Everyone can edit the plan right now."
-                      : "Only the owner edits the plan right now."}
+                    {m.membersDetail}{" "}
+                    {trip.planMode === "EDIT" ? m.everyoneEditsNow : m.ownerEditsNow}
                   </dd>
                 </div>
               </dl>
@@ -199,10 +205,10 @@ export default async function TripMembersPage({ params }: { params: Promise<{ tr
                   id="membership-heading"
                   className="font-display text-2xl font-extrabold tracking-[-0.02em]"
                 >
-                  Your membership
+                  {m.membershipHeading}
                 </h2>
                 <p className="mb-4 mt-1.5 text-secondary-foreground">
-                  Leaving removes the trip from your list.
+                  {m.leaveHint}
                 </p>
                 <LeaveTripButton tripId={tripId} balance={balanceOf(user.id)} />
               </section>

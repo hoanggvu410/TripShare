@@ -20,15 +20,19 @@ import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server"
 import { listTripMembers, listTripPhotos, getTripForUser } from "@/modules/trips/server";
 import { TripPhotosPanel } from "@/app/[lang]/trips/[tripId]/_components/overview/trip-photos-panel";
 import { isPhotoStorageEnabled } from "@/shared/storage/photo-storage";
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
+import { toLocale } from "@/shared/i18n/locales";
 
-export const metadata: Metadata = { title: "Trip Overview · TripShare" };
+type TripOverviewPageProps = { params: Promise<{ lang: string; tripId: string }> };
 
-export default async function TripOverviewPage({
-  params,
-}: {
-  params: Promise<{ tripId: string }>;
-}) {
-  const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+export async function generateMetadata({ params }: TripOverviewPageProps): Promise<Metadata> {
+  return { title: tripPagesMessages[toLocale((await params).lang)].meta.overview };
+}
+
+export default async function TripOverviewPage({ params }: TripOverviewPageProps) {
+  const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+  const locale = toLocale(lang);
+  const t = tripPagesMessages[locale];
   const [trip, members, itinerary, places, photos] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
@@ -50,7 +54,7 @@ export default async function TripOverviewPage({
         activeHref={routeBase}
         newTripHref="/trips/new"
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? t.fallbackName.traveler, avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-24">
         <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
@@ -59,9 +63,9 @@ export default async function TripOverviewPage({
           showBackLink={false}
           title={trip.name}
           destination={trip.destination}
-          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
+          dateRange={formatCalendarRange(trip.startDate, trip.endDate, locale)}
           members={members.map((member) => ({
-            name: member.nickname ?? member.name ?? "Member",
+            name: member.nickname ?? member.name ?? t.fallbackName.member,
             seed: member.userId,
             src: member.image ?? undefined,
           }))}
@@ -75,6 +79,7 @@ export default async function TripOverviewPage({
           expenses={expenses}
           today={todayInHoChiMinh()}
           routeBase={routeBase}
+          locale={locale}
           photos={
             <TripPhotosPanel
               tripId={tripId}
@@ -86,7 +91,7 @@ export default async function TripOverviewPage({
             />
           }
         />
-        <TripAttribution attribution={trip.attribution} />
+        <TripAttribution attribution={trip.attribution} locale={locale} />
       </PageContainer>
     </>
   );

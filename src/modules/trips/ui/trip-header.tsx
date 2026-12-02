@@ -1,7 +1,11 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, MapPin, MoreHorizontal, Share2 } from "lucide-react";
 
+import { tripsMessages } from "@/modules/trips/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { AvatarStack, type AvatarProps } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -36,6 +40,7 @@ export function TripHeader({
   className,
   ...props
 }: TripHeaderProps) {
+  const t = useMessages(tripsMessages).header;
   return (
     <section className={cn("pb-5 pt-3", className)} aria-labelledby="trip-title" {...props}>
       {showBackLink ? (
@@ -44,7 +49,7 @@ export function TripHeader({
           className="mb-2 inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
-          Back
+          {t.back}
         </Link>
       ) : null}
 
@@ -62,7 +67,7 @@ export function TripHeader({
           <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.9375rem] text-secondary-foreground">
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-4 text-stamp" aria-hidden="true" />
-              To <span className="font-semibold text-foreground">{destination}</span>
+              {t.to} <span className="font-semibold text-foreground">{destination}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="size-4" aria-hidden="true" />
@@ -76,7 +81,7 @@ export function TripHeader({
           {canShare ? (
             <Button variant="secondary" size="sm" onClick={onShare}>
               <Share2 aria-hidden="true" />
-              Share
+              {t.share}
             </Button>
           ) : null}
           {showMore ? (
@@ -84,7 +89,7 @@ export function TripHeader({
               variant="secondary"
               size="icon-sm"
               onClick={onMore}
-              aria-label="More trip actions"
+              aria-label={t.more}
             >
               <MoreHorizontal aria-hidden="true" />
             </Button>
