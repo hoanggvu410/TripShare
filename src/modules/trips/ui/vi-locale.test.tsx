@@ -1,5 +1,5 @@
 import * as React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -314,25 +314,27 @@ describe("trips module UI in Vietnamese", () => {
     await user.click(within(dialog).getByRole("button", { name: "Xóa ảnh 2" }));
     expect(within(dialog).getByRole("group", { name: "Xóa ảnh 2?" })).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Sửa chú thích của ảnh 1" }));
-    expect(within(dialog).getByRole("textbox", { name: "Chú thích của ảnh 1" })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("textbox", { name: "Chú thích của ảnh 1" }),
+    ).toBeInTheDocument();
     expectNoEnglish();
   });
 
   it("describes photo and API errors in Vietnamese and keeps unknown server text", () => {
-    expect(describePhotoError(new PhotosApiError("x", 429, "RATE_LIMITED", 90), undefined, "vi")).toBe(
-      "Bạn đã thêm khá nhiều ảnh. Hãy thử lại sau 2 phút.",
-    );
-    expect(describePhotoError(new PhotosApiError("x", 409, "PHOTO_LIMIT_REACHED"), undefined, "vi")).toBe(
-      "Chuyến đi này đã có 10 ảnh.",
-    );
+    expect(
+      describePhotoError(new PhotosApiError("x", 429, "RATE_LIMITED", 90), undefined, "vi"),
+    ).toBe("Bạn đã thêm khá nhiều ảnh. Hãy thử lại sau 2 phút.");
+    expect(
+      describePhotoError(new PhotosApiError("x", 409, "PHOTO_LIMIT_REACHED"), undefined, "vi"),
+    ).toBe("Chuyến đi này đã có 10 ảnh.");
     expect(describePhotoError(new Error("x"), undefined, "vi")).toBe(
       "Không thêm được ảnh này. Hãy thử lại.",
     );
     expect(tripApiErrorText("vi", { code: "SOMETHING_NEW", message: "Server text." }, "x")).toBe(
       "Server text.",
     );
-    expect(tripApiErrorText("en", { code: "TRIP_NOT_FOUND", message: "Trip was not found." }, "x")).toBe(
-      "Trip was not found.",
-    );
+    expect(
+      tripApiErrorText("en", { code: "TRIP_NOT_FOUND", message: "Trip was not found." }, "x"),
+    ).toBe("Trip was not found.");
   });
 });

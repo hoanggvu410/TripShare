@@ -1,4 +1,8 @@
-import { PHOTO_ERRORS, TRIP_PHOTO_MAX_COUNT, type PhotoErrorCode } from "@/modules/trips/domain/photos";
+import {
+  PHOTO_ERRORS,
+  TRIP_PHOTO_MAX_COUNT,
+  type PhotoErrorCode,
+} from "@/modules/trips/domain/photos";
 import type { Locale } from "@/shared/i18n/locales";
 import { defineMessages } from "@/shared/i18n/messages";
 

@@ -15,9 +15,7 @@ export default function TripsError({
   return (
     <main id="main-content" className="mx-auto max-w-2xl px-4 py-16">
       <Card variant="dashed" className="text-center">
-        <h1 className="font-display text-2xl font-semibold leading-[1.2]">
-          {t.title}
-        </h1>
+        <h1 className="font-display text-2xl font-semibold leading-[1.2]">{t.title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t.body}</p>
         <Button className="mt-5" onClick={reset}>
           {t.retry}

@@ -78,7 +78,7 @@ describe("spend labels (Wave I)", () => {
       "3–5",
       "6+",
     ]);
-    expect(PEOPLE_FILTERS.map(peopleFilterDescription)).toEqual([
+    expect(PEOPLE_FILTERS.map((filter) => peopleFilterDescription(filter))).toEqual([
       "Solo",
       "2 people",
       "3–5 people",

@@ -220,9 +220,7 @@ export function EmptyTrips({
         >
           {t.emptyTitle}
         </h2>
-        <p className="mb-6 mt-3.5 max-w-[34ch] text-lg text-secondary-foreground">
-          {t.emptyBody}
-        </p>
+        <p className="mb-6 mt-3.5 max-w-[34ch] text-lg text-secondary-foreground">{t.emptyBody}</p>
         <div className="flex flex-wrap gap-3">
           <Button asChild size="lg">
             <Link href={createHref}>

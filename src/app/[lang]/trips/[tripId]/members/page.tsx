@@ -71,7 +71,11 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
         activeHref="/trips"
         newTripHref="/trips/new"
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? t.fallbackName.traveler, avatarUrl: user.image ?? undefined }}
+        user={{
+          id: user.id,
+          name: user.name ?? t.fallbackName.traveler,
+          avatarUrl: user.image ?? undefined,
+        }}
       />
       <PageContainer as="main" className="pb-16">
         <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
@@ -156,9 +160,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
                 <h2 className="font-display text-[1.75rem] font-extrabold tracking-[-0.02em]">
                   {m.inviteHeading}
                 </h2>
-                <p className="mb-5 mt-1.5 text-secondary-foreground">
-                  {m.inviteBody}
-                </p>
+                <p className="mb-5 mt-1.5 text-secondary-foreground">{m.inviteBody}</p>
                 <InviteLinkButton tripId={tripId} />
                 <svg
                   aria-hidden="true"
@@ -183,9 +185,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
               <dl className="mt-2">
                 <div className="py-3.5 shadow-[0_1px_0_var(--border)]">
                   <dt className="font-bold">{m.ownerTerm}</dt>
-                  <dd className="text-sm text-muted-foreground">
-                    {m.ownerDetail}
-                  </dd>
+                  <dd className="text-sm text-muted-foreground">{m.ownerDetail}</dd>
                 </div>
                 <div className="pt-3.5">
                   <dt className="font-bold">{m.membersTerm}</dt>
@@ -207,9 +207,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
                 >
                   {m.membershipHeading}
                 </h2>
-                <p className="mb-4 mt-1.5 text-secondary-foreground">
-                  {m.leaveHint}
-                </p>
+                <p className="mb-4 mt-1.5 text-secondary-foreground">{m.leaveHint}</p>
                 <LeaveTripButton tripId={tripId} balance={balanceOf(user.id)} />
               </section>
             )}

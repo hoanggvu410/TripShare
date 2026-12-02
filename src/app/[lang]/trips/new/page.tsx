@@ -23,7 +23,11 @@ export default async function NewTripPage({ params }: NewTripPageProps) {
       <GlobalNavbar
         activeHref="/trips"
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? t.fallbackName.traveler, avatarUrl: user.image ?? undefined }}
+        user={{
+          id: user.id,
+          name: user.name ?? t.fallbackName.traveler,
+          avatarUrl: user.image ?? undefined,
+        }}
       />
       <PageContainer as="main" className="pb-24 pt-6 sm:pt-8">
         {/* Wave A: destination suggestions; the form sets the input's id, name and value. */}

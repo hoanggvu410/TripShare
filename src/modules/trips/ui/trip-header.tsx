@@ -85,12 +85,7 @@ export function TripHeader({
             </Button>
           ) : null}
           {showMore ? (
-            <Button
-              variant="secondary"
-              size="icon-sm"
-              onClick={onMore}
-              aria-label={t.more}
-            >
+            <Button variant="secondary" size="icon-sm" onClick={onMore} aria-label={t.more}>
               <MoreHorizontal aria-hidden="true" />
             </Button>
           ) : null}

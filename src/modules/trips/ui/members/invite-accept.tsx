@@ -40,18 +40,14 @@ export function InviteAccept({ token, email }: { token: string; email?: string |
       <h1 className="font-display text-[3.25rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[4.5rem]">
         {t.title}
       </h1>
-      <p className="mt-3 max-w-[46ch] text-lg text-secondary-foreground">
-        {t.body}
-      </p>
+      <p className="mt-3 max-w-[46ch] text-lg text-secondary-foreground">{t.body}</p>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_7.5rem] rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-[minmax(0,1fr)_12rem]">
         <div className="min-w-0 p-5 sm:p-6">
           <p className="text-[0.8125rem] text-muted-foreground">{t.ticketLabel}</p>
           <p className="mt-1 font-display text-2xl font-extrabold leading-tight tracking-tight">
             {t.nextTrip}
           </p>
-          <p className="mt-2 text-sm text-secondary-foreground">
-            {t.ticketHint}
-          </p>
+          <p className="mt-2 text-sm text-secondary-foreground">{t.ticketHint}</p>
         </div>
         <div className="ticket-stub relative grid place-content-center rounded-r-card-lg px-3 pr-8 text-center sm:px-4 sm:pr-10">
           <span className="absolute -left-3.5 -top-[13px] size-[26px] rounded-full bg-background" />

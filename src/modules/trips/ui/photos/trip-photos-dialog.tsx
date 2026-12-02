@@ -321,19 +321,15 @@ export function TripPhotosDialog({
                     </form>
                   ) : (
                     <p className="min-h-5 truncate text-[0.8125rem] text-secondary-foreground">
-                      {photo.caption ?? <span className="text-muted-foreground">{t.noCaption}</span>}
+                      {photo.caption ?? (
+                        <span className="text-muted-foreground">{t.noCaption}</span>
+                      )}
                     </p>
                   )}
 
                   {confirming ? (
-                    <div
-                      role="group"
-                      aria-label={t.confirmLabel(number)}
-                      className="grid gap-1.5"
-                    >
-                      <p className="text-xs leading-5">
-                        {t.confirmText}
-                      </p>
+                    <div role="group" aria-label={t.confirmLabel(number)} className="grid gap-1.5">
+                      <p className="text-xs leading-5">{t.confirmText}</p>
                       <div className="flex gap-1.5">
                         <Button
                           type="button"

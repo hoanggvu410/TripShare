@@ -17,12 +17,8 @@ export default function TripOverviewError({ reset }: { reset: () => void }) {
         className="mx-auto w-full max-w-screen-xl px-4 py-16 sm:px-6 xl:px-10"
       >
         <section role="alert" className="mx-auto max-w-xl text-center">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight">
-            {t.title}
-          </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {t.body}
-          </p>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight">{t.title}</h1>
+          <p className="mt-3 text-sm text-muted-foreground">{t.body}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button onClick={reset}>{t.retry}</Button>
             <Button asChild variant="secondary">

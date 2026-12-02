@@ -88,9 +88,7 @@ export function TripPhotosPanel({
             <h2 id={headingId} className="font-display text-xl font-extrabold tracking-tight">
               {t.emptyTitle}
             </h2>
-            <p className="mt-1 text-sm text-secondary-foreground">
-              {t.emptyBody}
-            </p>
+            <p className="mt-1 text-sm text-secondary-foreground">{t.emptyBody}</p>
           </div>
           <Button
             type="button"

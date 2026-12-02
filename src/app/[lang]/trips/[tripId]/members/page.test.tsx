@@ -100,7 +100,7 @@ describe("TripMembersPage", () => {
     ]);
     loadTripWorkspaceCounts.mockResolvedValue({ placeCount: 0, expenseCount: 0, memberCount: 1 });
 
-    render(await TripMembersPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+    render(await TripMembersPage({ params: Promise.resolve({ lang: "en", tripId: "trip-1" }) }));
 
     expect(
       screen.getByRole("heading", { level: 2, name: "1 person on this trip" }),
@@ -128,7 +128,7 @@ describe("TripMembersPage", () => {
     );
     const user = userEvent.setup();
 
-    render(await TripMembersPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+    render(await TripMembersPage({ params: Promise.resolve({ lang: "en", tripId: "trip-1" }) }));
     expect(getSettlement).toHaveBeenCalledWith("user-1", "trip-1");
 
     await user.click(screen.getByRole("button", { name: "Remove Mai from the trip" }));
@@ -155,7 +155,7 @@ describe("TripMembersPage", () => {
     const user = userEvent.setup();
 
     const { unmount } = render(
-      await TripMembersPage({ params: Promise.resolve({ tripId: "trip-1" }) }),
+      await TripMembersPage({ params: Promise.resolve({ lang: "en", tripId: "trip-1" }) }),
     );
     await user.click(screen.getByRole("button", { name: "Leave trip" }));
     expect(screen.getByRole("dialog", { name: "Leave this trip?" })).toHaveTextContent(
@@ -165,7 +165,7 @@ describe("TripMembersPage", () => {
 
     getSettlement.mockClear();
     getTripForUser.mockResolvedValue({ ...trip, currency: "XYZ", currentUserRole: "MEMBER" });
-    render(await TripMembersPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+    render(await TripMembersPage({ params: Promise.resolve({ lang: "en", tripId: "trip-1" }) }));
     expect(getSettlement).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Leave trip" }));
     expect(screen.getByRole("dialog", { name: "Leave this trip?" })).not.toHaveTextContent(

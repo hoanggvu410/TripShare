@@ -123,9 +123,7 @@ export function CreateTripForm({
           >
             {t.heading}
           </h1>
-          <p className="mt-2.5 text-secondary-foreground">
-            {t.intro}
-          </p>
+          <p className="mt-2.5 text-secondary-foreground">{t.intro}</p>
           {planDraftEnabled ? (
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
               <Link
@@ -267,14 +265,10 @@ export function CreateTripForm({
             <span className="font-condensed text-6xl font-extrabold leading-none">
               {days !== null && !datesWrong ? days : "–"}
             </span>
-            <span className="font-condensed text-xl font-extrabold">
-              {t.days(days ?? 0)}
-            </span>
+            <span className="font-condensed text-xl font-extrabold">{t.days(days ?? 0)}</span>
           </div>
         </div>
-        <p className="mt-5 max-w-[40ch] text-sm text-muted-foreground">
-          {t.privacy}
-        </p>
+        <p className="mt-5 max-w-[40ch] text-sm text-muted-foreground">{t.privacy}</p>
       </aside>
     </div>
   );

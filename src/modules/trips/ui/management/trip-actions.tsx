@@ -27,7 +27,9 @@ async function mutate(locale: Locale, path: string, method: string, body?: unkno
       : {}),
   });
   const payload =
-    response.status === 204 ? null : ((await response.json()) as { error?: { code?: string; message?: string } });
+    response.status === 204
+      ? null
+      : ((await response.json()) as { error?: { code?: string; message?: string } });
   if (!response.ok)
     throw new Error(tripApiErrorText(locale, payload?.error, tripsMessages[locale].actions.failed));
 }
@@ -70,9 +72,7 @@ export function PlanModeSettings({
       <h2 id={`${baseId}-heading`} className={headingClass}>
         {t.planHeading}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {t.planHint}
-      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{t.planHint}</p>
       {error ? (
         <p role="alert" className="mt-3 text-sm font-semibold text-stamp">
           {error}
@@ -169,9 +169,7 @@ export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string 
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{t.deleteTitle}</DialogTitle>
-              <DialogDescription>
-                {t.deleteDescription}
-              </DialogDescription>
+              <DialogDescription>{t.deleteDescription}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <DialogClose asChild>

@@ -211,9 +211,7 @@ export function TripOverviewBento({
           {featuredDays.length === 0 ? (
             <div className="mt-4 rounded-2xl border-2 border-dashed border-board-foreground/20 p-6">
               <p className="font-condensed text-3xl font-extrabold">{t.noActivities}</p>
-              <p className="mt-2 text-board-muted">
-                {t.noActivitiesHint}
-              </p>
+              <p className="mt-2 text-board-muted">{t.noActivitiesHint}</p>
             </div>
           ) : (
             <ol className="mt-3">
@@ -338,9 +336,7 @@ export function TripOverviewBento({
             </ul>
           ) : null}
           {places.length > 6 ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              {t.morePlaces(places.length - 6)}
-            </p>
+            <p className="mt-3 text-sm text-muted-foreground">{t.morePlaces(places.length - 6)}</p>
           ) : null}
         </article>
       </div>
@@ -369,9 +365,7 @@ export function TripOverviewBento({
                 className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full"
                 role="img"
                 aria-label={t.breakdown(
-                  composition.categories
-                    .map((item) => `${item.label} ${item.percent}%`)
-                    .join(", "),
+                  composition.categories.map((item) => `${item.label} ${item.percent}%`).join(", "),
                 )}
               >
                 {composition.categories.map((category, index) => (

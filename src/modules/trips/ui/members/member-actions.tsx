@@ -219,9 +219,7 @@ export function RemoveMemberButton({
         <DialogContent aria-describedby={ids.describedBy}>
           <DialogHeader>
             <DialogTitle>{t.removeTitle({ name })}</DialogTitle>
-            <DialogDescription id={ids.description}>
-              {t.removeDescription}
-            </DialogDescription>
+            <DialogDescription id={ids.description}>{t.removeDescription}</DialogDescription>
           </DialogHeader>
           {balance ? (
             <BalanceWarning id={ids.warning}>
@@ -286,9 +284,7 @@ export function LeaveTripButton({
         <DialogContent aria-describedby={ids.describedBy}>
           <DialogHeader>
             <DialogTitle>{t.leaveTitle}</DialogTitle>
-            <DialogDescription id={ids.description}>
-              {t.leaveDescription}
-            </DialogDescription>
+            <DialogDescription id={ids.description}>{t.leaveDescription}</DialogDescription>
           </DialogHeader>
           {balance ? (
             <BalanceWarning id={ids.warning}>

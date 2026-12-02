@@ -54,7 +54,11 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
         activeHref={routeBase}
         newTripHref="/trips/new"
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? t.fallbackName.traveler, avatarUrl: user.image ?? undefined }}
+        user={{
+          id: user.id,
+          name: user.name ?? t.fallbackName.traveler,
+          avatarUrl: user.image ?? undefined,
+        }}
       />
       <PageContainer as="main" className="pb-24">
         <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />

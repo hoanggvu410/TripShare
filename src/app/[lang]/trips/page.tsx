@@ -36,8 +36,16 @@ export default async function TripsPage({ params }: TripsPageProps) {
   const ongoing = trips.filter((trip) => timingOf(trip) === "ongoing");
   const planDraftEnabled = isPlanDraftEnabled();
   const sections = [
-    { key: "upcoming", label: t.list.upcoming, group: trips.filter((t) => timingOf(t) === "upcoming") },
-    { key: "completed", label: t.list.past, group: trips.filter((t) => timingOf(t) === "completed") },
+    {
+      key: "upcoming",
+      label: t.list.upcoming,
+      group: trips.filter((t) => timingOf(t) === "upcoming"),
+    },
+    {
+      key: "completed",
+      label: t.list.past,
+      group: trips.filter((t) => timingOf(t) === "completed"),
+    },
   ];
   return (
     <>
@@ -45,7 +53,11 @@ export default async function TripsPage({ params }: TripsPageProps) {
         activeHref="/trips"
         newTripHref={trips.length ? "/trips/new" : undefined}
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? t.fallbackName.traveler, avatarUrl: user.image ?? undefined }}
+        user={{
+          id: user.id,
+          name: user.name ?? t.fallbackName.traveler,
+          avatarUrl: user.image ?? undefined,
+        }}
       />
       <PageContainer as="main" className="pb-24">
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-2 pt-6 sm:pt-8">
@@ -60,7 +72,9 @@ export default async function TripsPage({ params }: TripsPageProps) {
             </p>
           </div>
           {/* Wave A: the empty state below has its own Plan with AI link. */}
-          {trips.length ? <TripsPlanWithAiLink planDraftEnabled={planDraftEnabled} locale={locale} /> : null}
+          {trips.length ? (
+            <TripsPlanWithAiLink planDraftEnabled={planDraftEnabled} locale={locale} />
+          ) : null}
         </header>
         {trips.length ? (
           <>

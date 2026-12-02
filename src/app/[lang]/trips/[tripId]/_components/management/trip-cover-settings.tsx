@@ -231,9 +231,7 @@ export function TripCoverSettings({
       setNotice(
         saved
           ? t.coverSet({
-              label: savedCover
-                ? coverLabel(locale, savedCover.key, savedCover.label)
-                : t.aPhoto,
+              label: savedCover ? coverLabel(locale, savedCover.key, savedCover.label) : t.aPhoto,
             })
           : t.removed,
       );
@@ -255,9 +253,7 @@ export function TripCoverSettings({
       <h2 id={headingId} className="font-display text-[1.375rem] font-extrabold tracking-[-0.02em]">
         {t.heading}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {t.hint}
-      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{t.hint}</p>
 
       {state.status === "loading" ? (
         <div className="mt-4" role="status" aria-label={t.loadingLabel}>
