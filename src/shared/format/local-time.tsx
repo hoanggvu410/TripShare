@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 import { formatInstant, type InstantFormat } from "@/shared/format/date";
+import { useLocale } from "@/shared/i18n/locale-provider";
 
 const subscribe = () => () => {};
 const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -19,9 +20,10 @@ export interface LocalTimeProps {
 /** Renders a timestamp in the viewer's time zone (UI-01 D3). */
 export function LocalTime({ value, format = "date", className }: LocalTimeProps) {
   const timeZone = useSyncExternalStore(subscribe, viewerTimeZone, serverTimeZone);
+  const locale = useLocale();
   return (
     <time dateTime={value} className={className}>
-      {formatInstant(value, format, timeZone)}
+      {formatInstant(value, format, timeZone, locale)}
     </time>
   );
 }

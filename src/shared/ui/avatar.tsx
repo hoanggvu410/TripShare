@@ -4,6 +4,8 @@ import * as React from "react";
 import Image from "next/image";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import { useMessages } from "@/shared/i18n/locale-provider";
+import { uiMessages } from "@/shared/ui/messages";
 import { stableHash } from "@/shared/ui/stable-hash";
 import { cn, getInitials } from "@/shared/utils";
 
@@ -94,13 +96,14 @@ export function AvatarStack({
   className,
   ...props
 }: AvatarStackProps) {
+  const t = useMessages(uiMessages);
   const visible = people.slice(0, max);
   const overflow = Math.max(people.length - visible.length, 0);
 
   return (
     <div
       className={cn("flex items-center -space-x-2", className)}
-      aria-label={`${people.length} trip ${people.length === 1 ? "member" : "members"}`}
+      aria-label={t.tripMembers(people.length)}
       {...props}
     >
       {visible.map((person) => (
