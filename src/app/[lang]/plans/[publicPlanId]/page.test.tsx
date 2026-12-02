@@ -16,6 +16,7 @@ vi.mock("@/modules/identity/session", () => {
 vi.mock("@/modules/community/server", () => ({ getPublicPlan, listPublicPlanComments }));
 
 import PublicPlanPage, {
+  generateMetadata,
   generateStaticParams,
   revalidate,
 } from "@/app/[lang]/plans/[publicPlanId]/page";
@@ -30,5 +31,27 @@ describe("/plans/[publicPlanId] (plan 36 G2, G-D6)", () => {
     await PublicPlanPage({ params: Promise.resolve({ publicPlanId: "p1" }) });
     expect(getPublicPlan).toHaveBeenCalledWith("p1", null);
     expect(listPublicPlanComments).toHaveBeenCalledWith("p1", expect.any(Object), null);
+  });
+});
+
+describe("/plans/[publicPlanId] in Vietnamese (Wave J)", () => {
+  it("reads the locale from the [lang] param only, for metadata and the page", async () => {
+    expect(
+      await generateMetadata({ params: Promise.resolve({ lang: "vi", publicPlanId: "p1" }) }),
+    ).toEqual({
+      title: "Lịch trình từ cộng đồng · TripShare",
+      description: "Xem một lịch trình do cộng đồng TripShare chia sẻ.",
+    });
+    expect(
+      await generateMetadata({ params: Promise.resolve({ lang: "en", publicPlanId: "p1" }) }),
+    ).toEqual({
+      title: "Community itinerary · TripShare",
+      description: "Explore an itinerary shared by the TripShare community.",
+    });
+    const page = await PublicPlanPage({
+      params: Promise.resolve({ lang: "vi", publicPlanId: "p1" }),
+    });
+    const detail = (page.props.children as React.ReactElement[])[1].props.children;
+    expect(detail.props.locale).toBe("vi");
   });
 });

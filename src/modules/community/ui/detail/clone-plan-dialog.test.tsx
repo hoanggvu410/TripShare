@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
+import { detailMessages } from "@/modules/community/ui/detail/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const { pushMock, refreshMock } = vi.hoisted(() => ({
   pushMock: vi.fn(),
@@ -122,5 +125,51 @@ describe("ClonePlanDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Plan is unavailable.");
     expect(screen.getByRole("button", { name: "Create private trip" })).toBeEnabled();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("ClonePlanDialog in Vietnamese (Wave J)", () => {
+  it("translates the dialog and the known API error codes", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ error: { code: "RATE_LIMITED", message: "Too many requests." } }, 429),
+    );
+    render(
+      <LocaleProvider locale="vi">
+        <ClonePlanDialog {...props} />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Dùng lịch trình này" }));
+    const dialog = screen.getByRole("dialog", { name: "Tạo chuyến đi từ lịch trình này" });
+    expect(within(dialog).getByText("4 ngày")).toBeVisible();
+    expect(within(dialog).getByLabelText("Tên chuyến đi")).toHaveValue(props.title);
+    expect(within(dialog).getByLabelText("Tiền tệ")).toHaveValue("VND");
+    await user.type(within(dialog).getByLabelText("Ngày khởi hành"), "2027-05-01");
+    await user.click(within(dialog).getByRole("button", { name: "Tạo chuyến đi riêng" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Bạn thao tác quá nhanh. Đợi một lát rồi thử lại.",
+    );
+    expect(within(dialog).getByRole("button", { name: "Hủy" })).toBeVisible();
+    expect(findEnglishLeft(dialog, [detailMessages], ["Too many requests."])).toEqual([]);
+  });
+
+  it("keeps the server message for a code without a translation", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ error: { code: "SOMETHING_NEW", message: "Server says no." } }, 500),
+    );
+    render(
+      <LocaleProvider locale="vi">
+        <ClonePlanDialog {...props} />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Dùng lịch trình này" }));
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Ngày khởi hành"), "2027-05-01");
+    await user.click(within(dialog).getByRole("button", { name: "Tạo chuyến đi riêng" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Server says no.");
   });
 });

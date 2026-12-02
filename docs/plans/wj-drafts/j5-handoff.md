@@ -1,0 +1,29 @@
+# WJ-J5 community, landing, Explore, public plans: progress notes
+
+Branch `wave-j/j5` in `D:/tripshare-worktrees/wave-j-j5`, from `c9e52c7`. Date 2026-12-02.
+
+## Commits
+
+- `6a41ec0` Explore (`ui/explore/**`, `app/[lang]/discover/**`, shared `ui/messages.ts`, `spend-label`,
+  test helper `ui/i18n.fixture.ts`). `a2224ef` Explore menu/route vi tests. After these, the
+  Orchestrator moved Explore to another agent (wave-j-x1): J5 no longer touches `ui/explore/**`
+  or `app/[lang]/discover/**`.
+- Detail: `ui/detail/**` + `app/[lang]/plans/[publicPlanId]/**`, `ui/api-errors.ts`.
+
+## Design notes
+
+- Server Components (`PublicPlanDetail`, `PlanSnapshotView`) take `locale?: Locale` (default `en`);
+  the static `/plans/[id]` page reads `lang` from `params` only. Client components use `useMessages`.
+- `loading.tsx` / `not-found.tsx` became Client Components (they get no params), as J1 did for
+  `[lang]/not-found.tsx`.
+- `apiErrorMessage(locale, code, serverMessage)`: en returns the server message unchanged; vi maps
+  known codes (RATE_LIMITED, AI_UNAVAILABLE, AUTH_REQUIRED, ...) and keeps unknown codes' message.
+- vi compact money is Intl `vi-VN` output: "1,2 Tr ₫" (CLDR capital "Tr"), so a card line reads
+  "~1,2 Tr ₫/người/ngày".
+- `findEnglishLeft(root, [dictionaries], extra)` lists every English dictionary string (whose vi
+  differs) still found in text or aria-label/placeholder/title/alt; each vi test expects `[]`.
+
+## Commands (file-scoped, `--maxWorkers=1`)
+
+- Explore: `discover.test.tsx` 32/32; `sort-menu`, `plan-card-menu`, `discover/page` 20/20; `spend-label` 8/8.
+- Detail: `ui/detail` + `app/[lang]/plans/[publicPlanId]` 6 files, 37 tests passed.

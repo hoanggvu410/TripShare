@@ -1,7 +1,10 @@
 import { NotebookText } from "lucide-react";
 
+import { detailMessages } from "@/modules/community/ui/detail/messages";
 import { PublicPlanMap } from "@/modules/community/ui/detail/public-plan-map";
 import type { PublicPlanSnapshotV1 } from "@/modules/community/domain/dto";
+import { formatCount } from "@/shared/i18n/format";
+import type { Locale } from "@/shared/i18n/locales";
 
 const BULLET = /^\s*[-•*]\s+/;
 
@@ -24,6 +27,8 @@ export interface PlanSnapshotViewProps {
   snapshot: PublicPlanSnapshotV1;
   /** Shown on a day board without stops. */
   emptyDayMessage?: string;
+  /** Wave J: Server Component callers pass the page's `[lang]`; English when omitted. */
+  locale?: Locale;
 }
 
 /**
@@ -32,8 +37,10 @@ export interface PlanSnapshotViewProps {
  */
 export function PlanSnapshotView({
   snapshot,
-  emptyDayMessage = "No places shared",
+  emptyDayMessage,
+  locale = "en",
 }: PlanSnapshotViewProps) {
+  const t = detailMessages[locale].snapshot;
   const placeByKey = new Map(snapshot.places.map((place) => [place.key, place]));
   const stopCount = snapshot.days.reduce((total, day) => total + day.items.length, 0);
 
@@ -48,7 +55,7 @@ export function PlanSnapshotView({
             id="trip-notes-heading"
             className="font-display text-2xl font-extrabold tracking-[-0.02em]"
           >
-            Trip notes
+            {t.tripNotes}
           </h2>
           <TripNotes notes={snapshot.notes} />
         </section>
@@ -61,11 +68,11 @@ export function PlanSnapshotView({
               id="itinerary-heading"
               className="font-display text-[1.75rem] font-extrabold tracking-[-0.02em] sm:text-[2rem]"
             >
-              Day by day
+              {t.dayByDay}
             </h2>
             <span className="text-sm text-muted-foreground">
-              {snapshot.days.length} {snapshot.days.length === 1 ? "day" : "days"} · {stopCount}{" "}
-              {stopCount === 1 ? "stop" : "stops"}
+              {formatCount(locale, snapshot.days.length, { en: ["day", "days"], vi: "ngày" })} ·{" "}
+              {formatCount(locale, stopCount, { en: ["stop", "stops"], vi: "điểm dừng" })}
             </span>
           </div>
 
@@ -79,7 +86,7 @@ export function PlanSnapshotView({
                       {day.dayIndex}
                     </span>
                     <h3 className="font-display text-xl font-bold tracking-tight">
-                      Day {day.dayIndex}
+                      {t.day(day.dayIndex)}
                     </h3>
                   </div>
 
@@ -114,13 +121,13 @@ export function PlanSnapshotView({
                                 </time>
                               ) : (
                                 <span className="font-condensed text-2xl font-extrabold leading-none text-board-muted sm:text-3xl">
-                                  <span className="sr-only">Stop </span>
+                                  <span className="sr-only">{t.stop}</span>
                                   {index + 1}
                                 </span>
                               )}
                               <div className="min-w-0">
                                 <p className="font-display text-lg font-bold leading-6 tracking-tight">
-                                  {place?.name ?? "Place details unavailable"}
+                                  {place?.name ?? t.placeUnavailable}
                                 </p>
                                 {place?.address ? (
                                   <p className="mt-1 text-xs leading-5 text-board-muted">
@@ -144,7 +151,7 @@ export function PlanSnapshotView({
                     </ol>
                   ) : (
                     <p className="mt-5 rounded-control bg-board-raised p-4 text-sm text-board-muted">
-                      {emptyDayMessage}
+                      {emptyDayMessage ?? t.noPlacesShared}
                     </p>
                   )}
                 </div>
@@ -153,8 +160,8 @@ export function PlanSnapshotView({
           </ol>
         </section>
 
-        <aside className="space-y-4 xl:sticky xl:top-24" aria-label="Itinerary map">
-          <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em]">Map</h2>
+        <aside className="space-y-4 xl:sticky xl:top-24" aria-label={t.mapRegion}>
+          <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em]">{t.map}</h2>
           <PublicPlanMap places={snapshot.places} />
         </aside>
       </div>

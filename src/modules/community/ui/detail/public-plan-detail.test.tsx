@@ -9,6 +9,10 @@ import {
 import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
 import { coverImagePath, getCover } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
+import { detailMessages } from "@/modules/community/ui/detail/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { communityMessages } from "@/modules/community/ui/messages";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 function pathOf(image: Element | null | undefined) {
   const src = image?.getAttribute("src");
@@ -282,5 +286,43 @@ describe("PublicPlanDetail group size and spend (Wave I)", () => {
     render(<Detail plan={plan} isAuthenticated={false} />);
     const facts = within(screen.getByRole("list", { name: "Itinerary facts" }));
     expect(facts.getAllByRole("listitem")).toHaveLength(3);
+  });
+});
+
+describe("PublicPlanDetail in Vietnamese (Wave J)", () => {
+  it("translates the header facts, the snapshot and the map; user content stays as written", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <Detail
+          locale="vi"
+          plan={{
+            ...plan,
+            author: { name: "Ari Nguyễn" },
+            groupSize: 4,
+            spend: { tier: "LOW", currency: "VND", total: "18400000", perPersonPerDay: "1234567" },
+          }}
+          isAuthenticated={false}
+        />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("link", { name: "Quay lại Khám phá" })).toHaveAttribute(
+      "href",
+      "/discover",
+    );
+    const facts = screen.getByRole("list", { name: "Thông tin lịch trình" });
+    expect(within(facts).getByText("2 ngày")).toBeVisible();
+    expect(within(facts).getByText("1 điểm dừng")).toBeVisible();
+    expect(within(facts).getByText("Nhóm 4 người")).toBeVisible();
+    expect(within(facts).getByText(/^Tổng 18,4\sTr\s₫ · ~1,2\sTr\s₫\/người\/ngày$/)).toBeVisible();
+    expect(within(facts).getByText("Tiết kiệm")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Dùng lịch trình này" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Từng ngày" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Ngày 1" })).toBeVisible();
+    expect(screen.getByText("Chưa có địa điểm nào")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Bản đồ" })).toBeVisible();
+    expect(screen.getByRole("list", { name: "Các địa điểm trên bản đồ" })).toBeVisible();
+    expect(screen.getByText("Start before the morning crowds.")).toBeVisible();
+    expect(findEnglishLeft(container, [detailMessages, communityMessages])).toEqual([]);
   });
 });
