@@ -52,7 +52,7 @@ describe("ProfilePage", () => {
     const main = screen.getByRole("main");
     expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent("Hồ sơ của bạn");
     expect(within(main).getByRole("region", { name: "Thông tin cá nhân" })).toBeInTheDocument();
-    expect(within(main).getByText("Lữ khách", { selector: "p" })).toBeVisible();
+    expect(within(main).getByText("Du khách", { selector: "p" })).toBeVisible();
     expect(within(main).getByText("Hành khách")).toBeVisible();
     expect(within(main).getByText("chuyến đi đã lên kế hoạch")).toBeVisible();
     expect(within(main).getByRole("link", { name: "Mở Chuyến đi của tôi →" })).toBeVisible();

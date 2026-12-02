@@ -179,7 +179,7 @@ export const tripPagesMessages = defineMessages(
       overview: "Tổng quan chuyến đi · TripShare",
       members: "Thành viên · TripShare",
     },
-    fallbackName: { traveler: "Lữ khách", member: "Thành viên" },
+    fallbackName: { traveler: "Du khách", member: "Thành viên" },
     list: {
       heading: "Chuyến đi của tôi",
       summary: ({ count, ongoing }) =>

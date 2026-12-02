@@ -187,7 +187,7 @@ export const planningMessages = defineMessages(
     page: {
       metaTitle: "Lịch trình · TripShare",
       loading: "Đang tải lịch trình…",
-      traveler: "Lữ khách",
+      traveler: "Du khách",
     },
     workspace: {
       heading: "Đi đâu, và khi nào?",
@@ -222,7 +222,7 @@ export const planningMessages = defineMessages(
       comments: "Bình luận",
       loadingComments: "Đang tải bình luận…",
       noComments: "Chưa có bình luận nào.",
-      traveler: "Lữ khách",
+      traveler: "Du khách",
       deleteComment: "Xóa bình luận của bạn",
       writeComment: "Viết bình luận",
       rating: "Đánh giá (không bắt buộc)",

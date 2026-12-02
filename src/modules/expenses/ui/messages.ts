@@ -129,7 +129,7 @@ export const expenseMessages = defineMessages(
     page: {
       metaTitle: "Chi tiêu · TripShare",
       loading: "Đang tải chi tiêu…",
-      traveler: "Lữ khách",
+      traveler: "Du khách",
       member: "Thành viên",
       unsupportedTitle: (currency) => `Chưa hỗ trợ chi tiêu bằng ${currency}`,
       unsupportedBody: "Chủ chuyến đi có thể đổi đơn vị tiền của chuyến đi.",

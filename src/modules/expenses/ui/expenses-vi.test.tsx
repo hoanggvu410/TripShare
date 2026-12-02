@@ -270,7 +270,7 @@ describe("expenses message helpers", () => {
       a: "Linh",
       b: "Mai (đã rời)",
       c: "Thành viên cũ",
-      d: "Lữ khách",
+      d: "Du khách",
     });
   });
 });

@@ -295,6 +295,6 @@ describe("viewer fallback name", () => {
       vi.fn(() => jsonResponse({ user: { id: "user-1", name: " ", image: null } })),
     );
     render(<Probe />);
-    expect(await screen.findByText("Lữ khách")).toBeInTheDocument();
+    expect(await screen.findByText("Du khách")).toBeInTheDocument();
   });
 });

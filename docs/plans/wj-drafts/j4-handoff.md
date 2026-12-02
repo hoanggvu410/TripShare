@@ -37,7 +37,7 @@ Branch `wave-j/j4` in `D:/tripshare-worktrees/wave-j-j4`, from `c9e52c7`. Date 2
 - English constants kept for tests (`STOP_REMOVED_MESSAGE`, `PLAN_TIME_HINT/ERROR`,
   `ADD_NEW_PLACE_LABEL`, `PLACE_SEARCH_MESSAGES`, `DESTINATION_SUGGEST_MESSAGES`) now read
   `planningMessages.en`.
-- Non-glossary words: "Traveler" → "Lữ khách", "Former member" → "Thành viên cũ".
+- Non-glossary words: "Traveler" → "Du khách", "Former member" → "Thành viên cũ".
 
 ## Left in English, and why
 

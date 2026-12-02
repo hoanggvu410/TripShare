@@ -173,7 +173,7 @@ export const identityMessages = defineMessages(
     },
   },
   {
-    traveler: "Lữ khách",
+    traveler: "Du khách",
     fields: {
       email: "Email",
       password: "Mật khẩu",
