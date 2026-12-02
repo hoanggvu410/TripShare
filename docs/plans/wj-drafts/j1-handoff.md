@@ -4,14 +4,14 @@ Branch `wave-j/wj` in `D:/tripshare-worktrees/wave-j`, from `4fa8889`. Date 2026
 
 ## Progress log
 
-- Commit 1 (core): `src/shared/i18n/{locales,messages,locale-provider,format,locale-cookie}` with tests;
+- Commit 1 `5588fda` (core): `src/shared/i18n/{locales,messages,locale-provider,format,locale-cookie}` with tests;
   `formatCalendarDate`/`formatCalendarRange`/`formatInstant`, `plural`, `formatAmount`/`formatMoney`
   take an optional trailing `locale` (default `"en"`); `src/proxy.ts` imports `isLocale`,
   `LOCALE_COOKIE`, `LOCALE_COOKIE_MAX_AGE`, `resolveLocale` from `src/shared/i18n/locales.ts`.
   - `vitest run --maxWorkers=2 src/shared/i18n src/shared/format src/shared/money src/proxy.test.ts`:
     9 files, 67 tests passed.
   - `corepack pnpm typecheck`: no errors. `eslint` on the touched files: clean.
-- Shared text (commit 2, in progress): `src/shared/layout/messages.ts` (`layoutMessages`), `src/shared/ui/messages.ts`
+- Commit 2 `20ca079` (shared text): `src/shared/layout/messages.ts` (`layoutMessages`), `src/shared/ui/messages.ts`
   (`uiMessages`); `LocaleToggle` in `GlobalNavbar`/`StaticPageNavbar`; navbar, picker, Brand, Dialog,
   Sheet, Sonner, AvatarStack, PhotoStack, LocalTime; `[lang]/{layout,error,not-found}.tsx`,
   `global-not-found.tsx`, `global-error.tsx`.
@@ -61,3 +61,60 @@ Lower level (optional trailing `locale`, default `"en"`, en output unchanged):
 
 Usage: Server Component: `const locale = toLocale((await params).lang); const t = xMessages[locale];`.
 Client Component: `const t = useMessages(xMessages);` / `const locale = useLocale();`.
+
+## Acceptance evidence (after commit 2)
+
+- `corepack pnpm exec vitest run --config vitest.config.mts --maxWorkers=2` (full unit): 131 files,
+  1244 tests passed, exit 0.
+- `corepack pnpm build`: exit 0. `/[lang]` → `● /en`, `● /vi`; `/[lang]/login`, `/[lang]/register`,
+  `/[lang]/(.)login`, `/[lang]/(.)register`, `/[lang]/forgot-password` → `●` for en and vi;
+  `● /[lang]/plans/[publicPlanId]`; `ƒ Proxy (Middleware)`; `✓ globalNotFound`.
+  `/_not-found` is `ƒ`: `global-not-found.tsx` now reads the locale cookie and `Accept-Language`
+  (the same order as the proxy), so a 404 renders per request in the visitor's language.
+  Two Turbopack "Dynamic filesystem access" warnings come from `shared/storage/photo-storage.ts`
+  (pre-existing, not touched).
+- `node scripts/check-test-db.mjs`: `host=localhost db=tripshare_test`.
+- `CI=1 corepack pnpm exec playwright test --config <temp 3100 config> landing-flow auth-flow
+  trip-flow zz-j1-shots`: 20 passed (3.3 m): auth-flow 6, landing-flow 3, trip-flow 1, plus 10
+  temporary evidence tests (spec and config deleted, never committed).
+
+## Browser check (temporary spec, dev server on 3100)
+
+- `/discover` signed out, no cookie, `Accept-Language: en-US`: `lang="en"`, "Explore".
+  Click radio "Tiếng Việt" → page reloads → `lang="vi"`, links "Khám phá", "Chuyến đi của tôi",
+  radio "Tiếng Việt" `aria-checked=true`. Cookie: `tripshare-locale=vi`, path `/`, expires +1 year,
+  `httpOnly:false`, `sameSite:Lax`, `secure:false` (http). Reload → still vi. `/login` → vi.
+  `/this-page-does-not-exist` → `lang="vi"`, heading "Lạc khỏi bản đồ.", title
+  "Không tìm thấy trang · TripShare". Click "English" → reload → `lang="en"`, "Explore".
+
+## Toggle measurements (Playwright `getBoundingClientRect`)
+
+| Viewport  | Theme       | Pill          | Segments            | Hit area                    | Checked colours   | Edge              |
+| --------- | ----------- | ------------- | ------------------- | --------------------------- | ----------------- | ----------------- |
+| 1440      | light       | 91×36         | 41×28, 40×28        | 28 + 2×8 px `::after` = 44  | `#204ecf` / white | dashed `#9a8a83`  |
+| 1440      | dark        | 91×36         | same                | 44                          | `#3d6aea` / white | dashed `#8794b3`  |
+| 390 sheet | light, dark | 122×52        | 44 high each        | 44                          | as above          | as above          |
+| 1024 vi   | light       | toggle x 857  | New Trip ends x 762 | no overlap                  |                   |                   |
+
+Screenshots (all < 32 KB, committed): `docs/plans/wj-drafts/j1-desktop-{light,dark}-{en,vi}.png`
+(1440 header), `j1-mobile-{light,dark}-{en,vi}.png` (390×844, sheet open),
+`j1-desktop1024-light-vi.png`. `impeccable detect` on the toggle and navbar: `[]`.
+
+## Decisions taken inside the contract
+
+- Arrow keys move focus between EN and VI; Space/Enter/click switches. Arrows do not switch,
+  because switching reloads the page (APG radio groups normally check on arrow).
+- Radio names are "English" / "Tiếng Việt" with `lang` on each; visible text "EN" / "VI".
+- Mobile row label is bilingual and constant, "Language / Ngôn ngữ" (`aria-hidden`; the
+  radiogroup carries the localized name), so someone stuck in the wrong language can find it.
+- Checked segment uses `bg-primary-fill` in both themes (visible on dark without
+  `--control-selected-edge`, which is meant for surface-on-muted segmented controls).
+- `global-error.tsx`: English on the server and during hydration, then the cookie locale via
+  `useSyncExternalStore` (no hydration mismatch).
+- Vietnamese dates are built from parts (like English) and asserted equal to Intl `vi-VN` output in
+  `format.test.ts`, so server and browser ICU versions cannot disagree. Date-time in vi is
+  `19:15, 17 thg 10, 2026` (Intl prints `19:15 17 thg 10, 2026`; the comma separates the numbers).
+- vi money uses a decimal comma (`1.234,50 USD`), because the grouping separator is a dot.
+- Nav "Expenses" → "Chi tiêu"; "New Trip" → "Tạo chuyến đi" (verb on buttons, §4.4).
+- No PRODUCT.md/DESIGN.md: the impeccable pass used the incumbent UI-02 code as authority (run as a
+  subagent, no way to ask the user).
