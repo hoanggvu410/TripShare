@@ -223,25 +223,32 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
       .locator('[data-cover-key="eiffel-tower"]'),
   ).toHaveCount(1);
 
-  // Wave I (plan 38 §4.3): filter Explore by group size and budget with the link chips.
+  // Wave I (plan 38 §4.3, panel since Wave J): filter Explore by group size and budget from the
+  // "Filters" button beside the sort menu; every option is a link.
   await ownerPage.goto("/discover");
   const planHeading = ownerPage.getByRole("heading", { name: "Three days in Da Nang" });
   const planCard = ownerPage.getByRole("article").filter({ has: planHeading });
+  await ownerPage.getByRole("button", { name: "Filters", exact: true }).click();
   await ownerPage
     .getByRole("group", { name: "People" })
-    .getByRole("link", { name: "Solo", exact: true })
+    .getByRole("menuitemradio", { name: "Solo", exact: true })
     .click();
   await expect(ownerPage).toHaveURL(/\/discover\?people=1$/);
+  await ownerPage.getByRole("button", { name: "Filters, 1 active" }).click();
   await expect(
-    ownerPage.getByRole("group", { name: "People" }).getByRole("link", { name: "Solo" }),
-  ).toHaveAttribute("aria-current", "true");
+    ownerPage
+      .getByRole("group", { name: "People" })
+      .getByRole("menuitemradio", { name: "Solo", exact: true }),
+  ).toHaveAttribute("aria-checked", "true");
+  await ownerPage.keyboard.press("Escape");
   await expect(planCard).toContainText("1 person");
   await expect(planCard).not.toContainText("per person/day");
 
   // The cost is hidden, so no budget filter matches this plan.
+  await ownerPage.getByRole("button", { name: "Filters, 1 active" }).click();
   await ownerPage
     .getByRole("group", { name: "Budget" })
-    .getByRole("link", { name: "Premium", exact: true })
+    .getByRole("menuitemradio", { name: "Premium", exact: true })
     .click();
   await expect(ownerPage).toHaveURL(/\/discover\?people=1&spend=high$/);
   await expect(planHeading).toHaveCount(0);

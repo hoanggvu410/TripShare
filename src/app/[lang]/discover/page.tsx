@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react";
 import {
   buildDiscoverHref,
   DiscoverCreatorCallout,
-  DiscoverFilterChips,
+  DiscoverFilterMenu,
   DiscoverHero,
   hasActiveDiscoverFilters,
   LatestPlansSection,
@@ -142,11 +142,6 @@ export default async function DiscoverPage({
           people={filters?.people}
           spend={filters?.spend}
           locale={locale}
-          filters={
-            filterState && filters ? (
-              <DiscoverFilterChips {...filterState} sort={filters.sort} locale={locale} />
-            ) : null
-          }
           planDraftEnabled={isPlanDraftEnabled()}
           planDraftHref={
             user
@@ -171,6 +166,11 @@ export default async function DiscoverPage({
               isAuthenticated={Boolean(user)}
               sort={filters.sort}
               sortHrefs={sortHrefs}
+              filtersMenu={
+                filterState ? (
+                  <DiscoverFilterMenu {...filterState} sort={filters.sort} locale={locale} />
+                ) : undefined
+              }
               locale={locale}
               className="mt-10"
             />

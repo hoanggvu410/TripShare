@@ -21,6 +21,7 @@ import { Button, buttonVariants } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { PlanCardMenu } from "@/modules/community/ui/explore/plan-card-menu";
+import { FiltersMenu } from "@/modules/community/ui/explore/filters-menu";
 import { SortMenu } from "@/modules/community/ui/explore/sort-menu";
 import type {
   PublicPlanEngagementDto,
@@ -80,8 +81,6 @@ export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
   /** Wave I: the People and Budget filters stay applied when the visitor searches. */
   people?: PeopleFilter;
   spend?: SpendFilter;
-  /** Wave I: the People/Budget chip rows, shown under the search and its suggestions. */
-  filters?: React.ReactNode;
   /** Wave J: the page passes its `[lang]`; English when omitted. */
   locale?: Locale;
 }
@@ -93,7 +92,6 @@ export function DiscoverHero({
   planDraftHref = "/trips/new/draft",
   people,
   spend,
-  filters,
   locale = "en",
   className,
   ...props
@@ -150,8 +148,6 @@ export function DiscoverHero({
           ))}
         </ul>
       ) : null}
-
-      {filters}
 
       {planDraftEnabled ? (
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
@@ -212,69 +208,14 @@ interface DiscoverFilterState {
   locale?: Locale;
 }
 
-const filterChipClass =
-  "inline-flex min-h-10 items-center rounded-full px-4 text-[0.9375rem] font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const filterChipIdle = "bg-surface-muted text-foreground hover:bg-surface-raised";
-const filterChipActive = "bg-foreground text-background";
-
-interface FilterChipOption {
-  /** Query value; `undefined` is "Any". */
-  value: string | undefined;
-  label: string;
-  /** Accessible name when the visible label is too bare, e.g. "2 people" for "2". */
-  name?: string;
-}
-
-function FilterChipRow({
-  id,
-  label,
-  options,
-  current,
-  hrefFor,
-}: {
-  id: string;
-  label: string;
-  options: FilterChipOption[];
-  current: string | undefined;
-  hrefFor: (value: string | undefined) => string;
-}) {
-  return (
-    <div
-      role="group"
-      aria-labelledby={id}
-      className="-mx-1 flex items-center gap-3 overflow-x-auto px-1 py-1 text-left"
-    >
-      <span id={id} className="w-16 shrink-0 text-sm font-semibold text-secondary-foreground">
-        {label}
-      </span>
-      <ul className="flex shrink-0 gap-2">
-        {options.map((option) => {
-          const active = option.value === current;
-          return (
-            <li key={option.value ?? "any"}>
-              <Link
-                href={hrefFor(option.value)}
-                aria-current={active ? "true" : undefined}
-                aria-label={option.name}
-                className={cn(filterChipClass, active ? filterChipActive : filterChipIdle)}
-              >
-                {option.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-export type DiscoverFilterChipsProps = DiscoverFilterState & { className?: string };
+export type DiscoverFilterMenuProps = DiscoverFilterState & { className?: string };
 
 /**
- * Wave I (plan 38 §4.3): People and Budget link chips under the search. Each chip keeps every
- * other filter and the sort, and drops the cursor so the list starts again from the top.
+ * Wave J (X1, replaces the Wave I chip rows): the "Filters" button beside the sort menu. Its panel
+ * offers People and Budget; every option is a link that keeps the other filters and the sort and
+ * drops the cursor, so the list starts again from the top.
  */
-export function DiscoverFilterChips({
+export function DiscoverFilterMenu({
   query,
   destination,
   durationDays,
@@ -283,36 +224,63 @@ export function DiscoverFilterChips({
   sort,
   locale = "en",
   className,
-}: DiscoverFilterChipsProps) {
+}: DiscoverFilterMenuProps) {
   const base = { query, destination, durationDays, people, spend, sort };
   const t = exploreMessages[locale].filters;
+  const activeCount = (people ? 1 : 0) + (spend ? 1 : 0);
   return (
-    <div className={cn("mx-auto mt-6 flex w-fit max-w-full flex-col gap-1.5", className)}>
-      <FilterChipRow
-        id="discover-filter-people"
-        label={t.people}
-        current={people}
-        options={[
-          { value: undefined, label: t.any, name: t.anyGroupSize },
-          ...PEOPLE_FILTERS.map((value) => ({
-            value,
-            label: peopleFilterLabel(value, locale),
-            name: value === "1" ? undefined : peopleFilterDescription(value, locale),
-          })),
-        ]}
-        hrefFor={(value) => buildDiscoverHref({ ...base, people: value as PeopleFilter })}
-      />
-      <FilterChipRow
-        id="discover-filter-budget"
-        label={t.budget}
-        current={spend}
-        options={[
-          { value: undefined, label: t.any, name: t.anyBudget },
-          ...SPEND_FILTERS.map((value) => ({ value, label: spendFilterLabel(value, locale) })),
-        ]}
-        hrefFor={(value) => buildDiscoverHref({ ...base, spend: value as SpendFilter })}
-      />
-    </div>
+    <FiltersMenu
+      className={className}
+      activeCount={activeCount}
+      clearHref={buildDiscoverHref({ ...base, people: undefined, spend: undefined })}
+      labels={{
+        button: t.menuButton,
+        buttonActive: t.menuButtonActive(activeCount),
+        menu: t.menu,
+        clear: t.clear,
+      }}
+      groups={[
+        {
+          id: "people",
+          label: t.people,
+          options: [
+            {
+              value: null,
+              label: t.any,
+              name: t.anyGroupSize,
+              href: buildDiscoverHref({ ...base, people: undefined }),
+              selected: !people,
+            },
+            ...PEOPLE_FILTERS.map((value) => ({
+              value,
+              label: peopleFilterLabel(value, locale),
+              name: value === "1" ? undefined : peopleFilterDescription(value, locale),
+              href: buildDiscoverHref({ ...base, people: value }),
+              selected: people === value,
+            })),
+          ],
+        },
+        {
+          id: "budget",
+          label: t.budget,
+          options: [
+            {
+              value: null,
+              label: t.any,
+              name: t.anyBudget,
+              href: buildDiscoverHref({ ...base, spend: undefined }),
+              selected: !spend,
+            },
+            ...SPEND_FILTERS.map((value) => ({
+              value,
+              label: spendFilterLabel(value, locale),
+              href: buildDiscoverHref({ ...base, spend: value }),
+              selected: spend === value,
+            })),
+          ],
+        },
+      ]}
+    />
   );
 }
 
@@ -567,6 +535,8 @@ export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElemen
   sort?: PublicPlanSort;
   /** Links for the two orderings, built from the current filters without a cursor. */
   sortHrefs?: Record<PublicPlanSort, string>;
+  /** Wave J: the "Filters" button (`DiscoverFilterMenu`), shown beside the sort menu. */
+  filtersMenu?: React.ReactNode;
   /** Wave J: the page passes its `[lang]`; English when omitted. */
   locale?: Locale;
 }
@@ -581,6 +551,7 @@ export function LatestPlansSection({
   isAuthenticated = false,
   sort = "newest",
   sortHrefs,
+  filtersMenu,
   locale = "en",
   className,
   ...props
@@ -596,11 +567,16 @@ export function LatestPlansSection({
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h2
           id="latest-plans-heading"
-          className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]"
+          className="w-full font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:w-auto sm:min-w-0 sm:text-[2rem]"
         >
           {sort === "likes" ? t.mostLiked : t.community}
         </h2>
-        {sortHrefs ? <SortMenu sort={sort} hrefs={sortHrefs} /> : null}
+        {filtersMenu || sortHrefs ? (
+          <div className="flex items-center gap-2">
+            {filtersMenu}
+            {sortHrefs ? <SortMenu sort={sort} hrefs={sortHrefs} /> : null}
+          </div>
+        ) : null}
       </div>
 
       {plans.length > 0 ? (
