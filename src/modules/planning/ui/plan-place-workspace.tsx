@@ -16,7 +16,9 @@ import { PlaceMapLoader } from "@/modules/planning/ui/place-map-loader";
 import { PlaceSearch } from "@/modules/planning/ui/place-search";
 import { RealtimePlanBoundary } from "@/modules/planning/ui/realtime-plan-boundary";
 import type { PendingPlaceAddition } from "@/modules/planning/ui/collaborative-plan-workspace";
-import { plural } from "@/shared/format/plural";
+import { planApiErrorText, planningMessages } from "@/modules/planning/ui/messages";
+import { useLocale } from "@/shared/i18n/locale-provider";
+import type { Locale } from "@/shared/i18n/locales";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -52,7 +54,7 @@ const emptyDraft = (): PlaceDraft => ({
   longitude: "",
 });
 
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
+async function api<T>(locale: Locale, url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
     headers: init?.body ? { "content-type": "application/json", ...init.headers } : init?.headers,
@@ -61,14 +63,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
     const payload = (await response.json().catch(() => null)) as {
       error?: { code?: string; message?: string };
     } | null;
-    const message =
-      response.status === 403
-        ? "You do not have permission for this action. The plan may now be view-only."
-        : response.status === 404
-          ? "This content no longer exists. Please reload the page."
-          : response.status === 400
-            ? "Some information is invalid. Check the fields and try again."
-            : "Could not complete the action. Please try again.";
+    const message = planApiErrorText(locale, response.status, payload?.error?.code);
     const error = new Error(message);
     Object.assign(error, { code: payload?.error?.code, status: response.status });
     throw error;
@@ -141,6 +136,9 @@ export function PlanPlaceWorkspace({
   initialPlaces,
   initialItinerary = null,
 }: PlanPlaceWorkspaceProps) {
+  const locale = useLocale();
+  const t = planningMessages[locale].workspace;
+  const errors = planningMessages[locale].errors;
   const [access, setAccess] = useState(initialAccess);
   const [places, setPlaces] = useState(initialPlaces);
   const [selectedId, setSelectedId] = useState<string>();
@@ -171,25 +169,27 @@ export function PlanPlaceWorkspace({
 
   const refreshAccess = useCallback(async () => {
     try {
-      const trip = await api<PlanAccessState>(`/api/v1/trips/${tripId}`);
+      const trip = await api<PlanAccessState>(locale, `/api/v1/trips/${tripId}`);
       setAccess({ currentUserRole: trip.currentUserRole, planMode: trip.planMode });
     } catch {
       // The original mutation error remains the actionable message.
     }
-  }, [tripId]);
+  }, [locale, tripId]);
 
   const loadComments = useCallback(
     async (placeId: string) => {
       setCommentsLoading(true);
       try {
-        setComments(await api<CommentDto[]>(`/api/v1/trips/${tripId}/places/${placeId}/comments`));
+        setComments(
+          await api<CommentDto[]>(locale, `/api/v1/trips/${tripId}/places/${placeId}/comments`),
+        );
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Could not load comments.");
+        setError(cause instanceof Error ? cause.message : errors.loadComments);
       } finally {
         setCommentsLoading(false);
       }
     },
-    [tripId],
+    [errors.loadComments, locale, tripId],
   );
 
   function clearNewPlaceRequest() {
@@ -252,7 +252,7 @@ export function PlanPlaceWorkspace({
     };
     try {
       if (creating) {
-        const created = await api<PlaceDto>(`/api/v1/trips/${tripId}/places`, {
+        const created = await api<PlaceDto>(locale, `/api/v1/trips/${tripId}/places`, {
           method: "POST",
           body: JSON.stringify(body),
         });
@@ -272,10 +272,11 @@ export function PlanPlaceWorkspace({
           setComments([]);
         }
       } else if (selected) {
-        const updated = await api<PlaceDto>(`/api/v1/trips/${tripId}/places/${selected.id}`, {
-          method: "PATCH",
-          body: JSON.stringify(body),
-        });
+        const updated = await api<PlaceDto>(
+          locale,
+          `/api/v1/trips/${tripId}/places/${selected.id}`,
+          { method: "PATCH", body: JSON.stringify(body) },
+        );
         setPlaces((current) => current.map((place) => (place.id === updated.id ? updated : place)));
       }
       setEditing(false);
@@ -284,24 +285,24 @@ export function PlanPlaceWorkspace({
         await refreshAccess();
         setEditing(false);
       }
-      setError(cause instanceof Error ? cause.message : "Could not save the place.");
+      setError(cause instanceof Error ? cause.message : errors.savePlace);
     } finally {
       setPending(false);
     }
   }
 
   async function removePlace() {
-    if (!selected || !window.confirm(`Remove ${selected.name} from the trip?`)) return;
+    if (!selected || !window.confirm(t.confirmRemove(selected.name))) return;
     setPending(true);
     setError(undefined);
     try {
-      await api(`/api/v1/trips/${tripId}/places/${selected.id}`, { method: "DELETE" });
+      await api(locale, `/api/v1/trips/${tripId}/places/${selected.id}`, { method: "DELETE" });
       setPlaces((current) => current.filter((place) => place.id !== selected.id));
       setSelectedId(undefined);
       setSheetOpen(false);
     } catch (cause) {
       if (isForbidden(cause)) await refreshAccess();
-      setError(cause instanceof Error ? cause.message : "Could not remove the place.");
+      setError(cause instanceof Error ? cause.message : errors.removePlace);
     } finally {
       setPending(false);
     }
@@ -314,6 +315,7 @@ export function PlanPlaceWorkspace({
     setError(undefined);
     try {
       const created = await api<CommentDto>(
+        locale,
         `/api/v1/trips/${tripId}/places/${selected.id}/comments`,
         {
           method: "POST",
@@ -324,7 +326,7 @@ export function PlanPlaceWorkspace({
       setComment("");
       setRating("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not post the comment.");
+      setError(cause instanceof Error ? cause.message : errors.postComment);
     } finally {
       setPending(false);
     }
@@ -335,12 +337,12 @@ export function PlanPlaceWorkspace({
     setPending(true);
     setError(undefined);
     try {
-      await api(`/api/v1/trips/${tripId}/places/${selected.id}/comments/${commentId}`, {
+      await api(locale, `/api/v1/trips/${tripId}/places/${selected.id}/comments/${commentId}`, {
         method: "DELETE",
       });
       setComments((current) => current.filter((item) => item.id !== commentId));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete the comment.");
+      setError(cause instanceof Error ? cause.message : errors.deleteComment);
     } finally {
       setPending(false);
     }
@@ -350,15 +352,15 @@ export function PlanPlaceWorkspace({
     <>
       <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]">
-          Where to, and when?
+          {t.heading}
         </h2>
         <div className="flex items-center gap-3">
           {access.planMode === "VIEW" && access.currentUserRole === "MEMBER" ? (
-            <Badge variant="neutral">View places only</Badge>
+            <Badge variant="neutral">{t.viewPlacesOnly}</Badge>
           ) : null}
           {canWrite ? (
             <Button size="lg" onClick={() => openCreate()}>
-              <Plus aria-hidden /> Add place
+              <Plus aria-hidden /> {t.addPlace}
             </Button>
           ) : null}
         </div>
@@ -366,7 +368,7 @@ export function PlanPlaceWorkspace({
 
       {!canWrite ? (
         <p className="mt-4 rounded-control bg-surface-muted px-4 py-3 text-sm font-semibold">
-          Place editing is turned off.
+          {t.editingOff}
         </p>
       ) : null}
 
@@ -374,7 +376,7 @@ export function PlanPlaceWorkspace({
           portalled dialogs and sheets (z-50) always stay on top. */}
       <div className="relative isolate mt-5 h-[min(75vh,42rem)] min-h-[34rem] md:grid md:h-auto md:min-h-[40rem] md:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)] md:items-start md:gap-6">
         <section
-          aria-label="Plan list"
+          aria-label={t.planList}
           className={cn(
             "absolute inset-x-0 bottom-0 z-[500] flex flex-col overflow-hidden rounded-t-card-lg bg-surface shadow-elevated transition-[height] duration-200 md:static md:h-auto md:overflow-visible md:rounded-card-lg md:shadow-[inset_0_0_0_1px_var(--border)]",
             mobileListOpen ? "h-[min(72vh,39rem)]" : "h-36",
@@ -392,16 +394,14 @@ export function PlanPlaceWorkspace({
             ) : (
               <ChevronUp className="size-4" aria-hidden />
             )}
-            {mobileListOpen ? "Collapse list" : "Open plan list"}
+            {mobileListOpen ? t.collapseList : t.openList}
           </button>
           <div className="px-4 py-3 md:px-6 md:pb-1 md:pt-6">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]">
-                Group plan
+                {t.groupPlan}
               </h3>
-              <p className="text-sm text-muted-foreground">
-                {plural(places.length, "saved place")}
-              </p>
+              <p className="text-sm text-muted-foreground">{t.savedPlacesCount(places.length)}</p>
             </div>
           </div>
           <div
@@ -430,10 +430,10 @@ export function PlanPlaceWorkspace({
                   id="saved-places-heading"
                   className="font-display text-[1.375rem] font-extrabold tracking-[-0.02em]"
                 >
-                  Saved places
+                  {t.savedPlaces}
                 </h3>
                 <span className="text-sm text-muted-foreground">
-                  {plural(places.length, "place")}
+                  {t.placesCount(places.length)}
                 </span>
               </div>
               {places.length ? (
@@ -456,7 +456,7 @@ export function PlanPlaceWorkspace({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-bold">{place.name}</span>
                           <span className="block truncate text-[0.8125rem] text-muted-foreground">
-                            {place.address ?? place.category ?? "Saved places"}
+                            {place.address ?? place.category ?? t.savedPlaces}
                           </span>
                         </span>
                       </button>
@@ -466,9 +466,9 @@ export function PlanPlaceWorkspace({
               ) : (
                 <div className="mt-3.5 rounded-card border-2 border-dashed border-border p-6 text-center">
                   <MapPin className="mx-auto size-7 text-stamp" aria-hidden />
-                  <p className="mt-2 font-condensed text-2xl font-extrabold">No places yet</p>
+                  <p className="mt-2 font-condensed text-2xl font-extrabold">{t.noPlaces}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {canWrite ? "Add one or click the map." : "Only editors can add places."}
+                    {canWrite ? t.addOrClickMap : t.onlyEditors}
                   </p>
                 </div>
               )}
@@ -481,7 +481,7 @@ export function PlanPlaceWorkspace({
           className="absolute inset-0 overflow-hidden md:sticky md:top-20 md:inset-auto md:rounded-card-lg"
         >
           <div className="hidden border-b border-border px-5 py-3.5 md:block">
-            <p className="font-display text-lg font-extrabold tracking-[-0.01em]">Trip map</p>
+            <p className="font-display text-lg font-extrabold tracking-[-0.01em]">{t.tripMap}</p>
           </div>
           <div className="h-[min(75vh,42rem)] min-h-[34rem] md:h-[40rem] md:min-h-0">
             <PlaceMapLoader
@@ -504,11 +504,9 @@ export function PlanPlaceWorkspace({
           onEscapeKeyDown={keepSheetOpenForCombobox}
         >
           <SheetHeader>
-            <SheetTitle>{creating ? "Add place" : (selected?.name ?? "Place details")}</SheetTitle>
+            <SheetTitle>{creating ? t.addPlace : (selected?.name ?? t.placeDetails)}</SheetTitle>
             <SheetDescription>
-              {creating
-                ? "Search or pick a spot on the map."
-                : (selected?.address ?? "Saved place")}
+              {creating ? t.searchOrPick : (selected?.address ?? t.savedPlace)}
             </SheetDescription>
           </SheetHeader>
 
@@ -532,7 +530,7 @@ export function PlanPlaceWorkspace({
                 />
               ) : null}
               <label className="block text-sm font-semibold">
-                Place name
+                {t.placeName}
                 <Input
                   className="mt-1.5"
                   required
@@ -543,7 +541,7 @@ export function PlanPlaceWorkspace({
                 />
               </label>
               <label className="block text-sm font-semibold">
-                Address
+                {t.address}
                 <Input
                   className="mt-1.5"
                   maxLength={500}
@@ -552,7 +550,7 @@ export function PlanPlaceWorkspace({
                 />
               </label>
               <label className="block text-sm font-semibold">
-                Place type
+                {t.placeType}
                 <Input
                   className="mt-1.5"
                   maxLength={80}
@@ -562,7 +560,7 @@ export function PlanPlaceWorkspace({
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-sm font-semibold">
-                  Latitude
+                  {t.latitude}
                   <Input
                     className="mt-1.5"
                     required
@@ -575,7 +573,7 @@ export function PlanPlaceWorkspace({
                   />
                 </label>
                 <label className="block text-sm font-semibold">
-                  Longitude
+                  {t.longitude}
                   <Input
                     className="mt-1.5"
                     required
@@ -590,14 +588,14 @@ export function PlanPlaceWorkspace({
               </div>
               <div className="flex gap-2">
                 <Button type="submit" disabled={pending}>
-                  {pending ? "Saving…" : "Save place"}
+                  {pending ? t.saving : t.savePlace}
                 </Button>
                 <Button
                   type="button"
                   variant="secondary"
                   onClick={() => (creating ? onSheetOpenChange(false) : setEditing(false))}
                 >
-                  Cancel
+                  {t.cancel}
                 </Button>
               </div>
             </form>
@@ -605,11 +603,11 @@ export function PlanPlaceWorkspace({
             <>
               <dl className="grid grid-cols-2 gap-3 rounded-control bg-surface-muted p-4 text-sm">
                 <div>
-                  <dt className="text-muted-foreground">Place type</dt>
+                  <dt className="text-muted-foreground">{t.placeType}</dt>
                   <dd className="mt-1 font-bold">{selected.category ?? "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Coordinates</dt>
+                  <dt className="text-muted-foreground">{t.coordinates}</dt>
                   <dd className="mt-1 font-bold">
                     {selected.latitude.toFixed(4)}, {selected.longitude.toFixed(4)}
                   </dd>
@@ -618,10 +616,10 @@ export function PlanPlaceWorkspace({
               {canWrite ? (
                 <div className="flex gap-2">
                   <Button variant="secondary" onClick={startEdit}>
-                    <Pencil aria-hidden /> Edit
+                    <Pencil aria-hidden /> {t.edit}
                   </Button>
                   <Button variant="destructive" disabled={pending} onClick={removePlace}>
-                    <Trash2 aria-hidden /> Delete
+                    <Trash2 aria-hidden /> {t.delete}
                   </Button>
                 </div>
               ) : null}
@@ -633,21 +631,21 @@ export function PlanPlaceWorkspace({
                     id="comments-heading"
                     className="font-display text-xl font-extrabold tracking-[-0.01em]"
                   >
-                    Comments
+                    {t.comments}
                   </h3>
                 </div>
                 {commentsLoading ? (
-                  <p className="mt-4 text-sm text-muted-foreground">Loading comments…</p>
+                  <p className="mt-4 text-sm text-muted-foreground">{t.loadingComments}</p>
                 ) : null}
                 {!commentsLoading && comments.length === 0 ? (
-                  <p className="mt-4 text-sm text-muted-foreground">No comments yet.</p>
+                  <p className="mt-4 text-sm text-muted-foreground">{t.noComments}</p>
                 ) : null}
                 <ul className="mt-4 space-y-3">
                   {comments.map((item) => (
                     <li key={item.id} className="rounded-control bg-surface-muted p-3.5">
                       <div className="flex items-start gap-3">
                         <Avatar
-                          name={item.author.name ?? "Traveler"}
+                          name={item.author.name ?? t.traveler}
                           seed={item.author.userId}
                           src={item.author.image ?? undefined}
                           size="sm"
@@ -656,14 +654,14 @@ export function PlanPlaceWorkspace({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <p className="truncate text-sm font-semibold">
-                              {item.author.name ?? "Traveler"}
+                              {item.author.name ?? t.traveler}
                             </p>
                             {item.userId === currentUserId ? (
                               <button
                                 type="button"
                                 onClick={() => void removeComment(item.id)}
                                 className="rounded-control p-1 text-muted-foreground hover:bg-coral-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                aria-label="Delete your comment"
+                                aria-label={t.deleteComment}
                               >
                                 <Trash2 className="size-4" aria-hidden />
                               </button>
@@ -683,7 +681,7 @@ export function PlanPlaceWorkspace({
                 </ul>
                 <form onSubmit={addComment} className="mt-5 space-y-3">
                   <label className="block text-sm font-semibold">
-                    Write a comment
+                    {t.writeComment}
                     <textarea
                       required
                       maxLength={2000}
@@ -693,13 +691,13 @@ export function PlanPlaceWorkspace({
                     />
                   </label>
                   <label className="block text-sm font-semibold">
-                    Rating (optional)
+                    {t.rating}
                     <select
                       value={rating}
                       onChange={(event) => setRating(event.target.value)}
                       className="mt-1.5 h-12 w-full rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-[0.9375rem] font-medium outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft"
                     >
-                      <option value="">No rating</option>
+                      <option value="">{t.noRating}</option>
                       {[1, 2, 3, 4, 5].map((value) => (
                         <option key={value} value={value}>
                           {value}
@@ -708,7 +706,7 @@ export function PlanPlaceWorkspace({
                     </select>
                   </label>
                   <Button type="submit" disabled={pending || !comment.trim()}>
-                    Post comment
+                    {t.postComment}
                   </Button>
                 </form>
               </section>

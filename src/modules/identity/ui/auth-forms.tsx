@@ -16,6 +16,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { useMessages } from "@/shared/i18n/locale-provider";
+import { identityMessages } from "@/modules/identity/ui/messages";
 import {
   clearPendingAuthEmail,
   getPendingAuthEmail,
@@ -28,8 +30,6 @@ interface ApiErrorBody {
   error?: { code?: string };
   message?: string;
 }
-
-const TOO_MANY_ATTEMPTS = "Too many attempts. Try again later.";
 
 class AuthRequestError extends Error {
   constructor(readonly code: string) {
@@ -103,7 +103,7 @@ function PasswordField({
   error,
   hint,
   labelAction,
-  toggleName = "password",
+  toggleName,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -112,9 +112,10 @@ function PasswordField({
   hint?: string;
   /** Sits at the end of the label line (sign-in's "Forgot password?"), so it adds no row. */
   labelAction?: React.ReactNode;
-  /** Completes "Show …" / "Hide …" on the visibility toggle. */
+  /** Completes "Show …" / "Hide …" on the visibility toggle; "password" by default. */
   toggleName?: string;
 }) {
+  const t = useMessages(identityMessages).fields;
   const [visible, setVisible] = useState(false);
   const generatedId = useId();
   const id = props.id ?? generatedId;
@@ -142,7 +143,7 @@ function PasswordField({
           type="button"
           onClick={() => setVisible((current) => !current)}
           className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-control text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          aria-label={visible ? `Hide ${toggleName}` : `Show ${toggleName}`}
+          aria-label={(visible ? t.hide : t.show)(toggleName ?? t.passwordToggleName)}
         >
           {visible ? (
             <EyeOff className="size-4" aria-hidden />
@@ -184,9 +185,9 @@ function FormStatus({ message, error }: { message?: string; error?: string }) {
   );
 }
 
-function maskEmail(email: string): string {
+function maskEmail(email: string, fallback: string): string {
   const [local, domain] = email.split("@");
-  if (!local || !domain) return "your email address";
+  if (!local || !domain) return fallback;
   const visible = local.slice(0, Math.min(2, local.length));
   return `${visible}${"*".repeat(Math.max(3, local.length - visible.length))}@${domain}`;
 }
@@ -227,11 +228,12 @@ function GoogleOption({
   onPendingChange: (pending: boolean) => void;
   onError: (message: string) => void;
 }) {
+  const t = useMessages(identityMessages).common;
   return (
     <>
       <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
-        or
+        {t.or}
         <span className="h-px flex-1 bg-border" />
       </div>
       <Button
@@ -245,7 +247,7 @@ function GoogleOption({
             // Google creates or links the account under the existing rules (docs/04 §5).
             await signIn("google", { redirectTo });
           } catch {
-            const message = "Google sign-in is temporarily unavailable.";
+            const message = t.googleUnavailable;
             onError(message);
             errorToast(message);
             onPendingChange(false);
@@ -253,7 +255,7 @@ function GoogleOption({
         }}
       >
         <GoogleLogo />
-        Continue with Google
+        {t.continueWithGoogle}
       </Button>
     </>
   );
@@ -270,7 +272,9 @@ export function LoginForm({
   notice?: "email-verified" | "password-reset";
   providerError?: boolean;
 }) {
-  const providerErrorMessage = "Google sign-in was cancelled or could not be completed.";
+  const messages = useMessages(identityMessages);
+  const t = messages.login;
+  const providerErrorMessage = t.providerError;
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [email, setEmail] = useState("");
@@ -287,9 +291,9 @@ export function LoginForm({
 
   const noticeMessage =
     notice === "email-verified"
-      ? "Email verified. Sign in to continue."
+      ? t.noticeEmailVerified
       : notice === "password-reset"
-        ? "Password reset. Sign in with your new password."
+        ? t.noticePasswordReset
         : undefined;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -302,11 +306,15 @@ export function LoginForm({
       if (!result.ok || result.error) {
         setPassword("");
         const isUnverified = result.code === "email_not_verified";
+        // Only a real credentials failure may say "incorrect". Any other error (a database
+        // that is waking up, a provider fault) is not the person's mistake: say it is unavailable.
         const message = isUnverified
-          ? "Verify your email before signing in."
+          ? t.unverified
           : result.code === "rate_limited"
-            ? TOO_MANY_ATTEMPTS
-            : "Email or password is incorrect.";
+            ? messages.common.tooManyAttempts
+            : result.error === "CredentialsSignin"
+              ? t.invalidCredentials
+              : t.unavailable;
         setUnverified(isUnverified);
         setError(message);
         if (isUnverified) toast.warning(message);
@@ -320,7 +328,7 @@ export function LoginForm({
       router.refresh();
     } catch {
       setPassword("");
-      const message = "Sign in is temporarily unavailable. Please try again.";
+      const message = t.unavailable;
       setError(message);
       errorToast(message);
     } finally {
@@ -335,7 +343,7 @@ export function LoginForm({
             their position. */}
         <div className="grid gap-5">
           <Field
-            label="Email"
+            label={messages.fields.email}
             name="email"
             type="email"
             autoComplete="email"
@@ -345,7 +353,7 @@ export function LoginForm({
             onChange={(event) => setEmail(event.target.value)}
           />
           <PasswordField
-            label="Password"
+            label={messages.fields.password}
             name="password"
             autoComplete="current-password"
             maxLength={128}
@@ -357,7 +365,7 @@ export function LoginForm({
                 href="/forgot-password"
                 className="rounded-sm text-sm font-semibold text-primary hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Forgot password?
+                {t.forgotPassword}
               </Link>
             }
           />
@@ -371,12 +379,12 @@ export function LoginForm({
               href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}
               onClick={() => setPendingAuthEmail(email)}
             >
-              Resend verification email
+              {messages.common.resendVerification}
             </Link>
           </Button>
         ) : null}
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? <LoadingLabel>Signing in…</LoadingLabel> : "Sign in"}
+          {pending ? <LoadingLabel>{t.pending}</LoadingLabel> : t.submit}
         </Button>
       </form>
       {googleEnabled ? (
@@ -388,16 +396,14 @@ export function LoginForm({
         />
       ) : null}
       <p className="text-center text-sm text-muted-foreground">
-        Need a new verification link?{" "}
+        {t.needNewLink}{" "}
         <Link className="font-semibold text-primary hover:underline" href="/verify-email">
-          Resend it
+          {t.resendIt}
         </Link>
       </p>
     </div>
   );
 }
-
-const PASSWORD_MISMATCH = "Passwords don't match.";
 
 export function RegisterForm({
   redirectTo,
@@ -406,6 +412,8 @@ export function RegisterForm({
   redirectTo: string;
   googleEnabled: boolean;
 }) {
+  const messages = useMessages(identityMessages);
+  const t = messages.register;
   const router = useRouter();
   const confirmId = useId();
   const [pending, setPending] = useState(false);
@@ -419,7 +427,7 @@ export function RegisterForm({
   const [error, setError] = useState<string>();
   const [duplicate, setDuplicate] = useState(false);
   const confirmError =
-    confirmChecked && confirmPassword !== password ? PASSWORD_MISMATCH : undefined;
+    confirmChecked && confirmPassword !== password ? t.passwordMismatch : undefined;
   function goToCheckEmail(deliveryFailed: boolean) {
     setPendingAuthEmail(email);
     const query = new URLSearchParams({ callbackUrl: redirectTo, sent: "1" });
@@ -445,7 +453,7 @@ export function RegisterForm({
         confirmPassword,
         callbackUrl: redirectTo,
       });
-      toast.success("Account created. Check your email to continue.");
+      toast.success(t.created);
       goToCheckEmail(false);
     } catch (caught) {
       const code = caught instanceof AuthRequestError ? caught.code : "UNKNOWN_ERROR";
@@ -453,20 +461,18 @@ export function RegisterForm({
       setConfirmPassword("");
       setConfirmChecked(false);
       if (code === "EMAIL_DELIVERY_FAILED") {
-        toast.warning(
-          "Your account was created, but the email could not be delivered. Try resending shortly.",
-        );
+        toast.warning(t.deliveryFailed);
         goToCheckEmail(true);
         return;
       }
       const message =
         code === "RATE_LIMITED"
-          ? TOO_MANY_ATTEMPTS
+          ? messages.common.tooManyAttempts
           : code === "EMAIL_UNAVAILABLE"
-            ? "This email can't be used to create an account."
+            ? t.emailUnavailable
             : code === "VALIDATION_ERROR"
-              ? "Check your details and try again."
-              : "Registration is temporarily unavailable. Please try again.";
+              ? t.validation
+              : t.unavailable;
       setDuplicate(code === "EMAIL_UNAVAILABLE");
       setError(message);
       errorToast(message);
@@ -481,7 +487,7 @@ export function RegisterForm({
             the frame (the form fills the room the fields leave). */}
         <div className="grid gap-5">
           <Field
-            label="Your name"
+            label={messages.fields.name}
             name="name"
             autoComplete="name"
             maxLength={80}
@@ -490,7 +496,7 @@ export function RegisterForm({
             onChange={(event) => setName(event.target.value)}
           />
           <Field
-            label="Email"
+            label={messages.fields.email}
             name="email"
             type="email"
             autoComplete="email"
@@ -500,24 +506,22 @@ export function RegisterForm({
             onChange={(event) => setEmail(event.target.value)}
           />
           <PasswordField
-            label="Password"
+            label={messages.fields.password}
             name="password"
             autoComplete="new-password"
             minLength={12}
             maxLength={128}
             required
             // The length rule is the placeholder and the described-by text, not a row of its own.
-            placeholder="12–128 characters"
-            hint="12–128 characters."
+            placeholder={messages.fields.passwordRule}
+            hint={messages.fields.passwordHint}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
           <PasswordField
             id={confirmId}
-            label="Confirm password"
-            // Distinct from "Show password", and not containing "Confirm password", so a label
-            // lookup for the field never also finds its toggle.
-            toggleName="password confirmation"
+            label={messages.fields.confirmPassword}
+            toggleName={messages.fields.confirmToggleName}
             name="confirmPassword"
             autoComplete="new-password"
             maxLength={128}
@@ -534,23 +538,23 @@ export function RegisterForm({
         {duplicate ? (
           <div className="grid gap-2 sm:grid-cols-3">
             <Button asChild variant="secondary" size="sm">
-              <Link href={`/login?callbackUrl=${encodeURIComponent(redirectTo)}`}>Sign in</Link>
+              <Link href={`/login?callbackUrl=${encodeURIComponent(redirectTo)}`}>{t.signIn}</Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/forgot-password">Forgot password</Link>
+              <Link href="/forgot-password">{t.forgotPassword}</Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
               <Link
                 href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}
                 onClick={() => setPendingAuthEmail(email)}
               >
-                Resend verification email
+                {messages.common.resendVerification}
               </Link>
             </Button>
           </div>
         ) : null}
         <Button type="submit" size="lg" disabled={pending} className="mt-auto">
-          {pending ? <LoadingLabel>Creating account…</LoadingLabel> : "Create account"}
+          {pending ? <LoadingLabel>{t.pending}</LoadingLabel> : t.submit}
         </Button>
       </form>
       {googleEnabled ? (
@@ -576,6 +580,8 @@ export function VerifyEmailForm({
   deliveryWarning?: boolean;
   initialCooldown?: boolean;
 }) {
+  const messages = useMessages(identityMessages);
+  const t = messages.verify;
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [email, setEmail] = useState("");
@@ -601,9 +607,7 @@ export function VerifyEmailForm({
       clearPendingAuthEmail();
       router.replace(`/login?verified=1&callbackUrl=${encodeURIComponent(redirectTo)}`);
     } catch (caught) {
-      const explanation = isRateLimited(caught)
-        ? TOO_MANY_ATTEMPTS
-        : "This verification link is invalid or expired. Request a new link.";
+      const explanation = isRateLimited(caught) ? messages.common.tooManyAttempts : t.invalidLink;
       setError(explanation);
       errorToast(explanation);
     } finally {
@@ -620,13 +624,11 @@ export function VerifyEmailForm({
         email,
         callbackUrl: redirectTo,
       });
-      setMessage("If the account is eligible, a verification email will be sent.");
+      setMessage(t.resent);
       setSeconds(60);
-      toast.success("If the account is eligible, a verification email will be sent.");
+      toast.success(t.resent);
     } catch (caught) {
-      const explanation = isRateLimited(caught)
-        ? TOO_MANY_ATTEMPTS
-        : "We couldn't request another email right now. Please try again.";
+      const explanation = isRateLimited(caught) ? messages.common.tooManyAttempts : t.resendFailed;
       setError(explanation);
       errorToast(explanation);
     } finally {
@@ -637,13 +639,13 @@ export function VerifyEmailForm({
     return (
       <div className="grid gap-4">
         <Button type="button" size="lg" disabled={pending} onClick={verify}>
-          {pending ? <LoadingLabel>Confirming…</LoadingLabel> : "Confirm email"}
+          {pending ? <LoadingLabel>{t.confirming}</LoadingLabel> : t.confirm}
         </Button>
         <FormStatus error={error} />
         {error ? (
           <Button asChild variant="secondary">
             <Link href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}>
-              Request a new link
+              {t.requestNewLink}
             </Link>
           </Button>
         ) : null}
@@ -655,19 +657,20 @@ export function VerifyEmailForm({
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
           <MailCheck className="size-6" aria-hidden />
         </span>
-        <h2 className="mt-4 font-display text-xl font-bold">Check your email</h2>
+        <h2 className="mt-4 font-display text-xl font-bold">{messages.common.checkYourEmail}</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Instructions were sent to <strong className="text-foreground">{maskEmail(email)}</strong>.
-          Check your inbox and spam folder.
+          {t.sentToBefore}
+          <strong className="text-foreground">
+            {maskEmail(email, messages.fields.yourEmailAddress)}
+          </strong>
+          {t.sentToAfter}
         </p>
       </div>
-      {deliveryWarning ? (
-        <FormStatus error="Your account was created, but the first email could not be delivered. You can resend when the timer ends." />
-      ) : null}
+      {deliveryWarning ? <FormStatus error={t.deliveryWarning} /> : null}
       <FormStatus message={message} error={error} />
       <form className="grid gap-3 border-t border-border pt-5" onSubmit={resend}>
         <Field
-          label="Email"
+          label={messages.fields.email}
           name="email"
           type="email"
           autoComplete="email"
@@ -681,11 +684,11 @@ export function VerifyEmailForm({
         />
         <Button type="submit" variant="secondary" disabled={pending || seconds > 0}>
           {pending ? (
-            <LoadingLabel>Sending…</LoadingLabel>
+            <LoadingLabel>{messages.common.sending}</LoadingLabel>
           ) : seconds > 0 ? (
-            `Resend in ${seconds}s`
+            t.resendIn(seconds)
           ) : (
-            "Resend verification email"
+            messages.common.resendVerification
           )}
         </Button>
       </form>
@@ -694,13 +697,15 @@ export function VerifyEmailForm({
         href={`/register?callbackUrl=${encodeURIComponent(redirectTo)}`}
         onClick={clearPendingAuthEmail}
       >
-        Use a different email
+        {messages.common.useDifferentEmail}
       </Link>
     </div>
   );
 }
 
 export function ForgotPasswordForm() {
+  const messages = useMessages(identityMessages);
+  const t = messages.forgot;
   const [pending, setPending] = useState(false);
   const [email, setEmail] = useState("");
   const [submittedEmail, setSubmittedEmail] = useState<string>();
@@ -718,11 +723,9 @@ export function ForgotPasswordForm() {
       await submitJson("/api/v1/auth/forgot-password", { email });
       setSubmittedEmail(email);
       setSeconds(60);
-      toast.success("If an eligible account exists, a password reset email will be sent.");
+      toast.success(t.sent);
     } catch (caught) {
-      const message = isRateLimited(caught)
-        ? TOO_MANY_ATTEMPTS
-        : "We couldn't request a reset email right now. Please try again.";
+      const message = isRateLimited(caught) ? messages.common.tooManyAttempts : t.failed;
       setError(message);
       errorToast(message);
     } finally {
@@ -735,12 +738,14 @@ export function ForgotPasswordForm() {
         <div className="rounded-control bg-surface-muted p-5">
           <h2 className="flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-[-0.02em]">
             <MailCheck className="size-6 text-stamp" aria-hidden />
-            Check your email
+            {messages.common.checkYourEmail}
           </h2>
           <p className="mt-2 text-[0.9375rem] leading-6 text-secondary-foreground">
-            If an eligible account exists for{" "}
-            <strong className="text-foreground">{maskEmail(submittedEmail)}</strong>, reset
-            instructions will arrive shortly. The link works for 30 minutes.
+            {t.sentBefore}{" "}
+            <strong className="text-foreground">
+              {maskEmail(submittedEmail, messages.fields.yourEmailAddress)}
+            </strong>
+            {t.sentAfter}
           </p>
         </div>
         <FormStatus error={error} />
@@ -751,11 +756,11 @@ export function ForgotPasswordForm() {
           onClick={requestReset}
         >
           {pending ? (
-            <LoadingLabel>Sending…</LoadingLabel>
+            <LoadingLabel>{messages.common.sending}</LoadingLabel>
           ) : seconds > 0 ? (
-            `Send again in ${seconds}s`
+            t.sendAgainIn(seconds)
           ) : (
-            "Send again"
+            t.sendAgain
           )}
         </Button>
         <button
@@ -766,7 +771,7 @@ export function ForgotPasswordForm() {
             setSeconds(0);
           }}
         >
-          Use a different email
+          {messages.common.useDifferentEmail}
         </button>
       </div>
     );
@@ -779,7 +784,7 @@ export function ForgotPasswordForm() {
       }}
     >
       <Field
-        label="Email"
+        label={messages.fields.email}
         name="email"
         type="email"
         autoComplete="email"
@@ -790,13 +795,15 @@ export function ForgotPasswordForm() {
       />
       <FormStatus error={error} />
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? <LoadingLabel>Sending…</LoadingLabel> : "Send reset link"}
+        {pending ? <LoadingLabel>{messages.common.sending}</LoadingLabel> : t.submit}
       </Button>
     </form>
   );
 }
 
 export function ResetPasswordForm({ token }: { token?: string }) {
+  const messages = useMessages(identityMessages);
+  const t = messages.reset;
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [password, setPassword] = useState("");
@@ -815,10 +822,10 @@ export function ResetPasswordForm({ token }: { token?: string }) {
       const code = caught instanceof AuthRequestError ? caught.code : "UNKNOWN_ERROR";
       const message =
         code === "RATE_LIMITED"
-          ? TOO_MANY_ATTEMPTS
+          ? messages.common.tooManyAttempts
           : code === "INVALID_AUTH_TOKEN"
-            ? "This reset link is invalid or expired."
-            : "Password reset is temporarily unavailable. Please try again.";
+            ? t.invalidToken
+            : t.unavailable;
       setError(message);
       errorToast(message);
     } finally {
@@ -828,16 +835,16 @@ export function ResetPasswordForm({ token }: { token?: string }) {
   if (!token)
     return (
       <div className="grid gap-4">
-        <FormStatus error="This reset link is invalid or missing." />
+        <FormStatus error={t.missing} />
         <Button asChild variant="secondary">
-          <Link href="/forgot-password">Request another link</Link>
+          <Link href="/forgot-password">{messages.common.requestAnotherLink}</Link>
         </Button>
       </div>
     );
   return (
     <form className="grid gap-4" onSubmit={onSubmit}>
       <PasswordField
-        label="New password"
+        label={messages.fields.newPassword}
         name="password"
         autoComplete="new-password"
         minLength={12}
@@ -849,11 +856,11 @@ export function ResetPasswordForm({ token }: { token?: string }) {
       <FormStatus error={error} />
       {error ? (
         <Button asChild variant="secondary">
-          <Link href="/forgot-password">Request another link</Link>
+          <Link href="/forgot-password">{messages.common.requestAnotherLink}</Link>
         </Button>
       ) : null}
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? <LoadingLabel>Resetting…</LoadingLabel> : "Reset password"}
+        {pending ? <LoadingLabel>{t.pending}</LoadingLabel> : t.submit}
       </Button>
     </form>
   );

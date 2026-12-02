@@ -6,8 +6,12 @@ import { Heart } from "lucide-react";
 import { toast } from "sonner";
 
 import type { PublicPlanLikeDto } from "@/modules/community/domain/dto";
-import { formatEngagementCount } from "@/modules/community/domain/engagement";
-import { plural } from "@/shared/format/plural";
+import { apiErrorMessage } from "@/modules/community/ui/api-errors";
+import { engagementMessages } from "@/modules/community/ui/engagement/messages";
+import { COUNT_NOUNS } from "@/modules/community/ui/messages";
+import { formatCompactCount } from "@/modules/community/ui/spend-label";
+import { formatCount } from "@/shared/i18n/format";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 
@@ -20,7 +24,7 @@ export interface LikeButtonProps {
 }
 
 interface ErrorBody {
-  error?: { message?: string };
+  error?: { code?: string; message?: string };
 }
 
 export function LikeButton({
@@ -32,17 +36,17 @@ export function LikeButton({
   const [liked, setLiked] = React.useState(initialLiked === true);
   const [count, setCount] = React.useState(initialCount);
   const pending = React.useRef(false);
+  const locale = useLocale();
+  const t = engagementMessages[locale].like;
+  const likes = formatCount(locale, count, COUNT_NOUNS.like);
 
   if (initialLiked === null) {
     return (
       <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
-        <Link
-          href={signInHref}
-          aria-label={`Sign in to like this itinerary, ${plural(count, "like")}`}
-        >
+        <Link href={signInHref} aria-label={t.signInLabel(likes)}>
           <Heart aria-hidden="true" />
-          Like
-          <span className="tabular-nums">{formatEngagementCount(count)}</span>
+          {t.like}
+          <span className="tabular-nums">{formatCompactCount(count, locale)}</span>
         </Link>
       </Button>
     );
@@ -68,8 +72,8 @@ export function LikeButton({
       if (!response.ok || typeof body?.liked !== "boolean" || typeof body.likeCount !== "number") {
         throw new LikeError(
           response.status === 429
-            ? "You're doing that too fast. Try again in a minute."
-            : (body?.error?.message ?? "Couldn't update your like. Try again."),
+            ? t.tooFast
+            : apiErrorMessage(locale, body?.error?.code, body?.error?.message ?? t.failed),
         );
       }
       setLiked(body.liked);
@@ -77,9 +81,7 @@ export function LikeButton({
     } catch (cause) {
       setLiked(wasLiked);
       setCount(wasCount);
-      toast.error(
-        cause instanceof LikeError ? cause.message : "Couldn't update your like. Try again.",
-      );
+      toast.error(cause instanceof LikeError ? cause.message : t.failed);
     } finally {
       pending.current = false;
     }
@@ -91,13 +93,13 @@ export function LikeButton({
       variant="secondary"
       size="lg"
       aria-pressed={liked}
-      aria-label={`Like this itinerary, ${plural(count, "like")}`}
+      aria-label={t.label(likes)}
       onClick={toggle}
       className="w-full sm:w-auto"
     >
       <Heart aria-hidden="true" className={cn(liked && "fill-current text-coral")} />
-      {liked ? "Liked" : "Like"}
-      <span className="tabular-nums">{formatEngagementCount(count)}</span>
+      {liked ? t.liked : t.like}
+      <span className="tabular-nums">{formatCompactCount(count, locale)}</span>
     </Button>
   );
 }

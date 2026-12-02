@@ -2,6 +2,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PlanCardMenu } from "@/modules/community/ui/explore/plan-card-menu";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
@@ -94,5 +97,21 @@ describe("PlanCardMenu", () => {
       ).toBeVisible(),
     );
     expect(screen.getByLabelText("Trip name")).toHaveValue("Kyoto days");
+  });
+});
+
+describe("PlanCardMenu in Vietnamese (Wave J)", () => {
+  it("names the menu and its items in Vietnamese", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <PlanCardMenu {...props} isAuthenticated={false} />
+      </LocaleProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Thêm thao tác cho Kyoto days" }));
+    expect(screen.getByRole("menu", { name: "Thao tác cho Kyoto days" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Chia sẻ" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Dùng lịch trình này" })).toBeVisible();
+    expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
   });
 });

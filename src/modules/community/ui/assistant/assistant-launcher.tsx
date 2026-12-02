@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 
 import { AssistantPanel } from "@/modules/community/ui/assistant/assistant-panel";
+import { assistantMessages } from "@/modules/community/ui/assistant/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { BrandMark } from "@/shared/layout/brand-mark";
 import { cn } from "@/shared/utils";
 
@@ -23,6 +25,7 @@ const BUBBLE_CLASS =
  * conversation is gone and a running reply is cancelled.
  */
 export function AssistantLauncher({ signedIn, signInHref }: AssistantLauncherProps) {
+  const t = useMessages(assistantMessages);
   const [open, setOpen] = React.useState(false);
   const bubbleRef = React.useRef<HTMLButtonElement>(null);
   const wasOpenRef = React.useRef(false);
@@ -35,12 +38,7 @@ export function AssistantLauncher({ signedIn, signInHref }: AssistantLauncherPro
 
   if (!signedIn) {
     return (
-      <Link
-        href={signInHref}
-        aria-label="Ask TripShare"
-        title="Ask TripShare"
-        className={BUBBLE_CLASS}
-      >
+      <Link href={signInHref} aria-label={t.ask} title={t.ask} className={BUBBLE_CLASS}>
         <BrandMark className="h-7 w-auto" />
       </Link>
     );
@@ -50,7 +48,7 @@ export function AssistantLauncher({ signedIn, signInHref }: AssistantLauncherPro
     return (
       <div
         role="dialog"
-        aria-label="TripShare assistant"
+        aria-label={t.dialog}
         onKeyDown={(event) => {
           if (event.key === "Escape") setOpen(false);
         }}
@@ -69,8 +67,8 @@ export function AssistantLauncher({ signedIn, signInHref }: AssistantLauncherPro
     <button
       ref={bubbleRef}
       type="button"
-      aria-label="Ask TripShare"
-      title="Ask TripShare"
+      aria-label={t.ask}
+      title={t.ask}
       onClick={() => setOpen(true)}
       className={BUBBLE_CLASS}
     >

@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { ExternalLink, MapPinned } from "lucide-react";
 
 import type { PublicPlanSnapshotPlaceV1 } from "@/modules/community/domain/dto";
+import { detailMessages } from "@/modules/community/ui/detail/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 
 const MAP_HEIGHT = "h-72 sm:h-80 xl:h-96";
 
@@ -12,15 +14,20 @@ const PublicPlanLeafletMap = dynamic(
   () => import("@/modules/community/ui/detail/public-plan-leaflet-map"),
   {
     ssr: false,
-    loading: () => (
-      <div
-        className={`flex ${MAP_HEIGHT} items-center justify-center bg-primary-soft text-sm text-muted-foreground`}
-      >
-        Loading map…
-      </div>
-    ),
+    loading: () => <MapLoading />,
   },
 );
+
+function MapLoading() {
+  const t = useMessages(detailMessages).map;
+  return (
+    <div
+      className={`flex ${MAP_HEIGHT} items-center justify-center bg-primary-soft text-sm text-muted-foreground`}
+    >
+      {t.loading}
+    </div>
+  );
+}
 
 export interface PublicPlanMapProps {
   places: PublicPlanSnapshotPlaceV1[];
@@ -36,11 +43,12 @@ function buildOpenStreetMapUrl(place: PublicPlanSnapshotPlaceV1): string {
 }
 
 export function PublicPlanMap({ places }: PublicPlanMapProps) {
+  const t = useMessages(detailMessages).map;
   if (places.length === 0) {
     return (
       <div className="flex min-h-72 flex-col items-center justify-center rounded-card border border-dashed border-border bg-surface-muted p-6 text-center">
         <MapPinned aria-hidden="true" className="size-8 text-muted-foreground" />
-        <p className="mt-3 text-sm font-semibold">No places to show on the map</p>
+        <p className="mt-3 text-sm font-semibold">{t.empty}</p>
       </div>
     );
   }
@@ -54,7 +62,7 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           OpenStreetMap
         </p>
-        <ul className="mt-3 space-y-2" aria-label="Places on the map">
+        <ul className="mt-3 space-y-2" aria-label={t.places}>
           {places.map((place, index) => (
             <li key={place.key}>
               <a
@@ -68,7 +76,7 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
                 </span>
                 <span className="min-w-0 flex-1 truncate">{place.name}</span>
                 <ExternalLink aria-hidden="true" className="size-3.5 text-muted-foreground" />
-                <span className="sr-only">(opens in a new tab)</span>
+                <span className="sr-only">{t.newTab}</span>
               </a>
             </li>
           ))}

@@ -3,13 +3,17 @@ import { describe, expect, it } from "vitest";
 import type { PublicPlanSpendDto } from "@/modules/community/domain/dto";
 import { PEOPLE_FILTERS, SPEND_FILTERS } from "@/modules/community/domain/spend";
 import {
+  formatCompactCount,
   formatCompactMoney,
   groupSizeLabel,
   PEOPLE_FILTER_LABELS,
   peopleFilterDescription,
+  peopleFilterLabel,
   perPersonPerDayLabel,
   planCardSpendLine,
   SPEND_FILTER_LABELS,
+  spendFilterLabel,
+  spendTierLabel,
   SPEND_TIER_LABELS,
   spendTotalLabel,
 } from "@/modules/community/ui/spend-label";
@@ -74,7 +78,7 @@ describe("spend labels (Wave I)", () => {
       "3–5",
       "6+",
     ]);
-    expect(PEOPLE_FILTERS.map(peopleFilterDescription)).toEqual([
+    expect(PEOPLE_FILTERS.map((value) => peopleFilterDescription(value))).toEqual([
       "Solo",
       "2 people",
       "3–5 people",
@@ -82,5 +86,38 @@ describe("spend labels (Wave I)", () => {
     ]);
     expect(groupSizeLabel(1)).toBe("1 person");
     expect(groupSizeLabel(6)).toBe("6 people");
+  });
+});
+
+describe("spend labels in Vietnamese (Wave J)", () => {
+  it("names tiers, filters and group sizes with the glossary terms", () => {
+    expect(spendTierLabel("LOW", "vi")).toBe("Tiết kiệm");
+    expect(SPEND_FILTERS.map((value) => spendFilterLabel(value, "vi"))).toEqual([
+      "Tiết kiệm",
+      "Vừa phải",
+      "Cao cấp",
+    ]);
+    expect(PEOPLE_FILTERS.map((value) => peopleFilterLabel(value, "vi"))).toEqual([
+      "Một mình",
+      "2",
+      "3–5",
+      "6+",
+    ]);
+    expect(PEOPLE_FILTERS.map((value) => peopleFilterDescription(value, "vi"))).toEqual([
+      "Một mình",
+      "2 người",
+      "3–5 người",
+      "6+ người",
+    ]);
+    expect(groupSizeLabel(1, "vi")).toBe("1 người");
+  });
+
+  it("formats amounts and counts with the vi-VN compact form", () => {
+    expect(formatCompactMoney("1234567", "VND", "vi")).toBe("1,2 Tr ₫");
+    expect(perPersonPerDayLabel(vndSpend, "vi")).toBe("~1,2 Tr ₫/người/ngày");
+    expect(spendTotalLabel(vndSpend, "vi")).toBe("Tổng 18,4 Tr ₫ · ~1,2 Tr ₫/người/ngày");
+    expect(planCardSpendLine(4, vndSpend, "vi")).toBe("4 người · ~1,2 Tr ₫/người/ngày");
+    expect(formatCompactCount(1200, "vi")).toBe("1,2 N");
+    expect(formatCompactCount(1200)).toBe("1.2K");
   });
 });

@@ -1,6 +1,8 @@
 import * as React from "react";
 import { ChevronRight, MoreHorizontal, Receipt, type LucideIcon } from "lucide-react";
 
+import { expenseMessages } from "@/modules/expenses/ui/messages";
+import type { Locale } from "@/shared/i18n/locales";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
@@ -20,6 +22,8 @@ export interface ExpenseItemProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: LucideIcon;
   canEdit?: boolean;
   onMenu?: () => void;
+  /** Server-safe: no context read, so the ui-kit page can render it without a provider. */
+  locale?: Locale;
 }
 
 const balanceClasses = {
@@ -42,9 +46,11 @@ export function ExpenseItem({
   icon: Icon = Receipt,
   canEdit = false,
   onMenu,
+  locale = "en",
   className,
   ...props
 }: ExpenseItemProps) {
+  const t = expenseMessages[locale].item;
   return (
     <div
       className={cn(
@@ -63,7 +69,7 @@ export function ExpenseItem({
           {category ? <Badge variant="neutral">{category}</Badge> : null}
         </div>
         <p className="mt-1 text-[0.8125rem] leading-5 text-muted-foreground">
-          {paidBy} paid <span aria-hidden="true">·</span>{" "}
+          {paidBy} {t.paid} <span aria-hidden="true">·</span>{" "}
           {typeof date === "string" ? <time>{date}</time> : date}
           {splitSummary ? (
             <>
@@ -79,7 +85,7 @@ export function ExpenseItem({
                 className="size-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"
                 aria-hidden="true"
               />
-              View split
+              {t.viewSplit}
             </summary>
             <div className="mt-2 border-l-2 border-primary-soft pl-3">{splitDetails}</div>
           </details>
@@ -103,7 +109,7 @@ export function ExpenseItem({
             size="icon-sm"
             onClick={onMenu}
             disabled={!onMenu}
-            aria-label={`Edit expense ${title}`}
+            aria-label={t.editExpense(title)}
           >
             <MoreHorizontal aria-hidden="true" />
           </Button>

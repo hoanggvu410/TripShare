@@ -10,7 +10,8 @@ import {
   type PendingPlaceAddition,
 } from "@/modules/planning/ui/collaborative-plan-workspace";
 import { SyncHintController, type SyncState } from "@/modules/planning/ui/sync-hint-controller";
-import { plural } from "@/shared/format/plural";
+import { planningMessages, type RealtimeStatus } from "@/modules/planning/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -31,7 +32,11 @@ interface ConnectedPlan {
 export const SLOW_CONNECT_MS = 10_000;
 
 // Statuses that mean a connection attempt is still running (failures and lost access are not).
-const IN_PROGRESS_STATUSES = new Set(["Connecting…", "Reconnecting…", "Loading the latest plan…"]);
+const IN_PROGRESS_STATUSES = new Set<RealtimeStatus>([
+  "connecting",
+  "reconnecting",
+  "loadingLatest",
+]);
 
 function PlanDaysSkeleton() {
   return (
@@ -76,12 +81,13 @@ export function RealtimePlanBoundary({
   pendingAddition?: PendingPlaceAddition | null;
   onPendingAdditionHandled?: () => void;
 }) {
+  const t = useMessages(planningMessages).realtime;
   const [generation, setGeneration] = useState(0);
   const preview = useMemo(() => buildPlanPreview(initialItinerary), [initialItinerary]);
   const [connected, setConnected] = useState<ConnectedPlan | null>(null);
   const lastKnown = useRef<ConnectedPlan | null>(null);
   const [stale, setStale] = useState<ConnectedPlan | null>(null);
-  const [connectionStatus, setConnectionStatus] = useState("Connecting…");
+  const [connectionStatus, setConnectionStatus] = useState<RealtimeStatus>("connecting");
   const [syncState, setSyncState] = useState<SyncState>("saved");
   const [uncertainEdits, setUncertainEdits] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
@@ -156,13 +162,13 @@ export function RealtimePlanBoundary({
                 : current,
             );
           } catch {
-            setConnectionStatus("Could not load the shared plan.");
+            setConnectionStatus("loadFailed");
           }
         };
         document.on("update", onUpdate);
         const unsubscribeStatus = room.subscribe("status", (status) => {
           if (!active) return;
-          setConnectionStatus(status === "connected" ? "Connected" : "Reconnecting…");
+          setConnectionStatus(status === "connected" ? "connected" : "reconnecting");
           if (status !== "connected") {
             setStale(lastKnown.current);
             setConnected(null);
@@ -172,18 +178,18 @@ export function RealtimePlanBoundary({
           if (!active) return;
           if (error.context.code === 4006) {
             setUncertainEdits(true);
-            setConnectionStatus("Loading the latest plan…");
+            setConnectionStatus("loadingLatest");
             lastKnown.current = null;
             setStale(null);
             setConnected(null);
             setGeneration((value) => value + 1);
           } else if (error.context.code === 4001) {
-            setConnectionStatus("You no longer have access to this trip.");
+            setConnectionStatus("noAccess");
             lastKnown.current = null;
             setStale(null);
             setConnected(null);
           } else {
-            setConnectionStatus("Collaborative connection was interrupted.");
+            setConnectionStatus("interrupted");
             setStale(lastKnown.current);
             setConnected(null);
           }
@@ -207,7 +213,7 @@ export function RealtimePlanBoundary({
               return { document, snapshot, canWrite, onlineCount };
             });
           } catch {
-            setConnectionStatus("Could not load the shared plan.");
+            setConnectionStatus("loadFailed");
           }
         }, 250);
         disposeRoom = () => {
@@ -219,7 +225,7 @@ export function RealtimePlanBoundary({
           leave();
         };
       } catch {
-        if (active) setConnectionStatus("Collaborative connection was interrupted.");
+        if (active) setConnectionStatus("interrupted");
       }
     }
     void connect();
@@ -235,11 +241,11 @@ export function RealtimePlanBoundary({
   // is shown, or when the attempt is slow (for example a network that blocks the realtime socket).
   // "Connected" without a plan still counts: the provider fetches the document until it syncs.
   const attemptInProgress =
-    IN_PROGRESS_STATUSES.has(connectionStatus) || (connectionStatus === "Connected" && !connected);
+    IN_PROGRESS_STATUSES.has(connectionStatus) || (connectionStatus === "connected" && !connected);
   const waitingForFirstPlan = !connected && !stale && !isOffline && attemptInProgress;
   const slowConnect = slowGeneration === generation;
   const reconnect = () => {
-    setConnectionStatus("Connecting…");
+    setConnectionStatus("connecting");
     setGeneration((value) => value + 1);
   };
 
@@ -247,20 +253,12 @@ export function RealtimePlanBoundary({
     <div>
       <div className="flex flex-wrap items-center gap-2 text-xs" role="status" aria-live="polite">
         <Badge variant={connected && !isOffline ? "primary" : "yellow"}>
-          {isOffline ? "You are offline" : connectionStatus}
+          {isOffline ? t.offline : t.status[connectionStatus]}
         </Badge>
-        {connected ? (
-          <Badge variant="outline">
-            {plural(connected.onlineCount, "person", "people")} online
-          </Badge>
-        ) : null}
+        {connected ? <Badge variant="outline">{t.online(connected.onlineCount)}</Badge> : null}
         {connected && !isOffline ? (
           <Badge variant={syncState === "delayed" ? "coral" : "outline"}>
-            {syncState === "saved"
-              ? "Saved"
-              : syncState === "saving"
-                ? "Syncing…"
-                : "Saving slowly"}
+            {syncState === "saved" ? t.saved : syncState === "saving" ? t.syncing : t.savingSlowly}
           </Badge>
         ) : null}
         {syncState === "delayed" && connected && !isOffline ? (
@@ -270,18 +268,18 @@ export function RealtimePlanBoundary({
             variant="outline"
             onClick={() => setGeneration((value) => value + 1)}
           >
-            Retry sync
+            {t.retrySync}
           </Button>
         ) : null}
         {!connected && (!waitingForFirstPlan || slowConnect) ? (
           <Button type="button" size="sm" variant="outline" onClick={reconnect}>
-            Reconnect
+            {t.reconnect}
           </Button>
         ) : null}
       </div>
       {uncertainEdits ? (
         <p className="mt-3 rounded-control border border-yellow/35 bg-yellow-soft p-3 text-sm">
-          Access changed. Some recent edits may not have saved.
+          {t.accessChanged}
         </p>
       ) : null}
       {connected ? (
@@ -303,9 +301,7 @@ export function RealtimePlanBoundary({
         <>
           {waitingForFirstPlan && preview ? (
             <>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Showing the saved plan. You can edit it once you are connected.
-              </p>
+              <p className="mt-3 text-sm text-muted-foreground">{t.showingSaved}</p>
               <CollaborativePlanWorkspace
                 document={preview.document}
                 snapshot={preview.snapshot}
@@ -320,7 +316,7 @@ export function RealtimePlanBoundary({
           ) : null}
           {isOffline && stale ? (
             <Card variant="muted" className="mt-4 text-sm text-muted-foreground">
-              The plan below has not received your group&apos;s latest changes.
+              {t.staleNote}
             </Card>
           ) : null}
           {stale ? (

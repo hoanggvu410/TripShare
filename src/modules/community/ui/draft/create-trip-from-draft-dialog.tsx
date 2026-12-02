@@ -12,7 +12,9 @@ import {
   createTripFromDraft,
   describeCreateTripError,
 } from "@/modules/community/ui/draft/plan-draft-api";
-import { DRAFT_TRIP_CURRENCIES, pluralize } from "@/modules/community/ui/draft/plan-draft-options";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { draftTripCurrencies } from "@/modules/community/ui/draft/plan-draft-options";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -34,6 +36,9 @@ export interface CreateTripFromDraftDialogProps {
 /** Start date, name and currency for a Trip made from a draft (after `ClonePlanDialog`). */
 export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDraftDialogProps) {
   const router = useRouter();
+  const locale = useLocale();
+  const messages = draftMessages[locale];
+  const t = messages.create;
   const [open, setOpen] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -63,7 +68,7 @@ export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDr
       router.push(`/trips/${encodeURIComponent(tripId)}/plan`);
       router.refresh();
     } catch (cause) {
-      setError(describeCreateTripError(cause));
+      setError(describeCreateTripError(cause, locale));
       setPending(false);
     }
   }
@@ -82,37 +87,33 @@ export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDr
       <DialogTrigger asChild>
         <Button size="lg" className="w-full sm:w-auto">
           <TicketCheck aria-hidden="true" />
-          Create trip
+          {t.open}
         </Button>
       </DialogTrigger>
       <DialogContent aria-busy={pending || undefined}>
         <DialogHeader>
-          <DialogTitle>Create a trip from this draft</DialogTitle>
-          <DialogDescription>
-            The trip starts private. Edit places, times and notes after.
-          </DialogDescription>
+          <DialogTitle>{t.title}</DialogTitle>
+          <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)]">
           <div className="min-w-0 px-5 py-4">
-            <p className="text-sm text-muted-foreground">To</p>
+            <p className="text-sm text-muted-foreground">{t.to}</p>
             <p className="break-words font-condensed text-3xl font-extrabold leading-none">
               {draft.destination}
             </p>
-            <p className="mt-2 text-[0.8125rem] text-muted-foreground">
-              Places, days and notes go into the plan.
-            </p>
+            <p className="mt-2 text-[0.8125rem] text-muted-foreground">{t.body}</p>
           </div>
           <div className="ticket-stub grid place-content-center px-6 pr-12 text-center">
             <p className="whitespace-nowrap font-condensed text-3xl font-extrabold leading-none">
-              {pluralize(draft.snapshot.days.length, "day")}
+              {messages.days(draft.snapshot.days.length)}
             </p>
           </div>
         </div>
 
         <form className="grid gap-4" onSubmit={submit}>
           <label className="grid gap-1.5 text-sm font-semibold" htmlFor={nameId}>
-            Trip name
+            {t.name}
             <Input
               id={nameId}
               name="name"
@@ -127,7 +128,7 @@ export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDr
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={startDateId}>
-              Departure date
+              {t.departure}
               <Input
                 id={startDateId}
                 name="startDate"
@@ -138,7 +139,7 @@ export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDr
               />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={currencyId}>
-              Currency
+              {t.currency}
               <select
                 id={currencyId}
                 name="currency"
@@ -147,7 +148,7 @@ export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDr
                 aria-describedby={describedBy}
                 className="h-12 rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-foreground text-[0.9375rem] font-medium outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {DRAFT_TRIP_CURRENCIES.map(([code, label]) => (
+                {draftTripCurrencies(locale).map(([code, label]) => (
                   <option key={code} value={code}>
                     {code} · {label}
                   </option>
@@ -168,7 +169,7 @@ export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDr
 
           <DialogFooter className="border-t border-border pt-5">
             <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
-              Cancel
+              {t.cancel}
             </Button>
             <Button type="submit" size="lg" disabled={pending}>
               {pending ? (
@@ -179,7 +180,7 @@ export function CreateTripFromDraftDialog({ draft, onCreated }: CreateTripFromDr
               ) : (
                 <TicketCheck aria-hidden="true" />
               )}
-              {pending ? "Creating trip…" : "Create private trip"}
+              {pending ? t.creating : t.submit}
             </Button>
           </DialogFooter>
         </form>

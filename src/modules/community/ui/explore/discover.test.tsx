@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   buildDiscoverHref,
-  DiscoverFilterChips,
+  DiscoverCreatorCallout,
+  DiscoverFilterMenu,
   DiscoverHero,
   hasActiveDiscoverFilters,
   LatestPlansSection,
@@ -13,6 +15,10 @@ import {
 import type { PublicPlanListItemDto } from "@/modules/community/domain/dto";
 import { COVER_KEYS, coverImagePath } from "@/shared/covers/catalog";
 import { destinationCoverSrc } from "@/shared/ui/destination-mark";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { communityMessages } from "@/modules/community/ui/messages";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const routerPush = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: routerPush, refresh: vi.fn() }) }));
@@ -379,42 +385,87 @@ describe("Discover people and budget filters (Wave I)", () => {
     expect(buildDiscoverHref({ spend: "low" })).toBe("/discover?spend=low");
   });
 
-  it("offers People and Budget chips with the current one marked", () => {
-    render(<DiscoverFilterChips {...noFilters} people="2" />);
+  it("shows a Filters button beside the sort menu and keeps the panel closed", () => {
+    render(
+      <LatestPlansSection
+        plans={[publicPlan]}
+        referenceDate="2026-09-26T00:00:00.000Z"
+        sortHrefs={{ newest: "/discover", likes: "/discover?sort=likes" }}
+        filtersMenu={<DiscoverFilterMenu {...noFilters} />}
+      />,
+    );
+    const heading = screen.getByRole("heading", { name: "Community itineraries" });
+    const filters = screen.getByRole("button", { name: "Filters" });
+    const sort = screen.getByRole("button", { name: "Sort itineraries, currently Newest" });
+    expect(filters).toHaveAttribute("aria-haspopup", "menu");
+    expect(filters).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("menu", { name: "Filter itineraries" })).not.toBeInTheDocument();
+    // Same row as the heading, Filters first, then Sort.
+    expect(
+      heading.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(filters.compareDocumentPosition(sort) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(filters.parentElement?.parentElement).toBe(sort.parentElement?.parentElement);
+    expect(screen.queryByTestId("filters-count")).not.toBeInTheDocument();
+  });
 
-    const people = screen.getByRole("group", { name: "People" });
-    expect(within(people).getAllByRole("link").map(accessibleName)).toEqual([
+  it("opens a panel with People and Budget options and the current ones checked", async () => {
+    render(<DiscoverFilterMenu {...noFilters} people="2" />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Filters, 1 active" }));
+    const menu = screen.getByRole("menu", { name: "Filter itineraries" });
+
+    const people = within(menu).getByRole("group", { name: "People" });
+    expect(within(people).getAllByRole("menuitemradio").map(accessibleName)).toEqual([
       "Any group size",
       "Solo",
       "2 people",
       "3–5 people",
       "6+ people",
     ]);
-    expect(within(people).getByRole("link", { name: "2 people" })).toHaveAttribute(
-      "aria-current",
+    expect(within(people).getByRole("menuitemradio", { name: "2 people" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
-    expect(within(people).getByRole("link", { name: "Any group size" })).not.toHaveAttribute(
-      "aria-current",
+    expect(within(people).getByRole("menuitemradio", { name: "Any group size" })).toHaveAttribute(
+      "aria-checked",
+      "false",
     );
 
-    const budget = screen.getByRole("group", { name: "Budget" });
-    expect(within(budget).getAllByRole("link").map(accessibleName)).toEqual([
+    const budget = within(menu).getByRole("group", { name: "Budget" });
+    expect(within(budget).getAllByRole("menuitemradio").map(accessibleName)).toEqual([
       "Any budget",
       "Budget",
       "Mid-range",
       "Premium",
     ]);
-    // No budget filter: "Any" is the current chip.
-    expect(within(budget).getByRole("link", { name: "Any budget" })).toHaveAttribute(
-      "aria-current",
+    // No budget filter: "Any" is the current choice.
+    expect(within(budget).getByRole("menuitemradio", { name: "Any budget" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
+    // Focus lands on the first checked option so the arrow keys start from the current choice.
+    expect(within(people).getByRole("menuitemradio", { name: "2 people" })).toHaveFocus();
   });
 
-  it("keeps the other filters and the sort in chip links and drops the cursor", () => {
+  it("shows how many of People and Budget are on in a badge and in the button name", () => {
+    const { rerender } = render(<DiscoverFilterMenu {...noFilters} people="2" />);
+    expect(screen.getByTestId("filters-count")).toHaveTextContent("1");
+    expect(screen.getByRole("button", { name: "Filters, 1 active" })).toBeVisible();
+
+    rerender(<DiscoverFilterMenu {...noFilters} people="2" spend="high" />);
+    expect(screen.getByTestId("filters-count")).toHaveTextContent("2");
+    expect(screen.getByRole("button", { name: "Filters, 2 active" })).toBeVisible();
+
+    // Search, destination and duration have their own chips and do not count here.
+    rerender(<DiscoverFilterMenu query="temple" destination="Kyoto" durationDays="4" />);
+    expect(screen.queryByTestId("filters-count")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filters" })).toBeVisible();
+  });
+
+  it("keeps the other filters and the sort in option links and drops the cursor", async () => {
     render(
-      <DiscoverFilterChips
+      <DiscoverFilterMenu
         query="temple"
         destination="Kyoto"
         durationDays="4"
@@ -423,24 +474,100 @@ describe("Discover people and budget filters (Wave I)", () => {
         sort="likes"
       />,
     );
+    await userEvent.click(screen.getByRole("button", { name: "Filters, 2 active" }));
     const people = screen.getByRole("group", { name: "People" });
-    expect(within(people).getByRole("link", { name: "3–5 people" })).toHaveAttribute(
+    expect(within(people).getByRole("menuitemradio", { name: "3–5 people" })).toHaveAttribute(
       "href",
       "/discover?q=temple&destination=Kyoto&durationDays=4&people=3-5&spend=high&sort=likes",
     );
-    expect(within(people).getByRole("link", { name: "Any group size" })).toHaveAttribute(
+    expect(within(people).getByRole("menuitemradio", { name: "Any group size" })).toHaveAttribute(
       "href",
       "/discover?q=temple&destination=Kyoto&durationDays=4&spend=high&sort=likes",
     );
     const budget = screen.getByRole("group", { name: "Budget" });
-    expect(within(budget).getByRole("link", { name: "Mid-range" })).toHaveAttribute(
+    expect(within(budget).getByRole("menuitemradio", { name: "Mid-range" })).toHaveAttribute(
       "href",
       "/discover?q=temple&destination=Kyoto&durationDays=4&people=1&spend=medium&sort=likes",
     );
-    expect(within(budget).getByRole("link", { name: "Any budget" })).toHaveAttribute(
+    expect(within(budget).getByRole("menuitemradio", { name: "Any budget" })).toHaveAttribute(
       "href",
       "/discover?q=temple&destination=Kyoto&durationDays=4&people=1&sort=likes",
     );
+    // "Clear filters" drops People and Budget only.
+    expect(screen.getByRole("menuitem", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/discover?q=temple&destination=Kyoto&durationDays=4&sort=likes",
+    );
+  });
+
+  it("offers Clear filters in the panel only while People or Budget is on", async () => {
+    const { unmount } = render(<DiscoverFilterMenu {...noFilters} />);
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(screen.queryByRole("menuitem", { name: "Clear filters" })).not.toBeInTheDocument();
+    unmount();
+
+    render(<DiscoverFilterMenu {...noFilters} spend="low" />);
+    await userEvent.click(screen.getByRole("button", { name: "Filters, 1 active" }));
+    expect(screen.getByRole("menuitem", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/discover",
+    );
+  });
+
+  it("moves with the arrow keys across both groups and closes with Escape", async () => {
+    render(<DiscoverFilterMenu {...noFilters} />);
+    const button = screen.getByRole("button", { name: "Filters" });
+
+    await userEvent.click(button);
+    expect(screen.getByRole("menuitemradio", { name: "Any group size" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("menuitemradio", { name: "Solo" })).toHaveFocus();
+    await userEvent.keyboard("{End}");
+    expect(screen.getByRole("menuitemradio", { name: "Premium" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitemradio", { name: "Any group size" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(screen.getByRole("menuitemradio", { name: "Premium" })).toHaveFocus();
+    await userEvent.keyboard("{Home}");
+    expect(screen.getByRole("menuitemradio", { name: "Any group size" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("opens with the arrow keys, links the panel to the button and closes on outside click", async () => {
+    render(
+      <div>
+        <DiscoverFilterMenu {...noFilters} />
+        <p>Elsewhere</p>
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Filters" });
+    button.focus();
+
+    await userEvent.keyboard("{ArrowUp}");
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button.getAttribute("aria-controls")).toBe(screen.getByRole("menu").id);
+    expect(screen.getByRole("menuitemradio", { name: "Premium" })).toHaveFocus();
+
+    await userEvent.click(screen.getByText("Elsewhere"));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    // The button toggles the panel too.
+    await userEvent.click(button);
+    expect(screen.getByRole("menu")).toBeVisible();
+    await userEvent.click(button);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("closes the panel when an option is chosen", async () => {
+    render(<DiscoverFilterMenu {...noFilters} />);
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    // jsdom does not navigate; the click still closes the panel, as the page reloads in a browser.
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Premium" }));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("removes the people or budget filter one at a time", () => {
@@ -494,19 +621,10 @@ describe("Discover people and budget filters (Wave I)", () => {
     expect(document.querySelectorAll('input[type="hidden"]')).toHaveLength(0);
   });
 
-  it("renders the chip rows passed to the hero after the suggestions", () => {
-    render(
-      <DiscoverHero
-        query=""
-        suggestions={["Hue"]}
-        filters={<DiscoverFilterChips {...noFilters} />}
-      />,
-    );
-    const suggestions = screen.getByRole("list", { name: "Suggested destinations" });
-    const people = screen.getByRole("group", { name: "People" });
-    expect(
-      suggestions.compareDocumentPosition(people) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+  it("no longer renders filter chips under the search", () => {
+    render(<DiscoverHero query="" suggestions={["Hue"]} people="2" />);
+    expect(screen.queryByRole("group", { name: "People" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Budget" })).not.toBeInTheDocument();
   });
 
   it("shows group size and spend per person per day on the card", () => {
@@ -561,5 +679,113 @@ describe("Discover people and budget filters (Wave I)", () => {
       />,
     );
     expect(screen.getByText("No plans match these filters yet.")).toBeVisible();
+  });
+});
+
+describe("Discover in Vietnamese (Wave J)", () => {
+  const spendPlan: PublicPlanListItemDto = {
+    ...publicPlan,
+    groupSize: 4,
+    spend: { tier: "MEDIUM", currency: "VND", total: "18400000", perPersonPerDay: "1234567" },
+    engagement: { likeCount: 1200, viewCount: 3, commentCount: 1, cloneCount: 2 },
+  };
+
+  it("translates the hero, chips, active filters, cards, list and callout", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <DiscoverHero locale="vi" query="" suggestions={["Đà Nẵng"]} planDraftEnabled />
+        <PublicPlanFilters
+          locale="vi"
+          query=""
+          destination="Huế"
+          durationDays="3"
+          people="3-5"
+          spend="low"
+        />
+        <LatestPlansSection
+          locale="vi"
+          plans={[spendPlan]}
+          referenceDate="2026-09-25T00:00:00.000Z"
+          nextHref="/discover?cursor=c"
+          sort="likes"
+          sortHrefs={{ newest: "/discover", likes: "/discover?sort=likes" }}
+          filtersMenu={
+            <DiscoverFilterMenu locale="vi" query="" destination="" durationDays="" people="2" />
+          }
+        />
+        <DiscoverCreatorCallout locale="vi" />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Đi đâu tiếp đây?" })).toBeVisible();
+    expect(screen.getByPlaceholderText("Tìm một điểm đến")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Tìm" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /Lên lịch trình với AI/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Bộ lọc, 1 đang bật" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Bỏ lọc số người 3–5 người" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Bỏ lọc chi phí Tiết kiệm" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Bỏ lọc 3 ngày" })).toHaveTextContent("3 ngày");
+    expect(screen.getByRole("heading", { name: "Lịch trình được thích nhiều nhất" })).toBeVisible();
+    expect(screen.getByText("4 ngày")).toBeVisible();
+    expect(screen.getByText("Hôm qua")).toBeVisible();
+    expect(screen.getByText(/^4 người · ~1,2\sTr\s₫\/người\/ngày$/)).toBeVisible();
+    expect(screen.getByText("1200 lượt thích")).toBeInTheDocument();
+    expect(screen.getByText(/^1,2\sN$/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sắp xếp lịch trình, hiện tại: Được thích nhiều nhất" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Thêm thao tác cho Kyoto Cultural Escape" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /Xem thêm lịch trình/ })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Bạn có lịch trình đáng chia sẻ?" })).toBeVisible();
+    expect(
+      findEnglishLeft(container, [exploreMessages, communityMessages], ["people", "likes"]),
+    ).toEqual([]);
+  });
+
+  it("translates the Filters panel, its options and the clear link", async () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <DiscoverFilterMenu locale="vi" query="" destination="" durationDays="" people="3-5" />
+      </LocaleProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc, 1 đang bật" }));
+    const menu = screen.getByRole("menu", { name: "Lọc lịch trình" });
+    expect(within(menu).getByRole("group", { name: "Số người" })).toBeVisible();
+    expect(within(menu).getByRole("group", { name: "Mức chi" })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: "Mọi số người" })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: "Một mình" })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: "3–5 người" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(within(menu).getByRole("menuitemradio", { name: "Mọi mức chi phí" })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: "Tiết kiệm" })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: "Vừa phải" })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: "Cao cấp" })).toBeVisible();
+    expect(within(menu).getByRole("menuitem", { name: "Xóa bộ lọc" })).toBeVisible();
+    expect(findEnglishLeft(container, [exploreMessages], ["people"])).toEqual([]);
+  });
+
+  it("translates the empty states", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <LatestPlansSection
+          locale="vi"
+          plans={[]}
+          referenceDate="2026-09-26T00:00:00.000Z"
+          hasActiveFilters
+          budgetFilterActive
+        />
+        <LatestPlansSection locale="vi" plans={[]} referenceDate="2026-09-26T00:00:00.000Z" />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Không có lịch trình phù hợp" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Chưa có lịch trình nào được chia sẻ" }),
+    ).toBeVisible();
+    expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
   });
 });

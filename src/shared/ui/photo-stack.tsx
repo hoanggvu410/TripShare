@@ -5,6 +5,8 @@ import Image from "next/image";
 
 import { DestinationMark } from "@/shared/ui/destination-mark";
 import type { CoverPhoto } from "@/shared/ui/trip-cover";
+import { useMessages } from "@/shared/i18n/locale-provider";
+import { uiMessages } from "@/shared/ui/messages";
 import { cn } from "@/shared/utils";
 
 export interface PhotoStackProps {
@@ -88,6 +90,7 @@ export function PhotoStack({
   className,
   loading = "lazy",
 }: PhotoStackProps) {
+  const t = useMessages(uiMessages);
   const count = photos.length;
   const [index, setIndex] = React.useState(0);
   const [leaving, setLeaving] = React.useState<number | null>(null);
@@ -154,15 +157,14 @@ export function PhotoStack({
     );
   }
 
-  const position = `Photo ${current + 1} of ${count}`;
   const leavingPhoto = leaving === null ? null : photos[Math.min(leaving, count - 1)];
 
   return (
     <div className={cn("relative isolate", className)}>
       <button
         type="button"
-        aria-label={`${position}. Show next photo`}
-        aria-roledescription="photo stack"
+        aria-label={t.nextPhoto({ current: current + 1, total: count })}
+        aria-roledescription={t.photoStack}
         onClick={() => go(1)}
         onKeyDown={(event) => {
           if (event.key === "ArrowRight") {

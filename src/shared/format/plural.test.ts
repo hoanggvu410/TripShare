@@ -14,3 +14,10 @@ describe("plural", () => {
     expect(plural(3, "person", "people")).toBe("3 people");
   });
 });
+
+describe("plural in Vietnamese", () => {
+  it("never changes the noun", () => {
+    expect(plural(1, "địa điểm", undefined, "vi")).toBe("1 địa điểm");
+    expect(plural(2, "địa điểm", undefined, "vi")).toBe("2 địa điểm");
+  });
+});

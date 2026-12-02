@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Plus, Sparkles } from "lucide-react";
 
+import { tripsMessages } from "@/modules/trips/ui/messages";
 import { formatCalendarRange } from "@/shared/format/date";
+import { INTL_LOCALE, type Locale } from "@/shared/i18n/locales";
 import { Button } from "@/shared/ui/button";
 import { TripCover, type CoverPhoto } from "@/shared/ui/trip-cover";
 import { cn } from "@/shared/utils";
@@ -24,8 +26,8 @@ export interface TripListItem {
 
 export type TripTiming = "ongoing" | "upcoming" | "completed";
 
-export function formatTripDates(startDate: string, endDate: string) {
-  return formatCalendarRange(startDate, endDate);
+export function formatTripDates(startDate: string, endDate: string, locale: Locale = "en") {
+  return formatCalendarRange(startDate, endDate, locale);
 }
 
 export function getTripTiming(trip: TripListItem, referenceDate: string): TripTiming {
@@ -44,40 +46,50 @@ function dayNumber(fromDate: string, toDate: string) {
 }
 
 /** The stub's big figure and its unit, e.g. 50 + "days to go", or "Day 2" + "of 4". */
-export function getTripStub(trip: TripListItem, referenceDate: string) {
+export function getTripStub(trip: TripListItem, referenceDate: string, locale: Locale = "en") {
+  const t = tripsMessages[locale].directory;
   const timing = getTripTiming(trip, referenceDate);
   if (timing === "upcoming") {
     const days = dayNumber(referenceDate, trip.startDate);
-    return { timing, figure: String(days), unit: days === 1 ? "day to go" : "days to go" };
+    return { timing, figure: String(days), unit: t.daysToGo(days) };
   }
   if (timing === "ongoing") {
     const day = dayNumber(trip.startDate, referenceDate) + 1;
     const total = dayNumber(trip.startDate, trip.endDate) + 1;
-    return { timing, figure: `Day ${day}`, unit: `of ${total}` };
+    return { timing, figure: t.day(day), unit: t.ofTotal(total) };
   }
-  return { timing, figure: "", unit: "Completed" };
+  return { timing, figure: "", unit: t.completed };
 }
 
-function TripMeta({ trip }: { trip: TripListItem }) {
+function TripMeta({ trip, locale }: { trip: TripListItem; locale: Locale }) {
   return (
     <span className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm text-secondary-foreground">
       <MapPin className="size-3.5 shrink-0 text-stamp" aria-hidden="true" />
-      <span>To</span>
+      <span>{tripsMessages[locale].directory.to}</span>
       <span className="font-semibold text-foreground">{trip.destination}</span>
       <span aria-hidden="true">·</span>
-      <span>{formatTripDates(trip.startDate, trip.endDate)}</span>
+      <span>{formatTripDates(trip.startDate, trip.endDate, locale)}</span>
     </span>
   );
 }
 
 /** A trip drawn as a travel ticket (UI-02): the trip on the main part, its timing on the stub. */
-export function TripRow({ trip, referenceDate }: { trip: TripListItem; referenceDate: string }) {
-  const stub = getTripStub(trip, referenceDate);
+export function TripRow({
+  trip,
+  referenceDate,
+  locale = "en",
+}: {
+  trip: TripListItem;
+  referenceDate: string;
+  locale?: Locale;
+}) {
+  const t = tripsMessages[locale].directory;
+  const stub = getTripStub(trip, referenceDate, locale);
   return (
     <li>
       <Link
         href={`/trips/${trip.id}`}
-        aria-label={`Open trip ${trip.name}`}
+        aria-label={t.openTrip({ name: trip.name })}
         className="group grid grid-cols-[74px_minmax(0,1fr)] items-center gap-x-4 rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none sm:grid-cols-[88px_minmax(0,1fr)_15.625rem] sm:gap-x-5"
       >
         <TripCover
@@ -95,7 +107,7 @@ export function TripRow({ trip, referenceDate }: { trip: TripListItem; reference
           <span className="block font-display text-xl font-extrabold leading-tight tracking-tight text-foreground group-hover:text-primary sm:text-2xl">
             {trip.name}
           </span>
-          <TripMeta trip={trip} />
+          <TripMeta trip={trip} locale={locale} />
           {trip.description ? (
             <span className="mt-1 block truncate text-[0.8125rem] text-muted-foreground">
               {trip.description}
@@ -135,18 +147,22 @@ export function TripRow({ trip, referenceDate }: { trip: TripListItem; reference
 export function HappeningNowCard({
   trip,
   referenceDate,
+  locale = "en",
 }: {
   trip: TripListItem;
   referenceDate: string;
+  locale?: Locale;
 }) {
-  const stub = getTripStub(trip, referenceDate);
-  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(
-    new Date(`${referenceDate.slice(0, 10)}T00:00:00Z`),
-  );
+  const t = tripsMessages[locale].directory;
+  const stub = getTripStub(trip, referenceDate, locale);
+  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : INTL_LOCALE[locale], {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${referenceDate.slice(0, 10)}T00:00:00Z`));
   return (
     <Link
       href={`/trips/${trip.id}`}
-      aria-label={`Open trip ${trip.name}`}
+      aria-label={t.openTrip({ name: trip.name })}
       className="group grid gap-5 rounded-card-lg bg-board p-5 text-board-foreground outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none sm:p-8 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-8"
     >
       <span className="min-w-0">
@@ -157,11 +173,11 @@ export function HappeningNowCard({
           {trip.name}
         </span>
         <span className="mt-3 block text-board-muted">
-          To {trip.destination} · {formatTripDates(trip.startDate, trip.endDate)}
+          {t.to} {trip.destination} · {formatTripDates(trip.startDate, trip.endDate, locale)}
         </span>
         <span className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-[0.875rem] bg-board-raised px-[1.125rem] py-3.5">
           <span className="font-condensed text-[1.625rem] font-extrabold leading-none">
-            Today’s plan
+            {t.todaysPlan}
           </span>
           <ArrowUpRight
             className="size-6 text-board-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -184,11 +200,14 @@ export function HappeningNowCard({
 export function EmptyTrips({
   createHref,
   planDraftEnabled = false,
+  locale = "en",
 }: {
   createHref: string;
   /** AI-01: adds "Plan with AI"; the page passes the server flag. */
   planDraftEnabled?: boolean;
+  locale?: Locale;
 }) {
+  const t = tripsMessages[locale].directory;
   return (
     <section
       className="mt-10 grid items-center gap-8 rounded-[1.75rem] bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)] sm:p-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-12"
@@ -199,28 +218,26 @@ export function EmptyTrips({
           id="empty-trips-title"
           className="font-display text-4xl font-extrabold tracking-tight sm:text-[2.75rem]"
         >
-          No trips yet.
+          {t.emptyTitle}
         </h2>
-        <p className="mb-6 mt-3.5 max-w-[34ch] text-lg text-secondary-foreground">
-          Start one and send the link to your group, or copy a plan someone already loved.
-        </p>
+        <p className="mb-6 mt-3.5 max-w-[34ch] text-lg text-secondary-foreground">{t.emptyBody}</p>
         <div className="flex flex-wrap gap-3">
           <Button asChild size="lg">
             <Link href={createHref}>
               <Plus aria-hidden="true" />
-              Start a trip
+              {t.startTrip}
             </Link>
           </Button>
           {planDraftEnabled ? (
             <Button asChild variant="outline" size="lg">
               <Link href="/trips/new/draft">
                 <Sparkles aria-hidden="true" />
-                Plan with AI
+                {t.planWithAi}
               </Link>
             </Button>
           ) : null}
           <Button asChild variant="secondary" size="lg">
-            <Link href="/discover">Browse Explore</Link>
+            <Link href="/discover">{t.browseExplore}</Link>
           </Button>
         </div>
       </div>
@@ -228,8 +245,8 @@ export function EmptyTrips({
         aria-hidden="true"
         className="flex h-44 -rotate-2 flex-col justify-center gap-2 rounded-[1.375rem] border-2 border-dashed border-border-strong p-7 text-secondary-foreground"
       >
-        <span className="font-condensed text-3xl font-extrabold">Your first ticket</span>
-        <span className="text-sm text-muted-foreground">Name · dates · friends</span>
+        <span className="font-condensed text-3xl font-extrabold">{t.firstTicket}</span>
+        <span className="text-sm text-muted-foreground">{t.firstTicketHint}</span>
       </div>
     </section>
   );
@@ -239,13 +256,19 @@ export function EmptyTrips({
  * Wave A: "Plan with AI" in the My Trips header once the list has trips (the empty state has its
  * own). Renders nothing unless the page passes the server flag.
  */
-export function TripsPlanWithAiLink({ planDraftEnabled = false }: { planDraftEnabled?: boolean }) {
+export function TripsPlanWithAiLink({
+  planDraftEnabled = false,
+  locale = "en",
+}: {
+  planDraftEnabled?: boolean;
+  locale?: Locale;
+}) {
   if (!planDraftEnabled) return null;
   return (
     <Button asChild variant="outline">
       <Link href="/trips/new/draft">
         <Sparkles aria-hidden="true" />
-        Plan with AI
+        {tripsMessages[locale].directory.planWithAi}
       </Link>
     </Button>
   );

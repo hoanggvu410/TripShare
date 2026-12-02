@@ -19,6 +19,8 @@ import {
   PlanDraftWaiting,
   type PlanDraftWaitingProgress,
 } from "@/modules/community/ui/draft/plan-draft-waiting";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 
 type View =
@@ -40,6 +42,7 @@ function FailedPanel({
   onEditRequest: () => void;
   onBackToDraft?: () => void;
 }) {
+  const t = draftMessages[useLocale()].failed;
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => headingRef.current?.focus(), []);
 
@@ -61,15 +64,15 @@ function FailedPanel({
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
         <Button type="button" size="lg" onClick={onRetry}>
           <RefreshCw aria-hidden="true" />
-          Try again
+          {t.retry}
         </Button>
         <Button type="button" variant="secondary" size="lg" onClick={onEditRequest}>
           <PencilLine aria-hidden="true" />
-          Edit request
+          {t.edit}
         </Button>
         {onBackToDraft ? (
           <Button type="button" variant="ghost" size="lg" onClick={onBackToDraft}>
-            Back to your last draft
+            {t.back}
           </Button>
         ) : null}
       </div>
@@ -83,6 +86,7 @@ function FailedPanel({
  * opening "Plan with AI" again, starts with an empty form (nothing is stored).
  */
 export function PlanDraftWorkspace() {
+  const locale = useLocale();
   const [view, setView] = React.useState<View>({ phase: "form" });
   const [request, setRequest] = React.useState<PlanDraftRequest | null>(null);
   const [draft, setDraft] = React.useState<PlanDraftDto | null>(null);
@@ -117,7 +121,7 @@ export function PlanDraftWorkspace() {
       setView({ phase: "preview" });
     } catch (error) {
       if (controller.signal.aborted) return;
-      const shown = describePlanDraftError(error);
+      const shown = describePlanDraftError(error, locale);
       if (shown.kind === "destination") {
         setView({ phase: "form", destinationError: shown.message });
       } else if (shown.kind === "form") {
@@ -143,7 +147,7 @@ export function PlanDraftWorkspace() {
     if (view.phase === "waiting" && view.returnTo === "preview" && draft) {
       setView({ phase: "preview" });
     } else {
-      setView({ phase: "form", status: "Cancelled. Your answers are still here." });
+      setView({ phase: "form", status: draftMessages[locale].form.cancelled });
     }
   }
 

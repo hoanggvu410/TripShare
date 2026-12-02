@@ -7,8 +7,12 @@ import { usePathname } from "next/navigation";
 import { useViewer } from "@/modules/identity/ui/viewer";
 import { Menu, Plus, UserRound } from "lucide-react";
 
+import { useLocale, useMessages } from "@/shared/i18n/locale-provider";
+import { stripLocalePrefix } from "@/shared/i18n/locales";
 import { Brand } from "@/shared/layout/brand";
 import { ExpenseTripPicker } from "@/shared/layout/expense-trip-picker";
+import { LocaleToggle } from "@/shared/layout/locale-toggle";
+import { layoutMessages } from "@/shared/layout/messages";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button, buttonVariants } from "@/shared/ui/button";
@@ -23,7 +27,7 @@ import {
 import { cn } from "@/shared/utils";
 
 interface GlobalNavItem {
-  label: string;
+  label: "explore" | "myTrips";
   href: string;
   activeMatch?: "exact" | "prefix" | "none";
 }
@@ -41,12 +45,59 @@ export interface GlobalNavbarProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 const navigation: GlobalNavItem[] = [
-  { label: "Explore", href: "/discover", activeMatch: "prefix" },
-  { label: "My Trips", href: "/trips", activeMatch: "prefix" },
+  { label: "explore", href: "/discover", activeMatch: "prefix" },
+  { label: "myTrips", href: "/trips", activeMatch: "prefix" },
 ];
 
 // Ticket theme (UI-02): a plain bar of text links and one primary action.
 const newTripClasses = buttonVariants({ variant: "primary" });
+
+/**
+ * The account control for a visitor whose name the page did not supply. Some routes (error and
+ * loading pages) never pass `user`, so "no user" does not mean signed out: the browser decides
+ * (hint cookie first, then the session). Signed out gets a labelled "Sign in" button, not just an
+ * anonymous icon; a signed-in visitor keeps the neutral account icon.
+ */
+function GuestAccount({ accountHref, signInHref }: { accountHref: string; signInHref: string }) {
+  const t = useMessages(layoutMessages).nav;
+  const viewer = useViewer();
+  if (viewer.signedIn) {
+    return (
+      <Link
+        href={accountHref}
+        aria-label={t.account}
+        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface-muted text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <UserRound size={18} aria-hidden="true" />
+      </Link>
+    );
+  }
+  return (
+    <Link href={signInHref} className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}>
+      {t.signIn}
+    </Link>
+  );
+}
+
+/** The mobile menu's account row: "Sign in" for a visitor who is not signed in. */
+function SheetAccountLink({
+  accountHref,
+  signInHref,
+  signedIn,
+}: {
+  accountHref: string;
+  signInHref: string;
+  signedIn: boolean;
+}) {
+  const t = useMessages(layoutMessages).nav;
+  const viewer = useViewer();
+  const known = signedIn || viewer.signedIn;
+  return (
+    <Button asChild variant="secondary" className="justify-start">
+      <Link href={known ? accountHref : signInHref}>{known ? t.account : t.signIn}</Link>
+    </Button>
+  );
+}
 
 export function GlobalNavbar({
   activeHref,
@@ -56,7 +107,10 @@ export function GlobalNavbar({
   className,
   ...props
 }: GlobalNavbarProps) {
-  const pathname = usePathname();
+  const locale = useLocale();
+  const t = useMessages(layoutMessages).nav;
+  // Prerendered pages see the rewritten path (/en/...); the address bar never shows it (J-D3).
+  const pathname = stripLocalePrefix(usePathname() ?? "/");
   // Public plan detail belongs to Explore. A trip's Expenses tab belongs to Expenses (changed
   // 2026-11-05 at the user's request; it was My Trips under UI-01 D4); every other /trips/** route
   // belongs to My Trips.
@@ -65,6 +119,11 @@ export function GlobalNavbar({
   const resolvedNewTripHref = newTripHref === undefined ? "/trips/new" : newTripHref;
   // Some public routes do not pass user. Do not infer that the visitor is signed out.
   const accountHref = profileHref === undefined ? "/profile" : profileHref;
+  // A visitor who signs in from here comes back to the page they were on.
+  const signInHref =
+    currentPath === "/" || currentPath.startsWith("/login") || currentPath.startsWith("/register")
+      ? "/login"
+      : `/login?callbackUrl=${encodeURIComponent(currentPath)}`;
 
   const isActive = ({ href, activeMatch = "prefix" }: GlobalNavItem) => {
     if (activeMatch === "none" || onExpenses) return false;
@@ -92,7 +151,7 @@ export function GlobalNavbar({
           : "text-secondary-foreground hover:bg-surface-raised hover:text-foreground",
       )}
     >
-      {item.label}
+      {t[item.label]}
     </Link>
   );
 
@@ -100,7 +159,7 @@ export function GlobalNavbar({
     !accountHref ? null : user ? (
       <Link
         href={accountHref}
-        aria-label={`Open ${user.name}'s profile`}
+        aria-label={t.openProfile({ name: user.name })}
         className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         <Avatar
@@ -111,52 +170,47 @@ export function GlobalNavbar({
         />
       </Link>
     ) : (
-      <Link
-        href={accountHref}
-        aria-label="Account"
-        className="inline-flex size-10 items-center justify-center rounded-full border border-border bg-surface-muted text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <UserRound size={18} aria-hidden="true" />
-      </Link>
+      <GuestAccount accountHref={accountHref} signInHref={signInHref} />
     );
 
   return (
     <header className={cn("sticky top-0 z-40 bg-background py-4", className)} {...props}>
       <PageContainer>
         <div className="relative flex min-h-12 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-          <Brand />
+          <Brand locale={locale} />
 
           <div className="hidden items-center gap-2 lg:flex">
-            <nav aria-label="Main navigation" className="flex items-center gap-1">
+            <nav aria-label={t.main} className="flex items-center gap-1">
               {navigation.map((item) => navLink(item))}
               <ExpenseTripPicker current={onExpenses} />
             </nav>
             {resolvedNewTripHref ? (
               <Link href={resolvedNewTripHref} className={cn(newTripClasses, "ml-3")}>
                 <Plus aria-hidden="true" />
-                New Trip
+                {t.newTrip}
               </Link>
             ) : null}
           </div>
 
-          <div className="hidden justify-self-end lg:flex">{account()}</div>
+          <div className="hidden items-center gap-3 justify-self-end lg:flex">
+            <LocaleToggle />
+            {account()}
+          </div>
 
           <div className="flex items-center gap-2 lg:hidden">
             {account(true)}
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Open navigation menu">
+                <Button variant="ghost" size="icon" aria-label={t.openMenu}>
                   <Menu aria-hidden="true" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="right">
                 <SheetHeader>
-                  <SheetTitle>TripShare navigation</SheetTitle>
-                  <SheetDescription className="sr-only">
-                    Explore, open your trips, or review trip expenses.
-                  </SheetDescription>
+                  <SheetTitle>{t.sheetTitle}</SheetTitle>
+                  <SheetDescription className="sr-only">{t.sheetDescription}</SheetDescription>
                 </SheetHeader>
-                <nav aria-label="Mobile navigation" className="flex flex-col gap-2 overflow-y-auto">
+                <nav aria-label={t.mobile} className="flex flex-col gap-2 overflow-y-auto">
                   {navigation.map((item) => navLink(item, true))}
                   <ExpenseTripPicker variant="inline" current={onExpenses} />
                   {resolvedNewTripHref ? (
@@ -165,15 +219,27 @@ export function GlobalNavbar({
                       className={cn(newTripClasses, "mt-2 justify-start")}
                     >
                       <Plus aria-hidden="true" />
-                      New Trip
+                      {t.newTrip}
                     </Link>
                   ) : null}
                   {accountHref ? (
-                    <Button asChild variant="secondary" className="justify-start">
-                      <Link href={accountHref}>Account</Link>
-                    </Button>
+                    <SheetAccountLink
+                      accountHref={accountHref}
+                      signInHref={signInHref}
+                      signedIn={Boolean(user)}
+                    />
                   ) : null}
                 </nav>
+                <div className="mt-auto flex items-center justify-between gap-3 border-t border-dashed border-border-strong pt-4">
+                  {/* Both names, so a visitor who cannot read the current language still finds it. */}
+                  <span
+                    aria-hidden="true"
+                    className="text-sm font-semibold text-secondary-foreground"
+                  >
+                    <span lang="en">Language</span> / <span lang="vi">Ngôn ngữ</span>
+                  </span>
+                  <LocaleToggle size="sheet" />
+                </div>
               </SheetContent>
             </Sheet>
           </div>

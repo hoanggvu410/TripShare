@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AssistantPlaceDto } from "@/modules/community/domain/assistant";
 import { AssistantPlaceCard } from "@/modules/community/ui/assistant/assistant-place-card";
+import { assistantMessages } from "@/modules/community/ui/assistant/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -141,5 +144,30 @@ describe("AssistantPlaceCard", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't add this place. Try again.",
     );
+  });
+});
+
+describe("AssistantPlaceCard in Vietnamese (Wave J)", () => {
+  it("translates the map link and the add button; the place name stays", () => {
+    const { container, unmount } = render(
+      <LocaleProvider locale="vi">
+        <AssistantPlaceCard place={PLACE} trip={TRIP} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("link", { name: `Mở ${PLACE.name} trên bản đồ` })).toHaveTextContent(
+      "Mở bản đồ",
+    );
+    expect(
+      screen.getByRole("button", { name: `Thêm ${PLACE.name} vào ${TRIP.name}` }),
+    ).toHaveTextContent(`Thêm vào ${TRIP.name}`);
+    expect(findEnglishLeft(container, [assistantMessages])).toEqual([]);
+    unmount();
+
+    render(
+      <LocaleProvider locale="vi">
+        <AssistantPlaceCard place={PLACE} trip={{ ...TRIP, canEdit: false }} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText("Chỉ xem: nhờ chủ chuyến đi thêm địa điểm này.")).toBeVisible();
   });
 });

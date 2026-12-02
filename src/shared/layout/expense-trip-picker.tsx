@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown, ReceiptText, RefreshCw } from "lucide-react";
 
+import { useMessages } from "@/shared/i18n/locale-provider";
+import { layoutMessages } from "@/shared/layout/messages";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -44,10 +46,11 @@ function ExpenseTripList({
   trips: PickerTrip[];
   retry: () => void;
 }) {
+  const t = useMessages(layoutMessages).picker;
   if (status === "loading" || status === "idle") {
     return (
       <p role="status" className="py-5 text-sm text-muted-foreground">
-        Loading trips…
+        {t.loading}
       </p>
     );
   }
@@ -55,9 +58,9 @@ function ExpenseTripList({
   if (status === "unauthenticated") {
     return (
       <div className="space-y-3 py-4 text-sm">
-        <p>Sign in to see expenses.</p>
+        <p>{t.signInPrompt}</p>
         <Button asChild size="sm">
-          <Link href="/login">Sign in</Link>
+          <Link href="/login">{t.signIn}</Link>
         </Button>
       </div>
     );
@@ -66,9 +69,9 @@ function ExpenseTripList({
   if (status === "error") {
     return (
       <div className="space-y-3 py-4 text-sm">
-        <p role="alert">Could not load your trips. Please try again.</p>
+        <p role="alert">{t.error}</p>
         <Button type="button" variant="secondary" size="sm" onClick={retry}>
-          <RefreshCw aria-hidden="true" /> Try again
+          <RefreshCw aria-hidden="true" /> {t.retry}
         </Button>
       </div>
     );
@@ -77,19 +80,16 @@ function ExpenseTripList({
   if (status === "empty") {
     return (
       <div className="space-y-3 py-4 text-sm">
-        <p>No trips yet</p>
+        <p>{t.empty}</p>
         <Button asChild size="sm">
-          <Link href="/trips/new">New Trip</Link>
+          <Link href="/trips/new">{t.newTrip}</Link>
         </Button>
       </div>
     );
   }
 
   return (
-    <ul
-      className="max-h-[min(45vh,24rem)] space-y-1 overflow-y-auto"
-      aria-label="Choose a trip to view expenses"
-    >
+    <ul className="max-h-[min(45vh,24rem)] space-y-1 overflow-y-auto" aria-label={t.listLabel}>
       {trips.map((trip) => (
         <li key={trip.id}>
           <Link
@@ -130,6 +130,8 @@ export function ExpenseTripPicker({
   const [trips, setTrips] = React.useState<PickerTrip[]>([]);
   const [requestVersion, setRequestVersion] = React.useState(0);
   const panelId = React.useId();
+  const messages = useMessages(layoutMessages);
+  const t = messages.picker;
 
   React.useEffect(() => {
     if (!open) return;
@@ -196,7 +198,7 @@ export function ExpenseTripPicker({
           onClick={() => setPickerOpen(!open)}
           className={triggerClass}
         >
-          Expenses{" "}
+          {messages.nav.expenses}{" "}
           <ChevronDown
             className={cn("transition-transform", open && "rotate-180")}
             aria-hidden="true"
@@ -204,7 +206,7 @@ export function ExpenseTripPicker({
         </button>
         {open ? (
           <div id={panelId} className="mt-2 rounded-control border border-border bg-surface p-3">
-            <p className="mb-2 text-xs font-semibold text-muted-foreground">Choose a trip</p>
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">{t.chooseTrip}</p>
             <ExpenseTripList status={status} trips={trips} retry={retry} />
           </div>
         ) : null}
@@ -216,13 +218,13 @@ export function ExpenseTripPicker({
     <Dialog open={open} onOpenChange={setPickerOpen}>
       <DialogTrigger asChild>
         <button type="button" aria-current={current ? "page" : undefined} className={triggerClass}>
-          Expenses
+          {messages.nav.expenses}
         </button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Trip expenses</DialogTitle>
-          <DialogDescription>Pick a trip.</DialogDescription>
+          <DialogTitle>{t.title}</DialogTitle>
+          <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
         <ExpenseTripList status={status} trips={trips} retry={retry} />
       </DialogContent>

@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LikeButton } from "@/modules/community/ui/engagement/like-button";
+import { engagementMessages } from "@/modules/community/ui/engagement/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
@@ -127,5 +130,43 @@ describe("LikeButton", () => {
   it("shows a compact count for large numbers", () => {
     render(<LikeButton {...props} initialCount={1250} />);
     expect(screen.getByRole("button", { name: /1250 likes/ })).toHaveTextContent("1.3K");
+  });
+});
+
+describe("LikeButton in Vietnamese (Wave J)", () => {
+  it("names the sign-in link and the toggle in Vietnamese", () => {
+    const { container, unmount } = render(
+      <LocaleProvider locale="vi">
+        <LikeButton {...props} initialLiked={null} />
+      </LocaleProvider>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Đăng nhập để thích lịch trình này, 3 lượt thích" }),
+    ).toHaveTextContent("Thích3");
+    expect(findEnglishLeft(container, [engagementMessages])).toEqual([]);
+    unmount();
+
+    render(
+      <LocaleProvider locale="vi">
+        <LikeButton {...props} initialLiked initialCount={1200} />
+      </LocaleProvider>,
+    );
+    const button = screen.getByRole("button", { name: "Thích lịch trình này, 1200 lượt thích" });
+    expect(button).toHaveTextContent(/^Đã thích1,2\sN$/);
+  });
+
+  it("shows a Vietnamese toast for a rate limit", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ error: { code: "RATE_LIMITED", message: "Slow down." } }, 429),
+    );
+    render(
+      <LocaleProvider locale="vi">
+        <LikeButton {...props} />
+      </LocaleProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Thích lịch trình này/ }));
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith("Bạn thao tác quá nhanh. Thử lại sau một phút."),
+    );
   });
 });

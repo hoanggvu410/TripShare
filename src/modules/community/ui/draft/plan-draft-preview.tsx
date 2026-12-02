@@ -14,11 +14,9 @@ import {
 import type { PlanDraftDto } from "@/modules/community/domain/plan-draft";
 import { PlanSnapshotView } from "@/modules/community/ui/detail/plan-snapshot-view";
 import { CreateTripFromDraftDialog } from "@/modules/community/ui/draft/create-trip-from-draft-dialog";
-import {
-  formatDayList,
-  interestLabel,
-  pluralize,
-} from "@/modules/community/ui/draft/plan-draft-options";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { formatDayList, interestLabel } from "@/modules/community/ui/draft/plan-draft-options";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 
@@ -56,6 +54,9 @@ export function PlanDraftPreview({
   onCreated,
   autoFocus = false,
 }: PlanDraftPreviewProps) {
+  const locale = useLocale();
+  const messages = draftMessages[locale];
+  const t = messages.preview;
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   React.useEffect(() => {
     if (autoFocus) headingRef.current?.focus();
@@ -66,7 +67,7 @@ export function PlanDraftPreview({
   const stopCount = draft.snapshot.days.reduce((total, day) => total + day.items.length, 0);
   const uncovered = Object.entries(draft.interestCoverage)
     .filter(([, count]) => count === 0)
-    .map(([interest]) => interestLabel(interest));
+    .map(([interest]) => interestLabel(interest, locale));
   const emptyDays = [...new Set(draft.emptyDays)];
   const unplaced = droppedByDay(draft.dropped);
   const hasWarnings = draft.dropped.length > 0 || emptyDays.length > 0 || uncovered.length > 0;
@@ -75,7 +76,7 @@ export function PlanDraftPreview({
     <article className="pb-16" aria-labelledby="plan-draft-title">
       <header className="pb-10 pt-2">
         <Badge variant="yellow" className="text-sm">
-          AI draft — check opening hours before you go
+          {t.badge}
         </Badge>
         <h1
           id="plan-draft-title"
@@ -85,29 +86,29 @@ export function PlanDraftPreview({
         >
           {draft.title}
         </h1>
-        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Draft facts">
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label={t.facts}>
           <li className={factClass}>
             <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-stamp" />
             <span className="min-w-0 break-words">{draft.destination}</span>
           </li>
           <li className={factClass}>
             <CalendarDays aria-hidden="true" className="size-3.5" />
-            {pluralize(draft.snapshot.days.length, "day")}
+            {messages.days(draft.snapshot.days.length)}
           </li>
           <li className={factClass}>
             <Route aria-hidden="true" className="size-3.5" />
-            {pluralize(stopCount, "stop")}
+            {messages.stops(stopCount)}
           </li>
         </ul>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <CreateTripFromDraftDialog draft={draft} onCreated={onCreated} />
           <Button type="button" variant="secondary" size="lg" onClick={onRegenerate}>
             <RefreshCw aria-hidden="true" />
-            Generate again
+            {t.regenerate}
           </Button>
           <Button type="button" variant="ghost" size="lg" onClick={onEditRequest}>
             <PencilLine aria-hidden="true" />
-            Edit request
+            {t.edit}
           </Button>
         </div>
       </header>
@@ -122,20 +123,17 @@ export function PlanDraftPreview({
             className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-[-0.02em]"
           >
             <TriangleAlert aria-hidden="true" className="size-5 shrink-0 text-stamp" />
-            Check before you create
+            {t.checkTitle}
           </h2>
           <div className="mt-4 grid gap-4 text-[0.9375rem] leading-7">
             {draft.dropped.length > 0 ? (
               <p>
-                <span className="font-bold">
-                  {pluralize(draft.dropped.length, "suggested place")} couldn&apos;t be placed on
-                  the map.
-                </span>{" "}
+                <span className="font-bold">{t.dropped(draft.dropped.length)}</span>{" "}
                 <a
                   href={`#${UNPLACED_ID}`}
                   className="underline underline-offset-2 hover:text-foreground"
                 >
-                  See {draft.dropped.length === 1 ? "it" : "them"} after the itinerary
+                  {t.seeDropped(draft.dropped.length)}
                 </a>
                 .
               </p>
@@ -143,26 +141,22 @@ export function PlanDraftPreview({
             {emptyDays.length > 0 ? (
               <p>
                 <span className="font-bold">
-                  {formatDayList(emptyDays)} {emptyDays.length === 1 ? "has" : "have"} no stops
-                  left.
+                  {t.emptyDays({ days: formatDayList(emptyDays, locale), count: emptyDays.length })}
                 </span>{" "}
-                Generate again, or add places after you create the trip.
+                {t.emptyDaysHelp}
               </p>
             ) : null}
             {uncovered.length > 0 ? (
               <p>
-                <span className="font-bold">No stops for {uncovered.join(", ")}.</span> Generate
-                again, or add your own after you create the trip.
+                <span className="font-bold">{t.uncovered(uncovered.join(", "))}</span>{" "}
+                {t.uncoveredHelp}
               </p>
             ) : null}
           </div>
         </section>
       ) : null}
 
-      <PlanSnapshotView
-        snapshot={draft.snapshot}
-        emptyDayMessage="No stops left on this day. Add places after you create the trip."
-      />
+      <PlanSnapshotView snapshot={draft.snapshot} locale={locale} emptyDayMessage={t.emptyDay} />
       {unplaced.length > 0 ? (
         <section
           id={UNPLACED_ID}
@@ -174,24 +168,20 @@ export function PlanDraftPreview({
             className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-[-0.02em]"
           >
             <MapPinOff aria-hidden="true" className="size-5 shrink-0 text-stamp" />
-            Suggested, but not on the map
+            {t.unplacedTitle}
           </h2>
           <p className="mt-2 max-w-prose text-[0.9375rem] leading-7 text-muted-foreground">
-            The AI also suggested these places, but we couldn&apos;t place them on the map, so they
-            aren&apos;t in the itinerary. Add them yourself after you create the trip.
+            {t.unplacedBody}
           </p>
           <dl className="mt-4 grid gap-4 text-[0.9375rem] leading-7">
             {unplaced.map(([dayIndex, places]) => (
               <div key={dayIndex}>
-                <dt className="font-bold">Day {dayIndex}</dt>
+                <dt className="font-bold">{messages.day(dayIndex)}</dt>
                 {places.map((place, index) => (
                   <dd key={index} className="break-words">
                     {place.name}{" "}
                     <span className="text-muted-foreground">
-                      —{" "}
-                      {place.reason === "TOO_FAR"
-                        ? `too far from ${draft.destination}`
-                        : "not found on the map"}
+                      — {place.reason === "TOO_FAR" ? t.tooFar(draft.destination) : t.notFound}
                     </span>
                   </dd>
                 ))}
@@ -203,7 +193,7 @@ export function PlanDraftPreview({
       {draft.snapshot.places.length > 0 ? (
         // Wave E (plan 34 E-D9): LocationIQ's free plan requires a visible link.
         <p className="mt-8 text-xs text-muted-foreground">
-          Places checked with{" "}
+          {t.checkedWith}{" "}
           <a
             href="https://locationiq.com"
             target="_blank"
@@ -212,7 +202,7 @@ export function PlanDraftPreview({
           >
             LocationIQ
           </a>{" "}
-          and OpenStreetMap · © OpenStreetMap contributors
+          {t.osm}
         </p>
       ) : null}
     </article>

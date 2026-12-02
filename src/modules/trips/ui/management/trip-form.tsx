@@ -5,17 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 
+import { tripApiErrorText, tripsMessages } from "@/modules/trips/ui/messages";
 import { formatCalendarRange } from "@/shared/format/date";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/utils";
 
-const CURRENCIES: Array<[string, string]> = [
-  ["VND", "Vietnamese đồng"],
-  ["USD", "US dollar"],
-  ["EUR", "Euro"],
-  ["JPY", "Japanese yen"],
-];
+const CURRENCIES = ["VND", "USD", "EUR", "JPY"] as const;
 
 function tripDays(startDate: string, endDate: string): number | null {
   if (!startDate || !endDate) return null;
@@ -57,6 +54,8 @@ export function CreateTripForm({
   destinationInput,
 }: CreateTripFormProps) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = tripsMessages[locale].form;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [name, setName] = useState("");
@@ -87,15 +86,16 @@ export function CreateTripForm({
           currency: form.get("currency"),
         }),
       });
-      const payload = (await response.json()) as { id?: string; error?: { message?: string } };
+      const payload = (await response.json()) as {
+        id?: string;
+        error?: { code?: string; message?: string };
+      };
       if (!response.ok || !payload.id)
-        throw new Error(payload.error?.message ?? "Could not create this trip. Please try again.");
+        throw new Error(tripApiErrorText(locale, payload.error, t.createFailed));
       router.push(`/trips/${payload.id}`);
       router.refresh();
     } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Could not create this trip. Please try again.",
-      );
+      setError(caught instanceof Error ? caught.message : t.createFailed);
       setPending(false);
     }
   }
@@ -107,7 +107,7 @@ export function CreateTripForm({
     value: destination,
     onValueChange: setDestination,
     required: true,
-    placeholder: "For example: Đà Lạt",
+    placeholder: t.destinationPlaceholder,
   };
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
@@ -121,11 +121,9 @@ export function CreateTripForm({
             id="new-trip-heading"
             className="font-display text-4xl font-extrabold leading-none tracking-[-0.03em] sm:text-5xl"
           >
-            Start a trip
+            {t.heading}
           </h1>
-          <p className="mt-2.5 text-secondary-foreground">
-            You can invite friends and add a plan right after.
-          </p>
+          <p className="mt-2.5 text-secondary-foreground">{t.intro}</p>
           {planDraftEnabled ? (
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
               <Link
@@ -133,24 +131,24 @@ export function CreateTripForm({
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
                 <Sparkles aria-hidden="true" />
-                Plan with AI
+                {t.planWithAi}
               </Link>
-              Get a day-by-day draft to review first.
+              {t.draftHint}
             </p>
           ) : null}
         </div>
         <label className={fieldClass}>
-          Trip name
+          {t.name}
           <Input
             name="name"
             required
-            placeholder="For example: A weekend in Đà Lạt"
+            placeholder={t.namePlaceholder}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
         </label>
         <div className={fieldClass}>
-          <label htmlFor={DESTINATION_INPUT_ID}>Destination</label>
+          <label htmlFor={DESTINATION_INPUT_ID}>{t.destination}</label>
           {isValidElement(destinationInput) ? (
             cloneElement(destinationInput, destinationProps)
           ) : (
@@ -166,7 +164,7 @@ export function CreateTripForm({
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <label className={fieldClass}>
-            Start date
+            {t.startDate}
             <Input
               name="startDate"
               type="date"
@@ -176,7 +174,7 @@ export function CreateTripForm({
             />
           </label>
           <label className={fieldClass}>
-            End date
+            {t.endDate}
             <Input
               name="endDate"
               type="date"
@@ -188,38 +186,38 @@ export function CreateTripForm({
             />
             {datesWrong ? (
               <span id="new-trip-dates-error" className="text-sm font-semibold text-stamp">
-                The trip has to end on or after it starts.
+                {t.datesWrong}
               </span>
             ) : null}
           </label>
         </div>
         <label className={fieldClass}>
           <span>
-            Description <span className="font-medium text-muted-foreground">(optional)</span>
+            {t.description} <span className="font-medium text-muted-foreground">{t.optional}</span>
           </span>
           <textarea
             name="description"
             rows={4}
-            placeholder="What is this trip about?"
+            placeholder={t.descriptionPlaceholder}
             className="w-full rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] outline-none placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft"
           />
         </label>
         <label className={cn(fieldClass, "sm:max-w-72")}>
-          Currency
+          {t.currency}
           <select
             name="currency"
             value={currency}
             onChange={(event) => setCurrency(event.target.value)}
             className="h-12 rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-[0.9375rem] font-medium outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft"
           >
-            {CURRENCIES.map(([code, label]) => (
+            {CURRENCIES.map((code) => (
               <option key={code} value={code}>
-                {code} · {label}
+                {code} · {t.currencies[code]}
               </option>
             ))}
           </select>
           <span className="text-[0.8125rem] font-normal text-muted-foreground">
-            Expenses are logged in this currency.
+            {t.currencyHint}
           </span>
         </label>
         {error ? (
@@ -232,33 +230,33 @@ export function CreateTripForm({
         ) : null}
         <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
           <Link href="/trips" className={buttonVariants({ variant: "ghost" })}>
-            Cancel
+            {t.cancel}
           </Link>
           <Button type="submit" size="lg" disabled={pending || datesWrong}>
-            {pending ? "Creating…" : "Create trip"}
+            {pending ? t.creating : t.create}
           </Button>
         </div>
       </form>
 
-      <aside className="order-first lg:sticky lg:top-24 lg:order-none" aria-label="Ticket preview">
-        <p className="mb-3 text-sm font-semibold text-muted-foreground">Your ticket</p>
+      <aside className="order-first lg:sticky lg:top-24 lg:order-none" aria-label={t.preview}>
+        <p className="mb-3 text-sm font-semibold text-muted-foreground">{t.yourTicket}</p>
         <div
           className="grid grid-cols-[minmax(0,1fr)_9rem] rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-[minmax(0,1fr)_12.5rem] lg:-rotate-1"
           aria-hidden="true"
         >
           <div className="min-w-0 p-5 sm:p-6">
-            <p className="text-[0.8125rem] text-muted-foreground">Trip</p>
+            <p className="text-[0.8125rem] text-muted-foreground">{t.trip}</p>
             <p className="break-words font-display text-2xl font-extrabold leading-tight tracking-tight">
-              {name.trim() || "Your next trip"}
+              {name.trim() || t.nextTrip}
             </p>
-            <p className="mt-3.5 text-[0.8125rem] text-muted-foreground">To</p>
+            <p className="mt-3.5 text-[0.8125rem] text-muted-foreground">{t.to}</p>
             <p className="break-words font-condensed text-[2.75rem] font-extrabold leading-[0.95]">
-              {destination.trim() || "Somewhere new"}
+              {destination.trim() || t.somewhereNew}
             </p>
             <p className="mt-3.5 text-sm text-secondary-foreground">
               {days !== null && !datesWrong
-                ? `${formatCalendarRange(startDate, endDate)} · ${currency}`
-                : "Pick your dates"}
+                ? `${formatCalendarRange(startDate, endDate, locale)} · ${currency}`
+                : t.pickDates}
             </p>
           </div>
           <div className="ticket-stub relative grid place-content-center rounded-r-card-lg px-4 pr-10 text-center">
@@ -267,14 +265,10 @@ export function CreateTripForm({
             <span className="font-condensed text-6xl font-extrabold leading-none">
               {days !== null && !datesWrong ? days : "–"}
             </span>
-            <span className="font-condensed text-xl font-extrabold">
-              {days === 1 ? "day" : "days"}
-            </span>
+            <span className="font-condensed text-xl font-extrabold">{t.days(days ?? 0)}</span>
           </div>
         </div>
-        <p className="mt-5 max-w-[40ch] text-sm text-muted-foreground">
-          The trip starts private. Only people you invite see the plan and the expenses.
-        </p>
+        <p className="mt-5 max-w-[40ch] text-sm text-muted-foreground">{t.privacy}</p>
       </aside>
     </div>
   );

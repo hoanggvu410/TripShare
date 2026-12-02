@@ -2,6 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetViewerSession } from "@/modules/identity/ui/viewer";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 
 const usePathname = vi.fn();
@@ -13,6 +15,8 @@ vi.mock("next/navigation", () => ({
 describe("GlobalNavbar", () => {
   beforeEach(() => {
     usePathname.mockReturnValue("/trips/japan-spring-2027");
+    resetViewerSession();
+    document.cookie = "ts_signed_in=; Path=/; Max-Age=0";
   });
 
   it("uses one shared set of real global destinations on Trip Overview", () => {
@@ -110,14 +114,56 @@ describe("GlobalNavbar", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps a neutral account link on routes that do not supply user props", () => {
+  it("keeps a neutral account link for a signed-in visitor on routes that do not supply user props", () => {
     usePathname.mockReturnValue("/discover");
+    document.cookie = "ts_signed_in=1; Path=/";
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
     render(<GlobalNavbar />);
     expect(screen.getAllByRole("link", { name: "Account" })).toHaveLength(2);
     for (const link of screen.getAllByRole("link", { name: "Account" })) {
       expect(link).toHaveAttribute("href", "/profile");
     }
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
+  it("shows a labelled Sign in button to a visitor who is not signed in, back to the same page", async () => {
+    usePathname.mockReturnValue("/discover");
+    document.cookie = "ts_signed_in=; Path=/; Max-Age=0";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ user: null }) }),
+    );
+    render(<GlobalNavbar />);
+
+    const links = await screen.findAllByRole("link", { name: "Sign in" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "/login?callbackUrl=%2Fdiscover");
+    }
+    expect(screen.queryByRole("link", { name: "Account" })).not.toBeInTheDocument();
+  });
+
+  it("offers Sign in in the mobile menu and Vietnamese labels it Đăng nhập", async () => {
+    usePathname.mockReturnValue("/discover");
+    document.cookie = "ts_signed_in=; Path=/; Max-Age=0";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ user: null }) }),
+    );
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider locale="vi">
+        <GlobalNavbar />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Mở menu điều hướng" }));
+    const mobileNav = screen.getByRole("navigation", { name: "Điều hướng trên di động" });
+    expect(within(mobileNav).getByRole("link", { name: "Đăng nhập" })).toHaveAttribute(
+      "href",
+      "/login?callbackUrl=%2Fdiscover",
+    );
+    expect(screen.queryByRole("link", { name: "Tài khoản" })).not.toBeInTheDocument();
   });
 
   it("marks the mobile Expenses picker current, and not My Trips, on a trip's Expenses tab", async () => {
@@ -172,5 +218,84 @@ describe("GlobalNavbar", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(menuTrigger).toHaveFocus();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("GlobalNavbar in Vietnamese and on prerendered pages (plan 39)", () => {
+  beforeEach(() => {
+    usePathname.mockReturnValue("/trips");
+  });
+
+  it("marks the right item when usePathname returns the rewritten /en or /vi path", () => {
+    usePathname.mockReturnValue("/en/trips/japan-spring-2027/expenses");
+    render(<GlobalNavbar />);
+    const desktop = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(desktop).getByRole("button", { name: "Expenses" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(desktop).getByRole("link", { name: "My Trips" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("puts a public plan under Explore with a locale prefix", () => {
+    usePathname.mockReturnValue("/vi/plans/m8-pagination-19");
+    render(<GlobalNavbar />);
+    const desktop = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(desktop).getByRole("link", { name: "Explore" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("places the language toggle left of the account avatar", () => {
+    render(<GlobalNavbar user={{ name: "Hoang Nguyen" }} />);
+    const toggle = screen.getByRole("radiogroup", { name: "Language" });
+    const avatars = screen.getAllByRole("link", { name: /open hoang nguyen's profile/i });
+    const desktopAvatar = avatars.find((link) =>
+      toggle.parentElement?.parentElement?.contains(link),
+    );
+    expect(desktopAvatar).toBeDefined();
+    expect(
+      toggle.compareDocumentPosition(desktopAvatar as HTMLElement) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("renders every navbar label in Vietnamese, with the language row in the mobile sheet", async () => {
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider locale="vi">
+        <GlobalNavbar user={{ name: "Hoang Nguyen" }} />
+      </LocaleProvider>,
+    );
+    const desktop = screen.getByRole("navigation", { name: "Điều hướng chính" });
+    expect(within(desktop).getByRole("link", { name: "Khám phá" })).toBeInTheDocument();
+    expect(within(desktop).getByRole("link", { name: "Chuyến đi của tôi" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(desktop).getByRole("button", { name: "Chi tiêu" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tạo chuyến đi" })).toHaveAttribute(
+      "href",
+      "/trips/new",
+    );
+    expect(screen.getByRole("link", { name: "TripShare — Chuyến đi của tôi" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Mở hồ sơ của Hoang Nguyen" })).toHaveLength(2);
+    expect(screen.getByRole("radiogroup", { name: "Ngôn ngữ" })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Explore|My Trips|New Trip|Expenses/);
+
+    await user.click(screen.getByRole("button", { name: "Mở menu điều hướng" }));
+    const sheet = screen.getByRole("dialog", { name: "Điều hướng TripShare" });
+    expect(
+      within(sheet).getByRole("navigation", { name: "Điều hướng trên di động" }),
+    ).toBeVisible();
+    expect(within(sheet).getByRole("link", { name: "Tài khoản" })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "Đóng bảng" })).toBeInTheDocument();
+    const sheetToggle = within(sheet).getByRole("radiogroup", { name: "Ngôn ngữ" });
+    expect(within(sheetToggle).getByRole("radio", { name: "Tiếng Việt" })).toHaveClass("min-h-11");
+    expect(sheet).toHaveTextContent("Language / Ngôn ngữ");
+    expect(within(sheet).queryByText(/Explore|My Trips|New Trip|Account/)).toBeNull();
   });
 });

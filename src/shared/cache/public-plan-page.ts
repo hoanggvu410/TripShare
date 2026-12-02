@@ -11,7 +11,8 @@ import { revalidatePath } from "next/cache";
  */
 export function revalidatePublicPlanPage(publicPlanId: string): void {
   try {
-    revalidatePath(`/plans/${publicPlanId}`);
+    // Plan 39 J-D3: the page is rendered once per locale under src/app/[lang]/.
+    for (const lang of ["en", "vi"]) revalidatePath(`/${lang}/plans/${publicPlanId}`);
   } catch (error) {
     console.warn(
       JSON.stringify({

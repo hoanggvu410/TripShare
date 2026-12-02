@@ -3,6 +3,9 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { tripApiErrorText, tripsMessages } from "@/modules/trips/ui/messages";
+import { useLocale } from "@/shared/i18n/locale-provider";
+import type { Locale } from "@/shared/i18n/locales";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 import {
@@ -16,7 +19,7 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 
-async function mutate(path: string, method: string, body?: unknown) {
+async function mutate(locale: Locale, path: string, method: string, body?: unknown) {
   const response = await fetch(path, {
     method,
     ...(body
@@ -24,22 +27,14 @@ async function mutate(path: string, method: string, body?: unknown) {
       : {}),
   });
   const payload =
-    response.status === 204 ? null : ((await response.json()) as { error?: { message?: string } });
-  if (!response.ok) throw new Error(payload?.error?.message ?? "Action failed.");
+    response.status === 204
+      ? null
+      : ((await response.json()) as { error?: { code?: string; message?: string } });
+  if (!response.ok)
+    throw new Error(tripApiErrorText(locale, payload?.error, tripsMessages[locale].actions.failed));
 }
 
-const PLAN_MODES = [
-  {
-    mode: "EDIT",
-    label: "Everyone can edit",
-    description: "Members add places, reorder days and write notes.",
-  },
-  {
-    mode: "VIEW",
-    label: "View-only",
-    description: "Members see the plan; only the owner changes it.",
-  },
-] as const;
+const PLAN_MODES = ["EDIT", "VIEW"] as const;
 
 const headingClass = "font-display text-[1.375rem] font-extrabold tracking-[-0.02em]";
 
@@ -54,6 +49,8 @@ export function PlanModeSettings({
   id?: string;
 }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = tripsMessages[locale].actions;
   const baseId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -62,10 +59,10 @@ export function PlanModeSettings({
     setPending(true);
     setError(undefined);
     try {
-      await mutate(`/api/v1/trips/${tripId}/plan-mode`, "PATCH", { mode });
+      await mutate(locale, `/api/v1/trips/${tripId}/plan-mode`, "PATCH", { mode });
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Action failed.");
+      setError(caught instanceof Error ? caught.message : t.failed);
     } finally {
       setPending(false);
     }
@@ -73,18 +70,17 @@ export function PlanModeSettings({
   return (
     <section id={id} aria-labelledby={`${baseId}-heading`} className="min-w-0 scroll-mt-4">
       <h2 id={`${baseId}-heading`} className={headingClass}>
-        Who can edit the plan
+        {t.planHeading}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        The owner can always edit. Everyone can still add expenses and comments.
-      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{t.planHint}</p>
       {error ? (
         <p role="alert" className="mt-3 text-sm font-semibold text-stamp">
           {error}
         </p>
       ) : null}
-      <div role="group" aria-label="Plan editing" className="mt-4 grid gap-2.5">
-        {PLAN_MODES.map((option) => {
+      <div role="group" aria-label={t.planGroup} className="mt-4 grid gap-2.5">
+        {PLAN_MODES.map((mode) => {
+          const option = { mode, ...t.modes[mode] };
           const current = option.mode === planMode;
           return (
             <button
@@ -133,6 +129,8 @@ export function PlanModeSettings({
 /** Owner action: delete the trip after a confirmation dialog. */
 export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = tripsMessages[locale].actions;
   const baseId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -140,23 +138,22 @@ export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string 
     setPending(true);
     setError(undefined);
     try {
-      await mutate(`/api/v1/trips/${tripId}`, "DELETE");
+      await mutate(locale, `/api/v1/trips/${tripId}`, "DELETE");
       router.push("/trips");
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Action failed.");
+      setError(caught instanceof Error ? caught.message : t.failed);
       setPending(false);
     }
   }
   return (
     <section id={id} aria-labelledby={`${baseId}-heading`} className="min-w-0 scroll-mt-4">
       <h2 id={`${baseId}-heading`} className={headingClass}>
-        Delete trip
+        {t.deleteHeading}
       </h2>
       <div className="mt-3.5 rounded-card bg-coral-soft/45 p-[1.125rem] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent-coral-text)_25%,transparent)]">
         <p className="text-sm leading-6">
-          <span className="font-bold">This removes the trip for everyone.</span> The plan, expenses,
-          balances and members go with it. This cannot be undone.
+          <span className="font-bold">{t.deleteWarning}</span> {t.deleteWarningRest}
         </p>
         {error ? (
           <p role="alert" className="mt-3 text-sm font-semibold text-stamp">
@@ -166,22 +163,20 @@ export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string 
         <Dialog>
           <DialogTrigger asChild>
             <Button variant="destructive" disabled={pending} className="mt-4">
-              Delete trip
+              {t.deleteButton}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Delete this trip?</DialogTitle>
-              <DialogDescription>
-                The trip, members, places, comments, and itinerary will be permanently deleted.
-              </DialogDescription>
+              <DialogTitle>{t.deleteTitle}</DialogTitle>
+              <DialogDescription>{t.deleteDescription}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="secondary">Cancel</Button>
+                <Button variant="secondary">{t.cancel}</Button>
               </DialogClose>
               <Button variant="destructive" onClick={remove} disabled={pending}>
-                {pending ? "Deleting…" : "Delete trip"}
+                {pending ? t.deleting : t.deleteButton}
               </Button>
             </DialogFooter>
           </DialogContent>

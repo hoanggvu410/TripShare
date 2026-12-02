@@ -7,7 +7,9 @@ import type { PlaceDto } from "@/modules/planning/domain/dto";
 import { parsePlanTime } from "@/modules/planning/domain/plan-time";
 import { SavedPlacePicker } from "@/modules/planning/ui/saved-place-picker";
 import { boardFieldClass, PlanTimeField } from "@/modules/planning/ui/plan-time-field";
-import { formatCalendarDate } from "@/shared/format/date";
+import { planningMessages } from "@/modules/planning/ui/messages";
+import { formatDate } from "@/shared/i18n/format";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 
@@ -115,6 +117,8 @@ export function PlanItemEditor({
   /** "Add a new place…": the created place fills the Place field of this draft. */
   onRequestNewPlace?: () => void;
 }) {
+  const locale = useLocale();
+  const t = planningMessages[locale].editor;
   const formRef = useRef<HTMLFormElement>(null);
   const placeRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
@@ -137,7 +141,7 @@ export function PlanItemEditor({
   return (
     <form
       ref={formRef}
-      aria-label={`Edit ${placeName}`}
+      aria-label={t.editPlace(placeName)}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -156,7 +160,7 @@ export function PlanItemEditor({
             htmlFor={`edit-place-${itemId}`}
             className="block text-sm font-semibold text-board-muted"
           >
-            Place
+            {t.place}
           </label>
           <div className="mt-1.5">
             <SavedPlacePicker
@@ -182,7 +186,7 @@ export function PlanItemEditor({
           htmlFor={`edit-notes-${itemId}`}
           className="block text-sm font-semibold text-board-muted"
         >
-          Note
+          {t.note}
         </label>
         <textarea
           id={`edit-notes-${itemId}`}
@@ -190,7 +194,7 @@ export function PlanItemEditor({
           onChange={(event) => set({ notes: event.target.value })}
           rows={3}
           maxLength={2000}
-          placeholder="Tips, tickets, what to bring"
+          placeholder={t.notePlaceholder}
           className={cn(boardFieldClass, "mt-1.5 resize-y py-2.5 text-sm leading-6")}
         />
       </div>
@@ -198,7 +202,7 @@ export function PlanItemEditor({
       <div className="mt-4 grid gap-3 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)]">
         <BoardSelect
           id={`edit-day-${itemId}`}
-          label="Day"
+          label={t.day}
           value={draft.dayId}
           onChange={(dayId) => {
             const day = days.find((candidate) => candidate.id === dayId);
@@ -211,19 +215,19 @@ export function PlanItemEditor({
         >
           {days.map((day) => (
             <option key={day.id} value={day.id}>
-              Day {day.dayIndex} · {formatCalendarDate(day.date, { year: false })}
+              {t.dayOption(day.dayIndex, formatDate(locale, day.date, { year: false }))}
             </option>
           ))}
         </BoardSelect>
         <BoardSelect
           id={`edit-position-${itemId}`}
-          label="Position"
+          label={t.position}
           value={String(Math.min(draft.index, slots - 1))}
           onChange={(value) => set({ index: Number(value) })}
         >
           {Array.from({ length: slots }, (_, index) => (
             <option key={index} value={index}>
-              {index + 1} of {slots}
+              {t.positionOption(index + 1, slots)}
             </option>
           ))}
         </BoardSelect>
@@ -242,14 +246,14 @@ export function PlanItemEditor({
           className={cn(boardGhostButton, "flex-1 sm:flex-none")}
           onClick={onCancel}
         >
-          Cancel
+          {t.cancel}
         </Button>
         <Button
           type="submit"
           className="flex-1 focus-visible:ring-offset-board sm:flex-none sm:min-w-28"
           disabled={!canSave}
         >
-          Save
+          {t.save}
         </Button>
       </div>
     </form>

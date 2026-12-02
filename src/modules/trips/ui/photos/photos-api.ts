@@ -3,7 +3,9 @@ import {
   type PhotoErrorCode,
   type TripPhotoDto,
 } from "@/modules/trips/domain/photos";
+import { tripsMessages } from "@/modules/trips/ui/messages";
 import type { PreparedPhoto } from "@/modules/trips/ui/photos/prepare-photo";
+import type { Locale } from "@/shared/i18n/locales";
 
 // Wave D (plan 33 §4.3): thin client for the trip photo routes.
 
@@ -87,22 +89,27 @@ export async function fetchPhotos(tripId: string): Promise<TripPhotoDto[]> {
   return (await response.json()) as TripPhotoDto[];
 }
 
-/** Words for the person, by error code first, then by status. Never the raw server text. */
+/**
+ * Words for the person, by error code first, then by status. Never the raw server text.
+ * `locale` picks the language (plan 39); English is the default.
+ */
 export function describePhotoError(
   error: unknown,
-  fallback = "Could not add this photo. Try again.",
+  fallback?: string,
+  locale: Locale = "en",
 ): string {
-  if (!(error instanceof PhotosApiError)) return fallback;
+  const t = tripsMessages[locale].photoErrors;
+  const otherwise = fallback ?? t.addFailed;
+  if (!(error instanceof PhotosApiError)) return otherwise;
   if (error.status === 429) {
     const minutes = error.retryAfterSeconds ? Math.ceil(error.retryAfterSeconds / 60) : null;
-    return minutes
-      ? `You've added a lot of photos. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`
-      : "You've added a lot of photos. Try again later.";
+    return minutes ? t.rateLimitedIn(minutes) : t.rateLimited;
   }
-  if (error.status === 413) return "This photo is too large. Try a smaller one.";
-  if (error.status === 401) return "Sign in again to add photos.";
-  if (error.status === 403) return "Only the trip owner can change photos.";
-  if (error.status === 404 && error.code === "TRIP_NOT_FOUND") return "This trip no longer exists.";
-  const known = error.code ? PHOTO_ERRORS[error.code as PhotoErrorCode] : undefined;
-  return known?.message ?? fallback;
+  if (error.status === 413) return t.tooLarge;
+  if (error.status === 401) return t.signIn;
+  if (error.status === 403) return t.ownerOnly;
+  if (error.status === 404 && error.code === "TRIP_NOT_FOUND") return t.tripGone;
+  const known =
+    error.code && Object.hasOwn(PHOTO_ERRORS, error.code) ? (error.code as PhotoErrorCode) : null;
+  return known ? t.codes[known] : otherwise;
 }

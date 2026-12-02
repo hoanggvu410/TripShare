@@ -1,6 +1,12 @@
 // Shared date formatting (UI-01 D1). Output never uses numeric dd/mm or mm/dd forms.
 // Calendar dates are `YYYY-MM-DD` strings and are split directly, never converted through a
 // UTC-midnight `Date`, so a trip day cannot shift with the server or viewer time zone.
+//
+// Plan 39 §4.1: an optional `locale` (default "en", output unchanged). Vietnamese follows Intl
+// `vi-VN` short dates ("10 thg 12", "10 thg 12, 2026") but is built from the parts here, like
+// English, so server and browser always print the same text whatever ICU data they ship.
+
+import type { Locale } from "@/shared/i18n/locales";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -19,25 +25,46 @@ function monthName(month: number): string {
   return MONTHS[month - 1] ?? "";
 }
 
-/** `15 Nov 2026`, or `15 Nov` with `{ year: false }`. */
-export function formatCalendarDate(value: string, options: { year?: boolean } = {}): string {
-  const { year, month, day } = calendarParts(value);
-  const label = `${day} ${monthName(month)}`;
-  return options.year === false ? label : `${label} ${year}`;
+/** `15 Nov` (en) or `15 thg 11` (vi). */
+function dayMonth({ day, month }: CalendarParts, locale: Locale): string {
+  return locale === "vi" ? `${day} thg ${month}` : `${day} ${monthName(month)}`;
 }
 
-/** `12–16 Nov 2026`, `30 Oct – 2 Nov 2026`, `28 Dec 2026 – 3 Jan 2027`. */
-export function formatCalendarRange(startDate: string, endDate: string): string {
+/** Appends the year: `15 Nov 2026` (en) or `15 thg 11, 2026` (vi). */
+function withYear(label: string, year: number, locale: Locale): string {
+  return locale === "vi" ? `${label}, ${year}` : `${label} ${year}`;
+}
+
+/** `15 Nov 2026`, or `15 Nov` with `{ year: false }`. vi: `15 thg 11, 2026`, `15 thg 11`. */
+export function formatCalendarDate(
+  value: string,
+  options: { year?: boolean } = {},
+  locale: Locale = "en",
+): string {
+  const parts = calendarParts(value);
+  const label = dayMonth(parts, locale);
+  return options.year === false ? label : withYear(label, parts.year, locale);
+}
+
+/**
+ * `12–16 Nov 2026`, `30 Oct – 2 Nov 2026`, `28 Dec 2026 – 3 Jan 2027`.
+ * vi: `12–16 thg 11, 2026`, `30 thg 10 – 2 thg 11, 2026`, `28 thg 12, 2026 – 3 thg 1, 2027`.
+ */
+export function formatCalendarRange(
+  startDate: string,
+  endDate: string,
+  locale: Locale = "en",
+): string {
   const start = calendarParts(startDate);
   const end = calendarParts(endDate);
   if (start.year !== end.year) {
-    return `${formatCalendarDate(startDate)} – ${formatCalendarDate(endDate)}`;
+    return `${formatCalendarDate(startDate, {}, locale)} – ${formatCalendarDate(endDate, {}, locale)}`;
   }
   if (start.month !== end.month) {
-    return `${start.day} ${monthName(start.month)} – ${end.day} ${monthName(end.month)} ${end.year}`;
+    return withYear(`${dayMonth(start, locale)} – ${dayMonth(end, locale)}`, end.year, locale);
   }
-  if (start.day === end.day) return formatCalendarDate(startDate);
-  return `${start.day}–${end.day} ${monthName(end.month)} ${end.year}`;
+  if (start.day === end.day) return formatCalendarDate(startDate, {}, locale);
+  return withYear(`${start.day}–${dayMonth(end, locale)}`, end.year, locale);
 }
 
 function instantParts(value: string | Date, timeZone?: string) {
@@ -65,13 +92,18 @@ export function calendarDateInZone(value: string | Date, timeZone?: string): str
 
 export type InstantFormat = "date" | "datetime";
 
-/** `17 Oct 2026` or `17 Oct 2026, 19:15` for a timestamp, in a time zone (viewer's when omitted). */
+/**
+ * `17 Oct 2026` or `17 Oct 2026, 19:15` for a timestamp, in a time zone (viewer's when omitted).
+ * vi: `17 thg 10, 2026` or `19:15, 17 thg 10, 2026` (time first, as Intl `vi-VN` does).
+ */
 export function formatInstant(
   value: string | Date,
   format: InstantFormat = "date",
   timeZone?: string,
+  locale: Locale = "en",
 ): string {
   const { date, time } = instantParts(value, timeZone);
-  const label = formatCalendarDate(date);
-  return format === "datetime" ? `${label}, ${time}` : label;
+  const label = formatCalendarDate(date, {}, locale);
+  if (format !== "datetime") return label;
+  return locale === "vi" ? `${time}, ${label}` : `${label}, ${time}`;
 }

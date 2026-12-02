@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PlanDraftWorkspace } from "@/modules/community/ui/draft/plan-draft-workspace";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import {
   planDraftFixture,
   planDraftRequestFixture,
@@ -283,5 +286,21 @@ describe("PlanDraftWorkspace", () => {
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/trips/trip-7/plan"));
     expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/v1/plan-drafts/trips");
+  });
+});
+
+describe("PlanDraftWorkspace in Vietnamese (Wave J)", () => {
+  it("starts on the Vietnamese form", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <PlanDraftWorkspace />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Lên lịch trình với AI" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Tự lên lịch trình" })).toHaveAttribute(
+      "href",
+      "/trips/new",
+    );
+    expect(findEnglishLeft(container, [draftMessages])).toEqual([]);
   });
 });

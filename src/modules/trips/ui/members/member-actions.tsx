@@ -4,6 +4,10 @@ import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Link2, LogOut, Trash2 } from "lucide-react";
 
+import { tripApiErrorText, tripsMessages } from "@/modules/trips/ui/messages";
+import { formatMoney } from "@/shared/i18n/format";
+import { useLocale, useMessages } from "@/shared/i18n/locale-provider";
+import type { Locale } from "@/shared/i18n/locales";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -15,7 +19,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/ui/dialog";
-import { formatMoney } from "@/shared/money/format-money";
 
 class RequestError extends Error {
   readonly code?: string;
@@ -25,7 +28,7 @@ class RequestError extends Error {
   }
 }
 
-async function request(path: string, method: string) {
+async function request(locale: Locale, path: string, method: string) {
   const response = await fetch(path, { method });
   const payload =
     response.status === 204
@@ -36,13 +39,15 @@ async function request(path: string, method: string) {
         });
   if (!response.ok)
     throw new RequestError(
-      payload?.error?.message ?? "Could not complete this action.",
+      tripApiErrorText(locale, payload?.error, tripsMessages[locale].members.requestFailed),
       payload?.error?.code,
     );
   return payload;
 }
 
 export function InviteLinkButton({ tripId }: { tripId: string }) {
+  const locale = useLocale();
+  const t = tripsMessages[locale].members;
   const [url, setUrl] = useState<string>();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string>();
@@ -51,12 +56,12 @@ export function InviteLinkButton({ tripId }: { tripId: string }) {
     setPending(true);
     setError(undefined);
     try {
-      const data = await request(`/api/v1/trips/${tripId}/invites`, "POST");
-      if (!data?.inviteUrl) throw new Error("Invitation link was not received.");
+      const data = await request(locale, `/api/v1/trips/${tripId}/invites`, "POST");
+      if (!data?.inviteUrl) throw new Error(t.inviteNotReceived);
       setUrl(data.inviteUrl);
       setCopied(false);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not create an invitation link.");
+      setError(caught instanceof Error ? caught.message : t.inviteFailed);
     } finally {
       setPending(false);
     }
@@ -68,26 +73,26 @@ export function InviteLinkButton({ tripId }: { tripId: string }) {
       setCopied(true);
       setError(undefined);
     } catch {
-      setError("Could not copy automatically. Select and copy the link shown here.");
+      setError(t.copyFailed);
     }
   }
   return (
     <div className="grid gap-3">
       <Button size="lg" onClick={create} disabled={pending} className="w-full">
         <Link2 aria-hidden />
-        {pending ? "Creating link…" : "Create invitation link"}
+        {pending ? t.creatingLink : t.createLink}
       </Button>
       {url ? (
         <div className="flex gap-2">
           <input
             readOnly
             value={url}
-            aria-label="Trip invitation link"
+            aria-label={t.linkLabel}
             className="min-h-12 min-w-0 flex-1 rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-sm text-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <Button size="lg" onClick={copy}>
             {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-            {copied ? "Copied" : "Copy"}
+            {copied ? t.copied : t.copy}
           </Button>
         </div>
       ) : null}
@@ -119,9 +124,11 @@ function useDeparture(
   method: string,
   balance: MemberBalanceView | undefined,
   fallback: string,
+  outstanding: string,
   onDone: (router: Router) => void,
 ) {
   const router = useRouter();
+  const locale = useLocale();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [balanceReported, setBalanceReported] = useState(false);
@@ -130,11 +137,20 @@ function useDeparture(
     setPending(true);
     setError(undefined);
     try {
-      await request(confirm ? `${path}?confirmBalance=1` : path, method);
+      await request(locale, confirm ? `${path}?confirmBalance=1` : path, method);
       onDone(router);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : fallback);
-      if (caught instanceof RequestError && caught.code === "OUTSTANDING_BALANCE") {
+      const outstandingBalance =
+        caught instanceof RequestError && caught.code === "OUTSTANDING_BALANCE";
+      // The server text names the amount in English; Vietnamese gets a short sentence instead.
+      setError(
+        outstandingBalance && locale !== "en"
+          ? outstanding
+          : caught instanceof Error
+            ? caught.message
+            : fallback,
+      );
+      if (outstandingBalance) {
         setBalanceReported(true);
         router.refresh();
       }
@@ -173,11 +189,14 @@ export function RemoveMemberButton({
   name: string;
   balance?: MemberBalanceView;
 }) {
+  const locale = useLocale();
+  const t = useMessages(tripsMessages).members;
   const { pending, error, confirm, submit } = useDeparture(
     `/api/v1/trips/${tripId}/members/${userId}`,
     "DELETE",
     balance,
-    "Could not remove the member.",
+    t.removeFailed,
+    t.removeOutstanding,
     (router) => router.refresh(),
   );
   const ids = useDescribedBy(balance);
@@ -188,28 +207,27 @@ export function RemoveMemberButton({
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`Remove ${name} from the trip`}
+            aria-label={t.removeLabel({ name })}
             className="text-stamp"
           >
             <Trash2 aria-hidden />
             <span aria-hidden="true" className="max-sm:hidden">
-              Remove
+              {t.remove}
             </span>
           </Button>
         </DialogTrigger>
         <DialogContent aria-describedby={ids.describedBy}>
           <DialogHeader>
-            <DialogTitle>Remove {name} from the trip?</DialogTitle>
-            <DialogDescription id={ids.description}>
-              They lose access right away. Their account stays.{" "}
-              {"They can't rejoin with an old invite link."}
-            </DialogDescription>
+            <DialogTitle>{t.removeTitle({ name })}</DialogTitle>
+            <DialogDescription id={ids.description}>{t.removeDescription}</DialogDescription>
           </DialogHeader>
           {balance ? (
             <BalanceWarning id={ids.warning}>
-              {name} {balance.direction === "owes" ? "still owes" : "is still owed"}{" "}
-              {formatMoney(balance.amount, balance.currency)}. It stays in Settle up after they
-              leave.
+              {t.removeBalance({
+                name,
+                owes: balance.direction === "owes",
+                amount: formatMoney(locale, balance.amount, balance.currency),
+              })}
             </BalanceWarning>
           ) : null}
           {error ? (
@@ -220,11 +238,11 @@ export function RemoveMemberButton({
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="secondary" disabled={pending}>
-                Cancel
+                {t.cancel}
               </Button>
             </DialogClose>
             <Button variant="destructive" onClick={submit} disabled={pending}>
-              {pending ? "Removing…" : confirm ? "Remove anyway" : "Remove member"}
+              {pending ? t.removing : confirm ? t.removeAnyway : t.removeMember}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -240,11 +258,14 @@ export function LeaveTripButton({
   tripId: string;
   balance?: MemberBalanceView;
 }) {
+  const locale = useLocale();
+  const t = useMessages(tripsMessages).members;
   const { pending, error, confirm, submit } = useDeparture(
     `/api/v1/trips/${tripId}/leave`,
     "POST",
     balance,
-    "Could not leave the trip.",
+    t.leaveFailed,
+    t.leaveOutstanding,
     (router) => {
       router.push("/trips");
       router.refresh();
@@ -257,21 +278,20 @@ export function LeaveTripButton({
         <DialogTrigger asChild>
           <Button variant="secondary">
             <LogOut aria-hidden />
-            Leave trip
+            {t.leaveTrip}
           </Button>
         </DialogTrigger>
         <DialogContent aria-describedby={ids.describedBy}>
           <DialogHeader>
-            <DialogTitle>Leave this trip?</DialogTitle>
-            <DialogDescription id={ids.description}>
-              You lose access right away. An invite link lets you rejoin.
-            </DialogDescription>
+            <DialogTitle>{t.leaveTitle}</DialogTitle>
+            <DialogDescription id={ids.description}>{t.leaveDescription}</DialogDescription>
           </DialogHeader>
           {balance ? (
             <BalanceWarning id={ids.warning}>
-              {balance.direction === "owes" ? "You still owe" : "Others still owe you"}{" "}
-              {formatMoney(balance.amount, balance.currency)}. It stays in Settle up after you
-              leave.
+              {t.leaveBalance({
+                owes: balance.direction === "owes",
+                amount: formatMoney(locale, balance.amount, balance.currency),
+              })}
             </BalanceWarning>
           ) : null}
           {error ? (
@@ -282,11 +302,11 @@ export function LeaveTripButton({
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="secondary" disabled={pending}>
-                Cancel
+                {t.cancel}
               </Button>
             </DialogClose>
             <Button variant="destructive" onClick={submit} disabled={pending}>
-              {pending ? "Leaving…" : confirm ? "Leave anyway" : "Leave trip"}
+              {pending ? t.leaving : confirm ? t.leaveAnyway : t.leaveTrip}
             </Button>
           </DialogFooter>
         </DialogContent>

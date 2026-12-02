@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { assertActiveUser } from "@/modules/identity/server/auth-service";
+import { AppError } from "@/shared/http/errors";
 
 export async function resolveCurrentUser() {
   const session = await auth();
@@ -17,7 +18,10 @@ export async function requireCurrentUser() {
 
   try {
     return await assertActiveUser(session.user.id);
-  } catch {
-    redirect("/login?error=account_disabled");
+  } catch (error) {
+    // Only "no such user" and "disabled" end the session. A failed query (a Neon branch waking
+    // up, a pool timeout) must not look like a sign-out: let the error boundary offer a retry.
+    if (!(error instanceof AppError)) throw error;
+    redirect(error.code === "ACCOUNT_DISABLED" ? "/login?error=account_disabled" : "/login");
   }
 }

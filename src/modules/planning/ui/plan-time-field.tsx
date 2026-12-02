@@ -3,10 +3,13 @@
 import { useId, useState } from "react";
 
 import { formatPlanTimeInput, parsePlanTime } from "@/modules/planning/domain/plan-time";
+import { planningMessages } from "@/modules/planning/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { cn } from "@/shared/utils";
 
-export const PLAN_TIME_HINT = "24-hour. Leave empty for no time.";
-export const PLAN_TIME_ERROR = "Use 24-hour time, like 07:30 or 19:00.";
+/** English texts of the hint and error; the field shows the current locale's. */
+export const PLAN_TIME_HINT = planningMessages.en.time.hint;
+export const PLAN_TIME_ERROR = planningMessages.en.time.error;
 
 /** Shared look of text fields on the dark departure board. */
 export const boardFieldClass =
@@ -22,7 +25,7 @@ export function PlanTimeField({
   value,
   onValueChange,
   inputRef,
-  label = "Time",
+  label,
 }: {
   id: string;
   value: string;
@@ -30,6 +33,7 @@ export function PlanTimeField({
   inputRef?: React.Ref<HTMLInputElement>;
   label?: string;
 }) {
+  const t = useMessages(planningMessages).time;
   const messageId = useId();
   const [left, setLeft] = useState(false);
   const parsed = parsePlanTime(value);
@@ -38,7 +42,7 @@ export function PlanTimeField({
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-semibold text-board-muted">
-        {label}
+        {label ?? t.label}
       </label>
       <input
         ref={inputRef}
@@ -71,7 +75,7 @@ export function PlanTimeField({
         aria-live="polite"
         className={cn("mt-1.5 text-xs", showError ? "font-semibold text-crab" : "text-board-muted")}
       >
-        {showError ? PLAN_TIME_ERROR : PLAN_TIME_HINT}
+        {showError ? t.error : t.hint}
       </p>
     </div>
   );

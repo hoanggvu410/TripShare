@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PublicPlanSnapshotPlaceV1 } from "@/modules/community/domain/dto";
 import PublicPlanLeafletMap from "@/modules/community/ui/detail/public-plan-leaflet-map";
 import { PublicPlanMap } from "@/modules/community/ui/detail/public-plan-map";
+import { detailMessages } from "@/modules/community/ui/detail/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const environment = vi.hoisted(() => ({ cartoBasemapsKey: "" }));
 vi.mock("@/shared/env/public", () => ({ publicEnvironment: environment }));
@@ -101,5 +104,30 @@ describe("PublicPlanMap", () => {
     const { container } = render(<PublicPlanMap places={[]} />);
     expect(screen.getByText("No places to show on the map")).toBeVisible();
     expect(container.querySelector(".leaflet-container")).toBeNull();
+  });
+});
+
+describe("PublicPlanMap in Vietnamese (Wave J)", () => {
+  it("translates the empty state, the place list and the leaflet label", async () => {
+    const { container, unmount } = render(
+      <LocaleProvider locale="vi">
+        <PublicPlanMap places={[]} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText("Không có địa điểm nào để hiện trên bản đồ")).toBeVisible();
+    expect(findEnglishLeft(container, [detailMessages])).toEqual([]);
+    unmount();
+
+    const leaflet = render(
+      <LocaleProvider locale="vi">
+        <PublicPlanLeafletMap places={places} />
+      </LocaleProvider>,
+    );
+    await waitFor(() =>
+      expect(
+        leaflet.container.querySelector('[aria-label="Bản đồ các địa điểm của lịch trình"]'),
+      ).not.toBeNull(),
+    );
+    expect(findEnglishLeft(leaflet.container, [detailMessages])).toEqual([]);
   });
 });

@@ -3,6 +3,8 @@
 import * as React from "react";
 
 import { JWT_MAX_AGE_SECONDS } from "@/modules/identity/domain/constants";
+import { identityMessages } from "@/modules/identity/ui/messages";
+import { toLocale } from "@/shared/i18n/locales";
 
 // Plan 36 G-D5: static pages (landing, public plans) do not read the session on the server, so
 // the browser works out who is viewing. A non-secret hint cookie set at sign-in lets the first
@@ -56,7 +58,11 @@ function loadSessionUser(): Promise<ViewerUser | null> {
       if (!user || typeof user.id !== "string") return null;
       return {
         id: user.id,
-        name: typeof user.name === "string" && user.name.trim() ? user.name : "Traveler",
+        name:
+          typeof user.name === "string" && user.name.trim()
+            ? user.name
+            : // The root layout sets <html lang> from the page's locale.
+              identityMessages[toLocale(document.documentElement.lang)].traveler,
         image: typeof user.image === "string" ? user.image : null,
       };
     })

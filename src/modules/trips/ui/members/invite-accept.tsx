@@ -3,10 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { tripApiErrorText, tripsMessages } from "@/modules/trips/ui/messages";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 
 export function InviteAccept({ token, email }: { token: string; email?: string | null }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = tripsMessages[locale].invite;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   async function join() {
@@ -22,41 +26,36 @@ export function InviteAccept({ token, email }: { token: string; email?: string |
         tripId?: string;
         error?: { code?: string; message?: string };
       };
-      if (!response.ok)
-        throw new Error(payload.error?.message ?? "Could not accept the invitation.");
-      if (!payload.tripId) throw new Error("Trip information was not received.");
+      if (!response.ok) throw new Error(tripApiErrorText(locale, payload.error, t.acceptFailed));
+      if (!payload.tripId) throw new Error(t.tripMissing);
       router.push(`/trips/${payload.tripId}`);
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not accept the invitation.");
+      setError(caught instanceof Error ? caught.message : t.acceptFailed);
       setPending(false);
     }
   }
   return (
     <div>
       <h1 className="font-display text-[3.25rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[4.5rem]">
-        You have a seat.
+        {t.title}
       </h1>
-      <p className="mt-3 max-w-[46ch] text-lg text-secondary-foreground">
-        Join to see the plan, add places and split the bills with the group.
-      </p>
+      <p className="mt-3 max-w-[46ch] text-lg text-secondary-foreground">{t.body}</p>
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)_7.5rem] rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-[minmax(0,1fr)_12rem]">
         <div className="min-w-0 p-5 sm:p-6">
-          <p className="text-[0.8125rem] text-muted-foreground">Trip invitation</p>
+          <p className="text-[0.8125rem] text-muted-foreground">{t.ticketLabel}</p>
           <p className="mt-1 font-display text-2xl font-extrabold leading-tight tracking-tight">
-            Your next trip
+            {t.nextTrip}
           </p>
-          <p className="mt-2 text-sm text-secondary-foreground">
-            You will see the trip name, dates and plan as soon as you join.
-          </p>
+          <p className="mt-2 text-sm text-secondary-foreground">{t.ticketHint}</p>
         </div>
         <div className="ticket-stub relative grid place-content-center rounded-r-card-lg px-3 pr-8 text-center sm:px-4 sm:pr-10">
           <span className="absolute -left-3.5 -top-[13px] size-[26px] rounded-full bg-background" />
           <span className="absolute -bottom-[13px] -left-3.5 size-[26px] rounded-full bg-background" />
           <span className="font-condensed text-3xl font-extrabold leading-none sm:text-4xl">
-            Admit
+            {t.admit}
           </span>
-          <span className="mt-1 text-sm text-secondary-foreground">one</span>
+          <span className="mt-1 text-sm text-secondary-foreground">{t.one}</span>
         </div>
       </div>
       {error ? (
@@ -69,11 +68,11 @@ export function InviteAccept({ token, email }: { token: string; email?: string |
       ) : null}
       <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
         <Button size="lg" onClick={join} disabled={pending}>
-          {pending ? "Joining…" : "Join trip"}
+          {pending ? t.joining : t.join}
         </Button>
         {email ? (
           <p className="text-sm text-muted-foreground">
-            Joining as <span className="font-bold text-foreground">{email}</span>
+            {t.joiningAs} <span className="font-bold text-foreground">{email}</span>
           </p>
         ) : null}
       </div>

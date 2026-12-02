@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AssistantStreamEvent } from "@/modules/community/domain/assistant";
 import { AssistantLauncher } from "@/modules/community/ui/assistant/assistant-launcher";
+import { assistantMessages } from "@/modules/community/ui/assistant/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const fetchMock = vi.fn<typeof fetch>();
 const SIGN_IN = "/login?callbackUrl=%2Fdiscover";
@@ -480,5 +483,51 @@ describe("AssistantPanel with a trip", () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/v1/trips/t1/places")).toBe(
       true,
     );
+  });
+});
+
+describe("AssistantLauncher in Vietnamese (Wave J)", () => {
+  it("translates the bubble, the panel chrome and API errors; replies stay as sent", async () => {
+    const user = userEvent.setup();
+    render(
+      <LocaleProvider locale="vi">
+        <AssistantLauncher signedIn signInHref={SIGN_IN} />
+      </LocaleProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Hỏi TripShare" }));
+    const dialog = await screen.findByRole("dialog", { name: "Trợ lý TripShare" });
+
+    expect(within(dialog).getByRole("heading", { name: "Trợ lý TripShare" })).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Cuộc trò chuyện mới" })).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Đóng bảng" })).toBeVisible();
+    expect(within(dialog).getByRole("list", { name: "Câu hỏi gợi ý" })).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Đến Hội An nên ăn gì?" })).toBeVisible();
+    expect(within(dialog).getByLabelText("Tin nhắn")).toHaveAttribute(
+      "placeholder",
+      "Hỏi về du lịch hoặc TripShare",
+    );
+    expect(findEnglishLeft(dialog, [assistantMessages])).toEqual([]);
+
+    fetchMock.mockResolvedValueOnce(
+      ndjsonResponse(
+        { type: "delta", text: "Try cao lầu." },
+        { type: "error", code: "AI_UNAVAILABLE", message: "The AI is busy." },
+      ),
+    );
+    await user.type(within(dialog).getByLabelText("Tin nhắn"), "Ăn gì?{Enter}");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "AI đang bận. Hãy thử lại sau ít phút.",
+    );
+    expect(within(dialog).getByText("Try cao lầu.")).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Thử lại" })).toBeVisible();
+  });
+
+  it("names the signed-out link in Vietnamese", () => {
+    render(
+      <LocaleProvider locale="vi">
+        <AssistantLauncher signedIn={false} signInHref={SIGN_IN} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("link", { name: "Hỏi TripShare" })).toHaveAttribute("href", SIGN_IN);
   });
 });

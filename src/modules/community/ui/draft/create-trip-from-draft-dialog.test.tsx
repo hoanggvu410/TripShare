@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreateTripFromDraftDialog } from "@/modules/community/ui/draft/create-trip-from-draft-dialog";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import { planDraftFixture } from "@/modules/community/ui/draft/plan-draft.fixture";
 
 const { pushMock, refreshMock } = vi.hoisted(() => ({
@@ -128,5 +131,33 @@ describe("CreateTripFromDraftDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This draft can't be saved as it is.",
     );
+  });
+});
+
+describe("CreateTripFromDraftDialog in Vietnamese (Wave J)", () => {
+  it("translates the dialog, the currency names and an error", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { code: "RATE_LIMITED", message: "Slow down." } }), {
+        status: 429,
+        headers: { "content-type": "application/json", "retry-after": "720" },
+      }),
+    );
+    render(
+      <LocaleProvider locale="vi">
+        <CreateTripFromDraftDialog draft={planDraftFixture} />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Tạo chuyến đi" }));
+    const dialog = screen.getByRole("dialog", { name: "Tạo chuyến đi từ bản nháp này" });
+    expect(within(dialog).getByText("2 ngày")).toBeVisible();
+    expect(within(dialog).getByRole("option", { name: "VND · Đồng Việt Nam" })).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText("Ngày khởi hành"), "2027-05-01");
+    await user.click(within(dialog).getByRole("button", { name: "Tạo chuyến đi riêng" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Bạn đã tạo nhiều chuyến đi trong thời gian ngắn. Hãy thử lại sau khoảng 12 phút.",
+    );
+    expect(findEnglishLeft(dialog, [draftMessages])).toEqual([]);
   });
 });

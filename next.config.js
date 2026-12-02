@@ -20,6 +20,9 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Plan 39 J-D7: src/app/global-not-found.tsx serves URLs that match no route, because the root
+  // layout lives under the dynamic [lang] segment.
+  experimental: { globalNotFound: true },
   // Yjs guards against loading multiple constructor copies in one process.
   // Keep one Node resolution across Server Components and Route Handlers.
   serverExternalPackages: ["yjs"],
