@@ -24,3 +24,11 @@ describe("currencyFractionDigits", () => {
     expect(currencyFractionDigits("??")).toBe(2);
   });
 });
+
+describe("formatMoney in Vietnamese", () => {
+  it("groups with dots and uses a decimal comma", () => {
+    expect(formatMoney("1250000", "VND", "vi")).toBe("1.250.000 ₫");
+    expect(formatMoney("12.50", "USD", "vi")).toBe("12,50 USD");
+    expect(formatMoney("12.50", "USD", "en")).toBe("12.50 USD");
+  });
+});

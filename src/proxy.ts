@@ -1,23 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  isLocale,
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE,
+  resolveLocale,
+} from "@/shared/i18n/locales";
+
 // Plan 39 J-D2, J-D3. Every page lives under src/app/[lang]/ so each locale is its own static
 // page, but the address bar never shows the locale: this proxy rewrites /x to /{lang}/x.
-// J1 moves LOCALES and the cookie name into src/shared/i18n.
-const LOCALES = ["en", "vi"] as const;
-type Locale = (typeof LOCALES)[number];
-const DEFAULT_LOCALE: Locale = "en";
-const LOCALE_COOKIE = "tripshare-locale";
-const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
-
-function isLocale(value: string | undefined): value is Locale {
-  return value !== undefined && (LOCALES as readonly string[]).includes(value);
-}
-
-/** The first (most preferred) language decides: `vi`, `vi-VN` → vi; anything else → en. */
-export function localeFromAcceptLanguage(header: string | null): Locale {
-  const first = header?.split(",")[0]?.split(";")[0]?.trim().toLowerCase() ?? "";
-  return first === "vi" || first.startsWith("vi-") ? "vi" : DEFAULT_LOCALE;
-}
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -34,17 +25,17 @@ export function proxy(request: NextRequest) {
       name: LOCALE_COOKIE,
       value: prefix,
       path: "/",
-      maxAge: ONE_YEAR_SECONDS,
+      maxAge: LOCALE_COOKIE_MAX_AGE,
       sameSite: "lax",
       secure: request.nextUrl.protocol === "https:",
     });
     return response;
   }
 
-  const cookie = request.cookies.get(LOCALE_COOKIE)?.value;
-  const locale = isLocale(cookie)
-    ? cookie
-    : localeFromAcceptLanguage(request.headers.get("accept-language"));
+  const locale = resolveLocale({
+    cookie: request.cookies.get(LOCALE_COOKIE)?.value,
+    acceptLanguage: request.headers.get("accept-language"),
+  });
   const path = pathname === "/" ? "" : pathname;
   return NextResponse.rewrite(new URL(`/${locale}${path}${search}`, request.url));
 }

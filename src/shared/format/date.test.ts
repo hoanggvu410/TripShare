@@ -60,3 +60,18 @@ describe("calendarDateInZone", () => {
     expect(calendarDateInZone("2026-10-16T18:30:00Z", "UTC")).toBe("2026-10-16");
   });
 });
+
+describe("Vietnamese (plan 39 §4.1)", () => {
+  it("formats dates, ranges and instants like Intl vi-VN", () => {
+    expect(formatCalendarDate("2026-12-10", {}, "vi")).toBe("10 thg 12, 2026");
+    expect(formatCalendarDate("2026-12-10", { year: false }, "vi")).toBe("10 thg 12");
+    expect(formatCalendarRange("2026-11-12", "2026-11-16", "vi")).toBe("12–16 thg 11, 2026");
+    expect(formatInstant("2026-10-17T19:15:00Z", "datetime", "UTC", "vi")).toBe(
+      "19:15, 17 thg 10, 2026",
+    );
+  });
+
+  it("keeps English output when the locale is en", () => {
+    expect(formatCalendarDate("2026-12-10", {}, "en")).toBe(formatCalendarDate("2026-12-10"));
+  });
+});

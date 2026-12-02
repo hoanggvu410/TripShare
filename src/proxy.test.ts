@@ -2,29 +2,13 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { config, localeFromAcceptLanguage, proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 
 function request(path: string, headers: Record<string, string> = {}) {
   return new NextRequest(new URL(path, "http://localhost:3000"), { headers });
 }
 
 const rewriteOf = (response: Response) => response.headers.get("x-middleware-rewrite");
-
-describe("localeFromAcceptLanguage (plan 39 J-D2)", () => {
-  it.each([
-    ["vi-VN,vi;q=0.9,en;q=0.8", "vi"],
-    ["vi", "vi"],
-    ["en-US,en;q=0.9,vi;q=0.8", "en"],
-    ["video", "en"],
-    ["", "en"],
-  ])("%j → %s", (header, expected) => {
-    expect(localeFromAcceptLanguage(header)).toBe(expected);
-  });
-
-  it("defaults to en without a header", () => {
-    expect(localeFromAcceptLanguage(null)).toBe("en");
-  });
-});
 
 describe("proxy (plan 39 J-D3)", () => {
   it("rewrites to the cookie's locale and keeps the query string", () => {
