@@ -54,10 +54,22 @@ async function registerVerifyAndLogin(page: Page, name: string, email: string) {
 
 async function switchTo(page: Page, locale: "EN" | "VI") {
   const group = page.getByRole("radiogroup", { name: /Language|Ngôn ngữ/ }).first();
-  await Promise.all([
-    page.waitForEvent("load"),
-    group.getByRole("radio", { name: locale === "VI" ? /Tiếng Việt|VI/ : /English|EN/ }).click(),
-  ]);
+  const radio = group.getByRole("radio", {
+    name: locale === "VI" ? /Tiếng Việt|VI/ : /English|EN/,
+  });
+  const target = locale === "VI" ? "vi" : "en";
+  const reloaded = page.waitForEvent("load");
+  // A click before hydration does nothing; the toggle writes its cookie as soon as it works, so
+  // click until that cookie is there, then wait for the page to reload.
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await radio.click();
+    const cookies = await page.context().cookies();
+    if (cookies.some((cookie) => cookie.name === "tripshare-locale" && cookie.value === target)) {
+      break;
+    }
+    await page.waitForTimeout(500);
+  }
+  await reloaded;
 }
 
 test("the language toggle switches the whole app, survives a reload and switches back", async ({
