@@ -7,7 +7,10 @@ import { toast } from "sonner";
 
 import type { PublicCommentDto, PublicCommentListDto } from "@/modules/community/domain/dto";
 import { PUBLIC_COMMENT_MAX_LENGTH } from "@/modules/community/domain/engagement";
+import { apiErrorMessage } from "@/modules/community/ui/api-errors";
+import { engagementMessages } from "@/modules/community/ui/engagement/messages";
 import { LocalTime } from "@/shared/format/local-time";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import {
@@ -30,7 +33,7 @@ export interface CommentsSectionProps {
 }
 
 interface ErrorBody {
-  error?: { message?: string };
+  error?: { code?: string; message?: string };
 }
 
 const COUNTER_WARNING_FROM = 900;
@@ -47,6 +50,10 @@ export function CommentsSection({
   signInHref,
 }: CommentsSectionProps) {
   const base = `/api/v1/public-plans/${encodeURIComponent(publicPlanId)}/comments`;
+  const locale = useLocale();
+  const t = engagementMessages[locale].comments;
+  const errorText = (body: ErrorBody | null, fallback: string) =>
+    apiErrorMessage(locale, body?.error?.code, body?.error?.message ?? fallback);
   const [items, setItems] = React.useState(initialPage.items);
   const [nextCursor, setNextCursor] = React.useState(initialPage.nextCursor);
   const [count, setCount] = React.useState(initialCount);
@@ -77,18 +84,14 @@ export function CommentsSection({
       });
       const body = await readJson<PublicCommentDto>(response);
       if (!response.ok || !body?.id) {
-        setPostError(
-          response.status === 429
-            ? "You're commenting too fast. Try again later."
-            : (body?.error?.message ?? "Couldn't post your comment."),
-        );
+        setPostError(response.status === 429 ? t.tooFast : errorText(body, t.postFailed));
         return;
       }
       setItems((current) => [body as PublicCommentDto, ...current]);
       setCount((current) => current + 1);
       setContent("");
     } catch {
-      setPostError("Couldn't post your comment.");
+      setPostError(t.postFailed);
     } finally {
       setPosting(false);
     }
@@ -102,13 +105,13 @@ export function CommentsSection({
       const response = await fetch(`${base}?cursor=${encodeURIComponent(nextCursor)}`);
       const body = await readJson<PublicCommentListDto>(response);
       if (!response.ok || !body?.items) {
-        setLoadError(body?.error?.message ?? "Couldn't load more comments.");
+        setLoadError(errorText(body, t.loadFailed));
         return;
       }
       setItems((current) => [...current, ...body.items]);
       setNextCursor(body.nextCursor);
     } catch {
-      setLoadError("Couldn't load more comments.");
+      setLoadError(t.loadFailed);
     } finally {
       setLoadingMore(false);
     }
@@ -124,7 +127,7 @@ export function CommentsSection({
       });
       if (!response.ok) {
         const body = await readJson<unknown>(response);
-        toast.error(body?.error?.message ?? "Couldn't delete the comment.");
+        toast.error(errorText(body, t.deleteFailed));
         return;
       }
       setItems((current) => current.filter((item) => item.id !== target.id));
@@ -132,7 +135,7 @@ export function CommentsSection({
       focusHeadingOnClose.current = true;
       setPendingDelete(null);
     } catch {
-      toast.error("Couldn't delete the comment.");
+      toast.error(t.deleteFailed);
     } finally {
       setDeleting(false);
     }
@@ -146,13 +149,13 @@ export function CommentsSection({
         id="comments-heading"
         className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em]"
       >
-        Comments <span className="text-muted-foreground tabular-nums">({count})</span>
+        {t.heading} <span className="text-muted-foreground tabular-nums">({count})</span>
       </h2>
 
       {viewer ? (
         <form onSubmit={submit} className="mt-5" noValidate>
           <label htmlFor={textareaId} className="sr-only">
-            Add a comment
+            {t.add}
           </label>
           <textarea
             id={textareaId}
@@ -162,15 +165,13 @@ export function CommentsSection({
             maxLength={PUBLIC_COMMENT_MAX_LENGTH}
             value={content}
             onChange={(event) => setContent(event.target.value)}
-            placeholder="Share a tip for other travelers"
+            placeholder={t.placeholder}
             aria-describedby={postError ? errorId : undefined}
             aria-invalid={postError ? true : undefined}
             className="block w-full resize-y rounded-control border-[1.5px] border-border bg-surface px-3.5 py-3 text-base leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p className="text-[0.8125rem] text-muted-foreground">
-              Comments are public. Don&apos;t share personal information.
-            </p>
+            <p className="text-[0.8125rem] text-muted-foreground">{t.publicNote}</p>
             <p
               className={cn(
                 "text-[0.8125rem] tabular-nums text-muted-foreground",
@@ -192,27 +193,25 @@ export function CommentsSection({
             disabled={posting || trimmedLength === 0}
             aria-busy={posting || undefined}
           >
-            {posting ? "Posting…" : "Post comment"}
+            {posting ? t.posting : t.post}
           </Button>
         </form>
       ) : (
         <p className="mt-5 text-secondary-foreground">
-          Sign in to join the conversation.{" "}
+          {t.signInPrompt}{" "}
           <Link
             href={signInHref}
             className="font-bold text-primary underline-offset-4 hover:underline"
           >
-            Sign in to comment
+            {t.signIn}
           </Link>
         </p>
       )}
 
       {items.length === 0 ? (
-        <p className="mt-8 text-secondary-foreground">
-          No comments yet. Share a tip for other travelers.
-        </p>
+        <p className="mt-8 text-secondary-foreground">{t.empty}</p>
       ) : (
-        <ol aria-label="Comments" className="mt-8 space-y-6">
+        <ol aria-label={t.list} className="mt-8 space-y-6">
           {items.map((comment) => (
             <li key={comment.id} className="flex gap-3">
               <Avatar
@@ -246,7 +245,7 @@ export function CommentsSection({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Delete comment"
+                  aria-label={t.delete}
                   onClick={() => setPendingDelete(comment)}
                 >
                   <Trash2 aria-hidden="true" />
@@ -271,7 +270,7 @@ export function CommentsSection({
             disabled={loadingMore}
             aria-busy={loadingMore || undefined}
           >
-            {loadError ? "Try again" : loadingMore ? "Loading…" : "Load more comments"}
+            {loadError ? t.retry : loadingMore ? t.loading : t.loadMore}
           </Button>
         </div>
       ) : null}
@@ -292,8 +291,8 @@ export function CommentsSection({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Delete this comment?</DialogTitle>
-            <DialogDescription>It will no longer be visible to anyone.</DialogDescription>
+            <DialogTitle>{t.confirmTitle}</DialogTitle>
+            <DialogDescription>{t.confirmBody}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -302,10 +301,10 @@ export function CommentsSection({
               onClick={() => setPendingDelete(null)}
               disabled={deleting}
             >
-              Cancel
+              {t.cancel}
             </Button>
             <Button type="button" variant="destructive" onClick={confirmDelete} disabled={deleting}>
-              {deleting ? "Deleting…" : "Delete"}
+              {deleting ? t.deleting : t.confirm}
             </Button>
           </DialogFooter>
         </DialogContent>
