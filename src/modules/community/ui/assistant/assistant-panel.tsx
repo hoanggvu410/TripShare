@@ -22,6 +22,10 @@ import {
   type AssistantPickerTrip,
 } from "@/modules/community/ui/assistant/assistant-trip-picker";
 import { canWritePlan } from "@/modules/planning/domain/permissions";
+import { apiErrorMessage } from "@/modules/community/ui/api-errors";
+import { assistantMessages } from "@/modules/community/ui/assistant/messages";
+import { useLocale, useMessages } from "@/shared/i18n/locale-provider";
+import type { Locale } from "@/shared/i18n/locales";
 import { BrandMark } from "@/shared/layout/brand-mark";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
@@ -46,36 +50,29 @@ export interface AssistantPanelProps {
   onClose: () => void;
 }
 
-const SUGGESTIONS = [
-  "What should I eat in Hội An?",
-  "When is the best time to visit Sa Pa?",
-  "How do I invite friends to a trip?",
-  "How does splitting expenses work?",
-];
-
 const COUNTER_WARNING_FROM = 900;
 const STICK_TO_BOTTOM_PX = 48;
 
+type AssistantErrors = (typeof assistantMessages)["en"]["errors"];
+
 function describeError(
   error: unknown,
-  fallback = "Something went wrong. Try again.",
+  t: AssistantErrors,
+  locale: Locale,
 ): { message: string; signIn?: boolean } {
+  const fallback = t.generic;
   if (!(error instanceof AssistantApiError)) return { message: fallback };
   if (error.status === 429) {
     const minutes = error.retryAfterSeconds ? Math.ceil(error.retryAfterSeconds / 60) : null;
-    return {
-      message: `You've reached the assistant limit. Try again ${
-        minutes ? `in ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : "later"
-      }.`,
-    };
+    return { message: t.limit(minutes ? t.inMinutes(minutes) : t.later) };
   }
   if (error.status === 503) {
-    return { message: "The assistant is unavailable right now. Try again later." };
+    return { message: t.unavailable };
   }
   if (error.status === 401) {
-    return { message: "Your session has ended. Sign in again.", signIn: true };
+    return { message: t.session, signIn: true };
   }
-  return { message: error.message || fallback };
+  return { message: apiErrorMessage(locale, error.code, error.message || fallback) };
 }
 
 /** What goes to the server: the last messages that have text, ending with the user's question. */
@@ -87,8 +84,9 @@ function payloadFor(history: ChatMessage[]): AssistantMessage[] {
 }
 
 function TypingDots() {
+  const t = useMessages(assistantMessages);
   return (
-    <span role="status" aria-label="Assistant is typing" className="inline-flex gap-1 py-1">
+    <span role="status" aria-label={t.typing} className="inline-flex gap-1 py-1">
       {[0, 1, 2].map((index) => (
         <span
           key={index}
@@ -113,6 +111,8 @@ function AssistantBubble({ message }: { message: ChatMessage }) {
 }
 
 export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
+  const locale = useLocale();
+  const t = assistantMessages[locale];
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [draft, setDraft] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -184,7 +184,8 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     } else if (event.type === "done") {
       update(id, (message) => ({ ...message, status: "done" }));
     } else {
-      update(id, (message) => ({ ...message, status: "error", error: event.message }));
+      const error = apiErrorMessage(locale, event.code, event.message);
+      update(id, (message) => ({ ...message, status: "error", error }));
     }
   }
 
@@ -214,7 +215,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
           message.status === "streaming" ? { ...message, status: "stopped" } : message,
         );
       } else {
-        const { message, signIn } = describeError(error);
+        const { message, signIn } = describeError(error, t.errors, locale);
         update(assistantId, (current) => ({ ...current, status: "error", error: message, signIn }));
       }
     } finally {
@@ -281,15 +282,15 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
             <BrandMark className="h-5 w-auto" />
           </span>
           <h2 className="min-w-0 flex-1 truncate text-base font-extrabold leading-tight">
-            TripShare assistant
+            {t.title}
           </h2>
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={newChat}
-            aria-label="New chat"
-            title="New chat"
+            aria-label={t.newChat}
+            title={t.newChat}
           >
             <RotateCcw aria-hidden="true" />
           </Button>
@@ -298,8 +299,8 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
             variant="ghost"
             size="icon"
             onClick={onClose}
-            aria-label="Close panel"
-            title="Close"
+            aria-label={t.closePanel}
+            title={t.close}
           >
             <X aria-hidden="true" />
           </Button>
@@ -317,18 +318,16 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
         ref={listRef}
         onScroll={onScroll}
         role="log"
-        aria-label="Conversation"
+        aria-label={t.conversation}
         aria-live="polite"
         aria-relevant="additions"
         className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4"
       >
         {messages.length === 0 ? (
           <div className="space-y-3">
-            <p className="text-secondary-foreground">
-              Ask about places to go, what to eat, when to travel, or how TripShare works.
-            </p>
-            <ul aria-label="Suggested questions" className="flex flex-col gap-2">
-              {SUGGESTIONS.map((suggestion) => (
+            <p className="text-secondary-foreground">{t.intro}</p>
+            <ul aria-label={t.suggestedQuestions} className="flex flex-col gap-2">
+              {t.suggestions.map((suggestion) => (
                 <li key={suggestion}>
                   <Button
                     type="button"
@@ -356,7 +355,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
             <div key={message.id} className="flex flex-col items-start gap-2">
               <AssistantBubble message={message} />
               {message.places.length > 0 ? (
-                <ul aria-label="Places mentioned" className="w-full max-w-[92%] space-y-2">
+                <ul aria-label={t.placesMentioned} className="w-full max-w-[92%] space-y-2">
                   {message.places.map((place) => (
                     <AssistantPlaceCard
                       key={`${place.latitude},${place.longitude}`}
@@ -369,7 +368,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
               {message.places.length > 0 ? (
                 // Wave E (plan 34 E-D9): LocationIQ's free plan requires a visible link.
                 <p className="text-xs text-muted-foreground">
-                  Search by{" "}
+                  {t.searchBy}{" "}
                   <a
                     href="https://locationiq.com"
                     target="_blank"
@@ -382,7 +381,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
                 </p>
               ) : null}
               {message.status === "stopped" ? (
-                <p className="text-xs text-muted-foreground">Stopped</p>
+                <p className="text-xs text-muted-foreground">{t.stopped}</p>
               ) : null}
               {message.status === "error" ? (
                 <div role="alert" className="space-y-2 text-sm">
@@ -390,7 +389,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
                   <div className="flex flex-wrap gap-2">
                     {message.signIn ? (
                       <Button asChild size="sm" variant="secondary">
-                        <Link href={signInHref}>Sign in</Link>
+                        <Link href={signInHref}>{t.signIn}</Link>
                       </Button>
                     ) : null}
                     <Button
@@ -400,7 +399,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
                       disabled={busy}
                       onClick={() => retry(message.id)}
                     >
-                      Retry
+                      {t.retry}
                     </Button>
                   </div>
                 </div>
@@ -418,7 +417,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
         className="border-t border-border px-3 pb-3 pt-3"
       >
         <label htmlFor={inputId} className="sr-only">
-          Message
+          {t.message}
         </label>
         <div className="flex items-end gap-2">
           <textarea
@@ -435,7 +434,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
                 send(draft);
               }
             }}
-            placeholder="Ask about travel or TripShare"
+            placeholder={t.placeholder}
             className="block max-h-32 min-h-11 flex-1 resize-none rounded-[1.375rem] border-[1.5px] border-border bg-surface-muted px-4 py-2.5 text-base leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           {busy ? (
@@ -444,7 +443,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
               variant="secondary"
               size="icon"
               onClick={stop}
-              aria-label="Stop"
+              aria-label={t.stop}
               className="rounded-full"
             >
               <Square aria-hidden="true" className="fill-current" />
@@ -453,7 +452,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
             <Button
               type="submit"
               size="icon"
-              aria-label="Send"
+              aria-label={t.send}
               className="rounded-full"
               disabled={draft.trim().length === 0}
             >
@@ -471,7 +470,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
           {draft.length}/{ASSISTANT_MESSAGE_MAX_LENGTH}
         </p>
         <p className="mt-2 text-center text-[0.6875rem] leading-4 text-muted-foreground">
-          AI can make mistakes. Check opening hours and prices before you go.
+          {t.disclaimer}
         </p>
       </form>
     </div>

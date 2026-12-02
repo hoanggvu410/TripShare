@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Check, ExternalLink, MapPin, Plus } from "lucide-react";
 
 import type { AssistantPlaceDto } from "@/modules/community/domain/assistant";
+import { assistantMessages } from "@/modules/community/ui/assistant/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 
 /** The picked trip as the card needs it. `canEdit` comes from `canWritePlan(role, planMode)`. */
@@ -37,6 +39,7 @@ function shortTripName(name: string): string {
  * {trip}" (posts to the existing places route), "Already in this trip" or a view-only note.
  */
 export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
+  const t = useMessages(assistantMessages).card;
   const [add, setAdd] = React.useState<AddState>({ status: "idle" });
 
   async function addToTrip() {
@@ -57,14 +60,14 @@ export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
       if (response.ok) {
         setAdd({ status: "added" });
       } else if (response.status === 403) {
-        setAdd({ status: "failed", message: "You can't edit this trip's plan." });
+        setAdd({ status: "failed", message: t.cannotEdit });
       } else if (response.status === 404) {
-        setAdd({ status: "failed", message: "This trip no longer exists." });
+        setAdd({ status: "failed", message: t.gone });
       } else {
-        setAdd({ status: "failed", message: "Couldn't add this place. Try again." });
+        setAdd({ status: "failed", message: t.addFailed });
       }
     } catch {
-      setAdd({ status: "failed", message: "Couldn't add this place. Try again." });
+      setAdd({ status: "failed", message: t.addFailed });
     }
   }
 
@@ -80,10 +83,10 @@ export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
           href={place.mapUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Open ${place.name} on the map`}
+          aria-label={t.openMapLabel(place.name)}
           className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-sm text-[0.8125rem] font-bold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Open map
+          {t.openMap}
           <ExternalLink aria-hidden="true" className="size-3" />
         </a>
 
@@ -92,19 +95,19 @@ export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
             {place.alreadyInTrip ? (
               <p className="inline-flex items-center gap-1.5 font-semibold text-secondary-foreground">
                 <Check aria-hidden="true" className="size-3.5" />
-                Already in this trip
+                {t.already}
               </p>
             ) : add.status === "added" ? (
               <p className="flex flex-wrap items-center gap-x-2 font-semibold">
                 <span className="inline-flex items-center gap-1.5">
                   <Check aria-hidden="true" className="size-3.5 text-primary" />
-                  Added
+                  {t.added}
                 </span>
                 <Link
                   href={`/trips/${encodeURIComponent(trip.id)}/plan`}
                   className="text-primary underline-offset-4 hover:underline"
                 >
-                  Open plan
+                  {t.openPlan}
                 </Link>
               </p>
             ) : trip.canEdit ? (
@@ -115,11 +118,11 @@ export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
                   variant="secondary"
                   disabled={add.status === "adding"}
                   aria-busy={add.status === "adding" || undefined}
-                  aria-label={`Add ${place.name} to ${trip.name}`}
+                  aria-label={t.addLabel({ place: place.name, trip: trip.name })}
                   onClick={addToTrip}
                 >
                   <Plus aria-hidden="true" />
-                  {add.status === "adding" ? "Adding…" : `Add to ${shortTripName(trip.name)}`}
+                  {add.status === "adding" ? t.adding : t.addTo(shortTripName(trip.name))}
                 </Button>
                 {add.status === "failed" ? (
                   <p role="alert" className="font-semibold text-coral">
@@ -128,7 +131,7 @@ export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
                 ) : null}
               </div>
             ) : (
-              <p className="text-muted-foreground">View-only: ask the trip owner to add it.</p>
+              <p className="text-muted-foreground">{t.viewOnly}</p>
             )}
           </div>
         ) : null}

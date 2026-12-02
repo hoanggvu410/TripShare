@@ -30,3 +30,4 @@ Branch `wave-j/j5` in `D:/tripshare-worktrees/wave-j-j5`, from `c9e52c7`. Date 2
 - Engagement: `ui/engagement/**` (+ new `engagement-stats.test.tsx`). `ui/engagement` + `ui/detail`: 9 files, 59 tests passed.
 - Publication: `ui/publication/**` 1 file, 31 tests passed. "Share plan"/"Stop sharing" map to the glossary Công khai / Ẩn khỏi cộng đồng.
 - Draft: `ui/draft/**` 6 files, 60 tests passed. Helpers in `plan-draft-options.ts`/`plan-draft-api.ts` take a trailing `locale` (default en). The D9 privacy notice is translated for vi (en stays verbatim).
+- Assistant: `ui/assistant/**` 4 files, 42 tests passed. Stream/API error codes go through `apiErrorMessage`; the 4 suggested questions are translated (they are sent as the user message when clicked).
