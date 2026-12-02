@@ -1,0 +1,320 @@
+import { plural } from "@/shared/format/plural";
+import type { Locale } from "@/shared/i18n/locales";
+import { defineMessages, type Shape } from "@/shared/i18n/messages";
+
+// Plan 39 §4.4–4.5: text owned by the expenses module UI and the trip Expenses page.
+// Vietnamese: sentence case, "bạn", verbs on buttons; glossary terms only.
+
+export const expenseMessages = defineMessages(
+  {
+    page: {
+      metaTitle: "Expenses · TripShare",
+      loading: "Loading expenses…",
+      traveler: "Traveler",
+      member: "Member",
+      unsupportedTitle: (currency: string) => `Expenses in ${currency} are not supported yet`,
+      unsupportedBody: "The owner can change the trip currency.",
+    },
+    names: {
+      formerMember: "Former member",
+      left: (name: string) => `${name} (left)`,
+    },
+    dashboard: {
+      heading: "Shared expenses",
+      groupTotal: "Group total",
+      recorded: (count: number) => `${plural(count, "expense")} recorded`,
+      addExpense: "Add expense",
+      yourShare: "Your share",
+      youOwe: "You owe",
+      youAreOwed: "You are owed",
+      everythingSettled: "Everything is settled",
+      retry: "Try again",
+      updating: "Updating expenses…",
+      balancesAside: "Balances and suggested transfers",
+      groupBalances: "Group balances",
+      people: (count: number) => plural(count, "person", "people"),
+      you: "You",
+      owes: "Owes",
+      settled: "Settled",
+      isOwed: "Is owed",
+      spendingByCategory: "Spending by category",
+      noCategories: "No categories yet",
+      expensesHeading: "Expenses",
+      filterByCategory: "Filter by category",
+      all: (count: number) => `All (${count})`,
+      emptyInCategory: "No expenses in this category",
+      emptyNone: "No expenses yet",
+      tryAnotherCategory: "Try another category.",
+      addFirst: "Add the first expense",
+      splitSummary: (mode: string, people: number) =>
+        `${mode} · ${plural(people, "person", "people")}`,
+    },
+    form: {
+      editTitle: "Edit expense",
+      addTitle: "Add expense",
+      description: "Who paid and how to split it.",
+      expense: "Expense",
+      expensePlaceholder: "For example: Two nights at a homestay",
+      amount: (currency: string) => `Amount (${currency})`,
+      paidBy: "Paid by",
+      youSuffix: (name: string) => `${name} (you)`,
+      dateTime: "Date and time",
+      category: "Category",
+      optional: "(optional)",
+      other: "Other",
+      otherCategory: "Other category",
+      otherPlaceholder: "Name the category",
+      splitMethod: "Split method",
+      splitModes: { EQUAL: "Split equally", PERCENTAGE: "By percentage", CUSTOM: "By amount" },
+      peopleSharing: "People sharing this expense",
+      percentageFor: (name: string) => `Percentage for ${name}`,
+      amountFor: (name: string) => `Amount for ${name}`,
+      notSharing: "Not sharing",
+      pickOne: "Pick at least one person",
+      eachPays: (people: number) => `${plural(people, "person", "people")} · each pays`,
+      percentagesOk: "Percentages add up",
+      percentagesBad: "Percentages must add up to 100%",
+      amountsOk: "Amounts add up",
+      amountsBad: (amount: string) => `Amounts must add up to ${amount}`,
+      selectOne: "Select at least one person to share this expense.",
+      deleteExpense: "Delete expense",
+      cancel: "Cancel",
+      saving: "Saving…",
+      saveChanges: "Save changes",
+      saveExpense: "Save expense",
+    },
+    categories: {
+      food: "Food",
+      stay: "Stay",
+      transport: "Transport",
+      activities: "Activities",
+      shopping: "Shopping",
+    },
+    item: {
+      paid: "paid",
+      viewSplit: "View split",
+      editExpense: (title: string) => `Edit expense ${title}`,
+    },
+    settle: {
+      suggestedTransfers: "Suggested transfers",
+      simplified: (direct: number, simplified: number) =>
+        `Simplified from ${plural(direct, "direct debt")} to ${plural(simplified, "transfer")}`,
+      tickHint: "Tick a transfer once paid.",
+      stamp: (simplified: number, direct: number) => `${simplified} transfers, not ${direct}`,
+      onlyParties: (from: string, to: string) => `Only ${from} or ${to} can mark this`,
+      markPaid: (from: string, to: string, amount: string) =>
+        `Mark ${from} pays ${to} ${amount} as paid`,
+      pays: "pays",
+      allPaidUp: "All paid up",
+      allSettled: "All settled",
+      paidHeading: "Paid",
+      payments: (count: number) => plural(count, "payment"),
+      paidTo: (from: string, to: string) => `${from} paid ${to}`,
+      markedBy: (name: string) => `Marked by ${name}`,
+      undoLabel: (from: string, to: string, amount: string) => `Undo ${from} paid ${to} ${amount}`,
+      undo: "Undo",
+      settlementChanged: "Balances changed. Please check the transfers again.",
+      paymentGone: "This payment was already removed.",
+      markFailed: "Could not mark the transfer as paid. Try again.",
+      undoFailed: "Could not undo the payment. Try again.",
+    },
+    errors: {
+      requestFailed: (status: number) => `Could not complete the request (${status}).`,
+      update: "Could not update expenses.",
+      save: "Could not save the expense.",
+      remove: "Could not delete the expense.",
+    },
+  },
+  {
+    page: {
+      metaTitle: "Chi tiêu · TripShare",
+      loading: "Đang tải chi tiêu…",
+      traveler: "Lữ khách",
+      member: "Thành viên",
+      unsupportedTitle: (currency) => `Chưa hỗ trợ chi tiêu bằng ${currency}`,
+      unsupportedBody: "Chủ chuyến đi có thể đổi đơn vị tiền của chuyến đi.",
+    },
+    names: {
+      formerMember: "Thành viên cũ",
+      left: (name) => `${name} (đã rời)`,
+    },
+    dashboard: {
+      heading: "Chi tiêu chung",
+      groupTotal: "Tổng cả nhóm",
+      recorded: (count) => `Đã ghi ${count} khoản chi`,
+      addExpense: "Thêm khoản chi",
+      yourShare: "Phần của bạn",
+      youOwe: "Bạn còn nợ",
+      youAreOwed: "Bạn sẽ nhận lại",
+      everythingSettled: "Đã thanh toán xong",
+      retry: "Thử lại",
+      updating: "Đang cập nhật chi tiêu…",
+      balancesAside: "Số dư và gợi ý chuyển tiền",
+      groupBalances: "Số dư của nhóm",
+      people: (count) => `${count} người`,
+      you: "Bạn",
+      owes: "Còn nợ",
+      settled: "Đã xong",
+      isOwed: "Sẽ nhận lại",
+      spendingByCategory: "Chi tiêu theo danh mục",
+      noCategories: "Chưa có danh mục nào",
+      expensesHeading: "Các khoản chi",
+      filterByCategory: "Lọc theo danh mục",
+      all: (count) => `Tất cả (${count})`,
+      emptyInCategory: "Không có khoản chi nào trong danh mục này",
+      emptyNone: "Chưa có khoản chi nào",
+      tryAnotherCategory: "Thử danh mục khác.",
+      addFirst: "Thêm khoản chi đầu tiên",
+      splitSummary: (mode, people) => `${mode} · ${people} người`,
+    },
+    form: {
+      editTitle: "Sửa khoản chi",
+      addTitle: "Thêm khoản chi",
+      description: "Ai trả và chia thế nào.",
+      expense: "Khoản chi",
+      expensePlaceholder: "Ví dụ: Hai đêm ở homestay",
+      amount: (currency) => `Số tiền (${currency})`,
+      paidBy: "Người trả",
+      youSuffix: (name) => `${name} (bạn)`,
+      dateTime: "Ngày và giờ",
+      category: "Danh mục",
+      optional: "(không bắt buộc)",
+      other: "Khác",
+      otherCategory: "Danh mục khác",
+      otherPlaceholder: "Đặt tên danh mục",
+      splitMethod: "Cách chia",
+      splitModes: { EQUAL: "Chia đều", PERCENTAGE: "Theo phần trăm", CUSTOM: "Theo số tiền" },
+      peopleSharing: "Người cùng chia khoản chi này",
+      percentageFor: (name) => `Phần trăm của ${name}`,
+      amountFor: (name) => `Số tiền của ${name}`,
+      notSharing: "Không chia",
+      pickOne: "Chọn ít nhất một người",
+      eachPays: (people) => `${people} người · mỗi người trả`,
+      percentagesOk: "Phần trăm đã đủ 100%",
+      percentagesBad: "Tổng phần trăm phải bằng 100%",
+      amountsOk: "Số tiền đã khớp",
+      amountsBad: (amount) => `Tổng số tiền phải bằng ${amount}`,
+      selectOne: "Chọn ít nhất một người để chia khoản chi này.",
+      deleteExpense: "Xóa khoản chi",
+      cancel: "Hủy",
+      saving: "Đang lưu…",
+      saveChanges: "Lưu thay đổi",
+      saveExpense: "Lưu khoản chi",
+    },
+    categories: {
+      food: "Ăn uống",
+      stay: "Lưu trú",
+      transport: "Di chuyển",
+      activities: "Hoạt động",
+      shopping: "Mua sắm",
+    },
+    item: {
+      paid: "đã trả",
+      viewSplit: "Xem cách chia",
+      editExpense: (title) => `Sửa khoản chi ${title}`,
+    },
+    settle: {
+      suggestedTransfers: "Gợi ý chuyển tiền",
+      simplified: (direct, simplified) =>
+        `Rút gọn từ ${direct} khoản nợ trực tiếp còn ${simplified} lần chuyển tiền`,
+      tickHint: "Đánh dấu một khoản khi đã trả.",
+      stamp: (simplified, direct) => `${simplified} lần chuyển, không phải ${direct}`,
+      onlyParties: (from, to) => `Chỉ ${from} hoặc ${to} được đánh dấu khoản này`,
+      markPaid: (from, to, amount) => `Đánh dấu ${from} đã trả ${to} ${amount}`,
+      pays: "trả cho",
+      allPaidUp: "Đã trả hết",
+      allSettled: "Đã thanh toán xong",
+      paidHeading: "Đã trả",
+      payments: (count) => `${count} lần trả`,
+      paidTo: (from, to) => `${from} đã trả ${to}`,
+      markedBy: (name) => `${name} đánh dấu`,
+      undoLabel: (from, to, amount) => `Hoàn tác: ${from} đã trả ${to} ${amount}`,
+      undo: "Hoàn tác",
+      settlementChanged: "Số dư đã thay đổi. Vui lòng kiểm tra lại các khoản chuyển.",
+      paymentGone: "Khoản đã trả này đã được xóa trước đó.",
+      markFailed: "Không đánh dấu được khoản này là đã trả. Hãy thử lại.",
+      undoFailed: "Không hoàn tác được. Hãy thử lại.",
+    },
+    errors: {
+      requestFailed: (status) => `Không thực hiện được yêu cầu (${status}).`,
+      update: "Không cập nhật được chi tiêu.",
+      save: "Không lưu được khoản chi.",
+      remove: "Không xóa được khoản chi.",
+    },
+  },
+);
+
+export type ExpenseText = Shape<typeof expenseMessages.en>;
+
+// Plan 39 J-D6: Vietnamese text for the API error codes this UI can receive. English keeps the
+// server's message (unchanged behaviour); unknown codes keep it in every locale.
+const VI_API_ERRORS: Readonly<Record<string, string>> = {
+  INVALID_SPLIT: "Cách chia chưa hợp lệ. Kiểm tra người cùng chia và số tiền.",
+  INVALID_AMOUNT: "Số tiền chưa hợp lệ.",
+  UNSUPPORTED_EXPENSE_CURRENCY: "Chưa hỗ trợ chi tiêu bằng đơn vị tiền này.",
+  EXPENSE_NOT_FOUND: "Không tìm thấy khoản chi. Có thể khoản chi đã bị xóa.",
+  NOT_RESOURCE_OWNER: "Chỉ người tạo khoản chi mới sửa hoặc xóa được.",
+  FORBIDDEN: "Bạn không có quyền làm việc này.",
+  TRIP_NOT_FOUND: "Không tìm thấy chuyến đi.",
+  AUTH_REQUIRED: "Vui lòng đăng nhập lại.",
+  ACCOUNT_DISABLED: "Tài khoản này đã bị khóa.",
+  VALIDATION_ERROR: "Một số thông tin chưa hợp lệ. Kiểm tra lại rồi thử lại.",
+  RATE_LIMITED: "Bạn thao tác quá nhanh. Đợi một chút rồi thử lại.",
+  INTERNAL_ERROR: "Đã xảy ra lỗi. Vui lòng thử lại.",
+};
+
+/** Client text for an API error: Vietnamese for known codes, otherwise the server's message. */
+export function expenseApiErrorText(
+  locale: Locale,
+  code: string | undefined,
+  message: string,
+): string {
+  if (locale === "en" || !code) return message;
+  return VI_API_ERRORS[code] ?? message;
+}
+
+const PRESET_KEYS = ["food", "stay", "transport", "activities", "shopping"] as const;
+type PresetKey = (typeof PRESET_KEYS)[number];
+
+/** Stored category values the dialog offers as quick picks; these are never translated. */
+export const CATEGORY_PRESETS = ["Food", "Stay", "Transport", "Activities", "Shopping"];
+
+function presetKey(category: string): PresetKey | undefined {
+  const key = category.trim().toLowerCase();
+  if (key === "accommodation") return "stay";
+  return PRESET_KEYS.find((preset) => preset === key);
+}
+
+/**
+ * A stored category as shown to the reader. Display only: the stored value is never changed.
+ * English shows the stored text as before; Vietnamese names the preset categories.
+ */
+export function categoryLabel(locale: Locale, category: string): string {
+  if (locale === "en") return category;
+  const key = presetKey(category);
+  return key ? expenseMessages[locale].categories[key] : category;
+}
+
+/**
+ * Plan 37 H-D3 labels come from the server in English ("{name} (left)", "Former member",
+ * "Traveler"). For Vietnamese, rebuild them: current members from the member list, everyone
+ * else (a former member) from the server's label. English is returned unchanged.
+ */
+export function localizeExpenseNames(
+  locale: Locale,
+  names: Record<string, string>,
+  members: ReadonlyArray<{ userId: string; label: string | null }>,
+): Record<string, string> {
+  if (locale === "en") return names;
+  const t = expenseMessages[locale];
+  const current = new Map(members.map((member) => [member.userId, member.label]));
+  const suffix = " (left)";
+  return Object.fromEntries(
+    Object.entries(names).map(([userId, name]) => {
+      if (current.has(userId)) return [userId, current.get(userId) ?? t.page.traveler];
+      if (name === "Former member") return [userId, t.names.formerMember];
+      if (name.endsWith(suffix)) return [userId, t.names.left(name.slice(0, -suffix.length))];
+      return [userId, name];
+    }),
+  );
+}

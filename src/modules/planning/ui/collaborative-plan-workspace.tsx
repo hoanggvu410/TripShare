@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type * as Y from "yjs";
 
 import { Badge } from "@/shared/ui/badge";
-import { formatCalendarDate } from "@/shared/format/date";
-import { plural } from "@/shared/format/plural";
+import { formatDate } from "@/shared/i18n/format";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import type { PlaceDto } from "@/modules/planning/domain/dto";
 import type { PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-document";
 import { parsePlanTime } from "@/modules/planning/domain/plan-time";
@@ -26,9 +26,10 @@ import {
 } from "@/modules/planning/ui/plan-item-editor";
 import { PlanItemRow, planItemEditButtonId } from "@/modules/planning/ui/plan-item-row";
 import { SavedPlacePicker } from "@/modules/planning/ui/saved-place-picker";
+import { planningMessages } from "@/modules/planning/ui/messages";
 
-export const STOP_REMOVED_MESSAGE = "This stop was removed by someone else.";
-const DAY_REMOVED_MESSAGE = "That day is no longer in the trip. Choose another day.";
+/** English text of the notice; the component shows the current locale's. */
+export const STOP_REMOVED_MESSAGE = planningMessages.en.board.stopRemoved;
 
 /** Plan 38 I-D10: a place created from "Add a new place…", to add to `dayId` (or fill `itemId`'s Edit form). */
 export interface PendingPlaceAddition {
@@ -83,6 +84,9 @@ export function CollaborativePlanWorkspace({
   pendingAddition?: PendingPlaceAddition | null;
   onPendingAdditionHandled?: () => void;
 }) {
+  const locale = useLocale();
+  const t = planningMessages[locale].board;
+  const placeText = planningMessages[locale].workspace;
   const [selectedDayId, setSelectedDayId] = useState<string>();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -95,7 +99,7 @@ export function CollaborativePlanWorkspace({
   const editing = editor ? locateItem(snapshot, editor.itemId) : null;
   if (editor && !editing) {
     setEditor(null);
-    setNotice(STOP_REMOVED_MESSAGE);
+    setNotice(t.stopRemoved);
   } else if (editing && selectedDayId !== editing.dayId) {
     setSelectedDayId(editing.dayId);
   }
@@ -181,9 +185,9 @@ export function CollaborativePlanWorkspace({
     if (!result.ok) {
       if (result.reason === "ITEM_NOT_FOUND") {
         setEditor(null);
-        setNotice(STOP_REMOVED_MESSAGE);
+        setNotice(t.stopRemoved);
       } else {
-        setEditor({ ...current, error: DAY_REMOVED_MESSAGE });
+        setEditor({ ...current, error: t.dayRemoved });
       }
       return;
     }
@@ -200,11 +204,11 @@ export function CollaborativePlanWorkspace({
   }));
 
   return (
-    <section aria-label="Collaborative plan" className="mt-5 space-y-4">
+    <section aria-label={t.section} className="mt-5 space-y-4">
       {canWrite ? (
         <div>
           <label className="block text-sm font-semibold" htmlFor="trip-notes">
-            Trip notes
+            {t.tripNotes}
           </label>
           <textarea
             key={snapshot.notes ?? ""}
@@ -212,7 +216,7 @@ export function CollaborativePlanWorkspace({
             defaultValue={snapshot.notes ?? ""}
             rows={3}
             maxLength={PLAN_NOTES_MAX_LENGTH}
-            placeholder="Tips for the whole trip"
+            placeholder={t.tripNotesPlaceholder}
             onBlur={(event) => setPlanNotes(document, event.target.value)}
             className="mt-1.5 w-full rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] outline-none placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft"
           />
@@ -220,7 +224,7 @@ export function CollaborativePlanWorkspace({
       ) : snapshot.notes ? (
         <section aria-labelledby="trip-notes-heading">
           <h2 id="trip-notes-heading" className="text-sm font-semibold">
-            Trip notes
+            {t.tripNotes}
           </h2>
           <p className="mt-1 whitespace-pre-line text-[0.9375rem] leading-6">{snapshot.notes}</p>
         </section>
@@ -228,15 +232,15 @@ export function CollaborativePlanWorkspace({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[1.375rem] font-extrabold tracking-[-0.02em]">
-            Trip days
+            {t.tripDays}
           </h2>
         </div>
         <Badge variant={canWrite ? "primary" : "neutral"}>
-          {canWrite ? "Collaborative editing" : "View only"}
+          {canWrite ? t.collaborative : t.viewOnly}
         </Badge>
       </div>
       {snapshot.days.length ? (
-        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Choose a day">
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t.chooseDay}>
           {snapshot.days.map((day) => (
             <button
               key={day.id}
@@ -251,20 +255,20 @@ export function CollaborativePlanWorkspace({
               className={`min-h-14 shrink-0 rounded-control px-4 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${selectedDay?.id === day.id ? "bg-foreground text-background" : "bg-surface shadow-[inset_0_0_0_1px_var(--border)] hover:shadow-[inset_0_0_0_1px_var(--border-strong)]"}`}
             >
               <span className="block font-condensed text-lg font-extrabold leading-tight">
-                Day {day.dayIndex}
+                {t.day(day.dayIndex)}
               </span>
               <span
                 className={`block text-xs ${selectedDay?.id === day.id ? "text-background/75" : "text-muted-foreground"}`}
               >
-                {formatCalendarDate(day.date, { year: false })} ·{" "}
-                <span>{plural(day.items.length, "place")}</span>
+                {formatDate(locale, day.date, { year: false })} ·{" "}
+                <span>{placeText.placesCount(day.items.length)}</span>
               </span>
             </button>
           ))}
         </div>
       ) : (
         <p className="rounded-card border-2 border-dashed border-border bg-surface-muted p-5 text-sm text-muted-foreground">
-          No days yet. Check the trip dates.
+          {t.noDays}
         </p>
       )}
       <div>
@@ -288,19 +292,19 @@ export function CollaborativePlanWorkspace({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[1.875rem]">
-                    Day {day.dayIndex}
+                    {t.day(day.dayIndex)}
                   </h3>
-                  <p className="text-sm text-board-muted">{formatCalendarDate(day.date)}</p>
+                  <p className="text-sm text-board-muted">{formatDate(locale, day.date)}</p>
                 </div>
                 <span className="text-sm text-board-muted">
-                  {plural(day.items.length, "place")}
+                  {placeText.placesCount(day.items.length)}
                 </span>
               </div>
               <label
                 className="mt-4 block text-sm font-semibold text-board-muted"
                 htmlFor={`day-notes-${day.id}`}
               >
-                Notes for this day
+                {t.dayNotes}
               </label>
               <textarea
                 key={`${day.id}-${day.notes ?? ""}`}
@@ -353,7 +357,7 @@ export function CollaborativePlanWorkspace({
                         {isEditing && editor ? (
                           <PlanItemEditor
                             itemId={item.id}
-                            placeName={place?.name ?? "deleted place"}
+                            placeName={place?.name ?? t.deletedPlace}
                             draft={editor.draft}
                             onDraftChange={(draft) => setEditor({ ...editor, draft, error: null })}
                             original={editor.original}
@@ -388,12 +392,8 @@ export function CollaborativePlanWorkspace({
                 </ol>
               ) : (
                 <div className="mt-4 rounded-card border-2 border-dashed border-white/20 p-5">
-                  <p className="font-condensed text-2xl font-extrabold">No places yet</p>
-                  {canWrite ? (
-                    <p className="mt-1 text-sm text-board-muted">
-                      Pick a saved place below, or add a new one.
-                    </p>
-                  ) : null}
+                  <p className="font-condensed text-2xl font-extrabold">{t.noPlaces}</p>
+                  {canWrite ? <p className="mt-1 text-sm text-board-muted">{t.pickSaved}</p> : null}
                 </div>
               )}
 
@@ -403,7 +403,7 @@ export function CollaborativePlanWorkspace({
                     className="block text-sm font-semibold text-board-muted"
                     htmlFor={`add-place-${day.id}`}
                   >
-                    Add a place to Day {day.dayIndex}
+                    {t.addPlaceToDay(day.dayIndex)}
                   </label>
                   <div className="mt-1.5">
                     <SavedPlacePicker
@@ -412,7 +412,7 @@ export function CollaborativePlanWorkspace({
                       onSelect={(place) =>
                         addPlanItem(document, day.id, place.id, day.items.length)
                       }
-                      announceSelection={(place) => `Added ${place.name} to Day ${day.dayIndex}.`}
+                      announceSelection={(place) => t.addedToDay(place.name, day.dayIndex)}
                       onAddNew={onRequestNewPlace ? () => onRequestNewPlace(day.id) : undefined}
                     />
                   </div>

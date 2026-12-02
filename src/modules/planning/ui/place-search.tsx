@@ -5,17 +5,20 @@ import { Loader2, MapPin, Search } from "lucide-react";
 
 import { Input } from "@/shared/ui/input";
 import type { PlaceSearchResponseDto, PlaceSearchResultDto } from "@/modules/planning/domain/dto";
+import { planningMessages } from "@/modules/planning/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { cn } from "@/shared/utils";
 
 export const PLACE_SEARCH_DEBOUNCE_MS = 350;
 export const PLACE_SEARCH_MIN_LENGTH = 3;
 const PLACE_SEARCH_MAX_LENGTH = 200;
 
+/** English status texts (tests); the component shows the current locale's. */
 export const PLACE_SEARCH_MESSAGES = {
-  searching: "Searching…",
-  empty: "No matches. Click the map or enter coordinates.",
-  unavailable: "Search is unavailable right now. Click the map or enter coordinates.",
-  failed: "Could not search right now. Click the map or enter coordinates.",
+  searching: planningMessages.en.search.searching,
+  empty: planningMessages.en.search.empty,
+  unavailable: planningMessages.en.search.unavailable,
+  failed: planningMessages.en.search.failed,
 } as const;
 
 type SearchStatus = "idle" | "loading" | "done" | "unavailable" | "failed";
@@ -33,6 +36,7 @@ function isAbortError(error: unknown) {
 }
 
 export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchProps) {
+  const t = useMessages(planningMessages).search;
   const baseId = useId();
   const inputId = `${baseId}-input`;
   const listId = `${baseId}-list`;
@@ -112,7 +116,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
     setValue(result.name);
     setOpen(false);
     setActiveIndex(-1);
-    setAnnouncement(`Filled in ${result.name}. Check the details, then save.`);
+    setAnnouncement(t.filledIn(result.name));
     onSelect(result);
   }
 
@@ -160,25 +164,23 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
     !open || status === "idle"
       ? ""
       : status === "loading"
-        ? PLACE_SEARCH_MESSAGES.searching
+        ? t.searching
         : status === "unavailable"
-          ? PLACE_SEARCH_MESSAGES.unavailable
+          ? t.unavailable
           : status === "failed"
-            ? PLACE_SEARCH_MESSAGES.failed
+            ? t.failed
             : results.length === 0
-              ? PLACE_SEARCH_MESSAGES.empty
+              ? t.empty
               : "";
-  const resultsSummary = expanded
-    ? `${results.length} ${results.length === 1 ? "suggestion" : "suggestions"}. Use the up and down arrows to choose.`
-    : "";
+  const resultsSummary = expanded ? t.summary(results.length) : "";
 
   return (
     <div>
       <label htmlFor={inputId} className="block text-sm font-semibold">
-        Search for a place
+        {t.label}
       </label>
       <p id={hintId} className="mt-0.5 text-[0.8125rem] text-muted-foreground">
-        Pick a result or click the map.
+        {t.hint}
       </p>
       <div className="relative mt-2">
         <Search
@@ -197,7 +199,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
           spellCheck={false}
           autoFocus={autoFocus}
           maxLength={PLACE_SEARCH_MAX_LENGTH}
-          placeholder="e.g. Dragon Bridge, Da Nang…"
+          placeholder={t.placeholder}
           className="h-13 rounded-full pl-11 pr-10 text-base"
           value={value}
           onChange={(event) => {
@@ -231,7 +233,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
 
       {expanded ? (
         <div className="mt-2.5 overflow-hidden rounded-card bg-surface shadow-[inset_0_0_0_1px_var(--border),var(--shadow-card)]">
-          <ul id={listId} role="listbox" aria-label="Place suggestions" className="p-1.5">
+          <ul id={listId} role="listbox" aria-label={t.listLabel} className="p-1.5">
             {results.map((result, index) => (
               <li
                 key={`${result.name}-${result.latitude}-${result.longitude}`}
@@ -263,9 +265,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
               </li>
             ))}
           </ul>
-          <p className="px-4 pb-2.5 pt-1 text-xs text-muted-foreground">
-            Search by Photon · © OpenStreetMap contributors
-          </p>
+          <p className="px-4 pb-2.5 pt-1 text-xs text-muted-foreground">{t.attribution}</p>
         </div>
       ) : null}
 

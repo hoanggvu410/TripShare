@@ -13,6 +13,8 @@ import {
 } from "react-leaflet";
 
 import type { PlaceDto } from "@/modules/planning/domain/dto";
+import { planningMessages } from "@/modules/planning/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { MAP_THEME_STYLES, mapTileLayerOptions, useMapTheme } from "@/shared/ui/map-tiles";
 
 const DEFAULT_CENTER: LatLngExpression = [16.0544, 108.2022];
@@ -125,6 +127,7 @@ export default function PlaceMap({
   onSelect,
   onLocationSelect,
 }: PlaceMapProps) {
+  const t = useMessages(planningMessages).map;
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
   const theme = useMapTheme();
   const tiles = mapTileLayerOptions(theme);
@@ -161,7 +164,7 @@ export default function PlaceMap({
         zoom={places.length ? 12 : 5}
         className="h-full w-full"
         scrollWheelZoom
-        aria-label="Trip places map"
+        aria-label={t.label}
       >
         <TileLayer
           url={tiles.url}
@@ -195,12 +198,12 @@ export default function PlaceMap({
           role="status"
           className="absolute bottom-8 left-3 z-[450] max-w-[17rem] rounded-control border border-border bg-surface px-3 py-2 text-xs text-foreground shadow-card"
         >
-          Map tiles could not load. Check your connection.
+          {t.tilesFailed}
         </p>
       ) : null}
       {routePositions.length > 1 ? (
         <p className="pointer-events-none absolute right-3 top-3 z-[450] w-[calc(100%-5.5rem)] max-w-[15rem] rounded-control border border-border bg-surface/95 px-3 py-2 text-xs text-foreground shadow-card">
-          Lines show stop order, not routes.
+          {t.linesNote}
         </p>
       ) : null}
     </div>

@@ -5,6 +5,12 @@ import { Plus, ReceiptText } from "lucide-react";
 
 import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { ExpenseItem } from "@/modules/expenses/ui/expense-item";
+import {
+  CATEGORY_PRESETS,
+  categoryLabel,
+  expenseApiErrorText,
+  expenseMessages,
+} from "@/modules/expenses/ui/messages";
 import { SettleUp } from "@/modules/expenses/ui/settle-up";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
@@ -21,25 +27,18 @@ import {
 import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 import { LocalTime } from "@/shared/format/local-time";
-import { plural } from "@/shared/format/plural";
-import {
-  currencyFractionDigits,
-  currencyLabel,
-  formatAmount,
-  formatMoney,
-} from "@/shared/money/format-money";
+import { formatAmount, formatMoney } from "@/shared/i18n/format";
+import { useLocale } from "@/shared/i18n/locale-provider";
+import type { Locale } from "@/shared/i18n/locales";
+import { currencyFractionDigits, currencyLabel } from "@/shared/money/format-money";
 import { cn } from "@/shared/utils";
 
 // Category bar colors are theme tokens (UI-02).
 const categoryTones = ["bg-primary-fill", "bg-crab", "bg-yellow", "bg-muted-foreground"];
 
-// Quick picks for the free-text category (UI-02); "Other" opens the text field.
-const CATEGORY_PRESETS = ["Food", "Stay", "Transport", "Activities", "Shopping"];
-const SPLIT_MODES: Array<[ExpenseDto["splitType"], string]> = [
-  ["EQUAL", "Split equally"],
-  ["PERCENTAGE", "By percentage"],
-  ["CUSTOM", "By amount"],
-];
+// Quick picks for the free-text category (UI-02, stored values in `CATEGORY_PRESETS`); "Other"
+// opens the text field.
+const SPLIT_MODES: ExpenseDto["splitType"][] = ["EQUAL", "PERCENTAGE", "CUSTOM"];
 const chipClass =
   "min-h-10 rounded-full px-4 text-[0.9375rem] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 const chipOn = "bg-foreground text-background";
@@ -114,13 +113,14 @@ function formerMembersOf(
   expense: ExpenseDto | null,
   members: ExpenseMemberOption[],
   names: Record<string, string>,
+  formerMember: string,
 ): ExpenseMemberOption[] {
   if (!expense) return [];
   const currentIds = new Set(members.map((member) => member.userId));
   const ids = [expense.paidBy, ...expense.splits.map((split) => split.userId)];
   return [...new Set(ids)]
     .filter((id) => !currentIds.has(id))
-    .map((userId) => ({ userId, name: names[userId] ?? "Former member" }));
+    .map((userId) => ({ userId, name: names[userId] ?? formerMember }));
 }
 
 function editDraft(expense: ExpenseDto): Draft {
@@ -158,9 +158,15 @@ function addCanonicalAmounts(amounts: string[], currency: string): string {
   return precision === 0 ? digits : `${digits.slice(0, -precision)}.${digits.slice(-precision)}`;
 }
 
-async function readApiError(response: Response): Promise<string> {
-  const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-  return body?.error?.message ?? `Could not complete the request (${response.status}).`;
+async function readApiError(response: Response, locale: Locale): Promise<string> {
+  const body = (await response.json().catch(() => null)) as {
+    error?: { code?: string; message?: string };
+  } | null;
+  return expenseApiErrorText(
+    locale,
+    body?.error?.code,
+    body?.error?.message ?? expenseMessages[locale].errors.requestFailed(response.status),
+  );
 }
 
 /** Plan 37 H-D4: the creator, or the OWNER once the creator is no longer a member. */
@@ -188,6 +194,11 @@ export function ExpenseDashboard({
   className,
   ...props
 }: ExpenseDashboardProps) {
+  const locale = useLocale();
+  const messages = expenseMessages[locale];
+  const t = messages.dashboard;
+  const f = messages.form;
+  const formerMember = messages.names.formerMember;
   const [expenses, setExpenses] = React.useState(initialExpenses);
   const [settlement, setSettlement] = React.useState(initialSettlement);
   const [open, setOpen] = React.useState(false);
@@ -203,25 +214,25 @@ export function ExpenseDashboard({
   const sharers = draft.participants.length;
   const equalShare =
     sharers && Number.isFinite(draftAmount) && draftAmount > 0
-      ? formatMoney((draftAmount / sharers).toFixed(precision), currency)
+      ? formatMoney(locale, (draftAmount / sharers).toFixed(precision), currency)
       : "–";
   const splitSum = draft.participants.reduce((sum, id) => sum + (Number(draft.values[id]) || 0), 0);
   const splitSummary =
     sharers === 0
-      ? { label: "Pick at least one person", value: "–" }
+      ? { label: f.pickOne, value: "–" }
       : draft.splitType === "EQUAL"
-        ? { label: `${plural(sharers, "person", "people")} · each pays`, value: equalShare }
+        ? { label: f.eachPays(sharers), value: equalShare }
         : draft.splitType === "PERCENTAGE"
           ? {
-              label: splitSum === 100 ? "Percentages add up" : "Percentages must add up to 100%",
+              label: splitSum === 100 ? f.percentagesOk : f.percentagesBad,
               value: `${splitSum}%`,
             }
           : {
               label:
                 Number.isFinite(draftAmount) && Math.abs(splitSum - draftAmount) < 10 ** -precision
-                  ? "Amounts add up"
-                  : `Amounts must add up to ${draft.amount || "0"}`,
-              value: formatMoney(splitSum.toFixed(precision), currency),
+                  ? f.amountsOk
+                  : f.amountsBad(draft.amount || "0"),
+              value: formatMoney(locale, splitSum.toFixed(precision), currency),
             };
   const [busy, setBusy] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -229,7 +240,7 @@ export function ExpenseDashboard({
   const [pageError, setPageError] = React.useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = React.useState("all");
   const base = `/api/v1/trips/${encodeURIComponent(tripId)}`;
-  const formerMembers = formerMembersOf(editing, members, names);
+  const formerMembers = formerMembersOf(editing, members, names, formerMember);
   const formerPayer = formerMembers.find((member) => member.userId === editing?.paidBy);
   const participantRows = [...members, ...formerMembers];
   const canEdit = (expense: ExpenseDto) =>
@@ -261,13 +272,13 @@ export function ExpenseDashboard({
         fetch(`${base}/expenses`, { cache: "no-store" }),
         fetch(`${base}/settlement`, { cache: "no-store" }),
       ]);
-      if (!expenseResponse.ok) throw new Error(await readApiError(expenseResponse));
-      if (!settlementResponse.ok) throw new Error(await readApiError(settlementResponse));
+      if (!expenseResponse.ok) throw new Error(await readApiError(expenseResponse, locale));
+      if (!settlementResponse.ok) throw new Error(await readApiError(settlementResponse, locale));
       setExpenses((await expenseResponse.json()) as ExpenseDto[]);
       setSettlement((await settlementResponse.json()) as SettlementDto);
       setPageError(null);
     } catch (cause) {
-      setPageError(cause instanceof Error ? cause.message : "Could not update expenses.");
+      setPageError(cause instanceof Error ? cause.message : messages.errors.update);
     } finally {
       setRefreshing(false);
     }
@@ -276,7 +287,7 @@ export function ExpenseDashboard({
     event.preventDefault();
     setError(null);
     if (draft.participants.length === 0) {
-      setError("Select at least one person to share this expense.");
+      setError(f.selectOne);
       return;
     }
     setBusy(true);
@@ -304,7 +315,7 @@ export function ExpenseDashboard({
           }),
         },
       );
-      if (!response.ok) throw new Error(await readApiError(response));
+      if (!response.ok) throw new Error(await readApiError(response, locale));
       // Show the saved expense at once; balances follow when the refresh returns.
       const saved = (await response.json()) as ExpenseDto;
       setExpenses((current) =>
@@ -313,7 +324,7 @@ export function ExpenseDashboard({
       setOpen(false);
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save the expense.");
+      setError(cause instanceof Error ? cause.message : messages.errors.save);
     } finally {
       setBusy(false);
     }
@@ -326,11 +337,11 @@ export function ExpenseDashboard({
       const response = await fetch(`${base}/expenses/${encodeURIComponent(editing.id)}`, {
         method: "DELETE",
       });
-      if (!response.ok) throw new Error(await readApiError(response));
+      if (!response.ok) throw new Error(await readApiError(response, locale));
       setOpen(false);
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete the expense.");
+      setError(cause instanceof Error ? cause.message : messages.errors.remove);
     } finally {
       setBusy(false);
     }
@@ -376,36 +387,36 @@ export function ExpenseDashboard({
         id="expenses-heading"
         className="font-display text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl"
       >
-        Shared expenses
+        {t.heading}
       </h2>
 
       <dl className="mt-6 grid grid-cols-2 rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] lg:grid-cols-3">
         <div className="col-span-2 px-5 py-4 shadow-[inset_0_-1px_0_var(--border)] lg:col-span-1 lg:px-6 lg:py-5 lg:shadow-none">
-          <dt className="text-sm font-semibold text-muted-foreground">Group total</dt>
+          <dt className="text-sm font-semibold text-muted-foreground">{t.groupTotal}</dt>
           <dd className="mt-1.5 font-condensed text-[1.875rem] font-extrabold leading-none lg:text-[2.5rem]">
-            {formatMoney(total, currency)}
+            {formatMoney(locale, total, currency)}
           </dd>
           <dd className="mt-1.5 text-[0.8125rem] text-muted-foreground">
-            {plural(expenses.length, "expense")} recorded
+            {t.recorded(expenses.length)}
           </dd>
           {/* Plan 38 I-D11: the main action sits with the total it changes; no floating
               button, the AI launcher owns the bottom-right corner. The --primary edge is
               the fill colour in light theme and lifts the fill off the dark cell (3:1). */}
           <dd className="mt-4">
             <Button id={addButtonId} size="lg" className="w-full sm:w-auto" onClick={openAdd}>
-              <Plus aria-hidden="true" /> Add expense
+              <Plus aria-hidden="true" /> {t.addExpense}
             </Button>
           </dd>
         </div>
         <div className="px-5 py-4 lg:px-6 lg:py-5 lg:shadow-[inset_1px_0_0_var(--border)]">
-          <dt className="text-sm font-semibold text-muted-foreground">Your share</dt>
+          <dt className="text-sm font-semibold text-muted-foreground">{t.yourShare}</dt>
           <dd className="mt-1.5 font-condensed text-[1.875rem] font-extrabold leading-none lg:text-[2.5rem]">
-            {formatMoney(myShare, currency)}
+            {formatMoney(locale, myShare, currency)}
           </dd>
         </div>
         <div className="px-5 py-4 shadow-[inset_1px_0_0_var(--border)] lg:px-6 lg:py-5">
           <dt className="text-sm font-semibold text-muted-foreground">
-            {myBalance.startsWith("-") ? "You owe" : "You are owed"}
+            {myBalance.startsWith("-") ? t.youOwe : t.youAreOwed}
           </dt>
           <dd
             className={cn(
@@ -413,10 +424,14 @@ export function ExpenseDashboard({
               myBalance.startsWith("-") ? "text-stamp" : "text-primary",
             )}
           >
-            {formatMoney(myBalance.startsWith("-") ? myBalance.slice(1) : myBalance, currency)}
+            {formatMoney(
+              locale,
+              myBalance.startsWith("-") ? myBalance.slice(1) : myBalance,
+              currency,
+            )}
           </dd>
           {myBalance === "0" || myBalance === "0.00" ? (
-            <dd className="mt-1.5 text-[0.8125rem] text-muted-foreground">Everything is settled</dd>
+            <dd className="mt-1.5 text-[0.8125rem] text-muted-foreground">{t.everythingSettled}</dd>
           ) : null}
         </div>
       </dl>
@@ -428,20 +443,20 @@ export function ExpenseDashboard({
         >
           {pageError}{" "}
           <Button variant="ghost" size="sm" onClick={refresh}>
-            Try again
+            {t.retry}
           </Button>
         </p>
       ) : null}
       {refreshing ? (
         <p role="status" className="mt-4 text-sm text-muted-foreground">
-          Updating expenses…
+          {t.updating}
         </p>
       ) : null}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)]">
         <aside
           className="grid content-start gap-6 lg:col-start-2 lg:row-start-1"
-          aria-label="Balances and suggested transfers"
+          aria-label={t.balancesAside}
         >
           <SettleUp
             tripId={tripId}
@@ -458,25 +473,21 @@ export function ExpenseDashboard({
                   id="group-balances-heading"
                   className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]"
                 >
-                  Group balances
+                  {t.groupBalances}
                 </h3>
                 <span className="text-sm text-muted-foreground">
-                  {plural(settlement.balances.length, "person", "people")}
+                  {t.people(settlement.balances.length)}
                 </span>
               </div>
               <ul className="divide-y divide-border">
                 {settlement.balances.map(({ userId, balance }) => (
                   <li key={userId} className="flex items-center gap-3 px-5 py-3.5">
-                    <Avatar
-                      name={names[userId] ?? "Former member"}
-                      seed={userId}
-                      aria-hidden="true"
-                    />
+                    <Avatar name={names[userId] ?? formerMember} seed={userId} aria-hidden="true" />
                     <div className="min-w-0 flex-1 font-bold">
-                      {names[userId] ?? "Former member"}
+                      {names[userId] ?? formerMember}
                       {userId === currentUserId ? (
                         <Badge variant="primary" className="ml-2">
-                          You
+                          {t.you}
                         </Badge>
                       ) : null}
                     </div>
@@ -491,14 +502,14 @@ export function ExpenseDashboard({
                               : "text-primary",
                         )}
                       >
-                        {formatMoney(balance, currency)}
+                        {formatMoney(locale, balance, currency)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {balance.startsWith("-")
-                          ? "Owes"
+                          ? t.owes
                           : balance === "0" || balance === "0.00"
-                            ? "Settled"
-                            : "Is owed"}
+                            ? t.settled
+                            : t.isOwed}
                       </p>
                     </div>
                   </li>
@@ -512,7 +523,7 @@ export function ExpenseDashboard({
                 id="spending-category-heading"
                 className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]"
               >
-                Spending by category
+                {t.spendingByCategory}
               </h3>
               {categoryTotals.length ? (
                 <>
@@ -538,16 +549,16 @@ export function ExpenseDashboard({
                             categoryTones[index % categoryTones.length],
                           )}
                         />
-                        <span className="truncate">{category}</span>
+                        <span className="truncate">{categoryLabel(locale, category)}</span>
                         <span className="ml-auto font-condensed text-lg font-extrabold text-foreground">
-                          {formatMoney(amount, currency)}
+                          {formatMoney(locale, amount, currency)}
                         </span>
                       </li>
                     ))}
                   </ul>
                 </>
               ) : (
-                <p className="mt-3 text-sm text-muted-foreground">No categories yet</p>
+                <p className="mt-3 text-sm text-muted-foreground">{t.noCategories}</p>
               )}
             </section>
           </Card>
@@ -555,16 +566,19 @@ export function ExpenseDashboard({
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className="mb-4">
             <h3 className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]">
-              Expenses
+              {t.expensesHeading}
             </h3>
             <div
               role="group"
-              aria-label="Filter by category"
+              aria-label={t.filterByCategory}
               className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
             >
               {[
-                { value: "all", label: `All (${expenses.length})` },
-                ...categories.map((category) => ({ value: category, label: category })),
+                { value: "all", label: t.all(expenses.length) },
+                ...categories.map((category) => ({
+                  value: category,
+                  label: categoryLabel(locale, category),
+                })),
               ].map(({ value, label }) => (
                 <button
                   key={value}
@@ -589,28 +603,32 @@ export function ExpenseDashboard({
                 <ExpenseItem
                   key={expense.id}
                   title={expense.description}
-                  category={expense.category ?? undefined}
+                  category={expense.category ? categoryLabel(locale, expense.category) : undefined}
                   icon={expenseCategoryIcon(expense.category)}
                   date={<LocalTime value={expense.expenseDate} />}
-                  paidBy={names[expense.paidBy] ?? "Former member"}
-                  amount={formatAmount(expense.amount)}
+                  paidBy={names[expense.paidBy] ?? formerMember}
+                  amount={formatAmount(locale, expense.amount)}
                   currency={currencyLabel(currency)}
-                  splitSummary={`${expense.splitType === "EQUAL" ? "Split equally" : expense.splitType === "PERCENTAGE" ? "By percentage" : "By amount"} · ${plural(expense.splits.length, "person", "people")}`}
+                  splitSummary={t.splitSummary(
+                    f.splitModes[expense.splitType],
+                    expense.splits.length,
+                  )}
                   splitDetails={
                     <ul className="mt-2 grid gap-1.5">
                       {expense.splits.map((split) => (
                         <li key={split.userId} className="flex justify-between gap-3 text-sm">
                           <span className="min-w-0 truncate">
-                            {names[split.userId] ?? "Former member"}
+                            {names[split.userId] ?? formerMember}
                           </span>
                           <span className="shrink-0 font-semibold tabular-nums">
-                            {formatMoney(split.amount, currency)}
+                            {formatMoney(locale, split.amount, currency)}
                           </span>
                         </li>
                       ))}
                     </ul>
                   }
                   canEdit={canEdit(expense)}
+                  locale={locale}
                   onMenu={canEdit(expense) ? () => openEdit(expense) : undefined}
                 />
               ))}
@@ -622,10 +640,12 @@ export function ExpenseDashboard({
             >
               <ReceiptText className="size-8 text-muted-foreground" aria-hidden="true" />
               <h3 className="mt-4 text-lg font-bold">
-                {expenses.length ? "No expenses in this category" : "No expenses yet"}
+                {expenses.length ? t.emptyInCategory : t.emptyNone}
               </h3>
               {expenses.length ? (
-                <p className="mt-2 max-w-sm text-sm text-muted-foreground">Try another category.</p>
+                <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                  {t.tryAnotherCategory}
+                </p>
               ) : (
                 <Button
                   id={emptyAddId}
@@ -636,7 +656,7 @@ export function ExpenseDashboard({
                     openAdd();
                   }}
                 >
-                  <Plus aria-hidden="true" /> Add the first expense
+                  <Plus aria-hidden="true" /> {t.addFirst}
                 </Button>
               )}
             </Card>
@@ -657,23 +677,23 @@ export function ExpenseDashboard({
           }}
         >
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit expense" : "Add expense"}</DialogTitle>
-            <DialogDescription>Who paid and how to split it.</DialogDescription>
+            <DialogTitle>{editing ? f.editTitle : f.addTitle}</DialogTitle>
+            <DialogDescription>{f.description}</DialogDescription>
           </DialogHeader>
           <form id="expense-form" onSubmit={save} className="grid gap-4">
             <label className="grid gap-1.5 text-sm font-semibold">
-              Expense
+              {f.expense}
               <Input
                 required
                 maxLength={2000}
-                placeholder="For example: Two nights at a homestay"
+                placeholder={f.expensePlaceholder}
                 value={draft.description}
                 onChange={(event) => setDraft({ ...draft, description: event.target.value })}
               />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold">
-                Amount ({currencyLabel(currency)})
+                {f.amount(currencyLabel(currency))}
                 <Input
                   required
                   inputMode="decimal"
@@ -683,7 +703,7 @@ export function ExpenseDashboard({
                 />
               </label>
               <div className="grid gap-1.5 text-sm font-semibold">
-                <label htmlFor="expense-paid-by">Paid by</label>
+                <label htmlFor="expense-paid-by">{f.paidBy}</label>
                 <select
                   id="expense-paid-by"
                   className="h-16 rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-[0.9375rem] font-semibold focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-soft"
@@ -692,7 +712,7 @@ export function ExpenseDashboard({
                 >
                   {members.map((member) => (
                     <option key={member.userId} value={member.userId}>
-                      {member.userId === currentUserId ? `${member.name} (you)` : member.name}
+                      {member.userId === currentUserId ? f.youSuffix(member.name) : member.name}
                     </option>
                   ))}
                   {formerPayer ? (
@@ -702,7 +722,7 @@ export function ExpenseDashboard({
               </div>
             </div>
             <label className="grid gap-1.5 text-sm font-semibold">
-              Date and time
+              {f.dateTime}
               <Input
                 required
                 type="datetime-local"
@@ -712,7 +732,7 @@ export function ExpenseDashboard({
             </label>
             <div className="grid gap-2">
               <span id="expense-category-label" className="text-sm font-semibold">
-                Category <span className="font-medium text-muted-foreground">(optional)</span>
+                {f.category} <span className="font-medium text-muted-foreground">{f.optional}</span>
               </span>
               <div
                 role="group"
@@ -732,7 +752,7 @@ export function ExpenseDashboard({
                       }}
                       className={cn(chipClass, selected ? chipOn : chipOff)}
                     >
-                      {preset}
+                      {categoryLabel(locale, preset)}
                     </button>
                   );
                 })}
@@ -745,13 +765,13 @@ export function ExpenseDashboard({
                   }}
                   className={cn(chipClass, showOtherCategory ? chipOn : chipOff)}
                 >
-                  Other
+                  {f.other}
                 </button>
               </div>
               {showOtherCategory ? (
                 <Input
-                  aria-label="Other category"
-                  placeholder="Name the category"
+                  aria-label={f.otherCategory}
+                  placeholder={f.otherPlaceholder}
                   value={draft.category}
                   maxLength={100}
                   onChange={(event) => setDraft({ ...draft, category: event.target.value })}
@@ -760,14 +780,14 @@ export function ExpenseDashboard({
             </div>
             <div className="grid gap-2">
               <span id="expense-split-method-label" className="text-sm font-semibold">
-                Split method
+                {f.splitMethod}
               </span>
               <div
                 role="radiogroup"
                 aria-labelledby="expense-split-method-label"
                 className="inline-flex w-fit flex-wrap gap-1 rounded-control bg-surface-muted p-1"
               >
-                {SPLIT_MODES.map(([value, label]) => (
+                {SPLIT_MODES.map((value) => (
                   <button
                     key={value}
                     type="button"
@@ -781,7 +801,7 @@ export function ExpenseDashboard({
                         : "text-secondary-foreground hover:text-foreground",
                     )}
                   >
-                    {label}
+                    {f.splitModes[value]}
                   </button>
                 ))}
               </div>
@@ -790,7 +810,7 @@ export function ExpenseDashboard({
                 both defeat `truncate` on long names such as "{name} (left)" and push the rows past
                 the dialog at 390 px. grid-cols-1 is minmax(0, 1fr). */}
             <fieldset className="grid min-w-0 grid-cols-1">
-              <legend className="mb-1 text-sm font-semibold">People sharing this expense</legend>
+              <legend className="mb-1 text-sm font-semibold">{f.peopleSharing}</legend>
               {participantRows.map((member) => {
                 const selected = draft.participants.includes(member.userId);
                 return (
@@ -822,7 +842,11 @@ export function ExpenseDashboard({
                     </label>
                     {selected && draft.splitType !== "EQUAL" ? (
                       <Input
-                        aria-label={`${draft.splitType === "PERCENTAGE" ? "Percentage" : "Amount"} for ${member.name}`}
+                        aria-label={
+                          draft.splitType === "PERCENTAGE"
+                            ? f.percentageFor(member.name)
+                            : f.amountFor(member.name)
+                        }
                         className="h-10 w-32 text-right"
                         required
                         inputMode="decimal"
@@ -842,7 +866,7 @@ export function ExpenseDashboard({
                           selected ? "text-foreground" : "text-muted-foreground",
                         )}
                       >
-                        {selected ? equalShare : "Not sharing"}
+                        {selected ? equalShare : f.notSharing}
                       </span>
                     )}
                   </div>
@@ -865,14 +889,14 @@ export function ExpenseDashboard({
           <DialogFooter>
             {editing ? (
               <Button variant="destructive" type="button" onClick={remove} disabled={busy}>
-                Delete expense
+                {f.deleteExpense}
               </Button>
             ) : null}
             <Button variant="ghost" type="button" onClick={() => setOpen(false)} disabled={busy}>
-              Cancel
+              {f.cancel}
             </Button>
             <Button type="submit" form="expense-form" size="lg" disabled={busy}>
-              {busy ? "Saving…" : editing ? "Save changes" : "Save expense"}
+              {busy ? f.saving : editing ? f.saveChanges : f.saveExpense}
             </Button>
           </DialogFooter>
         </DialogContent>

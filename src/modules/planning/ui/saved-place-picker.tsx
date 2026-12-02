@@ -4,10 +4,12 @@ import { useEffect, useId, useState } from "react";
 import { ChevronDown, MapPin, Plus, Search } from "lucide-react";
 
 import type { PlaceDto } from "@/modules/planning/domain/dto";
+import { planningMessages } from "@/modules/planning/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { cn } from "@/shared/utils";
 
-/** Plan 38 I-D10: the last option of every saved-place picker. */
-export const ADD_NEW_PLACE_LABEL = "Add a new place…";
+/** Plan 38 I-D10: the last option of every saved-place picker (English; shown per locale). */
+export const ADD_NEW_PLACE_LABEL = planningMessages.en.picker.addNew;
 
 /** Case- and accent-insensitive text for matching ("ho hoan" finds "Hồ Hoàn Kiếm"). */
 export function searchText(value: string): string {
@@ -34,7 +36,7 @@ export interface SavedPlacePickerProps {
   onSelect: (place: PlaceDto) => void;
   /** Shows the last option, "Add a new place…". */
   onAddNew?: () => void;
-  /** What a screen reader hears after a pick; defaults to "Selected {name}." */
+  /** What a screen reader hears after a pick; defaults to "Selected {name}." in the locale. */
   announceSelection?: (place: PlaceDto) => string;
   placeholder?: string;
   autoFocus?: boolean;
@@ -49,12 +51,13 @@ export function SavedPlacePicker({
   value,
   onSelect,
   onAddNew,
-  announceSelection = (place) => `Selected ${place.name}.`,
-  placeholder = "Search saved places",
+  announceSelection,
+  placeholder,
   autoFocus,
   inputRef,
   "aria-describedby": describedBy,
 }: SavedPlacePickerProps) {
+  const t = useMessages(planningMessages).picker;
   const baseId = useId();
   const listId = `${baseId}-list`;
   const holdsValue = value !== undefined;
@@ -101,7 +104,9 @@ export function SavedPlacePicker({
       onAddNew?.();
       return;
     }
-    setAnnouncement(announceSelection(option.place));
+    setAnnouncement(
+      announceSelection ? announceSelection(option.place) : t.selected(option.place.name),
+    );
     onSelect(option.place);
   }
 
@@ -149,14 +154,14 @@ export function SavedPlacePicker({
     }
   }
 
-  const noMatch = query && matches.length === 0 ? `No saved place matches “${text.trim()}”.` : "";
+  const noMatch = query && matches.length === 0 ? t.noMatch(text.trim()) : "";
   const status = !open
     ? announcement
     : noMatch
       ? noMatch
       : options.length === 0
-        ? "No saved places yet."
-        : `${matches.length} ${matches.length === 1 ? "place" : "places"}. Use the up and down arrows to choose.`;
+        ? t.noSaved
+        : t.count(matches.length);
 
   return (
     <div className="relative">
@@ -176,7 +181,9 @@ export function SavedPlacePicker({
         autoComplete="off"
         spellCheck={false}
         autoFocus={autoFocus}
-        placeholder={holdsValue && !selected && !typing ? "Choose a saved place" : placeholder}
+        placeholder={
+          holdsValue && !selected && !typing ? t.choosePlaceholder : (placeholder ?? t.placeholder)
+        }
         value={shownText}
         onChange={(event) => {
           const next = event.target.value;
@@ -202,7 +209,7 @@ export function SavedPlacePicker({
       <button
         type="button"
         tabIndex={-1}
-        aria-label="Show saved places"
+        aria-label={t.showSaved}
         aria-controls={listId}
         aria-expanded={expanded}
         // Keep focus in the input, as the combobox pattern expects.
@@ -235,7 +242,7 @@ export function SavedPlacePicker({
             <ul
               id={listId}
               role="listbox"
-              aria-label="Saved places"
+              aria-label={t.listLabel}
               className="max-h-72 overflow-y-auto overscroll-contain p-1.5"
             >
               {options.map((option, index) => {
@@ -267,7 +274,7 @@ export function SavedPlacePicker({
                     {isNew ? (
                       <>
                         <Plus aria-hidden className="size-4 shrink-0 text-board-accent" />
-                        <span>{ADD_NEW_PLACE_LABEL}</span>
+                        <span>{t.addNew}</span>
                       </>
                     ) : (
                       <>

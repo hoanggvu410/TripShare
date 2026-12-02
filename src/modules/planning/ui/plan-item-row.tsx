@@ -5,6 +5,8 @@ import { GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import type { PlanItem } from "@/modules/collaboration/domain/yjs-document";
 import type { PlaceDto } from "@/modules/planning/domain/dto";
 import type { PlanItemEditorFocus } from "@/modules/planning/ui/plan-item-editor";
+import { planningMessages } from "@/modules/planning/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 
@@ -37,7 +39,8 @@ export function PlanItemRow({
   onEdit?: (focus: PlanItemEditorFocus) => void;
   onRemove?: () => void;
 }) {
-  const name = place?.name ?? "Deleted place";
+  const t = useMessages(planningMessages).row;
+  const name = place?.name ?? t.deletedPlace;
   const editable = canWrite && Boolean(onEdit);
 
   return (
@@ -45,7 +48,7 @@ export function PlanItemRow({
       {editable ? (
         <span
           className="hidden size-11 shrink-0 cursor-grab items-center justify-center rounded-control text-board-muted pointer-fine:flex"
-          title="Drag to reorder"
+          title={t.dragToReorder}
         >
           <GripVertical className="size-5" aria-hidden />
         </span>
@@ -57,7 +60,7 @@ export function PlanItemRow({
               <button
                 type="button"
                 onClick={() => onEdit?.("time")}
-                aria-label={`${item.startTime}, change time for ${name}`}
+                aria-label={t.changeTime(item.startTime, name)}
                 className="-ml-2 inline-flex min-h-11 items-center rounded-control px-2 outline-none transition-colors hover:bg-board-raised focus-visible:ring-2 focus-visible:ring-board-accent"
               >
                 <time className="font-condensed text-lg font-extrabold tabular-nums tracking-[0.04em] text-board-accent">
@@ -68,11 +71,11 @@ export function PlanItemRow({
               <button
                 type="button"
                 onClick={() => onEdit?.("time")}
-                aria-label={`Add time for ${name}`}
+                aria-label={t.addTimeFor(name)}
                 className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-sm font-semibold text-board-chip-foreground outline-none transition-colors hover:bg-board-raised hover:text-board-foreground focus-visible:ring-2 focus-visible:ring-board-accent"
               >
                 <Plus aria-hidden className="size-4" />
-                Add time
+                {t.addTime}
               </button>
             )}
             <div className="flex shrink-0 items-center gap-1">
@@ -81,18 +84,18 @@ export function PlanItemRow({
                 type="button"
                 variant="ghost"
                 className={cn(boardButton, "px-3")}
-                aria-label={`Edit ${name}`}
+                aria-label={t.editPlace(name)}
                 onClick={() => onEdit?.("place")}
               >
                 <Pencil aria-hidden />
-                Edit
+                {t.edit}
               </Button>
               <Button
                 type="button"
                 size="icon"
                 variant="ghost"
                 className={boardButton}
-                aria-label={`Remove ${place?.name ?? "deleted place"} from day ${dayIndex}`}
+                aria-label={t.removeFromDay(place?.name ?? t.deletedPlaceLower, dayIndex)}
                 onClick={onRemove}
               >
                 <Trash2 aria-hidden />
@@ -115,11 +118,11 @@ export function PlanItemRow({
           </button>
         ) : (
           <p className="font-condensed text-2xl font-extrabold leading-tight text-board-muted">
-            Deleted place
+            {t.deletedPlace}
           </p>
         )}
         <p className="text-[0.8125rem] text-board-muted">
-          {place ? (place.category ?? place.address ?? "Saved place") : "Removed from the trip"}
+          {place ? (place.category ?? place.address ?? t.savedPlace) : t.removedFromTrip}
         </p>
         {item.notes ? (
           <p className="mt-1.5 max-w-prose whitespace-pre-line text-sm leading-6 text-board-foreground">

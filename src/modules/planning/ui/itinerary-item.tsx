@@ -1,6 +1,8 @@
 import * as React from "react";
 import { Clock3, GripVertical, MoreHorizontal, type LucideIcon } from "lucide-react";
 
+import { planningMessages } from "@/modules/planning/ui/messages";
+import type { Locale } from "@/shared/i18n/locales";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -19,6 +21,8 @@ export interface ItineraryItemProps extends React.HTMLAttributes<HTMLDivElement>
   readOnly?: boolean;
   canDrag?: boolean;
   onMenu?: () => void;
+  /** Server-safe: no context read, so the ui-kit page can render it without a provider. */
+  locale?: Locale;
 }
 
 export function ItineraryItem({
@@ -34,9 +38,11 @@ export function ItineraryItem({
   readOnly = false,
   canDrag = false,
   onMenu,
+  locale = "en",
   className,
   ...props
 }: ItineraryItemProps) {
+  const t = planningMessages[locale].itinerary;
   return (
     <Card
       variant="interactive"
@@ -54,7 +60,7 @@ export function ItineraryItem({
           <button
             type="button"
             className="cursor-grab rounded-control p-1 text-muted-foreground outline-none hover:bg-surface-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
-            aria-label={`Reorder ${title}`}
+            aria-label={t.reorder(title)}
           >
             <GripVertical className="size-4" aria-hidden="true" />
           </button>
@@ -83,7 +89,7 @@ export function ItineraryItem({
         size="icon-sm"
         onClick={onMenu}
         disabled={readOnly && !onMenu}
-        aria-label={`More actions for ${title}`}
+        aria-label={t.moreActions(title)}
       >
         <MoreHorizontal aria-hidden="true" />
       </Button>

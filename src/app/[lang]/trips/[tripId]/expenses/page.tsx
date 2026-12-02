@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ExpenseDashboard } from "@/modules/expenses/ui/expense-dashboard";
+import { expenseMessages, localizeExpenseNames } from "@/modules/expenses/ui/messages";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
@@ -10,20 +11,24 @@ import {
 } from "@/app/[lang]/trips/[tripId]/_components/workspace/trip-workspace-shell";
 import { loadTripWorkspaceCounts } from "@/app/[lang]/trips/[tripId]/_components/workspace/workspace-counts";
 import { Card } from "@/shared/ui/card";
-import { formatCalendarRange } from "@/shared/format/date";
+import { formatDateRange } from "@/shared/i18n/format";
+import { toLocale } from "@/shared/i18n/locales";
 import { currencyPrecision } from "@/modules/expenses/domain/money";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { getExpenseDisplayNames, listExpenses, getSettlement } from "@/modules/expenses/server";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
-export const metadata: Metadata = { title: "Expenses · TripShare" };
+type ExpensesPageParams = { params: Promise<{ lang: string; tripId: string }> };
 
-export default async function TripExpensesPage({
-  params,
-}: {
-  params: Promise<{ tripId: string }>;
-}) {
-  const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+export async function generateMetadata({ params }: ExpensesPageParams): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: expenseMessages[toLocale(lang)].page.metaTitle };
+}
+
+export default async function TripExpensesPage({ params }: ExpensesPageParams) {
+  const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+  const locale = toLocale(lang);
+  const t = expenseMessages[locale].page;
   const [trip, members] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
@@ -57,7 +62,7 @@ export default async function TripExpensesPage({
           ]),
         ]
       : [];
-  const [names, counts] = await Promise.all([
+  const [serverNames, counts] = await Promise.all([
     getExpenseDisplayNames(user.id, tripId, referencedIds),
     loadTripWorkspaceCounts(
       user.id,
@@ -65,6 +70,11 @@ export default async function TripExpensesPage({
       { expenses, members },
     ),
   ]);
+  const names = localizeExpenseNames(
+    locale,
+    serverNames,
+    members.map((member) => ({ userId: member.userId, label: member.nickname ?? member.name })),
+  );
 
   return (
     <>
@@ -72,7 +82,7 @@ export default async function TripExpensesPage({
         activeHref={routeBase}
         newTripHref="/trips/new"
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? t.traveler, avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
         <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
@@ -81,9 +91,9 @@ export default async function TripExpensesPage({
           showBackLink={false}
           title={trip.name}
           destination={trip.destination}
-          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
+          dateRange={formatDateRange(locale, trip.startDate, trip.endDate)}
           members={members.map((member) => ({
-            name: member.nickname ?? member.name ?? "Member",
+            name: member.nickname ?? member.name ?? t.member,
             seed: member.userId,
             src: member.image ?? undefined,
           }))}
@@ -97,7 +107,7 @@ export default async function TripExpensesPage({
             currency={trip.currency}
             members={members.map((member) => ({
               userId: member.userId,
-              name: member.nickname ?? member.name ?? "Member",
+              name: member.nickname ?? member.name ?? t.member,
             }))}
             names={names}
             initialExpenses={expenses}
@@ -105,12 +115,8 @@ export default async function TripExpensesPage({
           />
         ) : (
           <Card className="mt-7" role="status">
-            <h2 className="font-display text-xl font-bold">
-              Expenses in {trip.currency} are not supported yet
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              The owner can change the trip currency.
-            </p>
+            <h2 className="font-display text-xl font-bold">{t.unsupportedTitle(trip.currency)}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{t.unsupportedBody}</p>
           </Card>
         )}
       </PageContainer>
