@@ -16,6 +16,12 @@ vi.mock("next/navigation", () => ({
 }));
 
 import DiscoverPage from "@/app/[lang]/discover/page";
+import DiscoverError from "@/app/[lang]/discover/error";
+import DiscoverLoading from "@/app/[lang]/discover/loading";
+import { generateMetadata } from "@/app/[lang]/discover/page";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const EN = Promise.resolve({ lang: "en" });
 
@@ -185,5 +191,45 @@ describe("DiscoverPage", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("Filters couldn't be applied");
     expect(listPublicPlans).not.toHaveBeenCalled();
+  });
+});
+
+describe("DiscoverPage in Vietnamese (Wave J)", () => {
+  it("translates the metadata, the page and the invalid filter state", async () => {
+    const VI = Promise.resolve({ lang: "vi" });
+    expect(await generateMetadata({ params: VI })).toEqual({
+      title: "Khám phá lịch trình · TripShare",
+      description: "Tìm lịch trình do cộng đồng TripShare chia sẻ.",
+    });
+
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        {await DiscoverPage({ params: VI, searchParams: Promise.resolve({ durationDays: "0" }) })}
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Đi đâu tiếp đây?" })).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("Không áp dụng được bộ lọc");
+    expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute("href", "/discover");
+    expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
+  });
+
+  it("translates the loading and error states", () => {
+    const { container, unmount } = render(
+      <LocaleProvider locale="vi">
+        <DiscoverLoading />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Đang tìm lịch trình" })).toBeVisible();
+    expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
+    unmount();
+
+    const error = render(
+      <LocaleProvider locale="vi">
+        <DiscoverError reset={() => {}} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Không tải được lịch trình" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeVisible();
+    expect(findEnglishLeft(error.container, [exploreMessages])).toEqual([]);
   });
 });
