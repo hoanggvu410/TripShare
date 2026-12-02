@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
+import { planningMessages } from "@/modules/planning/ui/messages";
 import { PlanPlaceWorkspace } from "@/modules/planning/ui/plan-place-workspace";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
-import { formatCalendarRange } from "@/shared/format/date";
+import { formatDateRange } from "@/shared/i18n/format";
+import { toLocale } from "@/shared/i18n/locales";
 import {
   TripWorkspaceTabs,
   TripWorkspaceTopBar,
@@ -14,10 +16,17 @@ import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
 
-export const metadata: Metadata = { title: "Plan · TripShare" };
+type PlanPageParams = { params: Promise<{ lang: string; tripId: string }> };
 
-export default async function TripPlanPage({ params }: { params: Promise<{ tripId: string }> }) {
-  const [{ tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+export async function generateMetadata({ params }: PlanPageParams): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: planningMessages[toLocale(lang)].page.metaTitle };
+}
+
+export default async function TripPlanPage({ params }: PlanPageParams) {
+  const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
+  const locale = toLocale(lang);
+  const t = planningMessages[locale].page;
   const [trip, members, places, itinerary] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
@@ -38,7 +47,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
         activeHref={routeBase}
         newTripHref="/trips/new"
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{ id: user.id, name: user.name ?? t.traveler, avatarUrl: user.image ?? undefined }}
       />
       <PageContainer as="main" className="pb-16">
         <TripWorkspaceTopBar tripId={tripId} trip={trip} className="pt-5" />
@@ -47,9 +56,9 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
           showBackLink={false}
           title={trip.name}
           destination={trip.destination}
-          dateRange={formatCalendarRange(trip.startDate, trip.endDate)}
+          dateRange={formatDateRange(locale, trip.startDate, trip.endDate)}
           members={members.map((member) => ({
-            name: member.nickname ?? member.name ?? "Traveler",
+            name: member.nickname ?? member.name ?? t.traveler,
             seed: member.userId,
             src: member.image ?? undefined,
           }))}

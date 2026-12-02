@@ -7,6 +7,8 @@ import type {
   DestinationSuggestionDto,
   DestinationSuggestResponseDto,
 } from "@/modules/planning/domain/dto";
+import { planningMessages } from "@/modules/planning/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/utils";
 
@@ -18,10 +20,11 @@ export const DESTINATION_SUGGEST_MIN_LENGTH = 2;
 export const DESTINATION_SUGGEST_MAX_LENGTH = 80;
 const MAX_SUGGESTIONS = 5;
 
+/** English status texts (tests); the component shows the current locale's. */
 export const DESTINATION_SUGGEST_MESSAGES = {
-  searching: "Looking for places…",
-  empty: "No suggestions. You can keep what you typed.",
-  unavailable: "Suggestions unavailable. You can keep typing the destination.",
+  searching: planningMessages.en.destination.searching,
+  empty: planningMessages.en.destination.empty,
+  unavailable: planningMessages.en.destination.unavailable,
 } as const;
 
 type SuggestStatus = "idle" | "loading" | "done" | "unavailable";
@@ -79,6 +82,7 @@ export function DestinationCombobox({
   autoFocus,
   className,
 }: DestinationComboboxProps) {
+  const t = useMessages(planningMessages).destination;
   const baseId = useId();
   const inputId = id ?? `${baseId}-input`;
   const listId = `${baseId}-list`;
@@ -156,7 +160,7 @@ export function DestinationCombobox({
     setText(suggestion.name, suggestion);
     setOpen(false);
     setActiveIndex(-1);
-    setAnnouncement(`Selected ${suggestion.label || suggestion.name}.`);
+    setAnnouncement(t.selected(suggestion.label || suggestion.name));
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -207,15 +211,13 @@ export function DestinationCombobox({
       : status === "loading"
         ? results.length
           ? ""
-          : DESTINATION_SUGGEST_MESSAGES.searching
+          : t.searching
         : status === "unavailable"
-          ? DESTINATION_SUGGEST_MESSAGES.unavailable
+          ? t.unavailable
           : results.length === 0
-            ? DESTINATION_SUGGEST_MESSAGES.empty
+            ? t.empty
             : "";
-  const resultsSummary = expanded
-    ? `${results.length} ${results.length === 1 ? "suggestion" : "suggestions"}. Use the up and down arrows to choose.`
-    : "";
+  const resultsSummary = expanded ? t.summary(results.length) : "";
 
   return (
     <div className={cn("relative", className)}>
@@ -274,7 +276,7 @@ export function DestinationCombobox({
       {expanded ? (
         // Floats over the fields below so the form does not jump while typing.
         <div className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-card bg-surface shadow-[inset_0_0_0_1px_var(--border),var(--shadow-card)]">
-          <ul id={listId} role="listbox" aria-label="Suggestions" className="p-1.5">
+          <ul id={listId} role="listbox" aria-label={t.listLabel} className="p-1.5">
             {results.map((suggestion, index) => (
               <li
                 key={`${suggestion.label}-${suggestion.latitude}-${suggestion.longitude}`}
@@ -297,7 +299,7 @@ export function DestinationCombobox({
             ))}
           </ul>
           <p className="px-4 pb-2.5 pt-1 text-xs font-normal text-muted-foreground">
-            Search by Photon · © OpenStreetMap contributors
+            {t.attribution}
           </p>
         </div>
       ) : null}
