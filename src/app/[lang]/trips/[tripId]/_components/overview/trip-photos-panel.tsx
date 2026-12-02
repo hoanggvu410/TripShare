@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { ImageIcon, Plus } from "lucide-react";
 
 import { TRIP_PHOTO_MAX_COUNT, type TripPhotoDto } from "@/modules/trips/domain/photos";
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
 import { TripPhotosDialog } from "@/modules/trips/ui/photos/trip-photos-dialog";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 import { PhotoStack } from "@/shared/ui/photo-stack";
 
@@ -35,6 +37,7 @@ export function TripPhotosPanel({
   uploadsEnabled,
 }: TripPhotosPanelProps) {
   const router = useRouter();
+  const t = useMessages(tripPagesMessages).photosPanel;
   const [photos, setPhotosState] = React.useState(initialPhotos);
   // The ticket thumbnail above is rendered on the server from the first photo: when the dialog
   // closes after a change, ask the page to render again so it shows the new cover.
@@ -83,10 +86,10 @@ export function TripPhotosPanel({
           <ImageIcon aria-hidden="true" className="size-8 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
             <h2 id={headingId} className="font-display text-xl font-extrabold tracking-tight">
-              Add photos from this trip
+              {t.emptyTitle}
             </h2>
             <p className="mt-1 text-sm text-secondary-foreground">
-              Keep the memories. They show up as a stack on the shared plan.
+              {t.emptyBody}
             </p>
           </div>
           <Button
@@ -98,7 +101,7 @@ export function TripPhotosPanel({
             }}
           >
             <Plus aria-hidden="true" />
-            Add photos
+            {t.addPhotos}
           </Button>
         </article>
         {dialog}
@@ -112,7 +115,7 @@ export function TripPhotosPanel({
         <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-8">
           <PhotoStack
             photos={photos}
-            label={`Photos of ${tripName}`}
+            label={t.stackLabel({ name: tripName })}
             destination={destination}
             size="compact"
             className="px-1 pb-2"
@@ -123,14 +126,14 @@ export function TripPhotosPanel({
                 id={headingId}
                 className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-[1.625rem]"
               >
-                Photos
+                {t.heading}
               </h2>
               <span className="text-sm font-semibold tabular-nums text-muted-foreground">
                 {photos.length} / {TRIP_PHOTO_MAX_COUNT}
               </span>
             </div>
             <p className="mt-1 text-sm text-secondary-foreground">
-              {photos.length > 1 ? "Tap the photos to flip through them." : "Your trip memory."}
+              {photos.length > 1 ? t.flipHint : t.single}
             </p>
             {canManage ? (
               <Button
@@ -143,7 +146,7 @@ export function TripPhotosPanel({
                 }}
               >
                 <ImageIcon aria-hidden="true" />
-                Manage photos
+                {t.manage}
               </Button>
             ) : null}
           </div>

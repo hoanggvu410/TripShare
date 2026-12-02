@@ -7,9 +7,11 @@ import {
   TripCoverSettings,
   useTripCover,
 } from "@/app/[lang]/trips/[tripId]/_components/management/trip-cover-settings";
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
 import { PublicationManagement } from "@/modules/community/ui/publication/publication-management";
 import { DeleteTripSection, PlanModeSettings } from "@/modules/trips/ui/management/trip-actions";
 import { fetchPhotos } from "@/modules/trips/ui/photos/photos-api";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -30,10 +32,10 @@ interface TripManagementProps {
 }
 
 const SECTIONS = [
-  { id: "manage-cover", label: "Cover photo" },
-  { id: "manage-plan", label: "Plan editing" },
-  { id: "manage-share", label: "Share to Explore" },
-  { id: "manage-delete", label: "Delete trip" },
+  { id: "manage-cover" },
+  { id: "manage-plan" },
+  { id: "manage-share" },
+  { id: "manage-delete" },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -96,9 +98,10 @@ function TripManagementPanels({
   const cover = useTripCover(tripId);
   const photoIds = useTripPhotoIds(tripId);
   const [active, setActive] = useActiveSection();
+  const t = useMessages(tripPagesMessages).manage;
   return (
     <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-7">
-      <nav aria-label="Trip settings" className="md:sticky md:top-0 md:self-start">
+      <nav aria-label={t.nav} className="md:sticky md:top-0 md:self-start">
         <ul className="flex gap-1 overflow-x-auto rounded-card bg-surface-muted p-1.5 md:flex-col">
           {SECTIONS.map((section) => (
             <li key={section.id} className="shrink-0">
@@ -119,7 +122,7 @@ function TripManagementPanels({
                     : "text-secondary-foreground hover:text-foreground",
                 )}
               >
-                {section.label}
+                {t.sections[section.id]}
               </a>
             </li>
           ))}
@@ -151,12 +154,13 @@ function TripManagementPanels({
 }
 
 export function TripManagementDialog(props: TripManagementProps) {
+  const t = useMessages(tripPagesMessages).manage;
   return (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="secondary" className="rounded-full px-4">
           <Settings2 size={16} aria-hidden="true" />
-          Manage & share
+          {t.trigger}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -169,10 +173,8 @@ export function TripManagementDialog(props: TripManagementProps) {
         }}
       >
         <DialogHeader>
-          <DialogTitle>Manage trip</DialogTitle>
-          <DialogDescription>
-            {props.tripName} · only the owner sees these settings.
-          </DialogDescription>
+          <DialogTitle>{t.title}</DialogTitle>
+          <DialogDescription>{t.description({ name: props.tripName })}</DialogDescription>
         </DialogHeader>
         <TripManagementPanels {...props} />
       </DialogContent>

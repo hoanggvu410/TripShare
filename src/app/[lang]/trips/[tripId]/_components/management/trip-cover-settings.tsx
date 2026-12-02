@@ -3,7 +3,11 @@
 import * as React from "react";
 import { Check, ImageIcon, RefreshCw, XCircle } from "lucide-react";
 
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
+import { tripApiErrorText } from "@/modules/trips/ui/messages";
 import { COVER_GROUPS, COVERS, getCover, isCoverKey } from "@/shared/covers/catalog";
+import { useLocale } from "@/shared/i18n/locale-provider";
+import type { Locale } from "@/shared/i18n/locales";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -32,11 +36,16 @@ interface TripCoverDto {
   currentUserRole?: "OWNER" | "MEMBER";
 }
 
-async function readErrorMessage(response: Response, fallback: string) {
+async function readErrorMessage(response: Response, fallback: string, locale: Locale) {
   const body = (await response.json().catch(() => null)) as {
-    error?: { message?: string };
+    error?: { code?: string; message?: string };
   } | null;
-  return body?.error?.message ?? fallback;
+  return tripApiErrorText(locale, body?.error, fallback);
+}
+
+/** The catalog name in the page language; the catalog itself is English. */
+function coverLabel(locale: Locale, key: string, label: string) {
+  return tripPagesMessages[locale].cover.labels[key] ?? label;
 }
 
 function tripUrl(tripId: string) {
@@ -45,6 +54,8 @@ function tripUrl(tripId: string) {
 
 /** Loads the Trip's current cover and role when "Manage & share" opens. */
 export function useTripCover(tripId: string) {
+  const locale = useLocale();
+  const t = tripPagesMessages[locale].cover;
   const [state, setState] = React.useState<TripCoverState>({ status: "loading" });
   const url = tripUrl(tripId);
 
@@ -53,7 +64,7 @@ export function useTripCover(tripId: string) {
       const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) {
         throw new Error(
-          await readErrorMessage(response, `Could not load the cover (${response.status}).`),
+          await readErrorMessage(response, t.loadFailedStatus(response.status), locale),
         );
       }
       const trip = (await response.json()) as TripCoverDto;
@@ -65,10 +76,10 @@ export function useTripCover(tripId: string) {
     } catch (cause) {
       setState({
         status: "error",
-        message: cause instanceof Error ? cause.message : "Could not load the cover.",
+        message: cause instanceof Error ? cause.message : t.loadFailed,
       });
     }
-  }, [url]);
+  }, [url, t, locale]);
 
   React.useEffect(() => {
     // The request reaches its first await before it can update component state.
@@ -164,6 +175,8 @@ export function TripCoverSettings({
 }: TripCoverSettingsProps) {
   const headingId = React.useId();
   const radioName = React.useId();
+  const locale = useLocale();
+  const t = tripPagesMessages[locale].cover;
   const formRef = React.useRef<HTMLFormElement>(null);
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<string | null>(null);
@@ -172,7 +185,10 @@ export function TripCoverSettings({
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const currentKey = state.status === "ready" ? state.coverKey : null;
-  const currentLabel = getCover(currentKey)?.label ?? "No cover";
+  const currentCover = getCover(currentKey);
+  const currentLabel = currentCover
+    ? coverLabel(locale, currentCover.key, currentCover.label)
+    : t.noCover;
   const unchanged = draft === currentKey;
 
   const openChange = (nextOpen: boolean) => {
@@ -204,17 +220,26 @@ export function TripCoverSettings({
       });
       if (!response.ok) {
         throw new Error(
-          await readErrorMessage(response, `Could not save the cover (${response.status}).`),
+          await readErrorMessage(response, t.saveFailedStatus(response.status), locale),
         );
       }
       const trip = (await response.json()) as TripCoverDto;
       const saved = trip.coverKey ?? null;
       onCoverChange(saved);
       setPickerOpen(false);
-      setNotice(saved ? `Cover set to ${getCover(saved)?.label ?? "a photo"}.` : "Cover removed.");
+      const savedCover = getCover(saved);
+      setNotice(
+        saved
+          ? t.coverSet({
+              label: savedCover
+                ? coverLabel(locale, savedCover.key, savedCover.label)
+                : t.aPhoto,
+            })
+          : t.removed,
+      );
     } catch (cause) {
       onCoverChange(previous);
-      setSaveError(cause instanceof Error ? cause.message : "Could not save the cover.");
+      setSaveError(cause instanceof Error ? cause.message : t.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -228,15 +253,15 @@ export function TripCoverSettings({
       className="min-w-0 scroll-mt-4"
     >
       <h2 id={headingId} className="font-display text-[1.375rem] font-extrabold tracking-[-0.02em]">
-        Cover photo
+        {t.heading}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Shown on your ticket in My Trips and on the public plan.
+        {t.hint}
       </p>
 
       {state.status === "loading" ? (
-        <div className="mt-4" role="status" aria-label="Loading cover photo">
-          <span className="sr-only">Loading cover photo…</span>
+        <div className="mt-4" role="status" aria-label={t.loadingLabel}>
+          <span className="sr-only">{t.loadingText}</span>
           <div className="aspect-video w-full animate-pulse rounded-card bg-surface-muted" />
           <div className="mt-3 h-5 w-40 animate-pulse rounded bg-surface-muted" />
         </div>
@@ -248,7 +273,7 @@ export function TripCoverSettings({
           </p>
           <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
             <RefreshCw aria-hidden="true" />
-            Try again
+            {t.retry}
           </Button>
         </div>
       ) : (
@@ -263,7 +288,7 @@ export function TripCoverSettings({
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">
-              <span className="text-muted-foreground">Current cover: </span>
+              <span className="text-muted-foreground">{t.current}</span>
               <span className="font-semibold">{currentLabel}</span>
             </p>
             {state.canEdit ? (
@@ -271,7 +296,7 @@ export function TripCoverSettings({
                 <DialogTrigger asChild>
                   <Button type="button" variant="secondary">
                     <ImageIcon aria-hidden="true" />
-                    Change cover
+                    {t.change}
                   </Button>
                 </DialogTrigger>
                 <DialogContent
@@ -288,8 +313,8 @@ export function TripCoverSettings({
                   }}
                 >
                   <DialogHeader>
-                    <DialogTitle>Choose a cover photo</DialogTitle>
-                    <DialogDescription>“No cover” uses the destination pattern.</DialogDescription>
+                    <DialogTitle>{t.pickerTitle}</DialogTitle>
+                    <DialogDescription>{t.pickerDescription}</DialogDescription>
                   </DialogHeader>
                   <form
                     ref={formRef}
@@ -298,12 +323,12 @@ export function TripCoverSettings({
                     className="grid gap-5"
                   >
                     <fieldset className="min-w-0 space-y-5">
-                      <legend className="sr-only">Cover photo</legend>
+                      <legend className="sr-only">{t.heading}</legend>
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                         <CoverOption
                           name={radioName}
                           value={NO_COVER_VALUE}
-                          label="No cover"
+                          label={t.noCover}
                           coverKey={null}
                           destination={destination}
                           checked={draft === null}
@@ -314,7 +339,7 @@ export function TripCoverSettings({
                       {COVER_GROUPS.map((group) => (
                         <fieldset key={group.key} className="min-w-0">
                           <legend className="mb-3 text-sm font-semibold text-secondary-foreground">
-                            {group.label}
+                            {t.groups[group.key] ?? group.label}
                           </legend>
                           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             {COVERS.filter((cover) => cover.group === group.key).map((cover) => (
@@ -322,7 +347,7 @@ export function TripCoverSettings({
                                 key={cover.key}
                                 name={radioName}
                                 value={cover.key}
-                                label={cover.label}
+                                label={coverLabel(locale, cover.key, cover.label)}
                                 coverKey={cover.key}
                                 destination={destination}
                                 checked={draft === cover.key}
@@ -347,19 +372,19 @@ export function TripCoverSettings({
                     <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-surface px-6 py-4">
                       <DialogClose asChild>
                         <Button type="button" variant="secondary" disabled={saving}>
-                          Cancel
+                          {t.cancel}
                         </Button>
                       </DialogClose>
                       <Button type="submit" disabled={saving || unchanged}>
                         {saving ? <RefreshCw className="animate-spin" aria-hidden="true" /> : null}
-                        {saving ? "Saving…" : "Save cover"}
+                        {saving ? t.saving : t.save}
                       </Button>
                     </DialogFooter>
                   </form>
                 </DialogContent>
               </Dialog>
             ) : (
-              <p className="text-sm text-muted-foreground">Only the owner can change the cover.</p>
+              <p className="text-sm text-muted-foreground">{t.ownerOnly}</p>
             )}
           </div>
         </>

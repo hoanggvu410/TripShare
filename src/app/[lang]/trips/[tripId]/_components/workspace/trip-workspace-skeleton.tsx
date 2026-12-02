@@ -1,3 +1,7 @@
+"use client";
+
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { cn } from "@/shared/utils";
@@ -54,14 +58,18 @@ const bodies = {
   ),
 } as const;
 
-/** Loading state for the Plan, Expenses and Members tabs; mirrors the workspace shell. */
+/**
+ * Loading state for the Plan, Expenses and Members tabs; mirrors the workspace shell. A client
+ * component: loading.tsx gets no params, so the status text follows the LocaleProvider.
+ */
 export function TripWorkspaceSkeleton({
-  label,
   layout,
 }: {
-  label: string;
+  /** Ignored since Wave J: the text follows `layout` and the locale (same English text). */
+  label?: string;
   layout: keyof typeof bodies;
 }) {
+  const label = useMessages(tripPagesMessages).loading[layout];
   return (
     <>
       <GlobalNavbar />

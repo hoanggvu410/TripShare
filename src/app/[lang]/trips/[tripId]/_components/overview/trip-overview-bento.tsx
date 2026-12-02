@@ -2,16 +2,17 @@ import { createElement, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { tripPagesMessages } from "@/app/[lang]/trips/messages";
 import { TripOverviewMap } from "@/app/[lang]/trips/[tripId]/_components/overview/trip-overview-map";
 import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { formatCalendarDate } from "@/shared/format/date";
-import { plural } from "@/shared/format/plural";
+import type { Locale } from "@/shared/i18n/locales";
 import { Avatar } from "@/shared/ui/avatar";
 import { buttonVariants } from "@/shared/ui/button";
 import { TripCover } from "@/shared/ui/trip-cover";
 import type { ExpenseDto } from "@/modules/expenses/domain/dto";
 import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
-import { formatMoney } from "@/shared/money/format-money";
+import { formatMoney } from "@/shared/i18n/format";
 import type { listTripMembers, getTripForUser } from "@/modules/trips/server";
 import {
   spendingComposition,
@@ -40,28 +41,35 @@ function ExpenseCategoryGlyph({ category }: { category: string | null }) {
   return createElement(expenseCategoryIcon(category), { size: 18, "aria-hidden": true });
 }
 
-function timelineCopy(state: TripCalendarState, startDate: string, endDate: string) {
+function timelineCopy(
+  state: TripCalendarState,
+  startDate: string,
+  endDate: string,
+  locale: Locale,
+) {
+  const t = tripPagesMessages[locale].overview;
+  const date = (value: string) => formatCalendarDate(value, {}, locale);
   if (state.status === "upcoming") {
     return {
-      title: "Your trip starts soon",
-      detail: `Departs ${formatCalendarDate(startDate)}`,
+      title: t.upcomingTitle,
+      detail: t.departs(date(startDate)),
       figure: String(state.daysUntilStart),
-      unit: state.daysUntilStart === 1 ? "day to go" : "days to go",
+      unit: t.daysToGo(state.daysUntilStart),
     };
   }
   if (state.status === "ongoing") {
     return {
-      title: "You are on the road",
-      detail: `Started ${formatCalendarDate(startDate)}`,
-      figure: `Day ${state.dayNumber}`,
-      unit: `of ${state.totalDays}`,
+      title: t.ongoingTitle,
+      detail: t.started(date(startDate)),
+      figure: t.day(state.dayNumber),
+      unit: t.ofTotal(state.totalDays),
     };
   }
   return {
-    title: "This trip has ended",
-    detail: `Ended ${formatCalendarDate(endDate)}`,
+    title: t.endedTitle,
+    detail: t.ended(date(endDate)),
     figure: "",
-    unit: "Completed",
+    unit: t.completed,
   };
 }
 
@@ -74,6 +82,7 @@ export function TripOverviewBento({
   today,
   routeBase,
   photos,
+  locale = "en",
 }: {
   trip: Trip;
   members: Members;
@@ -86,10 +95,13 @@ export function TripOverviewBento({
   routeBase: `/trips/${string}`;
   /** Wave D: the photos panel, shown right under the ticket (it stays near the top on a phone). */
   photos?: ReactNode;
+  locale?: Locale;
 }) {
+  const t = tripPagesMessages[locale].overview;
+  const money = (amount: string) => formatMoney(locale, amount, trip.currency);
   const departure = tripCalendarState(trip.startDate, trip.endDate, today);
-  const timeline = timelineCopy(departure, trip.startDate, trip.endDate);
-  const composition = expenses ? spendingComposition(expenses, trip.currency) : null;
+  const timeline = timelineCopy(departure, trip.startDate, trip.endDate, locale);
+  const composition = expenses ? spendingComposition(expenses, trip.currency, t) : null;
   const validPlaces = places.filter(
     (place) =>
       Number.isFinite(place.latitude) &&
@@ -126,7 +138,7 @@ export function TripOverviewBento({
   return (
     <section
       className="grid items-start gap-4 pt-6 sm:gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4.5fr)]"
-      aria-label="Trip overview"
+      aria-label={t.label}
     >
       <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
         <article
@@ -150,8 +162,7 @@ export function TripOverviewBento({
               {timeline.title}
             </h2>
             <p className="mt-1 text-sm text-secondary-foreground">
-              {plural(totalDays, "day")} · {plural(members.length, "traveler")} ·{" "}
-              {plural(stopCount, "stop")} planned
+              {t.summary({ days: totalDays, travelers: members.length, stops: stopCount })}
             </p>
           </div>
           <div
@@ -193,15 +204,15 @@ export function TripOverviewBento({
               id="ov-itinerary-title"
               className="font-display text-[1.75rem] font-extrabold tracking-[-0.02em] sm:text-[2rem]"
             >
-              Days & activities
+              {t.daysActivities}
             </h2>
-            <span className="text-sm text-board-muted">{plural(activeDays.length, "day")}</span>
+            <span className="text-sm text-board-muted">{t.dayCount(activeDays.length)}</span>
           </div>
           {featuredDays.length === 0 ? (
             <div className="mt-4 rounded-2xl border-2 border-dashed border-board-foreground/20 p-6">
-              <p className="font-condensed text-3xl font-extrabold">No activities yet</p>
+              <p className="font-condensed text-3xl font-extrabold">{t.noActivities}</p>
               <p className="mt-2 text-board-muted">
-                Add the first place and the board fills in for everyone.
+                {t.noActivitiesHint}
               </p>
             </div>
           ) : (
@@ -213,7 +224,10 @@ export function TripOverviewBento({
                 return (
                   <li key={day.id} className="mt-4">
                     <h3 className="text-sm font-semibold text-board-muted">
-                      Day {day.dayIndex} · {formatCalendarDate(day.date, { year: false })}
+                      {t.dayHeading({
+                        day: day.dayIndex,
+                        date: formatCalendarDate(day.date, { year: false }, locale),
+                      })}
                     </h3>
                     {items.length === 0 && day.notes ? (
                       <p className="mt-2 rounded-[0.875rem] bg-board-raised px-4 py-3 text-board-muted">
@@ -236,7 +250,7 @@ export function TripOverviewBento({
                             >
                               {item.startTime ?? (
                                 <>
-                                  <span className="sr-only">Stop </span>
+                                  <span className="sr-only">{t.stopPrefix}</span>
                                   {index + 1}
                                 </>
                               )}
@@ -257,7 +271,7 @@ export function TripOverviewBento({
                     </ol>
                     {items.length > 4 ? (
                       <p className="mt-2 text-sm text-board-muted">
-                        +{plural(items.length - 4, "more stop")}
+                        {t.moreStops(items.length - 4)}
                       </p>
                     ) : null}
                   </li>
@@ -267,14 +281,14 @@ export function TripOverviewBento({
           )}
           {activeDays.length > featuredDays.length ? (
             <p className="mt-4 text-sm text-board-muted">
-              And {plural(activeDays.length - featuredDays.length, "more day", "more days")}
+              {t.moreDays(activeDays.length - featuredDays.length)}
             </p>
           ) : null}
           <Link
             href={`${routeBase}/plan`}
             className="mt-4 inline-flex min-h-10 items-center gap-1.5 font-bold text-board-foreground hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {featuredDays.length ? "Open the plan" : "Add a place"}{" "}
+            {featuredDays.length ? t.openPlan : t.addPlace}{" "}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </article>
@@ -282,10 +296,10 @@ export function TripOverviewBento({
         <article className={panel} aria-labelledby="ov-map-title">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="ov-map-title" className={panelHeading}>
-              Destinations
+              {t.destinations}
             </h2>
             <Link href={`${routeBase}/plan`} className={textLink}>
-              Open map and plan <ArrowRight size={15} aria-hidden="true" />
+              {t.openMapPlan} <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
           <div className="mt-4 h-60 overflow-hidden rounded-2xl bg-surface-muted">
@@ -293,12 +307,12 @@ export function TripOverviewBento({
               <TripOverviewMap places={validPlaces} routePlaceIds={routePlaceIds} />
             ) : (
               <div className="grid h-full place-items-center p-6 text-center text-muted-foreground">
-                <p>{places.length ? "No map locations yet" : "No destinations yet"}</p>
+                <p>{places.length ? t.noMapLocations : t.noDestinations}</p>
               </div>
             )}
           </div>
           {places.length > 0 ? (
-            <ul className="mt-2 grid gap-x-6 sm:grid-cols-2" aria-label="Saved destinations">
+            <ul className="mt-2 grid gap-x-6 sm:grid-cols-2" aria-label={t.savedDestinations}>
               {places.slice(0, 6).map((place, index) => (
                 <li
                   key={place.id}
@@ -325,36 +339,40 @@ export function TripOverviewBento({
           ) : null}
           {places.length > 6 ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              +{plural(places.length - 6, "more place", "more places")}
+              {t.morePlaces(places.length - 6)}
             </p>
           ) : null}
         </article>
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-4 sm:gap-6" aria-label="Money and group">
+      <aside className="flex min-w-0 flex-col gap-4 sm:gap-6" aria-label={t.moneyGroup}>
         <article className={panel} aria-labelledby="ov-spend-title">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="ov-spend-title" className={panelHeading}>
-              Spending
+              {t.spending}
             </h2>
             <Link href={`${routeBase}/expenses`} className={textLink}>
-              All expenses <ArrowRight size={15} aria-hidden="true" />
+              {t.allExpenses} <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
           {composition === null ? (
-            <p className="mt-4 text-muted-foreground">Currency not supported yet</p>
+            <p className="mt-4 text-muted-foreground">{t.currencyUnsupported}</p>
           ) : composition.categories.length === 0 ? (
-            <p className="mt-4 text-muted-foreground">No expenses yet</p>
+            <p className="mt-4 text-muted-foreground">{t.noExpenses}</p>
           ) : (
             <>
-              <p className="mt-3 text-sm font-semibold text-muted-foreground">Trip total</p>
+              <p className="mt-3 text-sm font-semibold text-muted-foreground">{t.tripTotal}</p>
               <p className="mt-1.5 font-condensed text-[2.375rem] font-extrabold leading-none">
-                {formatMoney(composition.total, trip.currency)}
+                {money(composition.total)}
               </p>
               <div
                 className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full"
                 role="img"
-                aria-label={`Spending breakdown: ${composition.categories.map((item) => `${item.label} ${item.percent}%`).join(", ")}`}
+                aria-label={t.breakdown(
+                  composition.categories
+                    .map((item) => `${item.label} ${item.percent}%`)
+                    .join(", "),
+                )}
               >
                 {composition.categories.map((category, index) => (
                   <i
@@ -380,7 +398,7 @@ export function TripOverviewBento({
                     />
                     <span className="truncate">{category.label}</span>
                     <span className="ml-auto font-condensed text-lg font-extrabold text-foreground">
-                      {formatMoney(category.amount, trip.currency)}
+                      {money(category.amount)}
                     </span>
                     <span className="w-11 text-right tabular-nums">{category.percent}%</span>
                   </li>
@@ -390,7 +408,7 @@ export function TripOverviewBento({
                 href={`${routeBase}/expenses`}
                 className={cn(buttonVariants({ variant: "secondary" }), "mt-5 w-full")}
               >
-                Settle up
+                {t.settleUp}
               </Link>
             </>
           )}
@@ -398,12 +416,12 @@ export function TripOverviewBento({
 
         <article className={panel} aria-labelledby="ov-recent-title">
           <h2 id="ov-recent-title" className={panelHeading}>
-            Recent expenses
+            {t.recentExpenses}
           </h2>
           {expenses === null ? (
-            <p className="mt-4 text-muted-foreground">Currency not supported yet</p>
+            <p className="mt-4 text-muted-foreground">{t.currencyUnsupported}</p>
           ) : expenses.length === 0 ? (
-            <p className="mt-4 text-muted-foreground">No expenses yet</p>
+            <p className="mt-4 text-muted-foreground">{t.noExpenses}</p>
           ) : (
             <ul className="mt-2">
               {expenses.slice(0, 4).map((expense) => (
@@ -422,30 +440,28 @@ export function TripOverviewBento({
                       {expense.description}
                     </span>
                     <span className="block truncate text-[0.8125rem] text-muted-foreground">
-                      {expense.category?.trim() || "Uncategorized"}
+                      {expense.category?.trim() || t.uncategorized}
                     </span>
                   </span>
                   <strong className="shrink-0 font-condensed text-[1.375rem] font-extrabold">
-                    {formatMoney(expense.amount, trip.currency)}
+                    {money(expense.amount)}
                   </strong>
                 </li>
               ))}
             </ul>
           )}
           <Link href={`${routeBase}/expenses`} className={cn(textLink, "mt-2")}>
-            View all expenses <ArrowRight size={15} aria-hidden="true" />
+            {t.viewAllExpenses} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </article>
 
         <article className={panel} aria-labelledby="ov-people-title">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="ov-people-title" className={panelHeading}>
-              Your group
+              {t.yourGroup}
             </h2>
             <span className="text-sm text-muted-foreground">
-              {members.length === 1
-                ? "Just you so far"
-                : `${plural(members.length, "person", "people")} on this trip`}
+              {members.length === 1 ? t.justYou : t.peopleOnTrip(members.length)}
             </span>
           </div>
           <ul className="mt-2">
@@ -455,36 +471,34 @@ export function TripOverviewBento({
                 className="flex items-center gap-3 py-3 shadow-[0_1px_0_var(--border)]"
               >
                 <Avatar
-                  name={member.nickname ?? member.name ?? "Member"}
+                  name={member.nickname ?? member.name ?? t.member}
                   seed={member.userId}
                   src={member.image ?? undefined}
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1 truncate font-bold">
-                  {member.nickname ?? member.name ?? "Member"}
+                  {member.nickname ?? member.name ?? t.member}
                 </span>
                 {member.role === "OWNER" ? (
                   <span className="rounded-full bg-foreground px-2.5 py-0.5 text-xs font-bold text-background">
-                    Owner
+                    {t.owner}
                   </span>
                 ) : (
-                  <span className="text-[0.8125rem] text-muted-foreground">Member</span>
+                  <span className="text-[0.8125rem] text-muted-foreground">{t.member}</span>
                 )}
               </li>
             ))}
           </ul>
           {members.length > 5 ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              And {plural(members.length - 5, "more member", "more members")}
+              {t.moreMembers(members.length - 5)}
             </p>
           ) : null}
           <p className="mt-3 text-[0.8125rem] text-muted-foreground">
-            {trip.planMode === "EDIT"
-              ? "Everyone can edit the plan"
-              : "Only the owner edits the plan"}
+            {trip.planMode === "EDIT" ? t.everyoneEdits : t.ownerEdits}
           </p>
           <Link href={`${routeBase}/members`} className={cn(textLink, "mt-1")}>
-            View members <ArrowRight size={15} aria-hidden="true" />
+            {t.viewMembers} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </article>
       </aside>

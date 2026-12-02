@@ -65,13 +65,25 @@ export interface SpendingComposition {
   categories: SpendingCategory[];
 }
 
+/** Names for the two groups the composition creates itself; English by default. */
+export interface SpendingLabels {
+  uncategorized: string;
+  otherCategories: string;
+}
+
+const ENGLISH_SPENDING_LABELS: SpendingLabels = {
+  uncategorized: "Uncategorized",
+  otherCategories: "Other categories",
+};
+
 export function spendingComposition(
   expenses: ReadonlyArray<Pick<ExpenseDto, "amount" | "category">>,
   currency: string,
+  labels: SpendingLabels = ENGLISH_SPENDING_LABELS,
 ): SpendingComposition {
   const amounts = new Map<string, bigint>();
   for (const expense of expenses) {
-    const label = expense.category?.trim() || "Uncategorized";
+    const label = expense.category?.trim() || labels.uncategorized;
     amounts.set(label, (amounts.get(label) ?? 0n) + decimalToMinorUnits(expense.amount, currency));
   }
   const sorted = [...amounts].sort((a, b) =>
@@ -82,7 +94,7 @@ export function spendingComposition(
 
   const visible = sorted.slice(0, 3);
   const remaining = sorted.slice(3).reduce((sum, [, amount]) => sum + amount, 0n);
-  if (remaining > 0n) visible.push(["Other categories", remaining]);
+  if (remaining > 0n) visible.push([labels.otherCategories, remaining]);
   let allocatedPercent = 0;
   return {
     total: minorUnitsToDecimalString(totalMinor, currency),
