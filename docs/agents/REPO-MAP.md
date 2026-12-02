@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 912394c -->
-Generated 2026-12-02 from `main` @ `912394c` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 0146ebf -->
+Generated 2026-12-02 from `main` @ `0146ebf` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -59,7 +59,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - format/: date: formatCalendarDate, formatCalendarRange, calendarDateInZone, formatInstant | local-time: LocalTime | plural: plural
 - http/: errors: AppError, serializeHttpError | log: logUnexpectedError | origin: isAllowedMutationOrigin | rate-limit: RATE_LIMITS, rateLimitingEnabled, clientIp, rateLimitKey, consumeRateLimit, +2 | route: DEFAULT_MAX_JSON_BODY_BYTES, readLimitedBytes, parseJsonBody, errorResponse
 - i18n/: format: formatDate, formatDateRange, formatTimestamp, formatAmount, formatMoney, +2 | locale-cookie: writeLocaleCookie, reloadPage | locale-provider: LocaleProvider, useLocale, useMessages | locales: LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, INTL_LOCALE, +6 | messages: defineMessages
-- layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar, StaticPageNavbar | locale-toggle: LocaleToggle | messages: layoutMessages | page-container: PageContainer
+- layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar, StaticPageNavbar | locale-select: LocaleSelect | messages: layoutMessages | page-container: PageContainer
 - money/: format-money: formatAmount, currencyLabel, formatMoney, currencyFractionDigits
 - observability/: sentry-options: stripQuery, scrubEvent, sentryOptions
 - storage/: photo-storage: resolvePhotoStorageDriver, PhotoStorageError, LOCAL_PHOTO_URL_PREFIX, readLocalPhoto, isLocalPhotoStorage, +3
@@ -174,4 +174,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 36-wave-g-suggestions-speed-plan (29 KB)
 - 37-wave-h-member-lifecycle-plan (23 KB)
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
-- 39-wave-j-bilingual-ui-plan (16 KB)
+- 39-wave-j-bilingual-ui-plan (18 KB)

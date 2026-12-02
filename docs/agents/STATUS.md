@@ -9,11 +9,12 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 - **Waves A–H** (`docs/plans/30`–`37`): closed, deployed. Details and open items in each plan's §7. Wave E: LocationIQ (`eu1`) + Photon fallback, free Gemini `gemini-3.5-flash-lite` + `gemini-3.1-flash-lite`, `openrouter` **off**. Wave G: static `/`, `/login`, `/register`, `/plans/[id]` from the CDN. Wave H: member lifecycle, table `TripMemberRemoval`.
 - **Wave I** (`docs/plans/38`, closed 2026-12-01): plan stop Edit with Save/Cancel, "Add a new place…", Add expense inside Group total, Explore filters `people`/`spend` (spend published at publish time, "Show total cost"), dark-theme button fixes. Migration `20261201000000_public_plan_spend` applied to production by the user. Production since 22:35.
 - **Wave J** (`docs/plans/39`, closed 2026-12-02): Vietnamese UI with an EN | VI toggle in the navbar. Every page lives under `src/app/[lang]/`; `src/proxy.ts` rewrites `/x` to `/{lang}/x` (cookie `tripshare-locale`, then `Accept-Language`), so the URL never shows the locale and each locale is its own static page. `experimental.globalNotFound` is on (user approved). Same push: Explore "Filters" menu beside Sort, a labelled Sign in / Đăng nhập button in the navbar, two sign-in fixes (a failed query no longer sends a signed-in person to `/login`; the form says "incorrect" only for a real credentials failure). Merged `912394c`, pushed 21:55, live 22:22; static pages HIT from the CDN in both locales, 0.21–0.48 s (plan 39 §7).
+- **2026-12-03 follow-up** (user request): the navbar EN | VI toggle is replaced by a language dropdown in profile Settings; visitors not signed in keep the dropdown in the navbar. Unit 1346, lint, format, build PASS; `locale-flow` E2E updated but not run locally (the user's dev server held the directory).
 - Feature freeze rule from AGENTS.md does not apply to Waves A–J: the user opened them explicitly.
 
 ## Right now
 
-1. No plan is open. `main` = `origin/main` = `912394c` plus the closeout commit (not pushed).
+1. No plan is open.
 2. **`engagement-flow` E2E fails on this machine, also on Wave I's `main`**: the like `PUT` is sent and never answered, so a like vanishes after reload. Cause unknown; production not checked. GitHub Actions for `912394c` not yet seen by the Orchestrator.
 3. Not done in Wave J and Wave I: independent verifier V1 (skipped for speed), signed-in production smoke (including Vietnamese), a real phone.
 4. The user's report "sometimes sign-in fails / asked to sign in again": two causes fixed in code; the real cause on Vercel is not confirmed (no logs). Ask for the Sentry or Vercel log of the next failure.
@@ -41,8 +42,8 @@ verify-email waiting tab does not detect verification (plan 30 §7) · missing p
 
 | Worktree                                                               | Branch                          | State                                                |
 | ---------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------- |
-| `D:/tripshare`                                                         | `main`                          | `912394c` + closeout                                 |
-| `D:/tripshare-worktrees/wave-j`, `wave-j-j2`, `-j3`, `-j4`, `-j5`, `-x1` | `wave-j/wj`, `j2`…`j5`, `x1`    | all merged into `main`; removable with the user's consent |
+| `D:/tripshare`                                                       | `main`                          | language dropdown follow-up                          |
+| (none)                                                                 | `wave-j/*`                      | merged; worktrees removed 2026-12-03, branches kept  |
 | (none)                                                                 | `wave-i/*`                      | merged; worktrees already removed, branches kept     |
 | (none)                                                                 | `test-code` (`efc9abb`)         | the user's UI experiments; **never merge**           |
 
