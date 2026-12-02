@@ -184,6 +184,60 @@ describe("DiscoverPage", () => {
     );
   });
 
+  it("puts the Filters button beside Sort and passes people and spend to the service (Wave J)", async () => {
+    listPublicPlans.mockClear();
+    listPublicPlans.mockResolvedValueOnce({ items: [planItem("a")], nextCursor: "c2" });
+
+    render(
+      await DiscoverPage({
+        params: EN,
+        searchParams: Promise.resolve({ people: "3-5", spend: "medium", sort: "likes" }),
+      }),
+    );
+
+    expect(listPublicPlans).toHaveBeenCalledWith(
+      expect.objectContaining({ people: "3-5", spend: "medium", sort: "likes" }),
+    );
+    // No chip rows under the search; the controls sit in the list heading row.
+    expect(screen.queryByRole("group", { name: "People" })).not.toBeInTheDocument();
+    const filters = screen.getByRole("button", { name: "Filters, 2 active" });
+    const sort = screen.getByRole("button", { name: "Sort itineraries, currently Most liked" });
+    expect(filters.parentElement?.parentElement).toBe(sort.parentElement?.parentElement);
+    expect(filters).toHaveTextContent("2");
+
+    // The search box carries both filters.
+    const search = screen.getByRole("search");
+    expect(search.querySelector('input[name="people"]')).toHaveValue("3-5");
+    expect(search.querySelector('input[name="spend"]')).toHaveValue("medium");
+
+    await userEvent.click(filters);
+    const menu = screen.getByRole("menu", { name: "Filter itineraries" });
+    expect(within(menu).getByRole("menuitemradio", { name: "3–5 people" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(within(menu).getByRole("menuitemradio", { name: "Mid-range" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(within(menu).getByRole("menuitemradio", { name: "Premium" })).toHaveAttribute(
+      "href",
+      "/discover?people=3-5&spend=high&sort=likes",
+    );
+    expect(within(menu).getByRole("menuitem", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/discover?sort=likes",
+    );
+    // The active-filter row below keeps its own remove buttons and Clear filters.
+    expect(screen.getByRole("link", { name: "Remove people filter 3–5 people" })).toBeVisible();
+  });
+
+  it("hides the Filters button when the query is invalid", async () => {
+    render(await DiscoverPage({ params: EN, searchParams: Promise.resolve({ people: "9" }) }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Filters couldn't be applied");
+    expect(screen.queryByRole("button", { name: /^Filters/ })).not.toBeInTheDocument();
+  });
+
   it("treats an unknown sort as an invalid filter", async () => {
     listPublicPlans.mockClear();
 
@@ -211,6 +265,32 @@ describe("DiscoverPage in Vietnamese (Wave J)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Không áp dụng được bộ lọc");
     expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute("href", "/discover");
     expect(findEnglishLeft(container, [exploreMessages])).toEqual([]);
+  });
+
+  it("translates the Filters button and panel on a valid page", async () => {
+    const VI = Promise.resolve({ lang: "vi" });
+    listPublicPlans.mockResolvedValueOnce({ items: [], nextCursor: null });
+
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        {await DiscoverPage({
+          params: VI,
+          searchParams: Promise.resolve({ people: "1", spend: "high" }),
+        })}
+      </LocaleProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc, 2 đang bật" }));
+    const menu = screen.getByRole("menu", { name: "Lọc lịch trình" });
+    expect(within(menu).getByRole("menuitemradio", { name: "Một mình" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(within(menu).getByRole("menuitemradio", { name: "Cao cấp" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(within(menu).getByRole("menuitem", { name: "Xóa bộ lọc" })).toBeVisible();
+    expect(findEnglishLeft(container, [exploreMessages], ["Traveler"])).toEqual([]);
   });
 
   it("translates the loading and error states", () => {

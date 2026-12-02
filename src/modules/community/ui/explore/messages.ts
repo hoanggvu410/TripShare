@@ -1,6 +1,6 @@
 import { defineMessages } from "@/shared/i18n/messages";
 
-// Plan 39 §4.4: Explore (`/discover`) text: hero, filter chips, cards, sort menu, card menu.
+// Plan 39 §4.4: Explore (`/discover`) text: hero, filters menu, cards, sort menu, card menu.
 export const exploreMessages = defineMessages(
   {
     metaTitle: "Explore itineraries · TripShare",
@@ -19,6 +19,9 @@ export const exploreMessages = defineMessages(
     filters: {
       people: "People",
       budget: "Budget",
+      menuButton: "Filters",
+      menuButtonActive: (count: number) => `Filters, ${count} active`,
+      menu: "Filter itineraries",
       any: "Any",
       anyGroupSize: "Any group size",
       anyBudget: "Any budget",
@@ -97,7 +100,10 @@ export const exploreMessages = defineMessages(
     },
     filters: {
       people: "Số người",
-      budget: "Chi phí",
+      budget: "Mức chi",
+      menuButton: "Bộ lọc",
+      menuButtonActive: (count) => `Bộ lọc, ${count} đang bật`,
+      menu: "Lọc lịch trình",
       any: "Tất cả",
       anyGroupSize: "Mọi số người",
       anyBudget: "Mọi mức chi phí",
