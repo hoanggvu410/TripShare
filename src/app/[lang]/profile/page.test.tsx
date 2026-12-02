@@ -14,7 +14,8 @@ vi.mock("@/modules/identity/ui/account-controls", () => ({
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/profile" }));
 
-import ProfilePage from "@/app/[lang]/profile/page";
+import ProfilePage, { generateMetadata } from "@/app/[lang]/profile/page";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 describe("ProfilePage", () => {
   it("reads the account name once next to its avatar", async () => {
@@ -26,12 +27,40 @@ describe("ProfilePage", () => {
     });
     listTripsForUser.mockResolvedValue([{ id: "trip-1" }, { id: "trip-2" }]);
 
-    render(await ProfilePage());
+    render(await ProfilePage({ params: Promise.resolve({ lang: "en" }) }));
 
     const main = screen.getByRole("main");
     expect(within(main).getByText("Linh", { selector: "p" })).toBeVisible();
     expect(within(main).getByTitle("Linh")).toHaveAttribute("aria-hidden", "true");
     expect(listTripsForUser).toHaveBeenCalledWith("user-1");
     expect(within(main).getByText("trips planned")).toBeVisible();
+  });
+
+  it("is Vietnamese under the vi locale (plan 39 §4.4, WJ-J2)", async () => {
+    requireCurrentUser.mockResolvedValue({
+      id: "user-1",
+      name: null,
+      email: "linh@example.com",
+      image: null,
+    });
+    listTripsForUser.mockResolvedValue([{ id: "trip-1" }]);
+    const params = Promise.resolve({ lang: "vi" });
+
+    expect((await generateMetadata({ params })).title).toBe("Hồ sơ · TripShare");
+    render(<LocaleProvider locale="vi">{await ProfilePage({ params })}</LocaleProvider>);
+
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent("Hồ sơ của bạn");
+    expect(within(main).getByRole("region", { name: "Thông tin cá nhân" })).toBeInTheDocument();
+    expect(within(main).getByText("Lữ khách", { selector: "p" })).toBeVisible();
+    expect(within(main).getByText("Hành khách")).toBeVisible();
+    expect(within(main).getByText("chuyến đi đã lên kế hoạch")).toBeVisible();
+    expect(within(main).getByRole("link", { name: "Mở Chuyến đi của tôi →" })).toBeVisible();
+    expect(within(main).getByRole("heading", { name: "Giao diện" })).toBeVisible();
+    expect(within(main).getByRole("heading", { name: "Tài khoản" })).toBeVisible();
+    expect(within(main).getByText("Đăng xuất trên thiết bị này")).toBeVisible();
+    expect(main.textContent).not.toMatch(
+      /\b(Your|profile|Passenger|trips?|planned|Open|Appearance|Saved|Account|Sign|Traveler)\b/,
+    );
   });
 });

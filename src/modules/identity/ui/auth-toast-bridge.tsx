@@ -4,21 +4,18 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 
+import { identityMessages } from "@/modules/identity/ui/messages";
 import { consumeAuthNotification } from "@/modules/identity/ui/notifications";
-
-const NOTIFICATION_COPY = {
-  "email-verified": "Email verified.",
-  "password-reset": "Password reset. You can sign in now.",
-  "welcome-back": "Welcome back.",
-} as const;
+import { useMessages } from "@/shared/i18n/locale-provider";
 
 export function AuthToastBridge() {
   const pathname = usePathname();
+  const copy = useMessages(identityMessages).notifications;
 
   useEffect(() => {
     const notification = consumeAuthNotification();
-    if (notification) toast.success(NOTIFICATION_COPY[notification]);
-  }, [pathname]);
+    if (notification) toast.success(copy[notification]);
+  }, [pathname, copy]);
 
   return null;
 }

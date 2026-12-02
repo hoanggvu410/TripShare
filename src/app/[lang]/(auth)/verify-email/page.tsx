@@ -4,14 +4,24 @@ import Link from "next/link";
 import { VerifyEmailForm } from "@/modules/identity/ui/auth-forms";
 import { AuthShell } from "@/modules/identity/ui/auth-shell";
 import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
+import { identityMessages } from "@/modules/identity/ui/messages";
+import { toLocale } from "@/shared/i18n/locales";
 
-export const metadata: Metadata = { title: "Verify email · TripShare" };
+type LangParams = { params: Promise<{ lang: string }> };
+
+export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: identityMessages[toLocale(lang)].pages.verify.metaTitle };
+}
 
 export default async function VerifyEmailPage({
+  params: routeParams,
   searchParams,
-}: {
+}: LangParams & {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const t = identityMessages[toLocale((await routeParams).lang)];
+  const copy = t.pages.verify;
   const params = await searchParams;
   const token = Array.isArray(params.token) ? params.token[0] : params.token;
   const callback = Array.isArray(params.callbackUrl) ? params.callbackUrl[0] : params.callbackUrl;
@@ -20,12 +30,12 @@ export default async function VerifyEmailPage({
   const sent = Array.isArray(params.sent) ? params.sent[0] : params.sent;
   return (
     <AuthShell
-      title={token ? "Verify your email" : "Almost there"}
-      description={token ? "Confirm your email below." : "Verify your email to continue."}
+      title={token ? copy.tokenTitle : copy.title}
+      description={token ? copy.tokenDescription : copy.description}
       footer={
         <p className="text-center text-sm">
           <Link className="font-semibold text-primary hover:underline" href="/login">
-            Back to sign in
+            {t.common.backToSignIn}
           </Link>
         </p>
       }

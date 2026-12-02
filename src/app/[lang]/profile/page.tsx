@@ -7,15 +7,24 @@ import { PageContainer } from "@/shared/layout/page-container";
 import { Avatar } from "@/shared/ui/avatar";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripsForUser } from "@/modules/trips/server";
+import { identityMessages } from "@/modules/identity/ui/messages";
+import { toLocale } from "@/shared/i18n/locales";
 
-export const metadata: Metadata = { title: "Profile · TripShare" };
+type LangParams = { params: Promise<{ lang: string }> };
+
+export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: identityMessages[toLocale(lang)].pages.profile.metaTitle };
+}
 
 const panel = "mt-5 rounded-card-lg bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)]";
 const panelHeading = "font-display text-2xl font-extrabold tracking-[-0.02em]";
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ params }: LangParams) {
+  const messages = identityMessages[toLocale((await params).lang)];
+  const t = messages.pages.profile;
   const user = await requireCurrentUser();
-  const displayName = user.name ?? "Traveler";
+  const displayName = user.name ?? messages.traveler;
   const trips = await listTripsForUser(user.id);
 
   return (
@@ -28,12 +37,12 @@ export default async function ProfilePage() {
       <PageContainer as="main" className="pb-24 pt-6 sm:pt-8">
         <div className="mx-auto max-w-[47.5rem]">
           <h1 className="font-display text-[2.625rem] font-extrabold leading-none tracking-[-0.035em] sm:text-[4rem]">
-            Your profile
+            {t.title}
           </h1>
 
           {/* The passenger card: who you are on the main part, your trips on the stub. */}
           <section
-            aria-label="Personal details"
+            aria-label={t.personalDetails}
             className="mt-7 grid rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-[minmax(0,1fr)_13.75rem]"
           >
             <div className="flex min-w-0 items-center gap-5 p-5 sm:p-7">
@@ -46,7 +55,9 @@ export default async function ProfilePage() {
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <p className="text-[0.8125rem] font-semibold text-muted-foreground">Passenger</p>
+                <p className="text-[0.8125rem] font-semibold text-muted-foreground">
+                  {t.passenger}
+                </p>
                 <p className="mt-0.5 truncate font-display text-[2rem] font-extrabold leading-tight tracking-[-0.02em]">
                   {displayName}
                 </p>
@@ -65,34 +76,32 @@ export default async function ProfilePage() {
               <span className="font-condensed text-5xl font-extrabold leading-none">
                 {trips.length}
               </span>
-              <span className="font-bold">
-                {trips.length === 1 ? "trip planned" : "trips planned"}
-              </span>
+              <span className="font-bold">{t.tripsPlanned(trips.length)}</span>
               <Link
                 href="/trips"
                 className="mt-1.5 text-sm font-bold text-primary hover:underline hover:underline-offset-4"
               >
-                Open My Trips →
+                {t.openMyTrips}
               </Link>
             </div>
           </section>
 
           <section className={panel} aria-labelledby="appearance-heading">
             <h2 id="appearance-heading" className={panelHeading}>
-              Appearance
+              {t.appearance}
             </h2>
-            <p className="mb-3.5 mt-1 text-sm text-muted-foreground">Saved on this device only.</p>
+            <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.appearanceNote}</p>
             <ThemeControl />
           </section>
 
           <section className={panel} aria-labelledby="account-heading">
             <h2 id="account-heading" className={panelHeading}>
-              Account
+              {t.account}
             </h2>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-4 pt-2">
               <div>
-                <p className="font-bold">Sign out on this device</p>
-                <p className="text-sm text-muted-foreground">Your trips stay saved.</p>
+                <p className="font-bold">{t.signOutHere}</p>
+                <p className="text-sm text-muted-foreground">{t.tripsStaySaved}</p>
               </div>
               <SignOutButton />
             </div>
