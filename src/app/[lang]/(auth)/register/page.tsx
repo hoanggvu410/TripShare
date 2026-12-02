@@ -15,11 +15,12 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
 
 // UI-02: a typed or redirected /register shows the landing page with the sign-up popup open.
 // Plan 36 G2: static; the popup reads the query string in the browser.
-export default function RegisterPage() {
+export default async function RegisterPage({ params }: LangParams) {
   const environment = getAuthEnvironment();
+  const locale = toLocale((await params).lang);
   return (
     <>
-      <LandingPage />
+      <LandingPage locale={locale} />
       <AuthRouteModal
         mode="register"
         closeHref="/"
