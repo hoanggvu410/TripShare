@@ -15,7 +15,7 @@
 - Không dịch: nội dung người dùng nhập, kết quả AI, email, trang `/ui-kit`, và `message` của API ngoài danh sách mã lỗi đã dịch.
 - Làm **sau** khi plan 38 (Wave I) gộp xong, vì đợt này chạm gần như mọi file giao diện.
 - Ước lượng: J0 1 ngày; J1 1,5 ngày; J2–J5 khoảng 3 ngày (chạy tuần tự hoặc song song theo module); V1 + O2 0,5 ngày. Tổng khoảng **6 ngày** (ước tính).
-- Trạng thái: **FROZEN 2026-12-01** (user duyệt thuật ngữ). J-D7 (`experimental.globalNotFound`) được user duyệt 2026-12-02. J0 xong `945c8e3` (10/10 E2E, build giữ 4 trang tĩnh cho cả `en`/`vi`, bản build chạy ở máy cho `x-nextjs-cache: HIT` từng ngôn ngữ). Vercel bỏ qua build của nhánh không phải production nên không có preview: kiểm cache CDN và TTFB **sau khi gộp** (cách A), rollback bằng Instant Rollback nếu chậm. Task Contracts: `docs/agents/tasks/wj-contracts.md`.
+- Trạng thái: **CLOSED 2026-12-02 (mục 7).** FROZEN 2026-12-01; J-D7 (`experimental.globalNotFound`, nằm trong `next.config.js`) user duyệt 2026-12-02 và J0 xác nhận bắt buộc. J0 `945c8e3`, J1 `5588fda`/`20ca079`/`c9e52c7`, J2 `86b2cc8`, J3 `1127cd6`, J4 `e71cda9`, J5 `6a41ec0`..`6e53f64`. User thêm: bộ lọc Explore thành menu (X1 `22baa97`), nút Đăng nhập (`e8f2e97`), sửa lỗi đăng nhập (`f0d5dee`), "Du khách" (`fa25607`). Gộp `main` `912394c`, push 21:55, production chạy bản mới từ 22:22. Không migration. Vercel bỏ qua build nhánh khác production nên không có preview: đo cache sau khi gộp. Task Contracts: `docs/agents/tasks/wj-contracts.md`.
 
 - Task family: WJ. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `d5f56c8`), **[Đã xác minh trong docs]** (`node_modules/next/dist/docs/01-app/02-guides/internationalization.md`, `03-api-reference/03-file-conventions/{proxy,not-found}.md`), **[Khuyến nghị]**, **[User đã chốt]**, **[Cần duyệt]**.
 
@@ -176,4 +176,16 @@ Mỗi task sở hữu file `messages.ts` của module mình cùng các file UI c
 
 ## 7. Kết quả
 
-_(Điền khi đóng đợt.)_
+| Task | Kết quả | Bằng chứng |
+| ---- | ------- | ---------- |
+| J0 | Mọi trang dưới `src/app/[lang]/`; `src/proxy.ts` rewrite theo cookie rồi `Accept-Language`; `global-not-found`; revalidate cả hai ngôn ngữ | `945c8e3`; build giữ 4 trang tĩnh cho `en` và `vi`; E2E landing/auth/community 10/10 |
+| J1 | `src/shared/i18n`, nút EN \| VI, định dạng ngày/tiền/số theo ngôn ngữ, chữ của `shared` | `5588fda`, `20ca079`, `c9e52c7`; unit 131 file / 1244 test lúc đó |
+| J2–J5 | Dịch identity, trips, planning, expenses, community, landing | commit trong TL;DR; mỗi component có test `vi` kiểm không còn chữ Anh |
+| Thêm | Menu Bộ lọc, nút Đăng nhập, sửa lỗi đăng nhập, "Du khách", E2E `locale-flow` | commit trong TL;DR |
+
+- Trước khi gộp, trên `wave-j/wj`: format, lint, typecheck PASS; unit 141 file / 1348 test; client boundary 0 rò rỉ; build PASS; integration 275/276 (`date-change` fail 1 test vì Liveblocks thật, riêng file 11/11); E2E landing, auth, locale, trip, plan, expense, publication, community, trip-photos, assistant PASS (một số sau khi chạy lại do server dev nguội; `locale-flow` phải sửa selector và chờ hydrate).
+- **`engagement-flow` FAIL ở máy**, cả trên `main` `0a5cef8` và `5edcca6`: request `PUT /api/v1/public-plans/{id}/like` được gửi nhưng không bao giờ có phản hồi nên Thích mất sau khi tải lại. CI của `main` xanh. **Chưa tìm ra nguyên nhân**, chưa kiểm trên production.
+- Production 22:22 (không đăng nhập): `/`, `/login`, `/register` ở `en` và `vi` trả 200, `x-vercel-cache` PRERENDER rồi HIT, 0,21–0,48 s khi HIT (lần đầu 0,55–0,86 s, một lần 1,2 s); `/` không có `Set-Cookie`; `/discover` tiếng Việt có "Bộ lọc", "Khám phá", "Đăng nhập"; URL lạ 404; health `ok`. Chậm hơn Wave G (0,14–0,23 s) một chút; chưa đo lặp lại.
+- Lỗi đăng nhập user báo: hai nguyên nhân trong code đã sửa; giả thuyết cache điều hướng không tái hiện ở bản build chạy ở máy; nguyên nhân thật trên Vercel chưa xác nhận (không có log).
+
+**Còn mở:** kiểm tra độc lập V1 (bỏ để làm nhanh); kiểm production khi đã đăng nhập bằng tiếng Việt; điện thoại thật; kết quả GitHub Actions của `912394c` chưa được Orchestrator xem; `engagement-flow`; không dịch email, kết quả AI, ghi công bản đồ, chú thích ảnh bìa (`shared/covers`); bản đồ chưa có tên truy cập; câu hỏi gợi ý của trợ lý là tiếng Việt nên AI trả lời tiếng Việt; số gọn tiếng Việt hiện "Tr".

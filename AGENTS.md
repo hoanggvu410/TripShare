@@ -66,7 +66,7 @@ Frozen contracts are read-only to every other parallel task. A required change p
 
 Source is a modular monolith (REF-01, `docs/plans/21-ref-01-modular-monolith-plan.md`):
 
-- `src/app/` — Next routing; pages and route handlers call module APIs. `src/app/**/_components/` (private, non-routed folders) is the composition layer: UI that combines several modules lives there, e.g. `src/app/trips/[tripId]/_components/{overview,management}`.
+- `src/app/` — Next routing; pages and route handlers call module APIs. `src/app/**/_components/` (private, non-routed folders) is the composition layer: UI that combines several modules lives there, e.g. `src/app/[lang]/trips/[tripId]/_components/{overview,management}` (every page lives under `src/app/[lang]/`; `src/proxy.ts` rewrites `/x` to `/{lang}/x`, plan 39).
 - `src/modules/<module>/{domain,server,ui}` for `collaboration`, `identity`, `trips`, `expenses`, `planning`, `community`. No repository layer; services call Prisma directly.
 - `src/shared/` — db, env, http, calendar, money, UI primitives, global layout. `shared/` (except `layout/`) never imports modules.
 - Server code is imported from outside its module only via `@/modules/<module>/server`; request/session helpers via `@/modules/identity/session`. `domain/` and `ui/` files are imported by path; there are no client barrels because they leak server code into browser chunks.

@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 66f8940 -->
-Generated 2026-12-01 from `main` @ `66f8940` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 912394c -->
+Generated 2026-12-02 from `main` @ `912394c` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -22,32 +22,32 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ### identity
 - domain/: constants: AUTH_TOKEN_BYTES, EMAIL_VERIFICATION_TTL_MS, PASSWORD_RESET_TTL_MS, AUTH_TOKEN_ISSUE_COOLDOWN_MS, JWT_MAX_AGE_SECONDS, +1 | redirect: getSafeAuthRedirect | validation: registerSchema, emailOnlySchema, resendVerificationSchema, tokenOnlySchema, resetPasswordSchema, +2
 - server/: adapter: tripShareAdapter | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | password: hashPassword, verifyPassword, performDummyPasswordVerification | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken
-- ui/: {account-controls, auth-forms, auth-shell, auth-toast-bridge, notifications, viewer}
+- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, messages, notifications, viewer}
 - server.ts: * adapter, * auth-service, * email-service, * password, * token
 - session.ts: * current-user, * request-auth
 
 ### trips
 - domain/: permissions: canPerformTripAction | photos: TRIP_PHOTO_MAX_COUNT, TRIP_PHOTO_MAX_BYTES, TRIP_PHOTO_MAX_EDGE, TRIP_PHOTO_MAX_DIMENSION, TRIP_PHOTO_CAPTION_MAX, +9 | validation: createTripSchema, updateTripSchema, updatePlanModeSchema, acceptInviteSchema, updateTripCoverSchema
 - server/: invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | trip-access: requireActiveActor, requireMembership | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-photo-service: listTripPhotos, uploadTripPhoto, updateTripPhoto, reorderTripPhotos, deleteStoredFiles, +1 | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
-- ui/: directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, member-actions} | photos/{photos-api, prepare-photo, trip-photos-dialog} | {summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs}
+- ui/: directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, member-actions} | {messages, summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs} | photos/{photos-api, prepare-photo, trip-photos-dialog}
 - server.ts: * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service
 
 ### expenses
 - domain/: dto: 3 types | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema
 - server/: expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, readMemberBalance, getSettlement
-- ui/: {category-icon, expense-dashboard, expense-item, settle-up}
+- ui/: {category-icon, expense-dashboard, expense-item, messages, settle-up}
 - server.ts: * expense-service, * settlement-payment-service, getSettlement, readMemberBalance
 
 ### planning
 - domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +8
 - server/: comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | plan-access: requirePlanAccess | plan-materialization: materializePlan
-- ui/: {collaborative-plan-workspace, destination-combobox, itinerary-item, place-map-loader, place-map, place-search, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, saved-place-picker, sync-hint-controller}
+- ui/: {collaborative-plan-workspace, destination-combobox, itinerary-item, messages, place-map-loader, place-map, place-search, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, saved-place-picker, sync-hint-controller}
 - server.ts: * comment-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service
 
 ### community
 - domain/: assistant: ASSISTANT_MESSAGE_MAX_LENGTH, ASSISTANT_HISTORY_MAX_MESSAGES, ASSISTANT_MAX_PLACES, assistantMessageSchema, assistantChatRequestSchema, +12 | cursor: encodePublicPlanCursor, decodePublicPlanCursor, encodePublicPlanLikesCursor, decodePublicPlanLikesCursor, encodePublicCommentCursor, +1 | destinations: FALLBACK_DESTINATIONS, DESTINATION_SUGGESTION_COUNT, mergeDestinationSuggestions | dto: 18 types | engagement: PUBLIC_COMMENT_MAX_LENGTH, PUBLIC_COMMENT_PAGE_SIZE, PUBLIC_COMMENT_PAGE_MAX, DELETED_USER_NAME, FALLBACK_USER_NAME, +5 | plan-draft: PLAN_DRAFT_MAX_DAYS, PLAN_DRAFT_MAX_ITEMS_PER_DAY, PLAN_DRAFT_NOTE_MAX, PLAN_DRAFT_MAX_PLACES, PLAN_DRAFT_INTERESTS, +22 | projector: referencedPlaceIds, projectPublicPlanSnapshot | spend: SPEND_TIER_THRESHOLDS_VND, SPEND_RATES_TO_VND, PEOPLE_FILTERS, SPEND_FILTERS, perPersonPerDayMinor, +1 | validation: publishPlanSchema, publicPlanListQuerySchema, createPublicCommentSchema, publicCommentListQuerySchema, publicPlanSnapshotV1Schema, +1
 - server/: ai-client: AiInvalidJsonError, aiDraftFailedError, aiUnavailableError, AI_MAX_OUTPUT_TOKENS, AI_REQUEST_TIMEOUT_MS, +8 | assistant-knowledge: TRIPSHARE_GUIDE | assistant-prompt: assistantSystemPrompt | assistant-service: ASSISTANT_MAX_OUTPUT_TOKENS, ASSISTANT_GEOCODE_BUDGET_MS, startAssistantReply, toNdjsonStream | assistant-trip-context: loadAssistantTripContext, tripContextJson | clone-plan-service: clonePublicPlan | plan-draft-prompt: PLAN_DRAFT_EXAMPLE_REQUEST, PLAN_DRAFT_EXAMPLE_RESPONSE, planDraftBudgetText, planDraftSystemPrompt, planDraftJsonSchema, +2 | plan-draft-service: getAiProvider, GEOCODE_PACING, DRAFT_DEADLINE, REGION_WITHOUT_EXTENT_FLOOR_KM, PHOTON_ERROR_STREAK_LIMIT, +2 | plan-draft-trip-service: createTripFromDraft | public-plan-comment-service: commentAvatarSeed, listPublicPlanComments, createPublicPlanComment, deletePublicPlanComment | public-plan-engagement-service: VIEW_PRUNE_PROBABILITY, setPublicPlanLike, publicPlanViewerKey, recordPublicPlanView, loadPublicPlanEngagement | public-plan-service: publishPlan, getTripPublication, unpublishPlan, listPublicPlans, listDestinationSuggestions, +1 | snapshot-trip: createTripFromSnapshot
-- ui/: assistant/{assistant-api, assistant-launcher, assistant-panel, assistant-place-card, assistant-trip-picker} | detail/{clone-plan-dialog, plan-snapshot-view, public-plan-detail, public-plan-leaflet-map, public-plan-map, public-plan-viewer} | draft/{create-trip-from-draft-dialog, plan-draft-api, plan-draft-form, plan-draft-options, plan-draft-preview, plan-draft-waiting, plan-draft-workspace, plan-draft.fixture} | engagement/{comments-section, engagement-stats, like-button, view-tracker} | explore/{discover, plan-card-menu, sort-menu} | publication/{publication-management} | {spend-label}
+- ui/: {api-errors, i18n.fixture, messages, spend-label} | assistant/{assistant-api, assistant-launcher, assistant-panel, assistant-place-card, assistant-trip-picker, messages} | detail/{clone-plan-dialog, messages, plan-snapshot-view, public-plan-detail, public-plan-leaflet-map, public-plan-map, public-plan-viewer} | draft/{create-trip-from-draft-dialog, messages, plan-draft-api, plan-draft-form, plan-draft-options, plan-draft-preview, plan-draft-waiting, plan-draft-workspace, plan-draft.fixture} | engagement/{comments-section, engagement-stats, like-button, messages, view-tracker} | explore/{discover, filters-menu, messages, plan-card-menu, sort-menu, use-popover-menu} | publication/{messages, publication-management}
 - server.ts: * assistant-service, * assistant-trip-context, * clone-plan-service, * plan-draft-service, * plan-draft-trip-service, * public-plan-comment-service, * public-plan-engagement-service, * public-plan-service
 
 ## Shared (src/shared)
@@ -58,11 +58,12 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - env/: core: EnvironmentValidationError, parseEnvironment | public: parsePublicEnvironment, publicEnvironment | schema: serverEnvironmentSchema, authEnvironmentSchema, DEFAULT_GEOCODING_BASE_URL, geocodingEnvironmentSchema, DEFAULT_LOCATIONIQ_BASE_URL, +13 | server: getServerEnvironment, getAuthEnvironment, getGeocodingEnvironment, getAiEnvironment, getLocationIqEnvironment, +2
 - format/: date: formatCalendarDate, formatCalendarRange, calendarDateInZone, formatInstant | local-time: LocalTime | plural: plural
 - http/: errors: AppError, serializeHttpError | log: logUnexpectedError | origin: isAllowedMutationOrigin | rate-limit: RATE_LIMITS, rateLimitingEnabled, clientIp, rateLimitKey, consumeRateLimit, +2 | route: DEFAULT_MAX_JSON_BODY_BYTES, readLimitedBytes, parseJsonBody, errorResponse
-- layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar, StaticPageNavbar | page-container: PageContainer
+- i18n/: format: formatDate, formatDateRange, formatTimestamp, formatAmount, formatMoney, +2 | locale-cookie: writeLocaleCookie, reloadPage | locale-provider: LocaleProvider, useLocale, useMessages | locales: LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, INTL_LOCALE, +6 | messages: defineMessages
+- layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar, StaticPageNavbar | locale-toggle: LocaleToggle | messages: layoutMessages | page-container: PageContainer
 - money/: format-money: formatAmount, currencyLabel, formatMoney, currencyFractionDigits
 - observability/: sentry-options: stripQuery, scrubEvent, sentryOptions
 - storage/: photo-storage: resolvePhotoStorageDriver, PhotoStorageError, LOCAL_PHOTO_URL_PREFIX, readLocalPhoto, isLocalPhotoStorage, +3
-- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES | photo-stack: PhotoStack | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
+- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES | messages: uiMessages | photo-stack: PhotoStack | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
 - utils: cn, getInitials
 
 ## API routes (src/app/api, `METHOD path → imported module services`)
@@ -114,7 +115,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - GET/POST /api/v1/trips → createTrip, listTripsForUser
 
 ## Pages (src/app, page.tsx)
-/(auth)/forgot-password · /(auth)/login · /(auth)/register · /(auth)/reset-password · /(auth)/verify-email · /(landing)/@modal/(.)login · /(landing)/@modal/(.)register · /(landing) · /discover · /invites/accept · /plans/[publicPlanId] · /profile · /trips/[tripId]/(overview) · /trips/[tripId]/expenses · /trips/[tripId]/members · /trips/[tripId]/plan · /trips/new/draft · /trips/new · /trips · /ui-kit
+/[lang]/(auth)/forgot-password · /[lang]/(auth)/login · /[lang]/(auth)/register · /[lang]/(auth)/reset-password · /[lang]/(auth)/verify-email · /[lang]/(landing)/@modal/(.)login · /[lang]/(landing)/@modal/(.)register · /[lang]/(landing) · /[lang]/discover · /[lang]/invites/accept · /[lang]/plans/[publicPlanId] · /[lang]/profile · /[lang]/trips/[tripId]/(overview) · /[lang]/trips/[tripId]/expenses · /[lang]/trips/[tripId]/members · /[lang]/trips/[tripId]/plan · /[lang]/trips/new/draft · /[lang]/trips/new · /[lang]/trips · /[lang]/ui-kit
 
 ## Database (prisma/)
 - Models (20): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval
@@ -122,9 +123,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 13, latest `20261201000000_public_plan_spend`
 
 ## Tests
-- unit: 151 files colocated next to the code (`*.test.ts(x)`)
+- unit: 170 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-photo-publication, trip-photo-schema, trip-photo, trip
-- e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
+- e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
 
 ## Docs (source of truth; read a section, not the file: `rg -n "^#{1,2} " docs/<file>`)
@@ -172,5 +173,5 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 35-wave-f-draft-geocode-resilience-plan (25 KB)
 - 36-wave-g-suggestions-speed-plan (29 KB)
 - 37-wave-h-member-lifecycle-plan (23 KB)
-- 38-wave-i-plan-editing-explore-filters-plan (25 KB)
-- 39-wave-j-bilingual-ui-plan (15 KB)
+- 38-wave-i-plan-editing-explore-filters-plan (29 KB)
+- 39-wave-j-bilingual-ui-plan (16 KB)
