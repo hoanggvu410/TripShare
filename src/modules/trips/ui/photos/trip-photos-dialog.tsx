@@ -17,7 +17,9 @@ import {
   uploadPhoto,
   PhotosApiError,
 } from "@/modules/trips/ui/photos/photos-api";
+import { tripsMessages } from "@/modules/trips/ui/messages";
 import { PreparePhotoError, preparePhoto } from "@/modules/trips/ui/photos/prepare-photo";
+import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -51,12 +53,6 @@ interface UploadRow {
 const renumber = (photos: TripPhotoDto[]) =>
   photos.map((photo, position) => ({ ...photo, position }));
 
-const STATUS_TEXT: Record<Exclude<UploadRow["status"], "failed">, string> = {
-  preparing: "Preparing…",
-  uploading: "Uploading…",
-  added: "Added",
-};
-
 /** The owner's photo manager (plan 33 §4.5): add, make first, edit the caption, delete. */
 export function TripPhotosDialog({
   tripId,
@@ -67,6 +63,8 @@ export function TripPhotosDialog({
   uploadsEnabled,
   pickOnOpen = false,
 }: TripPhotosDialogProps) {
+  const locale = useLocale();
+  const t = tripsMessages[locale].photos;
   const inputRef = React.useRef<HTMLInputElement>(null);
   const photosRef = React.useRef(photos);
   const nextRow = React.useRef(0);
@@ -102,7 +100,12 @@ export function TripPhotosDialog({
         if (count >= TRIP_PHOTO_MAX_COUNT) {
           setUploads((rows) => [
             ...rows,
-            { id, name: file.name, status: "failed", message: "This trip already has 10 photos." },
+            {
+              id,
+              name: file.name,
+              status: "failed",
+              message: t.limitReached(TRIP_PHOTO_MAX_COUNT),
+            },
           ]);
           continue;
         }
@@ -117,7 +120,10 @@ export function TripPhotosDialog({
         } catch (cause) {
           patchRow(id, {
             status: "failed",
-            message: cause instanceof PreparePhotoError ? cause.message : describePhotoError(cause),
+            message:
+              cause instanceof PreparePhotoError
+                ? t.prepare[cause.code]
+                : describePhotoError(cause, undefined, locale),
           });
           // A rate limit or a lost store will fail the rest of the batch the same way.
           if (cause instanceof PhotosApiError && [429, 503].includes(cause.status)) break;
@@ -144,7 +150,7 @@ export function TripPhotosDialog({
       );
     } catch (cause) {
       setPhotos(previous);
-      setError(describePhotoError(cause, "Could not change the order. Try again."));
+      setError(describePhotoError(cause, t.reorderFailed, locale));
     } finally {
       setWorkingId(null);
     }
@@ -159,7 +165,7 @@ export function TripPhotosDialog({
       setPhotos((current) => current.map((item) => (item.id === saved.id ? saved : item)));
       setEditingId(null);
     } catch (cause) {
-      setError(describePhotoError(cause, "Could not save the caption. Try again."));
+      setError(describePhotoError(cause, t.captionFailed, locale));
     } finally {
       setWorkingId(null);
     }
@@ -174,7 +180,7 @@ export function TripPhotosDialog({
       setPhotos((current) => renumber(current.filter((item) => item.id !== photo.id)));
       setConfirmingId(null);
     } catch (cause) {
-      setError(describePhotoError(cause, "Could not delete this photo. Try again."));
+      setError(describePhotoError(cause, t.deleteFailed, locale));
     } finally {
       setWorkingId(null);
     }
@@ -191,10 +197,8 @@ export function TripPhotosDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Trip photos</DialogTitle>
-          <DialogDescription>
-            Up to {TRIP_PHOTO_MAX_COUNT} photos. The first one is the trip&apos;s cover.
-          </DialogDescription>
+          <DialogTitle>{t.title}</DialogTitle>
+          <DialogDescription>{t.description(TRIP_PHOTO_MAX_COUNT)}</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-2">
@@ -207,7 +211,7 @@ export function TripPhotosDialog({
                 onClick={() => inputRef.current?.click()}
               >
                 <Plus aria-hidden="true" />
-                Add photos
+                {t.addPhotos}
               </Button>
             ) : null}
             <span className="text-sm font-semibold tabular-nums text-muted-foreground">
@@ -219,20 +223,18 @@ export function TripPhotosDialog({
               accept="image/*"
               multiple
               hidden
-              aria-label="Choose photos"
+              aria-label={t.choosePhotos}
               onChange={(event) => void addFiles(event.target.files)}
             />
           </div>
           <p className="text-[0.8125rem] leading-5 text-muted-foreground">
-            {uploadsEnabled
-              ? "Photos are resized and location data is removed. When you share this trip to Explore, its photos are public."
-              : "Photo uploads are not available right now. You can still reorder or delete photos."}
+            {uploadsEnabled ? t.uploadsNote : t.uploadsOff}
           </p>
         </div>
 
         {uploads.length > 0 ? (
           <div role="status">
-            <ul aria-label="Uploads" className="grid gap-1 text-sm">
+            <ul aria-label={t.uploads} className="grid gap-1 text-sm">
               {uploads.map((row) => (
                 <li key={row.id} className="flex flex-wrap items-baseline gap-x-2">
                   <span className="max-w-[16rem] truncate font-semibold">{row.name}</span>
@@ -243,7 +245,7 @@ export function TripPhotosDialog({
                         : "text-muted-foreground",
                     )}
                   >
-                    {row.status === "failed" ? row.message : STATUS_TEXT[row.status]}
+                    {row.status === "failed" ? row.message : t.status[row.status]}
                   </span>
                 </li>
               ))}
@@ -259,10 +261,10 @@ export function TripPhotosDialog({
 
         {photos.length === 0 ? (
           <p className="rounded-card bg-surface-muted p-5 text-sm text-secondary-foreground">
-            No photos yet.
+            {t.empty}
           </p>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Photos">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={t.list}>
             {photos.map((photo, index) => {
               const number = index + 1;
               const editing = editingId === photo.id;
@@ -271,7 +273,7 @@ export function TripPhotosDialog({
               return (
                 <li
                   key={photo.id}
-                  aria-label={`Photo ${number}`}
+                  aria-label={t.photo(number)}
                   className="grid content-start gap-2 rounded-card bg-surface-muted p-2"
                 >
                   <div className="relative aspect-square overflow-hidden rounded-control bg-surface">
@@ -284,7 +286,7 @@ export function TripPhotosDialog({
                       unoptimized
                     />
                     <span className="absolute left-1.5 top-1.5 rounded-full bg-foreground/75 px-2 py-0.5 text-xs font-bold tabular-nums text-background">
-                      {index === 0 ? "Cover" : number}
+                      {index === 0 ? t.cover : number}
                     </span>
                   </div>
 
@@ -297,7 +299,7 @@ export function TripPhotosDialog({
                       }}
                     >
                       <Input
-                        aria-label={`Caption of photo ${number}`}
+                        aria-label={t.captionOf(number)}
                         value={draft}
                         maxLength={TRIP_PHOTO_CAPTION_MAX}
                         onChange={(event) => setDraft(event.target.value)}
@@ -305,7 +307,7 @@ export function TripPhotosDialog({
                       />
                       <div className="flex gap-1.5">
                         <Button type="submit" size="sm" disabled={working}>
-                          Save
+                          {t.save}
                         </Button>
                         <Button
                           type="button"
@@ -313,24 +315,24 @@ export function TripPhotosDialog({
                           variant="ghost"
                           onClick={() => setEditingId(null)}
                         >
-                          Cancel
+                          {t.cancel}
                         </Button>
                       </div>
                     </form>
                   ) : (
                     <p className="min-h-5 truncate text-[0.8125rem] text-secondary-foreground">
-                      {photo.caption ?? <span className="text-muted-foreground">No caption</span>}
+                      {photo.caption ?? <span className="text-muted-foreground">{t.noCaption}</span>}
                     </p>
                   )}
 
                   {confirming ? (
                     <div
                       role="group"
-                      aria-label={`Delete photo ${number}?`}
+                      aria-label={t.confirmLabel(number)}
                       className="grid gap-1.5"
                     >
                       <p className="text-xs leading-5">
-                        Delete this photo? It is removed from the trip and from Explore.
+                        {t.confirmText}
                       </p>
                       <div className="flex gap-1.5">
                         <Button
@@ -340,7 +342,7 @@ export function TripPhotosDialog({
                           disabled={working}
                           onClick={() => void remove(photo)}
                         >
-                          Delete
+                          {t.delete}
                         </Button>
                         <Button
                           type="button"
@@ -348,7 +350,7 @@ export function TripPhotosDialog({
                           variant="ghost"
                           onClick={() => setConfirmingId(null)}
                         >
-                          Cancel
+                          {t.cancel}
                         </Button>
                       </div>
                     </div>
@@ -360,11 +362,11 @@ export function TripPhotosDialog({
                           size="sm"
                           variant="ghost"
                           disabled={busy}
-                          aria-label={`Make photo ${number} first`}
+                          aria-label={t.makeFirstLabel(number)}
                           onClick={() => void makeFirst(photo)}
                         >
                           <Star aria-hidden="true" />
-                          First
+                          {t.makeFirst}
                         </Button>
                       ) : null}
                       <Button
@@ -372,25 +374,25 @@ export function TripPhotosDialog({
                         size="sm"
                         variant="ghost"
                         disabled={busy}
-                        aria-label={`Edit caption of photo ${number}`}
+                        aria-label={t.editCaptionLabel(number)}
                         onClick={() => {
                           setDraft(photo.caption ?? "");
                           setEditingId(photo.id);
                         }}
                       >
                         <Pencil aria-hidden="true" />
-                        Caption
+                        {t.caption}
                       </Button>
                       <Button
                         type="button"
                         size="sm"
                         variant="ghost"
                         disabled={busy}
-                        aria-label={`Delete photo ${number}`}
+                        aria-label={t.deleteLabel(number)}
                         onClick={() => setConfirmingId(photo.id)}
                       >
                         <Trash2 aria-hidden="true" />
-                        Delete
+                        {t.delete}
                       </Button>
                     </div>
                   ) : null}

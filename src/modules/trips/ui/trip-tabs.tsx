@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 
+import { tripsMessages } from "@/modules/trips/ui/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/utils";
 
@@ -20,6 +22,7 @@ export interface TripTabsProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 export function TripTabs({ items, activeValue, className, ...props }: TripTabsProps) {
+  const t = useMessages(tripsMessages).tabs;
   const scrollerRef = React.useRef<HTMLDivElement>(null);
 
   // On narrow screens the current tab can start past the right edge (e.g. Members); bring it into
@@ -36,7 +39,7 @@ export function TripTabs({ items, activeValue, className, ...props }: TripTabsPr
   }, [activeValue]);
 
   return (
-    <nav aria-label="Trip sections" className={cn("border-b border-border", className)} {...props}>
+    <nav aria-label={t.label} className={cn("border-b border-border", className)} {...props}>
       {/* When the row overflows, the right edge fades out instead of showing a scrollbar on small
           screens. The trailing padding lets the last tab scroll clear of the fade, and the scroll
           padding keeps a keyboard-focused tab out of it. */}
