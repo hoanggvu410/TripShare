@@ -105,7 +105,7 @@ export function FiltersMenu({
           role="menu"
           aria-label={labels.menu}
           onKeyDown={onMenuKeyDown}
-          className="absolute left-0 top-12 z-20 w-[min(23rem,calc(100vw-2rem))] rounded-[1.125rem] border border-dashed border-border-strong bg-surface p-4 shadow-elevated sm:left-auto sm:right-0"
+          className="absolute left-0 top-12 z-20 w-[min(26rem,calc(100vw-2rem))] rounded-[1.125rem] border border-dashed border-border-strong bg-surface p-4 shadow-elevated sm:left-auto sm:right-0"
         >
           {groups.map((group, index) => {
             const headingId = `${menuId}-${group.id}`;
