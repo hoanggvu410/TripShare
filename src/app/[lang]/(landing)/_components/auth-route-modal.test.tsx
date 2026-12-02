@@ -78,6 +78,9 @@ describe("AuthRouteModal in Vietnamese (Wave J)", () => {
     );
     const dialog = screen.getByRole("dialog", { name: "Chào mừng bạn trở lại" });
     expect(dialog).toHaveAccessibleDescription("Đăng nhập vào tài khoản TripShare của bạn.");
+    // The forms and the ticket frame belong to identity (J2): only the popup's own words here.
+    const modalText = { en: landingMessages.en.modal, vi: landingMessages.vi.modal };
+    expect(findEnglishLeft(dialog, [modalText])).toEqual([]);
     unmount();
 
     render(

@@ -51,7 +51,9 @@ describe("/plans/[publicPlanId] in Vietnamese (Wave J)", () => {
     const page = await PublicPlanPage({
       params: Promise.resolve({ lang: "vi", publicPlanId: "p1" }),
     });
-    const detail = (page.props.children as React.ReactElement[])[1].props.children;
+    type Element = { props: { children?: unknown; locale?: string } };
+    const container = (page.props as Element["props"]).children as Element[];
+    const detail = container[1]!.props.children as Element;
     expect(detail.props.locale).toBe("vi");
   });
 });
