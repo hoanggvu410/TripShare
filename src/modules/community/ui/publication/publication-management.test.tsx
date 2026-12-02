@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PublicationManagement } from "@/modules/community/ui/publication/publication-management";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { communityMessages } from "@/modules/community/ui/messages";
+import { publicationMessages } from "@/modules/community/ui/publication/messages";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import type { PublicPlanManagementDto } from "@/modules/community/domain/dto";
 
 const publication: PublicPlanManagementDto = {
@@ -442,5 +446,63 @@ describe("PublicationManagement Show total cost (Wave I)", () => {
     expect(
       await screen.findByText("Last shared: Total ₫900K · ~₫75K per person/day"),
     ).toBeVisible();
+  });
+});
+
+describe("PublicationManagement in Vietnamese (Wave J)", () => {
+  it("translates the published state, Show total cost and the stop dialog", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        ...publication,
+        author: { name: "Lan" },
+        showSpend: true,
+        spend: { tier: "HIGH", currency: "VND", total: "18400000", perPersonPerDay: "1234567" },
+      }),
+    );
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <PublicationManagement {...defaultProps} tripPhotoIds={["a", "b"]} />
+      </LocaleProvider>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Công khai lịch trình này" })).toBeVisible();
+    expect(screen.getByText("Đã công khai")).toBeVisible();
+    expect(screen.getByText("7 ngày · Lan đã công khai")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Xem trang công khai/ })).toBeVisible();
+    expect(screen.getByText("2 ảnh sẽ được công khai trên Khám phá.")).toBeVisible();
+    expect(screen.getByLabelText("Tên lịch trình công khai")).toHaveValue(publication.title);
+    expect(screen.getByRole("checkbox", { name: "Hiện tổng chi phí" })).toBeChecked();
+    expect(
+      screen.getByText(
+        /^Lần công khai gần nhất: Tổng 18,4\sTr\s₫ · ~1,2\sTr\s₫\/người\/ngày · Cao cấp$/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Cập nhật bản công khai" })).toBeVisible();
+    expect(findEnglishLeft(container, [publicationMessages, communityMessages])).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Ẩn khỏi cộng đồng" }));
+    const dialog = screen.getByRole("dialog", { name: "Ẩn lịch trình này khỏi cộng đồng?" });
+    expect(within(dialog).getByRole("button", { name: "Vẫn công khai" })).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Xác nhận ẩn" })).toBeVisible();
+  });
+
+  it("translates the first publish and a known API error code", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(publicationNotFound())
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: "FORBIDDEN", message: "Only the owner can publish." } }, 403),
+      );
+    render(
+      <LocaleProvider locale="vi">
+        <PublicationManagement {...defaultProps} />
+      </LocaleProvider>,
+    );
+
+    expect(await screen.findByText("Chưa công khai")).toBeVisible();
+    expect(screen.getByText("Kiểm tra tên công khai và điểm đến.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Công khai" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Bạn không có quyền làm việc này.");
   });
 });

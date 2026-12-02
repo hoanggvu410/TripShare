@@ -28,3 +28,4 @@ Branch `wave-j/j5` in `D:/tripshare-worktrees/wave-j-j5`, from `c9e52c7`. Date 2
 - Explore: `discover.test.tsx` 32/32; `sort-menu`, `plan-card-menu`, `discover/page` 20/20; `spend-label` 8/8.
 - Detail: `ui/detail` + `app/[lang]/plans/[publicPlanId]` 6 files, 37 tests passed.
 - Engagement: `ui/engagement/**` (+ new `engagement-stats.test.tsx`). `ui/engagement` + `ui/detail`: 9 files, 59 tests passed.
+- Publication: `ui/publication/**` 1 file, 31 tests passed. "Share plan"/"Stop sharing" map to the glossary Công khai / Ẩn khỏi cộng đồng.
