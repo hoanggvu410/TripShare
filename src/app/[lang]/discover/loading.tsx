@@ -1,10 +1,16 @@
+"use client";
+
 import { Compass } from "lucide-react";
 
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Card } from "@/shared/ui/card";
 
+// A Client Component so it reads the locale from the LocaleProvider: loading files get no params.
 export default function DiscoverLoading() {
+  const t = useMessages(exploreMessages).loading;
   return (
     <>
       <GlobalNavbar activeHref="/discover" />
@@ -20,16 +26,13 @@ export default function DiscoverLoading() {
             id="discover-loading-heading"
             className="mt-5 font-display text-3xl font-bold tracking-tight"
           >
-            Finding itineraries
+            {t.title}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground" role="status" aria-live="polite">
-            Loading new itineraries from the community…
+            {t.body}
           </p>
         </section>
-        <section
-          aria-label="Loading itineraries"
-          className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
-        >
+        <section aria-label={t.list} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <Card
               key={index}

@@ -14,8 +14,8 @@ import {
   X,
 } from "lucide-react";
 
-import { formatInstant } from "@/shared/format/date";
-import { plural } from "@/shared/format/plural";
+import { formatCount, formatTimestamp } from "@/shared/i18n/format";
+import type { Locale } from "@/shared/i18n/locales";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -26,22 +26,26 @@ import type {
   PublicPlanEngagementDto,
   PublicPlanListItemDto,
 } from "@/modules/community/domain/dto";
-import { formatEngagementCount, type PublicPlanSort } from "@/modules/community/domain/engagement";
+import type { PublicPlanSort } from "@/modules/community/domain/engagement";
 import {
   PEOPLE_FILTERS,
   SPEND_FILTERS,
   type PeopleFilter,
   type SpendFilter,
 } from "@/modules/community/domain/spend";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { COUNT_NOUNS } from "@/modules/community/ui/messages";
 import {
-  PEOPLE_FILTER_LABELS,
+  formatCompactCount,
   peopleFilterDescription,
+  peopleFilterLabel,
   planCardSpendLine,
-  SPEND_FILTER_LABELS,
+  spendFilterLabel,
 } from "@/modules/community/ui/spend-label";
 import { cn } from "@/shared/utils";
 
-function formatPublishedContext(publishedAt: string, referenceDate: string) {
+function formatPublishedContext(publishedAt: string, referenceDate: string, locale: Locale) {
+  const t = exploreMessages[locale].card;
   const millisecondsPerDay = 86_400_000;
   const published = new Date(publishedAt);
   const reference = new Date(referenceDate);
@@ -57,12 +61,12 @@ function formatPublishedContext(publishedAt: string, referenceDate: string) {
   );
   const days = Math.max(0, Math.floor((referenceDay - publishedDay) / millisecondsPerDay));
 
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 30) return `${days} days ago`;
+  if (days === 0) return t.today;
+  if (days === 1) return t.yesterday;
+  if (days < 30) return t.daysAgo(days);
 
   // Same UTC calendar basis as the relative labels above.
-  return formatInstant(publishedAt, "date", "UTC");
+  return formatTimestamp(locale, publishedAt, "date", "UTC");
 }
 
 export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
@@ -78,6 +82,8 @@ export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
   spend?: SpendFilter;
   /** Wave I: the People/Budget chip rows, shown under the search and its suggestions. */
   filters?: React.ReactNode;
+  /** Wave J: the page passes its `[lang]`; English when omitted. */
+  locale?: Locale;
 }
 
 export function DiscoverHero({
@@ -88,17 +94,17 @@ export function DiscoverHero({
   people,
   spend,
   filters,
+  locale = "en",
   className,
   ...props
 }: DiscoverHeroProps) {
+  const t = exploreMessages[locale].hero;
   return (
     <section className={cn("pb-10 pt-6 text-center sm:pb-12 sm:pt-14", className)} {...props}>
       <h1 className="mx-auto max-w-4xl font-display text-[3.375rem] font-extrabold leading-[0.92] tracking-[-0.045em] sm:text-[6.5rem]">
-        Where to next?
+        {t.title}
       </h1>
-      <p className="mt-3 text-[1.0625rem] text-secondary-foreground">
-        Real trips other groups planned, ready to copy into yours.
-      </p>
+      <p className="mt-3 text-[1.0625rem] text-secondary-foreground">{t.lead}</p>
 
       <form
         action="/discover"
@@ -108,7 +114,7 @@ export function DiscoverHero({
         {people ? <input type="hidden" name="people" value={people} /> : null}
         {spend ? <input type="hidden" name="spend" value={spend} /> : null}
         <label className="relative min-w-0 flex-1">
-          <span className="sr-only">Search itineraries</span>
+          <span className="sr-only">{t.searchLabel}</span>
           <Search
             className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
@@ -117,19 +123,19 @@ export function DiscoverHero({
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Search a destination"
+            placeholder={t.searchPlaceholder}
             className="h-12 w-full rounded-full bg-transparent pl-12 pr-3 text-[1.0625rem] outline-none placeholder:text-muted-foreground"
           />
         </label>
         <Button type="submit" size="lg" className="shrink-0 rounded-full px-6">
-          Search
+          {t.search}
         </Button>
       </form>
 
       {suggestions.length ? (
         <ul
           className="mx-auto mt-[1.125rem] flex max-w-2xl flex-wrap justify-center gap-2"
-          aria-label="Suggested destinations"
+          aria-label={t.suggestions}
         >
           {suggestions.map((destination) => (
             <li key={destination}>
@@ -149,10 +155,10 @@ export function DiscoverHero({
 
       {planDraftEnabled ? (
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
-          No plan to copy?
+          {t.noPlan}
           <Link href={planDraftHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Sparkles aria-hidden="true" />
-            Plan with AI
+            {t.planWithAi}
           </Link>
         </p>
       ) : null}
@@ -202,6 +208,8 @@ interface DiscoverFilterState {
   people?: PeopleFilter;
   spend?: SpendFilter;
   sort?: PublicPlanSort;
+  /** Wave J: the page passes its `[lang]`; English when omitted. */
+  locale?: Locale;
 }
 
 const filterChipClass =
@@ -273,32 +281,34 @@ export function DiscoverFilterChips({
   people,
   spend,
   sort,
+  locale = "en",
   className,
 }: DiscoverFilterChipsProps) {
   const base = { query, destination, durationDays, people, spend, sort };
+  const t = exploreMessages[locale].filters;
   return (
     <div className={cn("mx-auto mt-6 flex w-fit max-w-full flex-col gap-1.5", className)}>
       <FilterChipRow
         id="discover-filter-people"
-        label="People"
+        label={t.people}
         current={people}
         options={[
-          { value: undefined, label: "Any", name: "Any group size" },
+          { value: undefined, label: t.any, name: t.anyGroupSize },
           ...PEOPLE_FILTERS.map((value) => ({
             value,
-            label: PEOPLE_FILTER_LABELS[value],
-            name: value === "1" ? undefined : peopleFilterDescription(value),
+            label: peopleFilterLabel(value, locale),
+            name: value === "1" ? undefined : peopleFilterDescription(value, locale),
           })),
         ]}
         hrefFor={(value) => buildDiscoverHref({ ...base, people: value as PeopleFilter })}
       />
       <FilterChipRow
         id="discover-filter-budget"
-        label="Budget"
+        label={t.budget}
         current={spend}
         options={[
-          { value: undefined, label: "Any", name: "Any budget" },
-          ...SPEND_FILTERS.map((value) => ({ value, label: SPEND_FILTER_LABELS[value] })),
+          { value: undefined, label: t.any, name: t.anyBudget },
+          ...SPEND_FILTERS.map((value) => ({ value, label: spendFilterLabel(value, locale) })),
         ]}
         hrefFor={(value) => buildDiscoverHref({ ...base, spend: value as SpendFilter })}
       />
@@ -322,21 +332,23 @@ export function PublicPlanFilters({
   people,
   spend,
   sort,
+  locale = "en",
   className,
   ...props
 }: PublicPlanFiltersProps) {
   const base = { query, destination, durationDays, people, spend, sort };
   if (!hasActiveDiscoverFilters(base)) return null;
+  const t = exploreMessages[locale].filters;
 
   return (
-    <section className={className} aria-label="Active filters" {...props}>
+    <section className={className} aria-label={t.active} {...props}>
       <div className="overflow-x-auto pb-1">
         <div className="flex min-w-max items-center gap-2">
           {destination ? (
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ ...base, destination: undefined })}
-                aria-label={`Remove destination filter ${destination}`}
+                aria-label={t.removeDestination(destination)}
               >
                 {destination}
                 <X aria-hidden="true" className="size-3.5" />
@@ -347,9 +359,9 @@ export function PublicPlanFilters({
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ ...base, durationDays: undefined })}
-                aria-label={`Remove ${durationDays}-day filter`}
+                aria-label={t.removeDuration(durationDays)}
               >
-                {durationDays} {durationDays === "1" ? "day" : "days"}
+                {t.duration(durationDays)}
                 <X aria-hidden="true" className="size-3.5" />
               </Link>
             </Button>
@@ -358,9 +370,9 @@ export function PublicPlanFilters({
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ ...base, people: undefined })}
-                aria-label={`Remove people filter ${peopleFilterDescription(people)}`}
+                aria-label={t.removePeople(peopleFilterDescription(people, locale))}
               >
-                {peopleFilterDescription(people)}
+                {peopleFilterDescription(people, locale)}
                 <X aria-hidden="true" className="size-3.5" />
               </Link>
             </Button>
@@ -369,15 +381,15 @@ export function PublicPlanFilters({
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ ...base, spend: undefined })}
-                aria-label={`Remove budget filter ${SPEND_FILTER_LABELS[spend]}`}
+                aria-label={t.removeBudget(spendFilterLabel(spend, locale))}
               >
-                {SPEND_FILTER_LABELS[spend]}
+                {spendFilterLabel(spend, locale)}
                 <X aria-hidden="true" className="size-3.5" />
               </Link>
             </Button>
           ) : null}
           <Button asChild size="sm" variant="ghost">
-            <Link href={buildDiscoverHref({ sort })}>Clear filters</Link>
+            <Link href={buildDiscoverHref({ sort })}>{t.clear}</Link>
           </Button>
         </div>
       </div>
@@ -385,43 +397,63 @@ export function PublicPlanFilters({
   );
 }
 
-function CardStat({ icon, count, noun }: { icon: React.ReactNode; count: number; noun: string }) {
+function CardStat({
+  icon,
+  count,
+  noun,
+  locale,
+}: {
+  icon: React.ReactNode;
+  count: number;
+  noun: keyof typeof COUNT_NOUNS;
+  locale: Locale;
+}) {
   return (
     <li className="inline-flex items-center gap-1">
       {icon}
-      <span className="sr-only">{plural(count, noun)}</span>
+      <span className="sr-only">{formatCount(locale, count, COUNT_NOUNS[noun])}</span>
       <span aria-hidden="true" className="tabular-nums">
-        {formatEngagementCount(count)}
+        {formatCompactCount(count, locale)}
       </span>
     </li>
   );
 }
 
-function CardEngagement({ engagement }: { engagement: PublicPlanEngagementDto }) {
+function CardEngagement({
+  engagement,
+  locale,
+}: {
+  engagement: PublicPlanEngagementDto;
+  locale: Locale;
+}) {
   return (
     <ul
-      aria-label="Engagement"
+      aria-label={exploreMessages[locale].card.engagement}
       className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 px-1.5 text-[0.8125rem] text-muted-foreground"
     >
       <CardStat
         icon={<Heart aria-hidden="true" className="size-3.5" />}
         count={engagement.likeCount}
         noun="like"
+        locale={locale}
       />
       <CardStat
         icon={<MessageCircle aria-hidden="true" className="size-3.5" />}
         count={engagement.commentCount}
         noun="comment"
+        locale={locale}
       />
       <CardStat
         icon={<Eye aria-hidden="true" className="size-3.5" />}
         count={engagement.viewCount}
         noun="view"
+        locale={locale}
       />
       <CardStat
         icon={<Copy aria-hidden="true" className="size-3.5" />}
         count={engagement.cloneCount}
         noun="clone"
+        locale={locale}
       />
     </ul>
   );
@@ -434,6 +466,8 @@ export interface PublicPlanCardProps extends React.HTMLAttributes<HTMLElement> {
   coverLoading?: "lazy" | "eager";
   /** Signed-in viewers clone from the card menu; others are sent to login first. */
   isAuthenticated?: boolean;
+  /** Wave J: the page passes its `[lang]`; English when omitted. */
+  locale?: Locale;
 }
 
 /** Cards in the first rendered row (up to four columns) load their cover eagerly. */
@@ -444,11 +478,12 @@ export function PublicPlanCard({
   referenceDate,
   coverLoading = "lazy",
   isAuthenticated = false,
+  locale = "en",
   className,
   ...props
 }: PublicPlanCardProps) {
-  const sharedLabel = formatPublishedContext(plan.publishedAt, referenceDate);
-  const spendLine = planCardSpendLine(plan.groupSize, plan.spend);
+  const sharedLabel = formatPublishedContext(plan.publishedAt, referenceDate, locale);
+  const spendLine = planCardSpendLine(plan.groupSize, plan.spend, locale);
   return (
     <article
       className={cn(
@@ -471,7 +506,7 @@ export function PublicPlanCard({
           />
         </div>
         <span className="absolute bottom-2.5 left-2.5 z-10 rounded-[0.625rem] bg-surface px-2.5 py-1 font-condensed text-lg font-extrabold leading-tight">
-          {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
+          {exploreMessages[locale].card.duration(plan.durationDays)}
         </span>
         <PlanCardMenu
           publicPlanId={plan.id}
@@ -503,7 +538,7 @@ export function PublicPlanCard({
           {spendLine}
         </p>
       ) : null}
-      <CardEngagement engagement={plan.engagement} />
+      <CardEngagement engagement={plan.engagement} locale={locale} />
       <div className="mt-auto flex items-center gap-2.5 px-1.5 pt-3.5">
         <Avatar name={plan.author.name} size="sm" aria-hidden="true" />
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{plan.author.name}</p>
@@ -532,6 +567,8 @@ export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElemen
   sort?: PublicPlanSort;
   /** Links for the two orderings, built from the current filters without a cursor. */
   sortHrefs?: Record<PublicPlanSort, string>;
+  /** Wave J: the page passes its `[lang]`; English when omitted. */
+  locale?: Locale;
 }
 
 export function LatestPlansSection({
@@ -544,9 +581,11 @@ export function LatestPlansSection({
   isAuthenticated = false,
   sort = "newest",
   sortHrefs,
+  locale = "en",
   className,
   ...props
 }: LatestPlansSectionProps) {
+  const t = exploreMessages[locale].list;
   return (
     <section
       id="latest-plans"
@@ -559,7 +598,7 @@ export function LatestPlansSection({
           id="latest-plans-heading"
           className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2rem]"
         >
-          {sort === "likes" ? "Most liked itineraries" : "Community itineraries"}
+          {sort === "likes" ? t.mostLiked : t.community}
         </h2>
         {sortHrefs ? <SortMenu sort={sort} hrefs={sortHrefs} /> : null}
       </div>
@@ -573,6 +612,7 @@ export function LatestPlansSection({
               referenceDate={referenceDate}
               coverLoading={index < EAGER_COVER_CARD_COUNT ? "eager" : "lazy"}
               isAuthenticated={isAuthenticated}
+              locale={locale}
             />
           ))}
         </div>
@@ -583,18 +623,14 @@ export function LatestPlansSection({
         >
           <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
           <h3 className="mt-4 font-display text-[1.75rem] font-extrabold tracking-tight">
-            No matching itineraries
+            {t.noMatchTitle}
           </h3>
           <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            {peopleFilterActive || budgetFilterActive
-              ? "No plans match these filters yet."
-              : "Try a broader search."}
-            {budgetFilterActive
-              ? " Plans published before December 2026 have no budget until their owner republishes."
-              : null}
+            {peopleFilterActive || budgetFilterActive ? t.noMatchFiltered : t.noMatchSearch}
+            {budgetFilterActive ? t.noBudgetNote : null}
           </p>
           <Button asChild variant="secondary" className="mt-5">
-            <Link href="/discover">Clear filters</Link>
+            <Link href="/discover">{exploreMessages[locale].filters.clear}</Link>
           </Button>
         </Card>
       ) : (
@@ -604,18 +640,16 @@ export function LatestPlansSection({
         >
           <Compass className="size-9 text-muted-foreground" aria-hidden="true" />
           <h3 className="mt-4 font-display text-[1.75rem] font-extrabold tracking-tight">
-            No shared itineraries yet
+            {t.emptyTitle}
           </h3>
-          <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-            Shared plans will show up here.
-          </p>
+          <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{t.emptyBody}</p>
         </Card>
       )}
       {nextHref ? (
         <div className="mt-8 flex justify-center">
           <Button asChild variant="secondary" size="lg">
             <Link href={nextHref}>
-              More itineraries
+              {t.more}
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
@@ -627,13 +661,17 @@ export function LatestPlansSection({
 
 export interface DiscoverCreatorCalloutProps extends React.HTMLAttributes<HTMLElement> {
   tripsHref?: string;
+  /** Wave J: the page passes its `[lang]`; English when omitted. */
+  locale?: Locale;
 }
 
 export function DiscoverCreatorCallout({
   tripsHref = "/trips",
+  locale = "en",
   className,
   ...props
 }: DiscoverCreatorCalloutProps) {
+  const t = exploreMessages[locale].callout;
   return (
     <section
       className={cn(
@@ -644,15 +682,13 @@ export function DiscoverCreatorCallout({
     >
       <div className="max-w-3xl">
         <h2 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-[-0.02em] sm:text-[2.125rem]">
-          Have an itinerary worth sharing?
+          {t.title}
         </h2>
-        <p className="mt-2 max-w-2xl text-secondary-foreground">
-          Publish the plan from any trip. Expenses, members and trip comments stay private.
-        </p>
+        <p className="mt-2 max-w-2xl text-secondary-foreground">{t.body}</p>
       </div>
       <Button asChild size="lg">
         <Link href={tripsHref}>
-          Go to your trips
+          {t.action}
           <ArrowRight aria-hidden="true" />
         </Link>
       </Button>

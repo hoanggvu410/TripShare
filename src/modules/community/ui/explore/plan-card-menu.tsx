@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Copy, MoreHorizontal, Share2 } from "lucide-react";
 
 import { ControlledClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { cn } from "@/shared/utils";
 
 export interface PlanCardMenuProps {
@@ -31,6 +33,7 @@ export function PlanCardMenu({
   className,
 }: PlanCardMenuProps) {
   const router = useRouter();
+  const t = useMessages(exploreMessages).cardMenu;
   const [open, setOpen] = React.useState(false);
   const [cloneOpen, setCloneOpen] = React.useState(false);
   const [shareStatus, setShareStatus] = React.useState<ShareStatus>(null);
@@ -134,7 +137,7 @@ export function PlanCardMenu({
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`More actions for ${title}`}
+        aria-label={t.more(title)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -157,7 +160,7 @@ export function PlanCardMenu({
           ref={menuRef}
           id={menuId}
           role="menu"
-          aria-label={`Actions for ${title}`}
+          aria-label={t.actions(title)}
           onKeyDown={onMenuKeyDown}
           className="absolute right-0 top-12 z-20 min-w-48 overflow-hidden rounded-[0.875rem] bg-surface p-1.5 text-[0.9375rem] shadow-elevated"
         >
@@ -169,7 +172,7 @@ export function PlanCardMenu({
             className="flex min-h-11 w-full items-center gap-2.5 rounded-[0.625rem] px-3 text-left font-semibold outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
           >
             <Share2 aria-hidden="true" className="size-4" />
-            Share
+            {t.share}
           </button>
           <button
             type="button"
@@ -179,23 +182,19 @@ export function PlanCardMenu({
             className="flex min-h-11 w-full items-center gap-2.5 rounded-[0.625rem] px-3 text-left font-semibold outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
           >
             <Copy aria-hidden="true" className="size-4" />
-            Clone
+            {t.clone}
           </button>
         </div>
       ) : null}
       <span role="status" className="sr-only">
-        {shareStatus === "copied"
-          ? "Link copied"
-          : shareStatus === "failed"
-            ? "Could not copy the link"
-            : ""}
+        {shareStatus === "copied" ? t.copied : shareStatus === "failed" ? t.copyFailed : ""}
       </span>
       {shareStatus ? (
         <span
           aria-hidden="true"
           className="absolute right-0 top-11 z-20 whitespace-nowrap rounded-control bg-foreground px-2.5 py-1 text-xs font-semibold text-background shadow-elevated"
         >
-          {shareStatus === "copied" ? "Link copied" : "Could not copy the link"}
+          {shareStatus === "copied" ? t.copied : t.copyFailed}
         </span>
       ) : null}
       {isAuthenticated ? (

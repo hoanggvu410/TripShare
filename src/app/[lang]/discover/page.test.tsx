@@ -17,6 +17,8 @@ vi.mock("next/navigation", () => ({
 
 import DiscoverPage from "@/app/[lang]/discover/page";
 
+const EN = Promise.resolve({ lang: "en" });
+
 const engagement = { likeCount: 2, viewCount: 30, commentCount: 1, cloneCount: 0 };
 
 function planItem(id: string) {
@@ -36,6 +38,7 @@ function planItem(id: string) {
 describe("DiscoverPage", () => {
   it("rejects invalid query values without reading public plans", async () => {
     const page = await DiscoverPage({
+      params: EN,
       searchParams: Promise.resolve({ durationDays: "0" }),
     });
     render(page);
@@ -67,6 +70,7 @@ describe("DiscoverPage", () => {
     });
 
     const page = await DiscoverPage({
+      params: EN,
       searchParams: Promise.resolve({
         q: "  temple  ",
         destination: "Kyoto, Japan",
@@ -93,7 +97,9 @@ describe("DiscoverPage", () => {
   it("shows the signed-in user in the navbar", async () => {
     resolveCurrentUser.mockResolvedValueOnce({ name: "Linh", image: null });
 
-    render(await DiscoverPage({ searchParams: Promise.resolve({ durationDays: "0" }) }));
+    render(
+      await DiscoverPage({ params: EN, searchParams: Promise.resolve({ durationDays: "0" }) }),
+    );
 
     for (const link of screen.getAllByRole("link", { name: "Open Linh's profile" })) {
       expect(link).toHaveAttribute("href", "/profile");
@@ -104,7 +110,9 @@ describe("DiscoverPage", () => {
   it("keeps the guest navbar when the session cannot be resolved", async () => {
     resolveCurrentUser.mockRejectedValueOnce(new Error("Account is disabled."));
 
-    render(await DiscoverPage({ searchParams: Promise.resolve({ durationDays: "0" }) }));
+    render(
+      await DiscoverPage({ params: EN, searchParams: Promise.resolve({ durationDays: "0" }) }),
+    );
 
     for (const link of screen.getAllByRole("link", { name: "Account" })) {
       expect(link).toHaveAttribute("href", "/profile");
@@ -118,6 +126,7 @@ describe("DiscoverPage", () => {
 
     render(
       await DiscoverPage({
+        params: EN,
         searchParams: Promise.resolve({ sort: "likes", destination: "Hue" }),
       }),
     );
@@ -149,7 +158,7 @@ describe("DiscoverPage", () => {
   it("never writes sort=newest into links", async () => {
     listPublicPlans.mockResolvedValueOnce({ items: [planItem("a")], nextCursor: "c1" });
 
-    render(await DiscoverPage({ searchParams: Promise.resolve({ q: "beach" }) }));
+    render(await DiscoverPage({ params: EN, searchParams: Promise.resolve({ q: "beach" }) }));
 
     expect(screen.getByRole("link", { name: "More itineraries" })).toHaveAttribute(
       "href",
@@ -172,7 +181,7 @@ describe("DiscoverPage", () => {
   it("treats an unknown sort as an invalid filter", async () => {
     listPublicPlans.mockClear();
 
-    render(await DiscoverPage({ searchParams: Promise.resolve({ sort: "popular" }) }));
+    render(await DiscoverPage({ params: EN, searchParams: Promise.resolve({ sort: "popular" }) }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("Filters couldn't be applied");
     expect(listPublicPlans).not.toHaveBeenCalled();

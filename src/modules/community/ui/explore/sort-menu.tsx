@@ -5,12 +5,11 @@ import Link from "next/link";
 import { Check, ListFilter } from "lucide-react";
 
 import type { PublicPlanSort } from "@/modules/community/domain/engagement";
+import { exploreMessages } from "@/modules/community/ui/explore/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { cn } from "@/shared/utils";
 
-const OPTIONS: ReadonlyArray<{ value: PublicPlanSort; label: string }> = [
-  { value: "newest", label: "Newest" },
-  { value: "likes", label: "Most liked" },
-];
+const OPTIONS: ReadonlyArray<PublicPlanSort> = ["newest", "likes"];
 
 export interface SortMenuProps {
   sort: PublicPlanSort;
@@ -29,7 +28,8 @@ export function SortMenu({ sort, hrefs, className }: SortMenuProps) {
   const menuRef = React.useRef<HTMLDivElement>(null);
   const focusOnOpen = React.useRef<"first" | "last">("first");
   const menuId = React.useId();
-  const current = OPTIONS.find((option) => option.value === sort) ?? OPTIONS[0];
+  const t = useMessages(exploreMessages).sort;
+  const current = { label: t[sort] ?? t.newest };
 
   const items = () =>
     Array.from(
@@ -93,7 +93,7 @@ export function SortMenu({ sort, hrefs, className }: SortMenuProps) {
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`Sort itineraries, currently ${current.label}`}
+        aria-label={t.button(current.label)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -117,22 +117,22 @@ export function SortMenu({ sort, hrefs, className }: SortMenuProps) {
           ref={menuRef}
           id={menuId}
           role="menu"
-          aria-label="Sort itineraries"
+          aria-label={t.menu}
           onKeyDown={onMenuKeyDown}
           className="absolute left-0 top-12 z-20 min-w-44 sm:left-auto sm:right-0 overflow-hidden rounded-[0.875rem] bg-surface p-1.5 text-[0.9375rem] shadow-elevated"
         >
           {OPTIONS.map((option) => (
             <Link
-              key={option.value}
-              href={hrefs[option.value]}
+              key={option}
+              href={hrefs[option]}
               role="menuitemradio"
-              aria-checked={option.value === sort}
+              aria-checked={option === sort}
               tabIndex={-1}
               onClick={() => setOpen(false)}
               className="flex min-h-11 items-center justify-between gap-3 rounded-[0.625rem] px-3 font-semibold outline-none hover:bg-surface-muted focus-visible:bg-surface-muted"
             >
-              {option.label}
-              {option.value === sort ? <Check aria-hidden="true" className="size-4" /> : null}
+              {t[option]}
+              {option === sort ? <Check aria-hidden="true" className="size-4" /> : null}
             </Link>
           ))}
         </div>
