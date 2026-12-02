@@ -306,11 +306,15 @@ export function LoginForm({
       if (!result.ok || result.error) {
         setPassword("");
         const isUnverified = result.code === "email_not_verified";
+        // Only a real credentials failure may say "incorrect". Any other error (a database
+        // that is waking up, a provider fault) is not the person's mistake: say it is unavailable.
         const message = isUnverified
           ? t.unverified
           : result.code === "rate_limited"
             ? messages.common.tooManyAttempts
-            : t.invalidCredentials;
+            : result.error === "CredentialsSignin"
+              ? t.invalidCredentials
+              : t.unavailable;
         setUnverified(isUnverified);
         setError(message);
         if (isUnverified) toast.warning(message);

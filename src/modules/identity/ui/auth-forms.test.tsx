@@ -312,6 +312,22 @@ describe("auth forms", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("does not call a server fault a wrong password", async () => {
+    const user = userEvent.setup();
+    // A thrown authorize error (database waking up) comes back as Configuration, not CredentialsSignin.
+    signIn.mockResolvedValue({ ok: false, error: "Configuration", code: "configuration" });
+    render(<LoginForm redirectTo="/trips" googleEnabled={false} />);
+
+    await user.type(screen.getByLabelText("Email"), "linh@example.com");
+    await user.type(screen.getByLabelText("Password"), "valid-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sign in is temporarily unavailable. Please try again.",
+    );
+    expect(screen.queryByText("Email or password is incorrect.")).not.toBeInTheDocument();
+  });
+
   it("shows wrong-credential feedback inline and as a toast while clearing the password", async () => {
     const user = userEvent.setup();
     // Auth.js v5 may report a credentials failure with ok=true plus an error code.
