@@ -8,9 +8,11 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import type { SettlementDto, SettlementPaymentDto } from "@/modules/expenses/domain/dto";
+import { expenseApiErrorText, expenseMessages } from "@/modules/expenses/ui/messages";
 import { LocalTime } from "@/shared/format/local-time";
-import { plural } from "@/shared/format/plural";
-import { formatMoney } from "@/shared/money/format-money";
+import { formatMoney } from "@/shared/i18n/format";
+import { useLocale } from "@/shared/i18n/locale-provider";
+import type { Locale } from "@/shared/i18n/locales";
 import { cn } from "@/shared/utils";
 
 export interface SettleUpProps {
@@ -26,21 +28,21 @@ export interface SettleUpProps {
 type Transfer = SettlementDto["transfers"][number];
 type Notice = { kind: "status" | "alert"; scope: "transfers" | "paid"; text: string };
 
-const SETTLEMENT_CHANGED_MESSAGE = "Balances changed. Please check the transfers again.";
-const PAYMENT_GONE_MESSAGE = "This payment was already removed.";
-
 function transferKey(transfer: Transfer): string {
   return `${transfer.fromUserId}>${transfer.toUserId}>${transfer.amount}`;
 }
 
-async function readApiError(response: Response): Promise<{ code?: string; message: string }> {
+async function readApiError(
+  response: Response,
+  locale: Locale,
+): Promise<{ code?: string; message: string }> {
   const body = (await response.json().catch(() => null)) as {
     error?: { code?: string; message?: string };
   } | null;
-  return {
-    code: body?.error?.code,
-    message: body?.error?.message ?? `Could not complete the request (${response.status}).`,
-  };
+  const code = body?.error?.code;
+  const message =
+    body?.error?.message ?? expenseMessages[locale].errors.requestFailed(response.status);
+  return { code, message: expenseApiErrorText(locale, code, message) };
 }
 
 export function SettleUp({
@@ -54,8 +56,10 @@ export function SettleUp({
   const [pendingTicks, setPendingTicks] = React.useState<ReadonlySet<string>>(() => new Set());
   const [pendingUndos, setPendingUndos] = React.useState<ReadonlySet<string>>(() => new Set());
   const [notice, setNotice] = React.useState<Notice | null>(null);
+  const locale = useLocale();
+  const t = expenseMessages[locale].settle;
   const base = `/api/v1/trips/${encodeURIComponent(tripId)}/settlement/payments`;
-  const nameOf = (userId: string) => names[userId] ?? "Former member";
+  const nameOf = (userId: string) => names[userId] ?? expenseMessages[locale].names.formerMember;
   const isParty = (item: { fromUserId: string; toUserId: string }) =>
     item.fromUserId === currentUserId || item.toUserId === currentUserId;
   const { transfers, payments, reduction } = settlement;
@@ -88,10 +92,10 @@ export function SettleUp({
       if (response.ok) {
         await onChanged();
       } else {
-        const error = await readApiError(response);
+        const error = await readApiError(response, locale);
         if (response.status === 409 && error.code === "SETTLEMENT_CHANGED") {
           await onChanged();
-          setNotice({ kind: "status", scope: "transfers", text: SETTLEMENT_CHANGED_MESSAGE });
+          setNotice({ kind: "status", scope: "transfers", text: t.settlementChanged });
         } else {
           setNotice({ kind: "alert", scope: "transfers", text: error.message });
         }
@@ -100,7 +104,7 @@ export function SettleUp({
       setNotice({
         kind: "alert",
         scope: "transfers",
-        text: "Could not mark the transfer as paid. Try again.",
+        text: t.markFailed,
       });
     } finally {
       setPendingTicks((current) => withKey(current, key, false));
@@ -118,16 +122,16 @@ export function SettleUp({
       if (response.ok) {
         await onChanged();
       } else {
-        const error = await readApiError(response);
+        const error = await readApiError(response, locale);
         if (response.status === 404 && error.code === "SETTLEMENT_PAYMENT_NOT_FOUND") {
           await onChanged();
-          setNotice({ kind: "status", scope: "paid", text: PAYMENT_GONE_MESSAGE });
+          setNotice({ kind: "status", scope: "paid", text: t.paymentGone });
         } else {
           setNotice({ kind: "alert", scope: "paid", text: error.message });
         }
       }
     } catch {
-      setNotice({ kind: "alert", scope: "paid", text: "Could not undo the payment. Try again." });
+      setNotice({ kind: "alert", scope: "paid", text: t.undoFailed });
     } finally {
       setPendingUndos((current) => withKey(current, payment.id, false));
     }
@@ -160,17 +164,16 @@ export function SettleUp({
                   id="suggested-transfers-heading"
                   className="font-display text-[1.75rem] font-extrabold tracking-[-0.02em]"
                 >
-                  Suggested transfers
+                  {t.suggestedTransfers}
                 </h3>
                 <Badge variant="yellow">{transfers.length}</Badge>
               </div>
               {simplified ? (
                 <p className="mt-1.5 text-sm font-semibold text-foreground">
-                  Simplified from {plural(reduction.directCount, "direct debt")} to{" "}
-                  {plural(reduction.simplifiedCount, "transfer")}
+                  {t.simplified(reduction.directCount, reduction.simplifiedCount)}
                 </p>
               ) : (
-                <p className="mt-1.5 text-sm text-muted-foreground">Tick a transfer once paid.</p>
+                <p className="mt-1.5 text-sm text-muted-foreground">{t.tickHint}</p>
               )}
             </div>
             {simplified ? (
@@ -178,7 +181,7 @@ export function SettleUp({
                 aria-hidden="true"
                 className="grid size-[5.5rem] shrink-0 -rotate-12 place-items-center rounded-full border-4 border-stamp p-2.5 text-center font-condensed text-sm font-extrabold leading-tight text-stamp motion-safe:animate-[stamp_.5s_.15s_both] sm:size-24 sm:text-base"
               >
-                {reduction.simplifiedCount} transfers, not {reduction.directCount}
+                {t.stamp(reduction.simplifiedCount, reduction.directCount)}
               </span>
             ) : null}
           </div>
@@ -198,7 +201,7 @@ export function SettleUp({
               const key = transferKey(transfer);
               const from = nameOf(transfer.fromUserId);
               const to = nameOf(transfer.toUserId);
-              const amount = formatMoney(transfer.amount, currency);
+              const amount = formatMoney(locale, transfer.amount, currency);
               const allowed = isParty(transfer);
               const pending = pendingTicks.has(key);
               const hintId = `${idPrefix}-transfer-hint-${index}`;
@@ -213,11 +216,11 @@ export function SettleUp({
                       "-m-1.5 flex size-11 shrink-0 items-center justify-center",
                       allowed && !pending ? "cursor-pointer" : "cursor-not-allowed",
                     )}
-                    title={allowed ? undefined : `Only ${from} or ${to} can mark this`}
+                    title={allowed ? undefined : t.onlyParties(from, to)}
                   >
                     <input
                       type="checkbox"
-                      aria-label={`Mark ${from} pays ${to} ${amount} as paid`}
+                      aria-label={t.markPaid(from, to, amount)}
                       aria-describedby={allowed ? undefined : hintId}
                       checked={pending}
                       disabled={!allowed || pending}
@@ -233,11 +236,11 @@ export function SettleUp({
                         className="inline size-4 text-muted-foreground"
                         aria-hidden="true"
                       />
-                      <span className="sr-only">pays</span> {to}
+                      <span className="sr-only">{t.pays}</span> {to}
                     </p>
                     {allowed ? null : (
                       <p id={hintId} className="mt-0.5 text-xs text-muted-foreground">
-                        Only {from} or {to} can mark this
+                        {t.onlyParties(from, to)}
                       </p>
                     )}
                   </div>
@@ -255,14 +258,12 @@ export function SettleUp({
             })}
             {transfers.length === 0 ? (
               <li className="p-3 text-sm text-muted-foreground">
-                {payments.length > 0 ? "All paid up" : "All settled"}
+                {payments.length > 0 ? t.allPaidUp : t.allSettled}
               </li>
             ) : null}
           </ul>
           {transfers.length > 0 ? (
-            <p className="px-5 pb-6 pt-3 text-xs leading-5 text-muted-foreground">
-              Tick a transfer once paid.
-            </p>
+            <p className="px-5 pb-6 pt-3 text-xs leading-5 text-muted-foreground">{t.tickHint}</p>
           ) : (
             <div className="pb-6" />
           )}
@@ -284,18 +285,16 @@ export function SettleUp({
                 id="paid-transfers-heading"
                 className="font-display text-2xl font-extrabold tracking-tight"
               >
-                Paid
+                {t.paidHeading}
               </h3>
-              <span className="text-sm text-muted-foreground">
-                {plural(payments.length, "payment")}
-              </span>
+              <span className="text-sm text-muted-foreground">{t.payments(payments.length)}</span>
             </div>
             {alertIn("paid")}
             <ul className="divide-y divide-border">
               {payments.map((payment) => {
                 const from = nameOf(payment.fromUserId);
                 const to = nameOf(payment.toUserId);
-                const amount = formatMoney(payment.amount, currency);
+                const amount = formatMoney(locale, payment.amount, currency);
                 const pending = pendingUndos.has(payment.id);
                 return (
                   <li
@@ -306,7 +305,7 @@ export function SettleUp({
                     <Avatar name={from} seed={payment.fromUserId} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold break-words">
-                        {from} paid {to}
+                        {t.paidTo(from, to)}
                         <span className="text-muted-foreground" aria-hidden="true">
                           {" "}
                           ·{" "}
@@ -315,7 +314,7 @@ export function SettleUp({
                         <span className="tabular-nums">{amount}</span>
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        Marked by {nameOf(payment.createdBy)} ·{" "}
+                        {t.markedBy(nameOf(payment.createdBy))} ·{" "}
                         <LocalTime value={payment.createdAt} format="datetime" />
                       </p>
                     </div>
@@ -324,7 +323,7 @@ export function SettleUp({
                         variant="secondary"
                         size="sm"
                         disabled={pending}
-                        aria-label={`Undo ${from} paid ${to} ${amount}`}
+                        aria-label={t.undoLabel(from, to, amount)}
                         onClick={() => void undo(payment)}
                       >
                         {pending ? (
@@ -333,7 +332,7 @@ export function SettleUp({
                             aria-hidden="true"
                           />
                         ) : null}
-                        Undo
+                        {t.undo}
                       </Button>
                     ) : null}
                   </li>
