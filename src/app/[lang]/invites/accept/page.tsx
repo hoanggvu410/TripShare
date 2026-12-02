@@ -8,14 +8,25 @@ import { InviteAccept } from "@/modules/trips/ui/members/invite-accept";
 import { buttonVariants } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 import { resolveCurrentUser } from "@/modules/identity/session";
+import { invitePageMessages } from "@/app/[lang]/invites/accept/messages";
+import { identityMessages } from "@/modules/identity/ui/messages";
+import { toLocale } from "@/shared/i18n/locales";
 
-export const metadata: Metadata = { title: "Join a trip · TripShare" };
+type LangParams = { params: Promise<{ lang: string }> };
+
+export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: invitePageMessages[toLocale(lang)].metaTitle };
+}
 
 export default async function AcceptInvitePage({
+  params: routeParams,
   searchParams,
-}: {
+}: LangParams & {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const locale = toLocale((await routeParams).lang);
+  const t = invitePageMessages[locale];
   const params = await searchParams;
   const token = Array.isArray(params.token) ? params.token[0] : params.token;
   const returnTo = token ? `/invites/accept?token=${encodeURIComponent(token)}` : "/invites/accept";
@@ -26,7 +37,11 @@ export default async function AcceptInvitePage({
       <GlobalNavbar
         activeHref="/trips"
         profileHref="/profile"
-        user={{ id: user.id, name: user.name ?? "Traveler", avatarUrl: user.image ?? undefined }}
+        user={{
+          id: user.id,
+          name: user.name ?? identityMessages[locale].traveler,
+          avatarUrl: user.image ?? undefined,
+        }}
       />
       <PageContainer as="main" className="py-10 sm:py-16">
         <div className="mx-auto w-full max-w-[51rem]">
@@ -35,16 +50,14 @@ export default async function AcceptInvitePage({
           ) : (
             <div>
               <h1 className="font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[3.5rem]">
-                This invitation link is incomplete
+                {t.incompleteTitle}
               </h1>
-              <p className="mt-3 text-lg text-secondary-foreground">
-                Ask the owner for the full link.
-              </p>
+              <p className="mt-3 text-lg text-secondary-foreground">{t.incompleteBody}</p>
               <Link
                 className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "mt-7")}
                 href="/trips"
               >
-                Back to your trips
+                {t.backToTrips}
               </Link>
             </div>
           )}

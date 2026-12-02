@@ -3,7 +3,9 @@
 import { useState, useSyncExternalStore } from "react";
 import { signOut } from "next-auth/react";
 
+import { identityMessages } from "@/modules/identity/ui/messages";
 import { writeSignedInHint } from "@/modules/identity/ui/viewer";
+import { useMessages } from "@/shared/i18n/locale-provider";
 
 import { Button } from "@/shared/ui/button";
 
@@ -35,21 +37,19 @@ function updateTheme(value: ThemePreference) {
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 
-const THEME_OPTIONS: Array<[ThemePreference, string]> = [
-  ["light", "Light"],
-  ["dark", "Dark"],
-];
+const THEME_OPTIONS: readonly ThemePreference[] = ["light", "dark"];
 
 export function ThemeControl() {
+  const t = useMessages(identityMessages).controls;
   const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, () => "light");
 
   return (
     <div
       role="radiogroup"
-      aria-label="Appearance"
+      aria-label={t.appearance}
       className="inline-flex flex-wrap gap-1 rounded-control bg-surface-muted p-1"
     >
-      {THEME_OPTIONS.map(([value, label]) => (
+      {THEME_OPTIONS.map((value) => (
         <button
           key={value}
           type="button"
@@ -62,7 +62,7 @@ export function ThemeControl() {
               : "min-h-10 rounded-[0.625rem] px-4 text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           }
         >
-          {label}
+          {t[value]}
         </button>
       ))}
     </div>
@@ -70,6 +70,7 @@ export function ThemeControl() {
 }
 
 export function SignOutButton() {
+  const t = useMessages(identityMessages).controls;
   const [pending, setPending] = useState(false);
   return (
     <Button
@@ -82,7 +83,7 @@ export function SignOutButton() {
         await signOut({ redirectTo: "/" });
       }}
     >
-      {pending ? "Signing out…" : "Sign out"}
+      {pending ? t.signingOut : t.signOut}
     </Button>
   );
 }

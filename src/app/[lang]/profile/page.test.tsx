@@ -26,7 +26,7 @@ describe("ProfilePage", () => {
     });
     listTripsForUser.mockResolvedValue([{ id: "trip-1" }, { id: "trip-2" }]);
 
-    render(await ProfilePage());
+    render(await ProfilePage({ params: Promise.resolve({ lang: "en" }) }));
 
     const main = screen.getByRole("main");
     expect(within(main).getByText("Linh", { selector: "p" })).toBeVisible();

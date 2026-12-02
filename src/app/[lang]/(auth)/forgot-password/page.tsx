@@ -3,19 +3,27 @@ import Link from "next/link";
 
 import { ForgotPasswordForm } from "@/modules/identity/ui/auth-forms";
 import { AuthShell } from "@/modules/identity/ui/auth-shell";
+import { identityMessages } from "@/modules/identity/ui/messages";
+import { toLocale } from "@/shared/i18n/locales";
 
-export const metadata: Metadata = { title: "Forgot password · TripShare" };
+type LangParams = { params: Promise<{ lang: string }> };
 
-export default function ForgotPasswordPage() {
+export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: identityMessages[toLocale(lang)].pages.forgot.metaTitle };
+}
+
+export default async function ForgotPasswordPage({ params }: LangParams) {
+  const t = identityMessages[toLocale((await params).lang)];
   return (
     <AuthShell
       stub="recovery"
-      title="Reset your password"
-      description="Enter your email. If it has an account, we send a link to set a new password."
+      title={t.pages.forgot.title}
+      description={t.pages.forgot.description}
       footer={
         <p className="text-center text-sm">
           <Link className="font-semibold text-primary hover:underline" href="/login">
-            Back to sign in
+            {t.common.backToSignIn}
           </Link>
         </p>
       }
