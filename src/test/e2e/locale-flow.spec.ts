@@ -108,7 +108,7 @@ test("the language toggle switches the whole app, survives a reload and switches
   await expect(page.getByText("Trip days")).toHaveCount(0);
 
   await page.goto(`/trips/${tripId}/expenses`);
-  await expect(page.getByRole("button", { name: "Thêm khoản chi" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Thêm khoản chi", exact: true })).toBeVisible();
   await expect(page.getByText("Group total")).toHaveCount(0);
 
   // The choice is a cookie, so a new page load keeps it and the account stays signed in.
@@ -116,7 +116,7 @@ test("the language toggle switches the whole app, survives a reload and switches
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
   await switchTo(page, "EN");
   await page.goto(`/trips/${tripId}/expenses`);
-  await expect(page.getByRole("button", { name: "Add expense" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add expense", exact: true })).toBeVisible();
   await context.close();
 });
 
