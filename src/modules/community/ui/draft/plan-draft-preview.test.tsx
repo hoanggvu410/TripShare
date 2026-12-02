@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { PlanDraftPreview } from "@/modules/community/ui/draft/plan-draft-preview";
+import { detailMessages } from "@/modules/community/ui/detail/messages";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import {
   cleanPlanDraftFixture,
   planDraftFixture,
@@ -137,5 +141,27 @@ describe("PlanDraftPreview", () => {
     expect(onRegenerate).toHaveBeenCalledOnce();
     expect(onEditRequest).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: "Create trip" })).toBeEnabled();
+  });
+});
+
+describe("PlanDraftPreview in Vietnamese (Wave J)", () => {
+  it("translates the facts, warnings, snapshot chrome and unplaced list; AI content stays", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <PlanDraftPreview draft={planDraftFixture} onRegenerate={vi.fn()} onEditRequest={vi.fn()} />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByText("Bản nháp AI — kiểm tra giờ mở cửa trước khi đi")).toBeVisible();
+    const facts = screen.getByRole("list", { name: "Thông tin bản nháp" });
+    expect(within(facts).getByText("2 ngày")).toBeVisible();
+    expect(within(facts).getByText("3 điểm dừng")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Tạo chuyến đi" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Tạo lại" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sửa yêu cầu" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Ngày 1" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Ghi chú chuyến đi" })).toBeVisible();
+    expect(screen.getByText("Phố cổ và sông Hoài")).toBeVisible();
+    expect(findEnglishLeft(container, [draftMessages, detailMessages])).toEqual([]);
   });
 });

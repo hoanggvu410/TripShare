@@ -5,6 +5,8 @@ import L from "leaflet";
 import { MapContainer, Marker, TileLayer, Tooltip } from "react-leaflet";
 
 import type { PublicPlanSnapshotPlaceV1 } from "@/modules/community/domain/dto";
+import { detailMessages } from "@/modules/community/ui/detail/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { MAP_THEME_STYLES, mapTileLayerOptions, useMapTheme } from "@/shared/ui/map-tiles";
 
 export interface PublicPlanLeafletMapProps {
@@ -14,6 +16,7 @@ export interface PublicPlanLeafletMapProps {
 /** Read-only map of a public plan's places: numbered markers, fitted bounds, no editing. */
 export default function PublicPlanLeafletMap({ places }: PublicPlanLeafletMapProps) {
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
+  const t = useMessages(detailMessages).map;
   const theme = useMapTheme();
   const tiles = mapTileLayerOptions(theme);
   const bounds = useMemo(
@@ -43,7 +46,7 @@ export default function PublicPlanLeafletMap({ places }: PublicPlanLeafletMapPro
       <style>{MAP_THEME_STYLES}</style>
       <MapContainer
         // MapContainer treats unknown props as map options, so name the focusable container here.
-        ref={(map) => map?.getContainer().setAttribute("aria-label", "Map of itinerary places")}
+        ref={(map) => map?.getContainer().setAttribute("aria-label", t.label)}
         bounds={bounds}
         boundsOptions={{ padding: [36, 36], maxZoom: 15 }}
         className="h-full w-full"
@@ -84,7 +87,7 @@ export default function PublicPlanLeafletMap({ places }: PublicPlanLeafletMapPro
           role="status"
           className="absolute bottom-8 left-3 z-[450] max-w-[17rem] rounded-control border border-border bg-surface px-3 py-2 text-xs text-foreground shadow-card"
         >
-          Map tiles could not load. The places are listed below.
+          {t.tilesFailed}
         </p>
       ) : null}
     </div>

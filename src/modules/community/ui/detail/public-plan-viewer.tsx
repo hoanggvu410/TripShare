@@ -8,10 +8,12 @@ import type {
   PublicPlanEngagementDto,
 } from "@/modules/community/domain/dto";
 import { ClonePlanDialog } from "@/modules/community/ui/detail/clone-plan-dialog";
+import { detailMessages } from "@/modules/community/ui/detail/messages";
 import { CommentsSection } from "@/modules/community/ui/engagement/comments-section";
 import { EngagementStats } from "@/modules/community/ui/engagement/engagement-stats";
 import { LikeButton } from "@/modules/community/ui/engagement/like-button";
 import { useViewer } from "@/modules/identity/ui/viewer";
+import { useMessages } from "@/shared/i18n/locale-provider";
 
 // Plan 36 G2: /plans/[publicPlanId] is a static page, so its HTML holds what a signed-out visitor
 // sees. For a signed-in visitor this provider loads their own view (likedByMe, which comments
@@ -47,6 +49,7 @@ export function PublicPlanViewerProvider({
   children: React.ReactNode;
 }) {
   const viewer = useViewer();
+  const fallbackName = useMessages(detailMessages).fallbackUserName;
   const [plan, setPlan] = React.useState<ViewerState["plan"]>(null);
   const [comments, setComments] = React.useState<PublicCommentListDto | null>(null);
   const [commentsSettled, setCommentsSettled] = React.useState(false);
@@ -75,12 +78,12 @@ export function PublicPlanViewerProvider({
   const value = React.useMemo<ViewerState>(
     () => ({
       signedIn: viewer.signedIn,
-      viewerName: viewer.signedIn ? (viewer.user?.name ?? "Traveler") : null,
+      viewerName: viewer.signedIn ? (viewer.user?.name ?? fallbackName) : null,
       plan,
       comments,
       commentsSettled,
     }),
-    [viewer.signedIn, viewer.user?.name, plan, comments, commentsSettled],
+    [viewer.signedIn, viewer.user?.name, fallbackName, plan, comments, commentsSettled],
   );
   return (
     <PublicPlanViewerContext.Provider value={value}>{children}</PublicPlanViewerContext.Provider>

@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, Gauge, MapPin, Route, Users, Wallet } from "lucide-react";
 
+import { detailMessages } from "@/modules/community/ui/detail/messages";
 import { PlanSnapshotView } from "@/modules/community/ui/detail/plan-snapshot-view";
 import { LocalTime } from "@/shared/format/local-time";
+import type { Locale } from "@/shared/i18n/locales";
 import { Avatar } from "@/shared/ui/avatar";
 import { TripCover } from "@/shared/ui/trip-cover";
 import { getCover } from "@/shared/covers/catalog";
 import { PhotoStack } from "@/shared/ui/photo-stack";
 import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
 import { ViewTracker } from "@/modules/community/ui/engagement/view-tracker";
-import { SPEND_TIER_LABELS, spendTotalLabel } from "@/modules/community/ui/spend-label";
+import { spendTierLabel, spendTotalLabel } from "@/modules/community/ui/spend-label";
 import {
   PublicPlanViewerProvider,
   ViewerClonePlanDialog,
@@ -33,9 +35,11 @@ export interface PublicPlanDetailProps {
    * who is viewing and loads their own like and comment rights.
    */
   resolveViewerInBrowser?: boolean;
+  /** Wave J: the page passes its `[lang]`; English when omitted. */
+  locale?: Locale;
 }
 
-function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
+function PublishedBy({ plan, locale }: Pick<PublicPlanDetailProps, "plan"> & { locale: Locale }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <div className="flex items-center gap-2.5">
@@ -43,7 +47,7 @@ function PublishedBy({ plan }: Pick<PublicPlanDetailProps, "plan">) {
         <div>
           <p className="font-bold">{plan.author.name}</p>
           <p className="text-[0.8125rem] text-muted-foreground">
-            Published <LocalTime value={plan.publishedAt} />
+            {detailMessages[locale].published} <LocalTime value={plan.publishedAt} />
           </p>
         </div>
       </div>
@@ -57,7 +61,9 @@ export function PublicPlanDetail({
   comments,
   viewer,
   resolveViewerInBrowser = false,
+  locale = "en",
 }: PublicPlanDetailProps) {
+  const t = detailMessages[locale];
   const cover = getCover(plan.coverKey);
   const signInHref = `/login?callbackUrl=${encodeURIComponent(`/plans/${encodeURIComponent(plan.id)}`)}`;
   const stopCount = plan.snapshot.days.reduce((total, day) => total + day.items.length, 0);
@@ -72,45 +78,45 @@ export function PublicPlanDetail({
         className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to Explore
+        {t.backToExplore}
       </Link>
       <header className="grid items-center gap-8 pb-10 pt-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14 lg:pb-14">
         <div className="min-w-0">
           <h1 className="break-words font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[4.5rem]">
             {plan.title}
           </h1>
-          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Itinerary facts">
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label={t.facts}>
             <li className={factClass}>
               <MapPin aria-hidden="true" className="size-3.5 text-stamp" />
               {plan.destination}
             </li>
             <li className={factClass}>
               <CalendarDays aria-hidden="true" className="size-3.5" />
-              {plan.durationDays} {plan.durationDays === 1 ? "day" : "days"}
+              {t.days(plan.durationDays)}
             </li>
             <li className={factClass}>
               <Route aria-hidden="true" className="size-3.5" />
-              {stopCount} {stopCount === 1 ? "stop" : "stops"}
+              {t.stops(stopCount)}
             </li>
             {/* Wave I (plan 38 §4.3): group size is always public; spend only when the owner chose
                 "Show total cost" and the Trip had expenses. */}
             {plan.groupSize !== null && plan.groupSize > 0 ? (
               <li className={factClass}>
                 <Users aria-hidden="true" className="size-3.5" />
-                {plan.groupSize === 1 ? "Solo trip" : `Group of ${plan.groupSize}`}
+                {plan.groupSize === 1 ? t.soloTrip : t.groupOf(plan.groupSize)}
               </li>
             ) : null}
             {plan.spend ? (
               <li className={factClass}>
                 <Wallet aria-hidden="true" className="size-3.5" />
-                {spendTotalLabel(plan.spend)}
+                {spendTotalLabel(plan.spend, locale)}
               </li>
             ) : null}
             {plan.spend?.tier ? (
               <li className={factClass}>
                 <Gauge aria-hidden="true" className="size-3.5" />
-                <span className="sr-only">Budget level: </span>
-                {SPEND_TIER_LABELS[plan.spend.tier]}
+                <span className="sr-only">{t.budgetLevel}</span>
+                {spendTierLabel(plan.spend.tier, locale)}
               </li>
             ) : null}
           </ul>
@@ -138,7 +144,7 @@ export function PublicPlanDetail({
             <ViewerEngagementStats engagement={plan.engagement} />
           </div>
           <div className="mt-7 border-t border-border pt-5">
-            <PublishedBy plan={plan} />
+            <PublishedBy plan={plan} locale={locale} />
           </div>
         </div>
         {/* Wave D: the traveler's photos as a pile of prints; the first is the cover. Without
@@ -147,7 +153,7 @@ export function PublicPlanDetail({
         {plan.photos.length > 0 ? (
           <PhotoStack
             photos={plan.photos}
-            label={`Photos of ${plan.title}`}
+            label={t.photosOf(plan.title)}
             destination={plan.destination}
             size="hero"
             loading="eager"
@@ -171,7 +177,7 @@ export function PublicPlanDetail({
         ) : null}
       </header>
 
-      <PlanSnapshotView snapshot={plan.snapshot} />
+      <PlanSnapshotView snapshot={plan.snapshot} locale={locale} />
 
       <ViewerCommentsSection
         publicPlanId={plan.id}

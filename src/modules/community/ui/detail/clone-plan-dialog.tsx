@@ -17,6 +17,9 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import type { ClonePublicPlanRequest, CloneTripDto } from "@/modules/community/domain/dto";
+import { apiErrorMessage } from "@/modules/community/ui/api-errors";
+import { detailMessages } from "@/modules/community/ui/detail/messages";
+import { useLocale } from "@/shared/i18n/locale-provider";
 
 export interface ClonePlanDialogProps {
   publicPlanId: string;
@@ -36,7 +39,7 @@ export interface ControlledClonePlanDialogProps extends Omit<
 }
 
 interface ApiErrorBody {
-  error?: { message?: string };
+  error?: { code?: string; message?: string };
 }
 
 async function readResponse(response: Response): Promise<ApiErrorBody & Partial<CloneTripDto>> {
@@ -51,13 +54,14 @@ export function ClonePlanDialog({
   isAuthenticated,
 }: ClonePlanDialogProps) {
   const publicDetailPath = `/plans/${encodeURIComponent(publicPlanId)}`;
+  const t = detailMessages[useLocale()].clone;
 
   if (!isAuthenticated) {
     return (
       <Button asChild size="lg" className="w-full sm:w-auto">
         <Link href={`/login?callbackUrl=${encodeURIComponent(publicDetailPath)}`}>
           <Copy aria-hidden="true" />
-          Use this itinerary
+          {t.use}
         </Link>
       </Button>
     );
@@ -89,6 +93,8 @@ function AuthenticatedClonePlanDialog({
   onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = detailMessages[locale].clone;
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
   const controlled = controlledOpen !== undefined;
   const open = controlled ? controlledOpen : uncontrolledOpen;
@@ -125,15 +131,13 @@ function AuthenticatedClonePlanDialog({
       );
       const body = await readResponse(response);
       if (!response.ok || !body.id) {
-        throw new Error(body.error?.message ?? "Couldn't create a trip from this itinerary.");
+        throw new Error(apiErrorMessage(locale, body.error?.code, body.error?.message ?? t.failed));
       }
 
       router.push(`/trips/${body.id}`);
       router.refresh();
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Couldn't create a trip from this itinerary.",
-      );
+      setError(cause instanceof Error ? cause.message : t.failed);
       setPending(false);
     }
   }
@@ -151,39 +155,35 @@ function AuthenticatedClonePlanDialog({
         <DialogTrigger asChild>
           <Button size="lg" className="w-full sm:w-auto">
             <Copy aria-hidden="true" />
-            Use this itinerary
+            {t.use}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent aria-busy={pending || undefined}>
         <DialogHeader>
-          <DialogTitle>Create a trip from this itinerary</DialogTitle>
-          <DialogDescription>
-            You get a private copy to edit. Change anything after.
-          </DialogDescription>
+          <DialogTitle>{t.title}</DialogTitle>
+          <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
 
         {/* A small ticket: what gets copied. */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)]">
           <div className="min-w-0 px-5 py-4">
-            <p className="text-sm text-muted-foreground">To</p>
+            <p className="text-sm text-muted-foreground">{t.to}</p>
             <p className="break-words font-condensed text-3xl font-extrabold leading-none">
               {destination}
             </p>
-            <p className="mt-2 text-[0.8125rem] text-muted-foreground">
-              Places, days and notes are copied. Expenses and members are not.
-            </p>
+            <p className="mt-2 text-[0.8125rem] text-muted-foreground">{t.copied}</p>
           </div>
           <div className="ticket-stub grid place-content-center px-6 pr-12 text-center">
             <p className="whitespace-nowrap font-condensed text-3xl font-extrabold leading-none">
-              {durationDays} {durationDays === 1 ? "day" : "days"}
+              {detailMessages[locale].days(durationDays)}
             </p>
           </div>
         </div>
 
         <form className="grid gap-4" onSubmit={submit}>
           <label className="grid gap-1.5 text-sm font-semibold" htmlFor={nameId}>
-            Trip name
+            {t.tripName}
             <Input
               id={nameId}
               name="name"
@@ -197,7 +197,7 @@ function AuthenticatedClonePlanDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={startDateId}>
-              Departure date
+              {t.departure}
               <Input
                 id={startDateId}
                 name="startDate"
@@ -208,7 +208,7 @@ function AuthenticatedClonePlanDialog({
               />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={currencyId}>
-              Currency
+              {t.currency}
               <Input
                 id={currencyId}
                 name="currency"
@@ -219,7 +219,7 @@ function AuthenticatedClonePlanDialog({
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
-                title="Three-letter currency code, such as VND"
+                title={t.currencyHint}
                 disabled={pending}
                 aria-describedby={error ? errorId : undefined}
               />
@@ -238,7 +238,7 @@ function AuthenticatedClonePlanDialog({
 
           <DialogFooter className="border-t border-border pt-5">
             <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
-              Cancel
+              {t.cancel}
             </Button>
             <Button type="submit" size="lg" disabled={pending}>
               {pending ? (
@@ -249,7 +249,7 @@ function AuthenticatedClonePlanDialog({
               ) : (
                 <Copy aria-hidden="true" />
               )}
-              {pending ? "Creating trip…" : "Create private trip"}
+              {pending ? t.creating : t.create}
             </Button>
           </DialogFooter>
         </form>

@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PlanDraftForm } from "@/modules/community/ui/draft/plan-draft-form";
+import { draftMessages } from "@/modules/community/ui/draft/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import { planDraftRequestFixture } from "@/modules/community/ui/draft/plan-draft.fixture";
 import type { DestinationSuggestionDto } from "@/modules/planning/domain/dto";
 
@@ -335,5 +338,37 @@ describe("PlanDraftForm", () => {
     expect(screen.getByRole("group", { name: "Budget" })).toHaveAccessibleDescription(
       ABROAD_MEDIUM,
     );
+  });
+});
+
+describe("PlanDraftForm in Vietnamese (Wave J)", () => {
+  it("translates labels, options, the privacy notice and field errors", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <PlanDraftForm onSubmit={vi.fn()} />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Lên lịch trình với AI" })).toBeVisible();
+    expect(screen.getByLabelText("Điểm đến")).toHaveAttribute("placeholder", "Ví dụ: Đà Lạt");
+    expect(screen.getByRole("button", { name: "Bớt một ngày" })).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: "Ẩm thực" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Nhịp độ" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: /^Cân bằng/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /^Vừa phải/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Bạn bè" })).toBeChecked();
+    expect(
+      screen.getByText(
+        loose("Trong nước: 500.000–2.000.000 ₫/người/ngày · ước tính, chưa gồm vé máy bay"),
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/Google Gemini, gói miễn phí/)).toBeVisible();
+    expect(screen.getByText("Một nơi mới")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Tạo bản nháp" }));
+    expect(screen.getByText("Nhập điểm đến dài từ 2 đến 120 ký tự.")).toBeVisible();
+    expect(screen.getByText("Chọn từ 1 đến 5 sở thích.")).toBeVisible();
+    expect(findEnglishLeft(container, [draftMessages])).toEqual([]);
   });
 });

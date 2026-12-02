@@ -18,6 +18,9 @@ vi.mock("@/modules/identity/ui/auth-forms", () => ({
 }));
 
 import { AuthRouteModal } from "@/app/[lang]/(landing)/_components/auth-route-modal";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { landingMessages } from "@/app/[lang]/(landing)/_components/messages";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 function props(testId: "login-props" | "register-props"): Record<string, unknown> {
   return JSON.parse(screen.getByTestId(testId).textContent ?? "{}") as Record<string, unknown>;
@@ -63,5 +66,30 @@ describe("AuthRouteModal (plan 36 G2: the query string is read in the browser)",
     search.current = new URLSearchParams({ passwordReset: "1" });
     render(<AuthRouteModal mode="login" googleEnabled={false} />);
     expect(props("login-props")).toMatchObject({ notice: "password-reset", providerError: false });
+  });
+});
+
+describe("AuthRouteModal in Vietnamese (Wave J)", () => {
+  it("titles the sign-in and sign-up popups in Vietnamese", () => {
+    const { unmount } = render(
+      <LocaleProvider locale="vi">
+        <AuthRouteModal mode="login" googleEnabled closeHref="/" />
+      </LocaleProvider>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Chào mừng bạn trở lại" });
+    expect(dialog).toHaveAccessibleDescription("Đăng nhập vào tài khoản TripShare của bạn.");
+    // The forms and the ticket frame belong to identity (J2): only the popup's own words here.
+    const modalText = { en: landingMessages.en.modal, vi: landingMessages.vi.modal };
+    expect(findEnglishLeft(dialog, [modalText])).toEqual([]);
+    unmount();
+
+    render(
+      <LocaleProvider locale="vi">
+        <AuthRouteModal mode="register" googleEnabled={false} closeHref="/" />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("dialog", { name: "Tạo tài khoản" })).toHaveAccessibleDescription(
+      "Tạo một tài khoản TripShare.",
+    );
   });
 });

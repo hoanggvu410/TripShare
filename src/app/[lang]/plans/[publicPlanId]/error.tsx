@@ -2,12 +2,15 @@
 
 import { CircleAlert, RotateCcw } from "lucide-react";
 
+import { detailMessages } from "@/modules/community/ui/detail/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 
 export default function PublicPlanError({ reset }: { reset: () => void }) {
+  const t = useMessages(detailMessages).error;
   return (
     <>
       <GlobalNavbar activeHref="/discover" />
@@ -21,12 +24,12 @@ export default function PublicPlanError({ reset }: { reset: () => void }) {
             <CircleAlert aria-hidden="true" className="size-7" />
           </span>
           <h1 className="mt-5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-            Couldn&apos;t load this itinerary
+            {t.title}
           </h1>
-          <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">Please try again.</p>
+          <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">{t.body}</p>
           <Button type="button" className="mt-6" onClick={reset}>
             <RotateCcw aria-hidden="true" />
-            Try again
+            {t.retry}
           </Button>
         </Card>
       </PageContainer>

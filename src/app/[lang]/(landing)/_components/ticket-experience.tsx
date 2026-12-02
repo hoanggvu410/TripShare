@@ -5,6 +5,8 @@ import Image from "next/image";
 import { ArrowRight, Minus, Plus } from "lucide-react";
 
 import { LANDING_DESTINATIONS } from "@/app/[lang]/(landing)/_components/landing-data";
+import { landingAlt, landingMessages } from "@/app/[lang]/(landing)/_components/messages";
+import { useMessages } from "@/shared/i18n/locale-provider";
 import { cn } from "@/shared/utils";
 
 // Crew faces on the stub: the three avatar illustrations the app ships, then initials.
@@ -78,12 +80,14 @@ function Stepper({
  * departure board below shows that place's sample day one. Static content only.
  */
 export function TicketExperience({ intro }: { intro: React.ReactNode }) {
+  const messages = useMessages(landingMessages);
+  const t = messages.ticket;
   const [destinationId, setDestinationId] = React.useState(LANDING_DESTINATIONS[0].id);
   const [crew, setCrew] = React.useState(4);
   const [nights, setNights] = React.useState(3);
   const destination =
     LANDING_DESTINATIONS.find((item) => item.id === destinationId) ?? LANDING_DESTINATIONS[0];
-  const voting = `Voting ${Math.max(1, Math.ceil(crew / 2))} of ${crew}`;
+  const voting = t.voting({ votes: Math.max(1, Math.ceil(crew / 2)), crew });
 
   return (
     <>
@@ -96,7 +100,7 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
                 <Image
                   key={destination.id}
                   src={destination.image}
-                  alt={destination.alt}
+                  alt={landingAlt(messages, destination.image, destination.alt)}
                   fill
                   priority={destination.id === LANDING_DESTINATIONS[0].id}
                   sizes="(min-width: 1024px) 40vw, 100vw"
@@ -105,14 +109,14 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-3 px-5 pt-5 sm:px-6">
                 <div className="min-w-0">
-                  <p className="text-[0.8125rem] text-muted-foreground">From</p>
+                  <p className="text-[0.8125rem] text-muted-foreground">{t.from}</p>
                   <p className="font-condensed text-4xl font-extrabold leading-[0.95] [overflow-wrap:anywhere] sm:text-[3.125rem]">
                     {destination.from}
                   </p>
                 </div>
                 <ArrowRight className="mb-1.5 size-7 text-crab" aria-hidden="true" />
                 <div className="min-w-0 text-right">
-                  <p className="text-[0.8125rem] text-muted-foreground">To</p>
+                  <p className="text-[0.8125rem] text-muted-foreground">{t.to}</p>
                   <p className="font-condensed text-4xl font-extrabold leading-[0.95] [overflow-wrap:anywhere] sm:text-[3.125rem]">
                     {destination.name}
                   </p>
@@ -120,12 +124,12 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
               </div>
               <dl className="flex flex-wrap gap-x-8 gap-y-2 px-5 pb-6 pt-4 sm:px-6">
                 <div>
-                  <dt className="text-[0.8125rem] text-muted-foreground">Starter plan</dt>
+                  <dt className="text-[0.8125rem] text-muted-foreground">{t.starterPlan}</dt>
                   <dd className="font-bold">{destination.planTitle}</dd>
                 </div>
                 <div>
-                  <dt className="text-[0.8125rem] text-muted-foreground">Day one</dt>
-                  <dd className="font-bold">{destination.stops.length} stops</dd>
+                  <dt className="text-[0.8125rem] text-muted-foreground">{t.dayOne}</dt>
+                  <dd className="font-bold">{t.stops(destination.stops.length)}</dd>
                 </div>
               </dl>
             </div>
@@ -140,13 +144,13 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
               />
               <div className="flex-1">
                 <Stepper
-                  label="Crew"
+                  label={t.crew}
                   value={crew}
                   min={2}
                   max={10}
                   onChange={setCrew}
-                  less="One fewer friend"
-                  more="One more friend"
+                  less={t.fewerFriend}
+                  more={t.moreFriend}
                 />
                 <div className="mt-2.5 flex flex-wrap" aria-hidden="true">
                   {CREW.slice(0, crew).map((person, index) => (
@@ -168,20 +172,20 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
               </div>
               <div className="flex-1">
                 <Stepper
-                  label="Nights"
+                  label={t.nights}
                   value={nights}
                   min={1}
                   max={7}
                   onChange={setNights}
-                  less="One fewer night"
-                  more="One more night"
+                  less={t.fewerNight}
+                  more={t.moreNight}
                 />
               </div>
             </div>
           </div>
           <div className="mt-9">
             <p id="pick-destination" className="text-sm font-semibold text-secondary-foreground">
-              Pick a destination
+              {t.pick}
             </p>
             <div
               role="group"
@@ -223,17 +227,13 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
               id="board-heading"
               className="font-display text-[2.5rem] font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-[4rem]"
             >
-              Day one, on one board.
+              {t.boardTitle}
             </h2>
             <p className="text-board-muted">
-              {destination.from} → {destination.name} · {crew} friends · {nights}{" "}
-              {nights === 1 ? "night" : "nights"}
+              {destination.from} → {destination.name} · {t.boardSummary({ crew, nights })}
             </p>
           </div>
-          <p className="mt-3.5 max-w-[46ch] text-lg text-board-muted">
-            Everyone adds stops and votes on the maybes. The board updates for the whole group as it
-            happens.
-          </p>
+          <p className="mt-3.5 max-w-[46ch] text-lg text-board-muted">{t.boardLead}</p>
           <ol className="mt-6">
             {destination.stops.map((item, index) => (
               <li
@@ -249,7 +249,7 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
                     {item.place}
                   </span>
                   <span className="mt-1 block text-[0.8125rem] text-board-muted">
-                    Added by {item.addedBy}
+                    {t.addedBy(item.addedBy)}
                   </span>
                 </span>
                 <span
@@ -260,7 +260,7 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
                       : "bg-yellow text-board",
                   )}
                 >
-                  {item.confirmed ? "Confirmed" : voting}
+                  {item.confirmed ? t.confirmed : voting}
                 </span>
               </li>
             ))}

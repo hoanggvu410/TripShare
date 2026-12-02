@@ -1,8 +1,13 @@
+"use client";
+
 import { Copy, Eye } from "lucide-react";
 
 import type { PublicPlanEngagementDto } from "@/modules/community/domain/dto";
-import { formatEngagementCount } from "@/modules/community/domain/engagement";
-import { plural } from "@/shared/format/plural";
+import { engagementMessages } from "@/modules/community/ui/engagement/messages";
+import { COUNT_NOUNS } from "@/modules/community/ui/messages";
+import { formatCompactCount } from "@/modules/community/ui/spend-label";
+import { formatCount } from "@/shared/i18n/format";
+import { useLocale } from "@/shared/i18n/locale-provider";
 
 function Stat({
   icon,
@@ -13,13 +18,16 @@ function Stat({
   count: number;
   noun: "view" | "clone";
 }) {
+  const locale = useLocale();
+  const nouns = COUNT_NOUNS[noun];
   return (
     <li className="inline-flex items-center gap-1.5">
       {icon}
       {/* The exact number for assistive technology; the visible one is compact (1.2K). */}
-      <span className="sr-only">{plural(count, noun)}</span>
+      <span className="sr-only">{formatCount(locale, count, nouns)}</span>
       <span aria-hidden="true">
-        {formatEngagementCount(count)} {count === 1 ? noun : `${noun}s`}
+        {formatCompactCount(count, locale)}{" "}
+        {locale === "vi" ? nouns.vi : nouns.en[count === 1 ? 0 : 1]}
       </span>
     </li>
   );
@@ -27,9 +35,10 @@ function Stat({
 
 /** Views and clones; likes sit on the Like button and comments under their own heading. */
 export function EngagementStats({ engagement }: { engagement: PublicPlanEngagementDto }) {
+  const t = engagementMessages[useLocale()];
   return (
     <ul
-      aria-label="Itinerary stats"
+      aria-label={t.stats}
       className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground"
     >
       <Stat

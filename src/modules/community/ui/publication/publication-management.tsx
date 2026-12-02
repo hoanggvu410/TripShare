@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 
 import { LocalTime } from "@/shared/format/local-time";
-import { plural } from "@/shared/format/plural";
+import { useLocale } from "@/shared/i18n/locale-provider";
+import type { Locale } from "@/shared/i18n/locales";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -27,7 +28,9 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import type { PublicPlanManagementDto } from "@/modules/community/domain/dto";
-import { SPEND_TIER_LABELS, spendTotalLabel } from "@/modules/community/ui/spend-label";
+import { apiErrorMessage } from "@/modules/community/ui/api-errors";
+import { publicationMessages } from "@/modules/community/ui/publication/messages";
+import { spendTierLabel, spendTotalLabel } from "@/modules/community/ui/spend-label";
 import { cn } from "@/shared/utils";
 
 export interface PublicationManagementProps extends React.HTMLAttributes<HTMLElement> {
@@ -76,12 +79,17 @@ async function readApiError(response: Response): Promise<ApiErrorBody> {
   return body ?? {};
 }
 
-function errorMessage(response: Response, body: ApiErrorBody): string {
-  return body.error?.message ?? `Could not complete the request (${response.status}).`;
+function errorMessage(response: Response, body: ApiErrorBody, locale: Locale): string {
+  return apiErrorMessage(
+    locale,
+    body.error?.code,
+    body.error?.message ?? publicationMessages[locale].requestFailed(response.status),
+  );
 }
 
 function PublicationDate({ value }: { value: string }) {
-  if (Number.isNaN(Date.parse(value))) return <>Unknown date</>;
+  const t = publicationMessages[useLocale()];
+  if (Number.isNaN(Date.parse(value))) return <>{t.unknownDate}</>;
   return <LocalTime value={value} format="datetime" />;
 }
 
@@ -95,6 +103,8 @@ export function PublicationManagement({
   className,
   ...props
 }: PublicationManagementProps) {
+  const locale = useLocale();
+  const t = publicationMessages[locale];
   const initialFields = React.useMemo<PublicationFields>(
     () => ({ title: tripName, destination, description: description ?? "" }),
     [description, destination, tripName],
@@ -136,12 +146,12 @@ export function PublicationManagement({
         return;
       }
 
-      throw new Error(errorMessage(response, body));
+      throw new Error(errorMessage(response, body, locale));
     } catch (cause) {
-      setLoadError(cause instanceof Error ? cause.message : "Could not load sharing information.");
+      setLoadError(cause instanceof Error ? cause.message : publicationMessages[locale].loadFailed);
       setLoadState("error");
     }
-  }, [baseUrl, initialFields]);
+  }, [baseUrl, initialFields, locale]);
 
   React.useEffect(() => {
     // The request reaches its first await before it can update component state.
@@ -167,7 +177,7 @@ export function PublicationManagement({
       });
       if (!response.ok) {
         const body = await readApiError(response);
-        throw new Error(errorMessage(response, body));
+        throw new Error(errorMessage(response, body, locale));
       }
 
       const nextPublication = (await response.json()) as PublicPlanManagementDto;
@@ -176,7 +186,7 @@ export function PublicationManagement({
       setShowSpend(nextPublication.showSpend);
       setLoadState("ready");
     } catch (cause) {
-      setMutationError(cause instanceof Error ? cause.message : "Could not share the plan.");
+      setMutationError(cause instanceof Error ? cause.message : t.publishFailed);
     } finally {
       setPendingAction(null);
     }
@@ -190,7 +200,7 @@ export function PublicationManagement({
       const response = await fetch(baseUrl, { method: "DELETE" });
       if (!response.ok) {
         const body = await readApiError(response);
-        throw new Error(errorMessage(response, body));
+        throw new Error(errorMessage(response, body, locale));
       }
 
       setPublication((current) =>
@@ -198,7 +208,7 @@ export function PublicationManagement({
       );
       setConfirmOpen(false);
     } catch (cause) {
-      setMutationError(cause instanceof Error ? cause.message : "Could not stop sharing the plan.");
+      setMutationError(cause instanceof Error ? cause.message : t.unpublishFailed);
     } finally {
       setPendingAction(null);
     }
@@ -209,11 +219,11 @@ export function PublicationManagement({
       <Card
         className={cn("overflow-hidden", className)}
         aria-busy="true"
-        aria-label="Loading sharing information"
+        aria-label={t.loading}
         {...props}
       >
         <div className="animate-pulse space-y-5" role="status">
-          <span className="sr-only">Loading sharing information</span>
+          <span className="sr-only">{t.loading}</span>
           <div className="h-10 w-10 rounded-control bg-primary-soft" />
           <div className="h-5 w-48 rounded bg-surface-muted" />
           <div className="h-4 w-full max-w-xl rounded bg-surface-muted" />
@@ -234,7 +244,7 @@ export function PublicationManagement({
             <XCircle aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold">Could not load sharing information</h2>
+            <h2 className="font-semibold">{t.loadFailedTitle}</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground" role="alert">
               {loadError}
             </p>
@@ -249,7 +259,7 @@ export function PublicationManagement({
             }}
           >
             <RefreshCw aria-hidden="true" />
-            Try again
+            {t.retry}
           </Button>
         </div>
       </Card>
@@ -258,16 +268,18 @@ export function PublicationManagement({
 
   const isPublished = publication?.status === "PUBLISHED";
   const hasPublication = publication !== null;
-  const submitLabel = hasPublication ? "Update plan template" : "Share plan";
-  const pendingLabel = hasPublication ? "Updating…" : "Sharing…";
+  const submitLabel = hasPublication ? t.update : t.publish;
+  const pendingLabel = hasPublication ? t.updating : t.publishing;
   // What the last publish made public; nothing when the owner hid the cost (I-D3).
   const publishedSpend = !publication?.showSpend
     ? null
     : publication.spend
-      ? `Last shared: ${spendTotalLabel(publication.spend)}${
-          publication.spend.tier ? ` · ${SPEND_TIER_LABELS[publication.spend.tier]}` : ""
-        }`
-      : "No expenses recorded yet";
+      ? t.lastShared(
+          `${spendTotalLabel(publication.spend, locale)}${
+            publication.spend.tier ? ` · ${spendTierLabel(publication.spend.tier, locale)}` : ""
+          }`,
+        )
+      : t.noExpenses;
   const coverOutdated =
     publication !== null &&
     tripCoverKey !== undefined &&
@@ -294,18 +306,15 @@ export function PublicationManagement({
                 id={`${titleId}-heading`}
                 className="font-display text-[1.375rem] font-extrabold tracking-[-0.02em]"
               >
-                Share this plan
+                {t.heading}
               </h2>
-              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                Publishes a copy of the plan to Explore. Members, expenses, comments and exact dates
-                stay private.
-              </p>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t.lead}</p>
             </div>
             <Badge
               variant={isPublished ? "primary" : hasPublication ? "outline" : "neutral"}
               className="shrink-0 whitespace-nowrap"
             >
-              {isPublished ? "Shared" : hasPublication ? "Sharing stopped" : "Not shared"}
+              {isPublished ? t.shared : hasPublication ? t.stopped : t.notShared}
             </Badge>
           </div>
         </div>
@@ -316,7 +325,7 @@ export function PublicationManagement({
               <span className="inline-flex items-center gap-2 font-semibold">
                 <CalendarClock className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>
-                  {isPublished ? "Shared on" : "Last shared on"}{" "}
+                  {isPublished ? t.sharedOn : t.lastSharedOn}{" "}
                   <span className="whitespace-nowrap">
                     <PublicationDate value={publication.publishedAt} />
                   </span>
@@ -324,14 +333,14 @@ export function PublicationManagement({
               </span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
                 <span>
-                  {plural(publication.durationDays, "day")} · {publication.author.name} shared
+                  {t.days(publication.durationDays)} · {t.sharedBy(publication.author.name)}
                 </span>
                 {isPublished ? (
                   <Link
                     href={`/plans/${publication.id}`}
                     className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    View public page
+                    {t.viewPublic}
                     <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 ) : null}
@@ -340,7 +349,7 @@ export function PublicationManagement({
           ) : (
             <div className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
               <ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-              <p>Check the public name and destination.</p>
+              <p>{t.checkNames}</p>
             </div>
           )}
 
@@ -348,7 +357,7 @@ export function PublicationManagement({
             <p className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
               <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
               <span>
-                <span className="font-semibold">Republish to update the public cover.</span>
+                <span className="font-semibold">{t.coverOutdated}</span>
               </span>
             </p>
           ) : null}
@@ -356,21 +365,19 @@ export function PublicationManagement({
           {photosOutdated ? (
             <p className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
               <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-              <span className="font-semibold">
-                Photos changed since you last shared. Update to show them.
-              </span>
+              <span className="font-semibold">{t.photosOutdated}</span>
             </p>
           ) : null}
           {tripPhotoIds !== undefined && tripPhotoIds.length > 0 ? (
             <p className="mb-4 text-sm text-secondary-foreground">
-              {plural(tripPhotoIds.length, "photo")} will be public on Explore.
+              {t.photosPublic(tripPhotoIds.length)}
             </p>
           ) : null}
 
           <form onSubmit={publish} className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold" htmlFor={titleId}>
-                Public plan name
+                {t.name}
                 <Input
                   id={titleId}
                   name="title"
@@ -384,7 +391,7 @@ export function PublicationManagement({
                 />
               </label>
               <label className="grid gap-1.5 text-sm font-semibold" htmlFor={destinationId}>
-                Destination
+                {t.destination}
                 <Input
                   id={destinationId}
                   name="destination"
@@ -400,7 +407,8 @@ export function PublicationManagement({
             </div>
 
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={descriptionId}>
-              Description <span className="font-normal text-muted-foreground">(optional)</span>
+              {t.description}{" "}
+              <span className="font-normal text-muted-foreground">{t.optional}</span>
               <textarea
                 id={descriptionId}
                 name="description"
@@ -429,13 +437,13 @@ export function PublicationManagement({
                   aria-describedby={`${showSpendId}-hint${publishedSpend ? ` ${showSpendId}-shared` : ""}`}
                   className="size-5 shrink-0 accent-primary"
                 />
-                Show total cost
+                {t.showSpend}
               </label>
               <p
                 id={`${showSpendId}-hint`}
                 className="pl-8 text-sm leading-6 text-muted-foreground"
               >
-                Shows the group total and cost per person per day. Individual expenses stay private.
+                {t.showSpendHint}
               </p>
               {publishedSpend ? (
                 <p
@@ -468,7 +476,7 @@ export function PublicationManagement({
                     setConfirmOpen(true);
                   }}
                 >
-                  Stop sharing
+                  {t.stop}
                 </Button>
               ) : null}
               <Button type="submit" disabled={busy}>
@@ -492,10 +500,8 @@ export function PublicationManagement({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Stop sharing this plan?</DialogTitle>
-            <DialogDescription>
-              You can share it again later. Your trip stays as is.
-            </DialogDescription>
+            <DialogTitle>{t.confirmTitle}</DialogTitle>
+            <DialogDescription>{t.confirmBody}</DialogDescription>
           </DialogHeader>
           {mutationError ? (
             <p
@@ -512,7 +518,7 @@ export function PublicationManagement({
               disabled={busy}
               onClick={() => setConfirmOpen(false)}
             >
-              Keep sharing
+              {t.keep}
             </Button>
             <Button
               type="button"
@@ -523,7 +529,7 @@ export function PublicationManagement({
               {pendingAction === "unpublish" ? (
                 <RefreshCw className="animate-spin" aria-hidden="true" />
               ) : null}
-              {pendingAction === "unpublish" ? "Stopping sharing…" : "Confirm stop sharing"}
+              {pendingAction === "unpublish" ? t.stopping : t.confirmStop}
             </Button>
           </DialogFooter>
         </DialogContent>

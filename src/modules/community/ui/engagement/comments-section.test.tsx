@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PublicCommentDto } from "@/modules/community/domain/dto";
 import { CommentsSection } from "@/modules/community/ui/engagement/comments-section";
+import { engagementMessages } from "@/modules/community/ui/engagement/messages";
+import { findEnglishLeft } from "@/modules/community/ui/i18n.fixture";
+import { LocaleProvider } from "@/shared/i18n/locale-provider";
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
@@ -226,5 +229,59 @@ describe("CommentsSection", () => {
     expect(fetchMock).toHaveBeenLastCalledWith(
       "/api/v1/public-plans/plan-1/comments?cursor=cursor%2F1",
     );
+  });
+});
+
+describe("CommentsSection in Vietnamese (Wave J)", () => {
+  it("translates the form, the list, the delete dialog and API errors", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ error: { code: "ACCOUNT_DISABLED", message: "Account is disabled." } }, 403),
+    );
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <CommentsSection
+          publicPlanId="plan-1"
+          initialPage={{ items: [comment({ id: "c1", canDelete: true })], nextCursor: "next" }}
+          initialCount={1}
+          viewer={{ name: "Minh" }}
+          signInHref={signIn}
+        />
+      </LocaleProvider>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Bình luận (1)" })).toBeVisible();
+    expect(screen.getByPlaceholderText("Chia sẻ một mẹo cho người đi sau")).toBeVisible();
+    expect(screen.getByRole("list", { name: "Bình luận" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Xem thêm bình luận" })).toBeVisible();
+    await user.type(screen.getByLabelText("Viết bình luận"), "Ngon");
+    await user.click(screen.getByRole("button", { name: "Gửi bình luận" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tài khoản này đã bị khóa.");
+    expect(findEnglishLeft(container, [engagementMessages], ["Account is disabled."])).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Xóa bình luận" }));
+    const dialog = screen.getByRole("dialog", { name: "Xóa bình luận này?" });
+    expect(within(dialog).getByRole("button", { name: "Hủy" })).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Xóa" })).toBeVisible();
+  });
+
+  it("translates the signed-out prompt and the empty state", () => {
+    const { container } = render(
+      <LocaleProvider locale="vi">
+        <CommentsSection
+          publicPlanId="plan-1"
+          initialPage={{ items: [], nextCursor: null }}
+          initialCount={0}
+          viewer={null}
+          signInHref={signIn}
+        />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("link", { name: "Đăng nhập để bình luận" })).toHaveAttribute(
+      "href",
+      signIn,
+    );
+    expect(screen.getByText(/Chưa có bình luận nào/)).toBeVisible();
+    expect(findEnglishLeft(container, [engagementMessages])).toEqual([]);
   });
 });

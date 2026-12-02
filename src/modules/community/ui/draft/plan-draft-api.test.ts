@@ -246,3 +246,38 @@ describe("requestPlanDraft with progress (plan 36 G4)", () => {
     ).resolves.toEqual(planDraftFixture);
   });
 });
+
+describe("plan draft errors in Vietnamese (Wave J)", () => {
+  it("describes each error in Vietnamese and keeps English unchanged", () => {
+    expect(formatRetryAfter(720, "vi")).toBe("sau khoảng 12 phút");
+    expect(formatRetryAfter(null, "vi")).toBe("sau");
+    expect(
+      describePlanDraftError(new PlanDraftApiError(429, "RATE_LIMITED", "x", 720), "vi"),
+    ).toEqual({
+      kind: "form",
+      message: "Bạn đã dùng hết lượt tạo lịch trình bằng AI. Hãy thử lại sau khoảng 12 phút.",
+    });
+    expect(
+      describePlanDraftError(new PlanDraftApiError(503, "AI_UNAVAILABLE", "x", null), "vi"),
+    ).toEqual({
+      kind: "failed",
+      title: "AI lên lịch trình đang bận",
+      message: "AI đang bận hoặc đã hết lượt miễn phí. Hãy thử lại sau ít phút.",
+    });
+    expect(
+      describePlanDraftError(
+        new PlanDraftApiError(403, "ACCOUNT_DISABLED", "Disabled.", null),
+        "vi",
+      ),
+    ).toEqual({ kind: "form", message: "Tài khoản này đã bị khóa." });
+    expect(
+      describePlanDraftError(new PlanDraftApiError(403, "NEW_CODE", "Server text.", null), "vi"),
+    ).toEqual({ kind: "form", message: "Server text." });
+    expect(
+      describeCreateTripError(new PlanDraftApiError(0, "NETWORK_ERROR", "x", null), "vi"),
+    ).toBe("Không kết nối được TripShare. Kiểm tra mạng rồi thử lại.");
+    expect(
+      describePlanDraftError(new PlanDraftApiError(403, "ACCOUNT_DISABLED", "Disabled.", null)),
+    ).toEqual({ kind: "form", message: "Disabled." });
+  });
+});

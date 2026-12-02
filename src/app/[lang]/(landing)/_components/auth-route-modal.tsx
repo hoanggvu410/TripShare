@@ -5,7 +5,9 @@ import { useSearchParams } from "next/navigation";
 
 import { AuthModal } from "@/app/[lang]/(landing)/_components/auth-modal";
 import { getSafeAuthRedirect } from "@/modules/identity/domain/redirect";
+import { landingMessages } from "@/app/[lang]/(landing)/_components/messages";
 import { LoginForm, RegisterForm } from "@/modules/identity/ui/auth-forms";
+import { useMessages } from "@/shared/i18n/locale-provider";
 
 export interface AuthRouteModalProps {
   mode: "login" | "register";
@@ -14,11 +16,6 @@ export interface AuthRouteModalProps {
   /** Set for the full /login and /register pages: closing goes here. */
   closeHref?: string;
 }
-
-const COPY = {
-  login: { title: "Welcome back", description: "Sign in to your TripShare account." },
-  register: { title: "Create account", description: "Create a TripShare account." },
-} as const;
 
 /** What the query string asks for; never renders a provider error's value. */
 function readQuery(params: Pick<URLSearchParams, "get" | "has">) {
@@ -38,13 +35,18 @@ function Modal({
   closeHref,
   query,
 }: AuthRouteModalProps & { query: ReturnType<typeof readQuery> }) {
+  const t = useMessages(landingMessages).modal;
+  const copy =
+    mode === "login"
+      ? { title: t.loginTitle, description: t.loginDescription }
+      : { title: t.registerTitle, description: t.registerDescription };
   return (
     <AuthModal
       mode={mode}
       callbackUrl={query.callbackUrl}
       closeHref={closeHref}
-      title={COPY[mode].title}
-      description={COPY[mode].description}
+      title={copy.title}
+      description={copy.description}
     >
       {mode === "login" ? (
         <LoginForm
