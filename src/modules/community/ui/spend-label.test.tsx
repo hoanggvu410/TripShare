@@ -83,7 +83,7 @@ describe("spend labels in Vietnamese (Wave J)", () => {
     expect(spendTierLabel("LOW", "vi")).toBe("Tiết kiệm");
     expect(SPEND_FILTERS.map((value) => spendFilterLabel(value, "vi"))).toEqual([
       "Tiết kiệm",
-      "Vừa phải",
+      "Tầm trung",
       "Cao cấp",
     ]);
     expect(PEOPLE_FILTERS.map((value) => peopleFilterLabel(value, "vi"))).toEqual([

@@ -15,10 +15,7 @@ export const detailMessages = defineMessages(
     groupOf: (count: number) => `Group of ${count}`,
     spend: {
       title: "Trip cost",
-      perPersonPerDay: "per person, per day",
-      groupTotal: (amount: string) => `Group total ${amount}`,
-      recordedNote: "Based on the expenses this group recorded.",
-      sampleNote: "Sample plan: this is an estimate, not a recorded cost.",
+      price: (amount: string) => `${amount}/person/day`,
     },
     published: "Published",
     photosOf: (title: string) => `Photos of ${title}`,
@@ -79,10 +76,7 @@ export const detailMessages = defineMessages(
     groupOf: (count) => `Nhóm ${count} người`,
     spend: {
       title: "Chi phí chuyến đi",
-      perPersonPerDay: "mỗi người, mỗi ngày",
-      groupTotal: (amount) => `Cả nhóm: ${amount}`,
-      recordedNote: "Tính từ các khoản chi nhóm đã ghi lại.",
-      sampleNote: "Plan mẫu: đây là số ước tính, không phải chi phí thực tế.",
+      price: (amount) => `${amount}/ng`,
     },
     published: "Công khai",
     photosOf: (title) => `Ảnh của ${title}`,

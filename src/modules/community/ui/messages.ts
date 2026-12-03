@@ -17,7 +17,7 @@ export const communityMessages = defineMessages(
   },
   {
     spend: {
-      tiers: { LOW: "Tiết kiệm", MEDIUM: "Vừa phải", HIGH: "Cao cấp" },
+      tiers: { LOW: "Tiết kiệm", MEDIUM: "Tầm trung", HIGH: "Cao cấp" },
       solo: "Một mình",
       people: (label) => `${label} người`,
       groupSize: (count) => `${count} người`,

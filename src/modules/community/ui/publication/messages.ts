@@ -37,9 +37,8 @@ export const publicationMessages = defineMessages(
     destination: "Destination",
     description: "Description",
     optional: "(optional)",
-    showSpend: "Show total cost",
-    showSpendHint:
-      "Shows the group total and cost per person per day. Individual expenses stay private.",
+    showSpend: "Show cost",
+    showSpendHint: "Shows the cost per person per day. Individual expenses stay private.",
     stop: "Stop sharing",
     confirmTitle: "Stop sharing this plan?",
     confirmBody: "You can share it again later. Your trip stays as is.",
@@ -80,9 +79,8 @@ export const publicationMessages = defineMessages(
     destination: "Điểm đến",
     description: "Mô tả",
     optional: "(không bắt buộc)",
-    showSpend: "Hiện tổng chi phí",
-    showSpendHint:
-      "Hiện tổng chi của cả nhóm và chi phí mỗi người mỗi ngày. Từng khoản chi vẫn riêng tư.",
+    showSpend: "Hiện chi phí",
+    showSpendHint: "Hiện chi phí mỗi người mỗi ngày. Từng khoản chi vẫn riêng tư.",
     stop: "Ẩn khỏi cộng đồng",
     confirmTitle: "Ẩn lịch trình này khỏi cộng đồng?",
     confirmBody: "Bạn có thể công khai lại sau. Chuyến đi của bạn không đổi.",

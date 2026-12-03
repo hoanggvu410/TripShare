@@ -43,7 +43,7 @@ export function TripAttribution({ attribution, locale = "en" }: TripAttributionP
           /* Link xem plan gốc */
           <Link
             href={`/plans/${encodeURIComponent(attribution.publicPlanId)}`}
-            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-control text-sm font-semibold text-primary underline-offset-4 hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:self-auto"
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-control text-sm font-semibold text-primary underline-offset-4 hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-red-500 sm:self-auto"
           >
             {t.viewOriginal}
             <ExternalLink className="size-3.5" aria-hidden="true" />

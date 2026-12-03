@@ -117,14 +117,7 @@ export function PublicPlanDetail({
               {plan.description}
             </p>
           ) : null}
-          {plan.spend ? (
-            <SpendSummary
-              spend={plan.spend}
-              // Seeded ids start with "sample-"; ids of user publications are generated cuids.
-              sample={plan.id.startsWith("sample-")}
-              locale={locale}
-            />
-          ) : null}
+          {plan.spend ? <SpendSummary spend={plan.spend} locale={locale} /> : null}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             {/* Nút Dùng plan này (sao chép) */}
             <ViewerClonePlanDialog

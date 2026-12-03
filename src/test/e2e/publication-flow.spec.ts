@@ -112,8 +112,8 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await pickCover(ownerPage, tripId, "Santorini", "santorini");
   await ownerPage.getByLabel("Public plan name").fill("Three days in Da Nang");
   await ownerPage.getByLabel(/Description/).fill("Food and city highlights");
-  // Wave I (I-D3): "Show total cost" is on for a first publish.
-  const showSpend = ownerPage.getByRole("checkbox", { name: "Show total cost" });
+  // Wave I (I-D3): "Show cost" is on for a first publish.
+  const showSpend = ownerPage.getByRole("checkbox", { name: "Show cost" });
   await expect(showSpend).toBeChecked();
 
   const [firstPublish] = await Promise.all([

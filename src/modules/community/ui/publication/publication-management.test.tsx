@@ -189,7 +189,7 @@ describe("PublicationManagement", () => {
     expect(screen.getByLabelText("Public plan name")).toBeDisabled();
     expect(screen.getByLabelText("Destination")).toBeDisabled();
     expect(screen.getByLabelText(/Description/)).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "Show total cost" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Show cost" })).toBeDisabled();
 
     resolvePublish(jsonResponse(publication, 201));
     expect(await screen.findByRole("button", { name: "Update plan template" })).toBeEnabled();
@@ -374,7 +374,7 @@ describe("PublicationManagement photos (Wave D)", () => {
   });
 });
 
-describe("PublicationManagement Show total cost (Wave I)", () => {
+describe("PublicationManagement Show cost (Wave I)", () => {
   const spend = {
     tier: "MEDIUM" as const,
     currency: "VND",
@@ -382,14 +382,14 @@ describe("PublicationManagement Show total cost (Wave I)", () => {
     perPersonPerDay: "1234567",
   };
 
-  it("checks Show total cost on a first publish and explains what it shares", async () => {
+  it("checks Show cost on a first publish and explains what it shares", async () => {
     fetchMock.mockResolvedValueOnce(publicationNotFound());
     render(<PublicationManagement {...defaultProps} />);
 
-    const checkbox = await screen.findByRole("checkbox", { name: "Show total cost" });
+    const checkbox = await screen.findByRole("checkbox", { name: "Show cost" });
     expect(checkbox).toBeChecked();
     expect(checkbox).toHaveAccessibleDescription(
-      "Shows the group total and cost per person per day. Individual expenses stay private.",
+      "Shows the cost per person per day. Individual expenses stay private.",
     );
     expect(screen.queryByText("No expenses recorded yet")).not.toBeInTheDocument();
   });
@@ -402,7 +402,7 @@ describe("PublicationManagement Show total cost (Wave I)", () => {
 
     render(<PublicationManagement {...defaultProps} />);
 
-    const checkbox = await screen.findByRole("checkbox", { name: "Show total cost" });
+    const checkbox = await screen.findByRole("checkbox", { name: "Show cost" });
     expect(checkbox).toBeChecked();
     expect(
       screen.getByText("Last shared: Total ₫18.4M · ~₫1.2M per person/day · Mid-range"),
@@ -415,14 +415,14 @@ describe("PublicationManagement Show total cost (Wave I)", () => {
     const body = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)) as Record<string, unknown>;
     expect(body.showSpend).toBe(false);
     await waitFor(() => expect(screen.queryByText(/^Last shared: Total/)).not.toBeInTheDocument());
-    expect(screen.getByRole("checkbox", { name: "Show total cost" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Show cost" })).not.toBeChecked();
   });
 
   it("leaves the box unchecked for a plan stored with the cost hidden", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ ...publication, showSpend: false }));
     render(<PublicationManagement {...defaultProps} />);
 
-    expect(await screen.findByRole("checkbox", { name: "Show total cost" })).not.toBeChecked();
+    expect(await screen.findByRole("checkbox", { name: "Show cost" })).not.toBeChecked();
     expect(screen.queryByText("No expenses recorded yet")).not.toBeInTheDocument();
   });
 
@@ -450,7 +450,7 @@ describe("PublicationManagement Show total cost (Wave I)", () => {
 });
 
 describe("PublicationManagement in Vietnamese (Wave J)", () => {
-  it("translates the published state, Show total cost and the stop dialog", async () => {
+  it("translates the published state, Show cost and the stop dialog", async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
@@ -472,7 +472,7 @@ describe("PublicationManagement in Vietnamese (Wave J)", () => {
     expect(screen.getByRole("link", { name: /Xem trang công khai/ })).toBeVisible();
     expect(screen.getByText("2 ảnh sẽ được công khai trên Khám phá.")).toBeVisible();
     expect(screen.getByLabelText("Tên lịch trình công khai")).toHaveValue(publication.title);
-    expect(screen.getByRole("checkbox", { name: "Hiện tổng chi phí" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Hiện chi phí" })).toBeChecked();
     expect(
       screen.getByText(
         /^Lần công khai gần nhất: Tổng 18,4\sTr\s₫ · ~1,2\sTr\s₫\/người\/ngày · Cao cấp$/,

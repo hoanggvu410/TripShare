@@ -765,7 +765,7 @@ describe("Discover in Vietnamese (Wave J)", () => {
     );
     expect(within(menu).getByRole("menuitemradio", { name: "Mọi mức chi phí" })).toBeVisible();
     expect(within(menu).getByRole("menuitemradio", { name: /^Tiết kiệm/ })).toBeVisible();
-    expect(within(menu).getByRole("menuitemradio", { name: /^Vừa phải/ })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: /^Tầm trung/ })).toBeVisible();
     expect(within(menu).getByRole("menuitemradio", { name: /^Cao cấp/ })).toBeVisible();
     expect(within(menu).getByRole("menuitem", { name: "Xóa bộ lọc" })).toBeVisible();
     expect(findEnglishLeft(container, [exploreMessages], ["people"])).toEqual([]);

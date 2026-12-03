@@ -41,7 +41,7 @@ const SPEND_FILTER_TIERS: Readonly<Record<SpendFilter, PublicPlanSpendTier>> = {
   high: "HIGH",
 };
 
-/** A Budget chip in `locale`: "Mid-range" / "Vừa phải". */
+/** A Budget chip in `locale`: "Mid-range" / "Tầm trung". */
 /** Nhãn bộ lọc mức chi tiêu. */
 export function spendFilterLabel(filter: SpendFilter, locale: Locale = "en"): string {
   return spendTierLabel(SPEND_FILTER_TIERS[filter], locale);
