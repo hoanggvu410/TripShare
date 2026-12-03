@@ -435,9 +435,9 @@ describe("Discover people and budget filters (Wave I)", () => {
     const budget = within(menu).getByRole("group", { name: "Budget" });
     expect(within(budget).getAllByRole("menuitemradio").map(accessibleName)).toEqual([
       "Any budget",
-      "Budget",
-      "Mid-range",
-      "Premium",
+      "Budget (<₫800K)",
+      "Mid-range (₫800K–2.5M)",
+      "Premium (>₫2.5M)",
     ]);
     // No budget filter: "Any" is the current choice.
     expect(within(budget).getByRole("menuitemradio", { name: "Any budget" })).toHaveAttribute(
@@ -485,7 +485,7 @@ describe("Discover people and budget filters (Wave I)", () => {
       "/discover?q=temple&destination=Kyoto&durationDays=4&spend=high&sort=likes",
     );
     const budget = screen.getByRole("group", { name: "Budget" });
-    expect(within(budget).getByRole("menuitemradio", { name: "Mid-range" })).toHaveAttribute(
+    expect(within(budget).getByRole("menuitemradio", { name: /^Mid-range/ })).toHaveAttribute(
       "href",
       "/discover?q=temple&destination=Kyoto&durationDays=4&people=1&spend=medium&sort=likes",
     );
@@ -523,11 +523,11 @@ describe("Discover people and budget filters (Wave I)", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(screen.getByRole("menuitemradio", { name: "Solo" })).toHaveFocus();
     await userEvent.keyboard("{End}");
-    expect(screen.getByRole("menuitemradio", { name: "Premium" })).toHaveFocus();
+    expect(screen.getByRole("menuitemradio", { name: /^Premium/ })).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     expect(screen.getByRole("menuitemradio", { name: "Any group size" })).toHaveFocus();
     await userEvent.keyboard("{ArrowUp}");
-    expect(screen.getByRole("menuitemradio", { name: "Premium" })).toHaveFocus();
+    expect(screen.getByRole("menuitemradio", { name: /^Premium/ })).toHaveFocus();
     await userEvent.keyboard("{Home}");
     expect(screen.getByRole("menuitemradio", { name: "Any group size" })).toHaveFocus();
     await userEvent.keyboard("{Escape}");
@@ -550,7 +550,7 @@ describe("Discover people and budget filters (Wave I)", () => {
     await userEvent.keyboard("{ArrowUp}");
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(button.getAttribute("aria-controls")).toBe(screen.getByRole("menu").id);
-    expect(screen.getByRole("menuitemradio", { name: "Premium" })).toHaveFocus();
+    expect(screen.getByRole("menuitemradio", { name: /^Premium/ })).toHaveFocus();
 
     await userEvent.click(screen.getByText("Elsewhere"));
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
@@ -566,7 +566,7 @@ describe("Discover people and budget filters (Wave I)", () => {
     render(<DiscoverFilterMenu {...noFilters} />);
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     // jsdom does not navigate; the click still closes the panel, as the page reloads in a browser.
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Premium" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /^Premium/ }));
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
@@ -627,7 +627,7 @@ describe("Discover people and budget filters (Wave I)", () => {
     expect(screen.queryByRole("group", { name: "Budget" })).not.toBeInTheDocument();
   });
 
-  it("shows group size and spend per person per day on the card", () => {
+  it("shows group size and only the spend tier on the card", () => {
     const { unmount } = render(
       <PublicPlanCard
         plan={{
@@ -638,7 +638,9 @@ describe("Discover people and budget filters (Wave I)", () => {
         referenceDate="2026-09-26T00:00:00.000Z"
       />,
     );
-    expect(screen.getByText("4 people · ~₫1.2M per person/day")).toBeVisible();
+    expect(screen.getByText("4 people")).toBeVisible();
+    expect(screen.getByText("Mid-range")).toBeVisible();
+    expect(screen.queryByText(/per person|₫1.2M/)).not.toBeInTheDocument();
     unmount();
 
     const { unmount: unmountPeopleOnly } = render(
@@ -728,7 +730,8 @@ describe("Discover in Vietnamese (Wave J)", () => {
     expect(screen.getByRole("heading", { name: "Lịch trình được thích nhiều nhất" })).toBeVisible();
     expect(screen.getByText("4 ngày")).toBeVisible();
     expect(screen.getByText("Hôm qua")).toBeVisible();
-    expect(screen.getByText(/^4 người · ~1,2\sTr\s₫\/người\/ngày$/)).toBeVisible();
+    expect(screen.getByText("4 người")).toBeVisible();
+    expect(screen.queryByText("người/ngày", { exact: false })).not.toBeInTheDocument();
     expect(screen.getByText("1200 lượt thích")).toBeInTheDocument();
     expect(screen.getByText(/^1,2\sN$/)).toBeInTheDocument();
     expect(
@@ -761,9 +764,9 @@ describe("Discover in Vietnamese (Wave J)", () => {
       "true",
     );
     expect(within(menu).getByRole("menuitemradio", { name: "Mọi mức chi phí" })).toBeVisible();
-    expect(within(menu).getByRole("menuitemradio", { name: "Tiết kiệm" })).toBeVisible();
-    expect(within(menu).getByRole("menuitemradio", { name: "Vừa phải" })).toBeVisible();
-    expect(within(menu).getByRole("menuitemradio", { name: "Cao cấp" })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: /^Tiết kiệm/ })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: /^Vừa phải/ })).toBeVisible();
+    expect(within(menu).getByRole("menuitemradio", { name: /^Cao cấp/ })).toBeVisible();
     expect(within(menu).getByRole("menuitem", { name: "Xóa bộ lọc" })).toBeVisible();
     expect(findEnglishLeft(container, [exploreMessages], ["people"])).toEqual([]);
   });

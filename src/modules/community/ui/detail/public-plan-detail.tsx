@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Gauge, MapPin, Route, Users, Wallet } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Route, Users } from "lucide-react";
 
 import { detailMessages } from "@/modules/community/ui/detail/messages";
 import { PlanSnapshotView } from "@/modules/community/ui/detail/plan-snapshot-view";
@@ -11,7 +11,7 @@ import { getCover } from "@/shared/covers/catalog";
 import { PhotoStack } from "@/shared/ui/photo-stack";
 import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
 import { ViewTracker } from "@/modules/community/ui/engagement/view-tracker";
-import { spendTierLabel, spendTotalLabel } from "@/modules/community/ui/spend-label";
+import { SpendSummary } from "@/modules/community/ui/detail/spend-summary";
 import {
   PublicPlanViewerProvider,
   ViewerClonePlanDialog,
@@ -106,24 +106,19 @@ export function PublicPlanDetail({
                 {plan.groupSize === 1 ? t.soloTrip : t.groupOf(plan.groupSize)}
               </li>
             ) : null}
-            {plan.spend ? (
-              <li className={factClass}>
-                <Wallet aria-hidden="true" className="size-3.5" />
-                {spendTotalLabel(plan.spend, locale)}
-              </li>
-            ) : null}
-            {plan.spend?.tier ? (
-              <li className={factClass}>
-                <Gauge aria-hidden="true" className="size-3.5" />
-                <span className="sr-only">{t.budgetLevel}</span>
-                {spendTierLabel(plan.spend.tier, locale)}
-              </li>
-            ) : null}
           </ul>
           {plan.description ? (
             <p className="mt-5 max-w-[52ch] text-lg leading-relaxed text-secondary-foreground">
               {plan.description}
             </p>
+          ) : null}
+          {plan.spend ? (
+            <SpendSummary
+              spend={plan.spend}
+              // Seeded ids start with "sample-"; ids of user publications are generated cuids.
+              sample={plan.id.startsWith("sample-")}
+              locale={locale}
+            />
           ) : null}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <ViewerClonePlanDialog

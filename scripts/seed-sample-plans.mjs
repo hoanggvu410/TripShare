@@ -2,6 +2,7 @@
 //
 //   node scripts/seed-sample-plans.mjs --dry-run
 //   node scripts/seed-sample-plans.mjs --confirm=<database name>
+//   node scripts/seed-sample-plans.mjs --spend-only --confirm=<database name>
 //
 // DATABASE_URL comes from the environment (falls back to .env.local). Writes require
 // --confirm with the exact database name from DATABASE_URL. Re-running updates the same
@@ -23,6 +24,57 @@ export const SAMPLE_AUTHOR = {
   // .invalid is reserved (RFC 2606): this address can never receive mail or sign in.
   email: "samples@tripshare.invalid",
 };
+
+// Made-up estimates in VND per person per day (international flights excluded), shown only so the
+// cost feature can be seen on sample plans. The plan page says they are estimates.
+export const SAMPLE_SPEND_VND = {
+  "ha-noi": 900_000,
+  "da-nang-hoi-an": 1_400_000,
+  "da-lat": 700_000,
+  "phu-quoc": 2_800_000,
+  "nha-trang": 1_500_000,
+  "sa-pa": 750_000,
+  "tokyo-phu-si": 3_500_000,
+  paris: 4_500_000,
+  sydney: 4_000_000,
+  "bac-kinh": 2_000_000,
+};
+
+// Mirrors SPEND_TIER_THRESHOLDS_VND in src/modules/community/domain/spend.ts.
+export function sampleSpend(slug, days) {
+  const perDay = SAMPLE_SPEND_VND[slug];
+  if (!perDay) throw new Error(`${slug}: no sample spend.`);
+  const tier = perDay < 800_000 ? "LOW" : perDay > 2_500_000 ? "HIGH" : "MEDIUM";
+  return { perDay, total: perDay * days, tier };
+}
+
+// Sample trips have one member, so the group total is one person's cost.
+async function writeSampleSpend(client, slug, built) {
+  const spend = sampleSpend(slug, built.days.length);
+  const result = await client.query(
+    `UPDATE "PublicPlan" SET "groupSize" = 1, "showSpend" = true, "spendCurrency" = 'VND',
+       "spendTotalMinor" = $3, "spendPerPersonDayMinor" = $4, "spendTier" = $5
+     WHERE id = $1 AND "authorId" = $2`,
+    [built.publicPlanId, SAMPLE_AUTHOR.id, spend.total, spend.perDay, spend.tier],
+  );
+  return result.rowCount;
+}
+
+/** Sets only the cost columns of sample publications that already exist; touches nothing else. */
+export async function seedSampleSpend(client) {
+  let updated = 0;
+  await client.query("BEGIN");
+  try {
+    for (const sample of SAMPLE_PLANS) {
+      updated += await writeSampleSpend(client, sample.slug, buildSamplePlan(sample));
+    }
+    await client.query("COMMIT");
+    return { updated };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  }
+}
 
 const TRIP_START_DATE = "2027-01-04";
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -282,6 +334,7 @@ async function writeSample(client, sample, built, publishedAt) {
       publishedAt,
     ],
   );
+  await writeSampleSpend(client, sample.slug, built);
 }
 
 /** Writes all samples in one transaction. `client` is a connected pg client. */
@@ -350,6 +403,11 @@ async function main() {
   const client = new pg.Client({ connectionString: value });
   await client.connect();
   try {
+    if (process.argv.includes("--spend-only")) {
+      const { updated } = await seedSampleSpend(client);
+      console.log(`Set the estimated cost on ${updated} sample plans.`);
+      return;
+    }
     const result = await seedSamplePlans(client);
     console.log(`Seeded ${result.plans} sample plans (${result.updatedTrips} already existed).`);
   } finally {

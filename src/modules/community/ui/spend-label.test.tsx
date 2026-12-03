@@ -10,7 +10,6 @@ import {
   peopleFilterDescription,
   peopleFilterLabel,
   perPersonPerDayLabel,
-  planCardSpendLine,
   SPEND_FILTER_LABELS,
   spendFilterLabel,
   spendTierLabel,
@@ -41,15 +40,6 @@ describe("spend labels (Wave I)", () => {
     expect(formatCompactMoney("not-a-number", "VND")).toBe("not-a-number VND");
   });
 
-  it("builds the card line from group size and spend", () => {
-    expect(planCardSpendLine(4, vndSpend)).toBe("4 people · ~₫1.2M per person/day");
-    expect(planCardSpendLine(4, null)).toBe("4 people");
-    expect(planCardSpendLine(1, null)).toBe("1 person");
-    expect(planCardSpendLine(null, vndSpend)).toBe("~₫1.2M per person/day");
-    expect(planCardSpendLine(null, null)).toBeNull();
-    expect(planCardSpendLine(0, null)).toBeNull();
-  });
-
   it("shows the amount of a currency without a tier (I-D2)", () => {
     const chf: PublicPlanSpendDto = {
       tier: null,
@@ -58,7 +48,6 @@ describe("spend labels (Wave I)", () => {
       perPersonPerDay: "75.00",
     };
     expect(perPersonPerDayLabel(chf)).toMatch(/^~CHF\s75 per person\/day$/);
-    expect(planCardSpendLine(3, chf)).toMatch(/^3 people · ~CHF\s75 per person\/day$/);
   });
 
   it("writes the detail total line", () => {
@@ -116,7 +105,6 @@ describe("spend labels in Vietnamese (Wave J)", () => {
     expect(formatCompactMoney("1234567", "VND", "vi")).toBe("1,2 Tr ₫");
     expect(perPersonPerDayLabel(vndSpend, "vi")).toBe("~1,2 Tr ₫/người/ngày");
     expect(spendTotalLabel(vndSpend, "vi")).toBe("Tổng 18,4 Tr ₫ · ~1,2 Tr ₫/người/ngày");
-    expect(planCardSpendLine(4, vndSpend, "vi")).toBe("4 người · ~1,2 Tr ₫/người/ngày");
     expect(formatCompactCount(1200, "vi")).toBe("1,2 N");
     expect(formatCompactCount(1200)).toBe("1.2K");
   });

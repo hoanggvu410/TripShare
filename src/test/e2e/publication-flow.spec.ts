@@ -248,7 +248,7 @@ test("OWNER publishes, unpublishes and republishes while MEMBER has no controls"
   await ownerPage.getByRole("button", { name: "Filters, 1 active" }).click();
   await ownerPage
     .getByRole("group", { name: "Budget" })
-    .getByRole("menuitemradio", { name: "Premium", exact: true })
+    .getByRole("menuitemradio", { name: /^Premium/ })
     .click();
   await expect(ownerPage).toHaveURL(/\/discover\?people=1&spend=high$/);
   await expect(planHeading).toHaveCount(0);

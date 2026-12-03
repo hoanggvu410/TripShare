@@ -13,7 +13,13 @@ export const detailMessages = defineMessages(
     stops: (count: number) => `${count} ${count === 1 ? "stop" : "stops"}`,
     soloTrip: "Solo trip",
     groupOf: (count: number) => `Group of ${count}`,
-    budgetLevel: "Budget level: ",
+    spend: {
+      title: "Trip cost",
+      perPersonPerDay: "per person, per day",
+      groupTotal: (amount: string) => `Group total ${amount}`,
+      recordedNote: "Based on the expenses this group recorded.",
+      sampleNote: "Sample plan: this is an estimate, not a recorded cost.",
+    },
     published: "Published",
     photosOf: (title: string) => `Photos of ${title}`,
     snapshot: {
@@ -71,7 +77,13 @@ export const detailMessages = defineMessages(
     stops: (count) => `${count} điểm dừng`,
     soloTrip: "Đi một mình",
     groupOf: (count) => `Nhóm ${count} người`,
-    budgetLevel: "Mức chi phí: ",
+    spend: {
+      title: "Chi phí chuyến đi",
+      perPersonPerDay: "mỗi người, mỗi ngày",
+      groupTotal: (amount) => `Cả nhóm: ${amount}`,
+      recordedNote: "Tính từ các khoản chi nhóm đã ghi lại.",
+      sampleNote: "Plan mẫu: đây là số ước tính, không phải chi phí thực tế.",
+    },
     published: "Công khai",
     photosOf: (title) => `Ảnh của ${title}`,
     snapshot: {

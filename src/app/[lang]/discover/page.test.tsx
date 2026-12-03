@@ -217,11 +217,11 @@ describe("DiscoverPage", () => {
       "aria-checked",
       "true",
     );
-    expect(within(menu).getByRole("menuitemradio", { name: "Mid-range" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitemradio", { name: /^Mid-range/ })).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    expect(within(menu).getByRole("menuitemradio", { name: "Premium" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitemradio", { name: /^Premium/ })).toHaveAttribute(
       "href",
       "/discover?people=3-5&spend=high&sort=likes",
     );
@@ -286,7 +286,7 @@ describe("DiscoverPage in Vietnamese (Wave J)", () => {
       "aria-checked",
       "true",
     );
-    expect(within(menu).getByRole("menuitemradio", { name: "Cao cấp" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitemradio", { name: /^Cao cấp/ })).toHaveAttribute(
       "aria-checked",
       "true",
     );

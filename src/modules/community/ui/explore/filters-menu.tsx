@@ -13,6 +13,8 @@ export interface FiltersMenuOption {
   /** Query value; the "Any" option has none. */
   value: string | null;
   label: string;
+  /** Extra detail inside the chip, e.g. a price range. */
+  hint?: string;
   /** Accessible name when the visible label is too bare, e.g. "2 people" for "2". */
   name?: string;
   /** Link that applies this choice and keeps every other filter and the sort. */
@@ -23,6 +25,8 @@ export interface FiltersMenuOption {
 export interface FiltersMenuGroup {
   id: string;
   label: string;
+  /** What the group's hints are measured in. */
+  note?: string;
   options: FiltersMenuOption[];
 }
 
@@ -122,6 +126,9 @@ export function FiltersMenu({
                 >
                   {group.label}
                 </p>
+                {group.note ? (
+                  <p className="text-[0.8125rem] text-muted-foreground">{group.note}</p>
+                ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {group.options.map((option) => (
                     <Link
@@ -138,6 +145,11 @@ export function FiltersMenu({
                         <Check aria-hidden="true" className="size-3.5 shrink-0" />
                       ) : null}
                       {option.label}
+                      {option.hint ? (
+                        <span className="text-[0.8125rem] font-semibold opacity-75">
+                          {option.hint}
+                        </span>
+                      ) : null}
                     </Link>
                   ))}
                 </div>

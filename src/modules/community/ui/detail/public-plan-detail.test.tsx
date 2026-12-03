@@ -247,7 +247,7 @@ describe("PublicPlanDetail", () => {
 });
 
 describe("PublicPlanDetail group size and spend (Wave I)", () => {
-  it("lists the group size, the total, the daily cost and the tier as facts", () => {
+  it("shows the daily cost first, then the group total and the tier", () => {
     render(
       <Detail
         plan={{
@@ -260,26 +260,30 @@ describe("PublicPlanDetail group size and spend (Wave I)", () => {
     );
     const facts = within(screen.getByRole("list", { name: "Itinerary facts" }));
     expect(facts.getByText("Group of 4")).toBeVisible();
-    expect(facts.getByText("Total ₫18.4M · ~₫2.6M per person/day")).toBeVisible();
-    expect(facts.getByText("Premium")).toBeVisible();
-    expect(facts.getAllByRole("listitem").at(-1)).toHaveTextContent("Budget level: Premium");
+    const cost = within(screen.getByRole("region", { name: "Trip cost" }));
+    expect(cost.getByText("~₫2.6M")).toBeVisible();
+    expect(cost.getByText("per person, per day")).toBeVisible();
+    expect(cost.getByText("Group total ₫18.4M")).toBeVisible();
+    expect(cost.getByText("Premium")).toBeVisible();
+    expect(cost.getByText("Based on the expenses this group recorded.")).toBeVisible();
   });
 
-  it("shows the amount without a tier label when the currency has no rate", () => {
+  it("says a sample plan's cost is an estimate and shows no tier without a rate", () => {
     render(
       <Detail
         plan={{
           ...plan,
+          id: "sample-paris-public",
           groupSize: 1,
           spend: { tier: null, currency: "CHF", total: "900.00", perPersonPerDay: "450.00" },
         }}
         isAuthenticated={false}
       />,
     );
-    const facts = within(screen.getByRole("list", { name: "Itinerary facts" }));
-    expect(facts.getByText("Solo trip")).toBeVisible();
-    expect(facts.getByText(/^Total CHF\s900 · ~CHF\s450 per person\/day$/)).toBeVisible();
-    expect(facts.queryByText(/Budget level/)).not.toBeInTheDocument();
+    const cost = within(screen.getByRole("region", { name: "Trip cost" }));
+    expect(cost.getByText(/^~CHF\s450$/)).toBeVisible();
+    expect(cost.getByText("Sample plan: this is an estimate, not a recorded cost.")).toBeVisible();
+    expect(cost.queryByText(/Budget|Mid-range|Premium/)).not.toBeInTheDocument();
   });
 
   it("adds nothing for a plan without group size or spend", () => {
@@ -314,8 +318,10 @@ describe("PublicPlanDetail in Vietnamese (Wave J)", () => {
     expect(within(facts).getByText("2 ngày")).toBeVisible();
     expect(within(facts).getByText("1 điểm dừng")).toBeVisible();
     expect(within(facts).getByText("Nhóm 4 người")).toBeVisible();
-    expect(within(facts).getByText(/^Tổng 18,4\sTr\s₫ · ~1,2\sTr\s₫\/người\/ngày$/)).toBeVisible();
-    expect(within(facts).getByText("Tiết kiệm")).toBeVisible();
+    const cost = within(screen.getByRole("region", { name: "Chi phí chuyến đi" }));
+    expect(cost.getByText("mỗi người, mỗi ngày")).toBeVisible();
+    expect(cost.getByText("Tiết kiệm")).toBeVisible();
+    expect(cost.getByText("Tính từ các khoản chi nhóm đã ghi lại.")).toBeVisible();
     expect(screen.getByRole("link", { name: "Dùng lịch trình này" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Từng ngày" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Ngày 1" })).toBeVisible();

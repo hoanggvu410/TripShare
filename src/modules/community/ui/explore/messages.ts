@@ -19,6 +19,8 @@ export const exploreMessages = defineMessages(
     filters: {
       people: "People",
       budget: "Budget",
+      budgetUnit: "Per person, per day",
+      budgetRanges: { low: "<₫800K", medium: "₫800K–2.5M", high: ">₫2.5M" },
       menuButton: "Filters",
       menuButtonActive: (count: number) => `Filters, ${count} active`,
       menu: "Filter itineraries",
@@ -101,6 +103,8 @@ export const exploreMessages = defineMessages(
     filters: {
       people: "Số người",
       budget: "Mức chi",
+      budgetUnit: "Mỗi người, mỗi ngày",
+      budgetRanges: { low: "<800k", medium: "800k–2,5tr", high: ">2,5tr" },
       menuButton: "Bộ lọc",
       menuButtonActive: (count) => `Bộ lọc, ${count} đang bật`,
       menu: "Lọc lịch trình",

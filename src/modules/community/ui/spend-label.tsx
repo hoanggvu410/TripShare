@@ -118,19 +118,3 @@ export function spendTotalLabel(spend: PublicPlanSpendDto, locale: Locale = "en"
   );
   return `${total} · ${perPersonPerDayLabel(spend, locale)}`;
 }
-
-/**
- * The card line: "4 people · ~₫1.2M per person/day", "4 people" without spend, or `null` when the
- * plan has neither. A `null` tier still shows its amount (I-D2); it only cannot be filtered.
- */
-export function planCardSpendLine(
-  groupSize: number | null,
-  spend: PublicPlanSpendDto | null,
-  locale: Locale = "en",
-): string | null {
-  const parts = [
-    groupSize !== null && groupSize > 0 ? groupSizeLabel(groupSize, locale) : null,
-    spend ? perPersonPerDayLabel(spend, locale) : null,
-  ].filter((part): part is string => part !== null);
-  return parts.length ? parts.join(" · ") : null;
-}

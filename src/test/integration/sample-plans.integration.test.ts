@@ -12,12 +12,15 @@ import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { isCoverKey } from "@/shared/covers/catalog";
 
+import { spendTierFor } from "@/modules/community/domain/spend";
 import { SAMPLE_PLANS } from "../../../scripts/sample-plans-data.mjs";
 import {
   SAMPLE_AUTHOR,
   samplePublicPlanId,
   sampleTripId,
   seedSamplePlans,
+  seedSampleSpend,
+  sampleSpend,
 } from "../../../scripts/seed-sample-plans.mjs";
 
 const client = new pg.Client({ connectionString: getAuthEnvironment().DATABASE_URL });
@@ -85,6 +88,22 @@ describe("sample plan seed (M9-B7)", () => {
     );
     const detail = await getPublicPlan(samplePublicPlanId(SAMPLE_PLANS[0].slug));
     expect(detail.title).toBe(SAMPLE_PLANS[0].title);
+  });
+
+  it("gives every sample an estimated cost whose tier matches the app's thresholds", async () => {
+    await seedSamplePlans(client);
+    await prisma.publicPlan.updateMany({ data: { showSpend: false, spendTier: null } });
+
+    expect(await seedSampleSpend(client)).toEqual({ updated: 10 });
+
+    for (const row of await prisma.publicPlan.findMany()) {
+      const slug = row.id.replace(/^sample-/, "").replace(/-public$/, "");
+      const { perDay, tier } = sampleSpend(slug, row.durationDays);
+      expect(row).toMatchObject({ groupSize: 1, showSpend: true, spendCurrency: "VND" });
+      expect(Number(row.spendPerPersonDayMinor)).toBe(perDay);
+      expect(row.spendTier).toBe(tier);
+      expect(spendTierFor("VND", BigInt(perDay))).toBe(tier);
+    }
   });
 
   it("updates in place on a rerun and keeps clones linked", async () => {

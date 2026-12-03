@@ -40,9 +40,10 @@ import {
   formatCompactCount,
   peopleFilterDescription,
   peopleFilterLabel,
-  planCardSpendLine,
+  groupSizeLabel,
   spendFilterLabel,
 } from "@/modules/community/ui/spend-label";
+import { SpendTierBadge } from "@/modules/community/ui/spend-tier-badge";
 import { cn } from "@/shared/utils";
 
 function formatPublishedContext(publishedAt: string, referenceDate: string, locale: Locale) {
@@ -263,6 +264,7 @@ export function DiscoverFilterMenu({
         {
           id: "budget",
           label: t.budget,
+          note: t.budgetUnit,
           options: [
             {
               value: null,
@@ -274,6 +276,8 @@ export function DiscoverFilterMenu({
             ...SPEND_FILTERS.map((value) => ({
               value,
               label: spendFilterLabel(value, locale),
+              hint: t.budgetRanges[value],
+              name: `${spendFilterLabel(value, locale)} (${t.budgetRanges[value]})`,
               href: buildDiscoverHref({ ...base, spend: value }),
               selected: spend === value,
             })),
@@ -451,7 +455,8 @@ export function PublicPlanCard({
   ...props
 }: PublicPlanCardProps) {
   const sharedLabel = formatPublishedContext(plan.publishedAt, referenceDate, locale);
-  const spendLine = planCardSpendLine(plan.groupSize, plan.spend, locale);
+  const groupSize = plan.groupSize !== null && plan.groupSize > 0 ? plan.groupSize : null;
+  const tier = plan.spend?.tier ?? null;
   return (
     <article
       className={cn(
@@ -500,11 +505,17 @@ export function PublicPlanCard({
           {plan.description}
         </p>
       ) : null}
-      {spendLine ? (
-        <p className="mt-2.5 flex items-start gap-1.5 px-1.5 text-sm font-semibold leading-5 text-secondary-foreground">
-          <Users aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-stamp" />
-          {spendLine}
-        </p>
+      {/* The card shows only the tier; the figures are on the plan page. */}
+      {groupSize !== null || tier ? (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
+          {groupSize !== null ? (
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-secondary-foreground">
+              <Users aria-hidden="true" className="size-4 shrink-0 text-stamp" />
+              {groupSizeLabel(groupSize, locale)}
+            </p>
+          ) : null}
+          {tier ? <SpendTierBadge tier={tier} locale={locale} className="ml-auto" /> : null}
+        </div>
       ) : null}
       <CardEngagement engagement={plan.engagement} locale={locale} />
       <div className="mt-auto flex items-center gap-2.5 px-1.5 pt-3.5">
