@@ -11,6 +11,7 @@ import { createTripFromDraft } from "@/modules/community/server";
 const MAX_DRAFT_BODY_BYTES = 256 * 1024;
 
 // AI-01 (plan 29 §6.3): creates a Trip from a reviewed draft; no AI or geocoding call here.
+/** API POST /api/v1/plan-drafts/trips: tạo chuyến đi từ bản nháp AI. */
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);

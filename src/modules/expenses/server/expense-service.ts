@@ -17,6 +17,7 @@ import { AppError } from "@/shared/http/errors";
 const expenseInclude = { splits: true } satisfies Prisma.ExpenseInclude;
 type ExpenseWithSplits = Prisma.ExpenseGetPayload<{ include: typeof expenseInclude }>;
 
+/** Đổi dòng khoản chi thành dữ liệu trả về. */
 function toDto(expense: ExpenseWithSplits, currency: string): ExpenseDto {
   return {
     id: expense.id,
@@ -45,6 +46,7 @@ function toDto(expense: ExpenseWithSplits, currency: string): ExpenseDto {
   };
 }
 
+/** Kiểm tra người dùng là thành viên và lấy vai trò. */
 async function requireMember(
   transaction: Prisma.TransactionClient,
   actorId: string,
@@ -68,6 +70,7 @@ async function requireMember(
  * only when the creator is no longer a current member. Runs after the actor's TripMember lock, so
  * the creator's row is locked FOR SHARE in the same lock class.
  */
+/** Chỉ cho người tạo hoặc chủ chuyến đi sửa khoản chi. */
 async function requireExpenseEditor(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -87,6 +90,7 @@ async function requireExpenseEditor(
   throw new AppError({ code: "NOT_RESOURCE_OWNER", message, status: 403 });
 }
 
+/** Kiểm tra người được chia tiền đang là thành viên. */
 async function requireCurrentParticipants(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -107,6 +111,7 @@ async function requireCurrentParticipants(
   }
 }
 
+/** Tạo các dòng chia tiền để lưu. */
 function splitRows(
   amount: string,
   currency: string,
@@ -133,6 +138,7 @@ function splitRows(
   };
 }
 
+/** Tìm một khoản chi trong chuyến đi. */
 async function findExpense(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -151,6 +157,7 @@ async function findExpense(
   return expense;
 }
 
+/** Lấy danh sách khoản chi. */
 export async function listExpenses(userId: string, tripId: string): Promise<ExpenseDto[]> {
   return prisma.$transaction(async (transaction) => {
     await lockActiveActor(transaction, userId);
@@ -166,6 +173,7 @@ export async function listExpenses(userId: string, tripId: string): Promise<Expe
   });
 }
 
+/** Lấy một khoản chi. */
 export async function getExpense(
   userId: string,
   tripId: string,
@@ -180,6 +188,7 @@ export async function getExpense(
   });
 }
 
+/** Tạo khoản chi mới. */
 export async function createExpense(
   userId: string,
   tripId: string,
@@ -213,6 +222,7 @@ export async function createExpense(
   });
 }
 
+/** Sửa khoản chi. */
 export async function updateExpense(
   userId: string,
   tripId: string,
@@ -265,6 +275,7 @@ export async function updateExpense(
   });
 }
 
+/** Xóa khoản chi. */
 export async function deleteExpense(
   userId: string,
   tripId: string,
@@ -287,6 +298,7 @@ export async function deleteExpense(
   });
 }
 
+/** Lấy tên hiển thị của những người liên quan đến chi phí. */
 export async function getExpenseDisplayNames(
   userId: string,
   tripId: string,
@@ -312,6 +324,7 @@ export async function getExpenseDisplayNames(
   return names;
 }
 
+/** Kiểm tra quyền xem chi phí của chuyến đi. */
 async function getExpenseAccess(userId: string, tripId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { status: true } });
   if (!user || user.status !== UserStatus.ACTIVE)

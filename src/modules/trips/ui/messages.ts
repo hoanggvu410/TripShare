@@ -10,6 +10,7 @@ import { defineMessages } from "@/shared/i18n/messages";
 // strings the components rendered before Wave J. Vietnamese: sentence case, "bạn", verbs on
 // buttons, glossary terms only (Chuyến đi, Thành viên, Chủ chuyến đi, Link mời, Thanh toán, …).
 
+/** Chọn danh từ số ít hoặc số nhiều. */
 const plural = (count: number, one: string, other: string) => (count === 1 ? one : other);
 
 export const tripsMessages = defineMessages(
@@ -448,6 +449,7 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
  * The text to show for a failed trips API request. English keeps the server message exactly as
  * before Wave J; Vietnamese uses the code table, then the server message, then `fallback`.
  */
+/** Thông báo lỗi chuyến đi theo ngôn ngữ. */
 export function tripApiErrorText(
   locale: Locale,
   error: { code?: string; message?: string } | null | undefined,

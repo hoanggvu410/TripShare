@@ -42,6 +42,7 @@ const decodedKinds = {
   R: "SHRINK",
 } as const;
 
+/** Tạo yêu cầu đổi ngày chuyến đi đang chờ. */
 export function newDateIntent(
   actorUserId: string,
   fromStartDate: string,
@@ -64,6 +65,7 @@ export function newDateIntent(
   };
 }
 
+/** Mã hóa yêu cầu đổi ngày thành chuỗi. */
 export function encodeDateIntent(intent: PendingDateChange): string {
   const encoded: EncodedIntent = {
     v: 1,
@@ -82,6 +84,7 @@ export function encodeDateIntent(intent: PendingDateChange): string {
   return value;
 }
 
+/** Giải mã chuỗi yêu cầu đổi ngày. */
 export function decodeDateIntent(raw: unknown): PendingDateChange | null {
   if (raw == null) return null;
   if (typeof raw !== "string" || raw.length > 256) throw new Error("Invalid date intent metadata.");

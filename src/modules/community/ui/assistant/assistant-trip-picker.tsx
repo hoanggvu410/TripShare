@@ -26,6 +26,7 @@ export interface AssistantTripPickerProps {
 }
 
 /** "No trip" or one of the user's trips: the one the assistant may read (plan 32 C-D3, C-D16). */
+/** Ô chọn chuyến đi để hỏi trợ lý. */
 export function AssistantTripPicker({
   trips,
   loadFailed,
@@ -51,6 +52,7 @@ export function AssistantTripPicker({
         <label htmlFor={selectId} className="shrink-0 text-[0.8125rem] font-bold">
           {t.trip}
         </label>
+        {/* Ô chọn chuyến đi */}
         <select
           id={selectId}
           value={value}

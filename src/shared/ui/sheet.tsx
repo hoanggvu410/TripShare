@@ -37,6 +37,7 @@ export interface SheetContentProps
     React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
     VariantProps<typeof sheetVariants> {}
 
+/** Nội dung bảng trượt bên cạnh. */
 export const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
@@ -61,14 +62,17 @@ export const SheetContent = React.forwardRef<
 });
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
+/** Phần đầu bảng trượt. */
 export function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("flex flex-col gap-2 pr-12", className)} {...props} />;
 }
 
+/** Phần chân bảng trượt. */
 export function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("mt-auto flex flex-col gap-2", className)} {...props} />;
 }
 
+/** Tiêu đề bảng trượt. */
 export const SheetTitle = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Title>
@@ -81,6 +85,7 @@ export const SheetTitle = React.forwardRef<
 ));
 SheetTitle.displayName = SheetPrimitive.Title.displayName;
 
+/** Mô tả bảng trượt. */
 export const SheetDescription = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Description>

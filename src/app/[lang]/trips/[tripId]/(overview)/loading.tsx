@@ -8,10 +8,12 @@ import { PageContainer } from "@/shared/layout/page-container";
 const block = "animate-pulse rounded-card-lg bg-surface-muted motion-reduce:animate-none";
 
 // A client component: loading.tsx gets no params, so the locale comes from LocaleProvider.
+/** Giao diện đang tải của trang tổng quan chuyến đi. */
 export default function TripOverviewLoading() {
   const t = useMessages(tripPagesMessages).loading;
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar />
       <PageContainer as="main" className="pb-24 pt-8">
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">

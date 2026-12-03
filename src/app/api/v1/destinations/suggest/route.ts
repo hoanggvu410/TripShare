@@ -9,6 +9,7 @@ import { suggestDestinations } from "@/modules/planning/server";
 
 // Wave A (plan 30 §4.3, A-D8): city/region suggestions while a signed-in user types a
 // destination. The browser never contacts Photon directly.
+/** API GET /api/v1/destinations/suggest: gợi ý tên thành phố khi nhập điểm đến. */
 export async function GET(request: Request) {
   try {
     const user = await requireApiUser();

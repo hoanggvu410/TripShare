@@ -7,6 +7,7 @@ export interface AccountingExpense {
   splits: Array<{ userId: string; amount: string }>;
 }
 
+/** Báo lỗi dữ liệu kế toán không nhất quán. */
 function invalidAccounting(): never {
   throw new AppError({
     code: "INVALID_ACCOUNTING_STATE",
@@ -15,10 +16,12 @@ function invalidAccounting(): never {
   });
 }
 
+/** So sánh hai id người dùng để sắp xếp ổn định. */
 function compareUserIds(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+/** Đếm số khoản nợ nếu không gộp. */
 export function countBaselineObligations(expenses: AccountingExpense[]): number {
   return expenses.reduce(
     (count, expense) =>
@@ -48,6 +51,7 @@ export interface MinorUnitTransfer {
  * Greedy debt simplification (docs/06): repeatedly settle the largest debtor against the largest
  * creditor, ties broken by userId ASC. Extracted unchanged from calculateSettlement (FEAT-01-B2).
  */
+/** Thuật toán rút gọn công nợ (tham lam): ghép người nợ nhiều nhất với người được nhận nhiều nhất. */
 export function simplifyBalances(balances: Map<string, bigint>): MinorUnitTransfer[] {
   const mutable = new Map(balances);
   const transfers: MinorUnitTransfer[] = [];
@@ -70,6 +74,7 @@ export function simplifyBalances(balances: Map<string, bigint>): MinorUnitTransf
   return transfers;
 }
 
+/** Sắp xếp các lần thanh toán theo thời gian. */
 function comparePayments(left: AccountingPayment, right: AccountingPayment): number {
   const byTime = Date.parse(left.createdAt) - Date.parse(right.createdAt);
   return byTime !== 0 ? byTime : compareUserIds(left.id, right.id);
@@ -82,6 +87,7 @@ function comparePayments(left: AccountingPayment, right: AccountingPayment): num
  * payment equal to a listed transfer removes the first such line and keeps the order of the rest;
  * any other payment (Expenses changed since that tick) re-simplifies the running balances.
  */
+/** Tính số dư ròng (net balance) của từng người và các lần chuyển tiền để quyết toán. */
 export function calculateSettlement(
   currency: string,
   currentMemberIds: string[],

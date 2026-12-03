@@ -23,6 +23,7 @@ const CREW = [
   { initial: "V", tone: "bg-primary-fill text-primary-foreground" },
 ];
 
+/** Ô tăng giảm số lượng bằng nút cộng trừ. */
 function Stepper({
   label,
   value,
@@ -49,6 +50,7 @@ function Stepper({
         {label}
       </p>
       <div className="mt-1.5 flex items-center justify-between gap-2">
+        {/* Nút giảm số lượng */}
         <button
           type="button"
           className={button}
@@ -61,6 +63,7 @@ function Stepper({
         <output aria-live="polite" className="font-condensed text-[2.375rem] font-extrabold">
           {value}
         </output>
+        {/* Nút tăng số lượng */}
         <button
           type="button"
           className={button}
@@ -79,6 +82,7 @@ function Stepper({
  * The landing's one live thing: pick a destination on the ticket, set crew and nights, and the
  * departure board below shows that place's sample day one. Static content only.
  */
+/** Vé tương tác trên landing: chọn điểm đến, số người, số đêm. */
 export function TicketExperience({ intro }: { intro: React.ReactNode }) {
   const messages = useMessages(landingMessages);
   const t = messages.ticket;
@@ -91,6 +95,7 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
 
   return (
     <>
+      {/* Khối vé chọn chuyến đi */}
       <section className="mx-auto grid w-full max-w-screen-xl items-center gap-10 px-4 pb-20 pt-4 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:pb-32 lg:pt-10 xl:px-10">
         {intro}
         <div className="min-w-0">
@@ -195,6 +200,7 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
               {LANDING_DESTINATIONS.map((item) => {
                 const selected = item.id === destination.id;
                 return (
+                  /* Nút chọn điểm đến */
                   <button
                     key={item.id}
                     type="button"
@@ -216,6 +222,7 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
         </div>
       </section>
 
+      {/* Khối bảng lịch trình mẫu */}
       <section
         id="board"
         aria-labelledby="board-heading"
@@ -238,7 +245,7 @@ export function TicketExperience({ intro }: { intro: React.ReactNode }) {
             {destination.stops.map((item, index) => (
               <li
                 key={`${destination.id}-${item.time}`}
-                className="mt-2 grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-[0.875rem] bg-board-raised px-3.5 py-3 motion-safe:animate-[board-flip_.45s_both] sm:grid-cols-[5.75rem_minmax(0,1fr)_auto] sm:gap-x-[1.125rem] sm:px-[1.125rem] sm:py-3.5"
+                className="mt-2 grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-control bg-board-raised px-3.5 py-3 motion-safe:animate-[board-flip_.45s_both] sm:grid-cols-[5.75rem_minmax(0,1fr)_auto] sm:gap-x-[1.125rem] sm:px-[1.125rem] sm:py-3.5"
                 style={{ animationDelay: `${index * 70}ms` }}
               >
                 <span className="font-condensed text-2xl font-extrabold text-board-accent sm:text-[2rem]">

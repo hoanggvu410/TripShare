@@ -8,6 +8,7 @@ export interface PublicEnvironmentInput {
   NEXT_PUBLIC_SENTRY_DSN?: string;
 }
 
+/** Đọc biến môi trường dùng ở trình duyệt. */
 export function parsePublicEnvironment(input: PublicEnvironmentInput) {
   return Object.freeze({
     /** CARTO Basemaps key for raster tiles; empty means "use the OpenStreetMap fallback". */

@@ -42,6 +42,7 @@ const selectClass = cn(
   "mt-1.5 h-12 cursor-pointer appearance-none pr-10 font-medium scheme-dark",
 );
 
+/** Ô chọn kiểu bảng chuyến bay. */
 function BoardSelect({
   id,
   label,
@@ -61,6 +62,7 @@ function BoardSelect({
         {label}
       </label>
       <div className="relative">
+        {/* Ô chọn */}
         <select
           id={id}
           value={value}
@@ -79,6 +81,7 @@ function BoardSelect({
 }
 
 /** True when the draft can be saved: a place is chosen and the time reads as `HH:mm` or empty. */
+/** Kiểm tra bản sửa điểm dừng lưu được chưa. */
 export function canSavePlanItemDraft(draft: PlanItemDraft): boolean {
   return Boolean(draft.placeId) && parsePlanTime(draft.timeText).ok;
 }
@@ -87,6 +90,7 @@ export function canSavePlanItemDraft(draft: PlanItemDraft): boolean {
  * Plan 38 §4.2: one stop's Edit form, shown in place of its row. Changes stay in `draft` until
  * Save; Cancel or Escape drop them.
  */
+/** Form sửa một điểm dừng (có Lưu và Hủy). */
 export function PlanItemEditor({
   itemId,
   placeName,
@@ -132,6 +136,7 @@ export function PlanItemEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Cập nhật một trường của bản đang sửa. */
   const set = (patch: Partial<PlanItemDraft>) => onDraftChange({ ...draft, ...patch });
   const targetDay = days.find((day) => day.id === draft.dayId);
   // Moving to another day adds one slot there; within its own day the stop only changes place.
@@ -139,6 +144,7 @@ export function PlanItemEditor({
   const canSave = canSavePlanItemDraft(draft);
 
   return (
+    /* Form sửa điểm dừng */
     <form
       ref={formRef}
       aria-label={t.editPlace(placeName)}
@@ -163,6 +169,7 @@ export function PlanItemEditor({
             {t.place}
           </label>
           <div className="mt-1.5">
+            {/* Ô chọn địa điểm */}
             <SavedPlacePicker
               id={`edit-place-${itemId}`}
               inputRef={placeRef}
@@ -173,6 +180,7 @@ export function PlanItemEditor({
             />
           </div>
         </div>
+        {/* Ô nhập giờ */}
         <PlanTimeField
           id={`edit-time-${itemId}`}
           inputRef={timeRef}
@@ -188,6 +196,7 @@ export function PlanItemEditor({
         >
           {t.note}
         </label>
+        {/* Ô ghi chú điểm dừng */}
         <textarea
           id={`edit-notes-${itemId}`}
           value={draft.notes}
@@ -200,6 +209,7 @@ export function PlanItemEditor({
       </div>
 
       <div className="mt-4 grid gap-3 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,7.5rem)]">
+        {/* Ô chọn ngày */}
         <BoardSelect
           id={`edit-day-${itemId}`}
           label={t.day}
@@ -219,6 +229,7 @@ export function PlanItemEditor({
             </option>
           ))}
         </BoardSelect>
+        {/* Ô chọn vị trí trong ngày */}
         <BoardSelect
           id={`edit-position-${itemId}`}
           label={t.position}
@@ -240,6 +251,7 @@ export function PlanItemEditor({
       ) : null}
 
       <div className="mt-5 flex justify-end gap-2.5 border-t border-dashed border-white/20 pt-4">
+        {/* Nút Hủy */}
         <Button
           type="button"
           variant="ghost"
@@ -248,6 +260,7 @@ export function PlanItemEditor({
         >
           {t.cancel}
         </Button>
+        {/* Nút Lưu */}
         <Button
           type="submit"
           className="flex-1 focus-visible:ring-offset-board sm:flex-none sm:min-w-28"

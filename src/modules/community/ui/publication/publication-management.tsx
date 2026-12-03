@@ -66,6 +66,7 @@ interface ApiErrorBody {
   };
 }
 
+/** Lấy giá trị ban đầu cho form xuất bản. */
 function fieldsFromPublication(publication: PublicPlanManagementDto): PublicationFields {
   return {
     title: publication.title,
@@ -74,11 +75,13 @@ function fieldsFromPublication(publication: PublicPlanManagementDto): Publicatio
   };
 }
 
+/** Đọc thông tin lỗi từ phản hồi API. */
 async function readApiError(response: Response): Promise<ApiErrorBody> {
   const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
   return body ?? {};
 }
 
+/** Chọn thông báo lỗi để hiển thị. */
 function errorMessage(response: Response, body: ApiErrorBody, locale: Locale): string {
   return apiErrorMessage(
     locale,
@@ -87,12 +90,14 @@ function errorMessage(response: Response, body: ApiErrorBody, locale: Locale): s
   );
 }
 
+/** Hiển thị ngày xuất bản. */
 function PublicationDate({ value }: { value: string }) {
   const t = publicationMessages[useLocale()];
   if (Number.isNaN(Date.parse(value))) return <>{t.unknownDate}</>;
   return <LocalTime value={value} format="datetime" />;
 }
 
+/** Phần xuất bản chuyến đi thành plan công khai. */
 export function PublicationManagement({
   tripId,
   tripName,
@@ -125,8 +130,10 @@ export function PublicationManagement({
   const baseUrl = `/api/v1/trips/${encodeURIComponent(tripId)}/publication`;
   const busy = pendingAction !== null;
 
+  /** Tải trạng thái xuất bản hiện tại. */
   const fetchPublication = React.useCallback(async () => {
     try {
+      // Gọi API GET /api/v1/trips/{tripId}/publication: lấy trạng thái xuất bản.
       const response = await fetch(baseUrl, { cache: "no-store" });
       if (response.ok) {
         const nextPublication = (await response.json()) as PublicPlanManagementDto;
@@ -159,12 +166,14 @@ export function PublicationManagement({
     void fetchPublication();
   }, [fetchPublication]);
 
+  /** Gửi yêu cầu xuất bản. */
   const publish = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMutationError(null);
     setPendingAction("publish");
 
     try {
+      // Gọi API POST /api/v1/trips/{tripId}/publication: xuất bản.
       const response = await fetch(baseUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -192,11 +201,13 @@ export function PublicationManagement({
     }
   };
 
+  /** Gỡ plan công khai. */
   const unpublish = async () => {
     setMutationError(null);
     setPendingAction("unpublish");
 
     try {
+      // Gọi API DELETE /api/v1/trips/{tripId}/publication: gỡ công khai.
       const response = await fetch(baseUrl, { method: "DELETE" });
       if (!response.ok) {
         const body = await readApiError(response);
@@ -249,6 +260,7 @@ export function PublicationManagement({
               {loadError}
             </p>
           </div>
+          {/* Nút Thử lại */}
           <Button
             type="button"
             variant="secondary"
@@ -292,6 +304,7 @@ export function PublicationManagement({
       tripPhotoIds.some((id, index) => id !== publication.publishedPhotoIds[index]));
 
   return (
+    /* Khối xuất bản chuyến đi */
     <section
       className={cn("min-w-0 scroll-mt-4", className)}
       aria-labelledby={`${titleId}-heading`}
@@ -336,6 +349,7 @@ export function PublicationManagement({
                   {t.days(publication.durationDays)} · {t.sharedBy(publication.author.name)}
                 </span>
                 {isPublished ? (
+                  /* Link xem bản công khai */
                   <Link
                     href={`/plans/${publication.id}`}
                     className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -374,10 +388,12 @@ export function PublicationManagement({
             </p>
           ) : null}
 
+          {/* Form xuất bản plan */}
           <form onSubmit={publish} className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold" htmlFor={titleId}>
                 {t.name}
+                {/* Ô nhập tiêu đề công khai */}
                 <Input
                   id={titleId}
                   name="title"
@@ -392,6 +408,7 @@ export function PublicationManagement({
               </label>
               <label className="grid gap-1.5 text-sm font-semibold" htmlFor={destinationId}>
                 {t.destination}
+                {/* Ô nhập điểm đến công khai */}
                 <Input
                   id={destinationId}
                   name="destination"
@@ -409,6 +426,7 @@ export function PublicationManagement({
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={descriptionId}>
               {t.description}{" "}
               <span className="font-normal text-muted-foreground">{t.optional}</span>
+              {/* Ô nhập mô tả */}
               <textarea
                 id={descriptionId}
                 name="description"
@@ -427,6 +445,7 @@ export function PublicationManagement({
                 htmlFor={showSpendId}
                 className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold has-disabled:cursor-not-allowed has-disabled:opacity-60"
               >
+                {/* Ô chọn hiện tổng chi phí */}
                 <input
                   id={showSpendId}
                   type="checkbox"
@@ -466,6 +485,7 @@ export function PublicationManagement({
 
             <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-end">
               {isPublished ? (
+                /* Nút Gỡ công khai */
                 <Button
                   type="button"
                   variant="ghost"
@@ -479,6 +499,7 @@ export function PublicationManagement({
                   {t.stop}
                 </Button>
               ) : null}
+              {/* Nút Xuất bản */}
               <Button type="submit" disabled={busy}>
                 {pendingAction === "publish" ? (
                   <RefreshCw className="animate-spin" aria-hidden="true" />
@@ -492,6 +513,7 @@ export function PublicationManagement({
         </div>
       </div>
 
+      {/* Hộp thoại xác nhận gỡ công khai */}
       <Dialog
         open={confirmOpen}
         onOpenChange={(nextOpen) => {
@@ -512,6 +534,7 @@ export function PublicationManagement({
             </p>
           ) : null}
           <DialogFooter>
+            {/* Nút giữ lại bản công khai */}
             <Button
               type="button"
               variant="secondary"
@@ -520,6 +543,7 @@ export function PublicationManagement({
             >
               {t.keep}
             </Button>
+            {/* Nút xác nhận gỡ */}
             <Button
               type="button"
               variant="destructive"

@@ -29,6 +29,7 @@ type View =
   | { phase: "preview" }
   | { phase: "failed"; title: string; message: string };
 
+/** Khung báo lỗi khi tạo bản nháp thất bại. */
 function FailedPanel({
   title,
   message,
@@ -47,6 +48,7 @@ function FailedPanel({
   React.useEffect(() => headingRef.current?.focus(), []);
 
   return (
+    /* Khung báo tạo bản nháp thất bại */
     <section
       aria-labelledby="plan-draft-failed-heading"
       className="mx-auto max-w-2xl rounded-card-lg bg-surface p-6 text-center shadow-[inset_0_0_0_1px_var(--border)] sm:p-10"
@@ -62,15 +64,18 @@ function FailedPanel({
       </h1>
       <p className="mx-auto mt-3 max-w-[48ch] text-secondary-foreground">{message}</p>
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+        {/* Nút Thử lại */}
         <Button type="button" size="lg" onClick={onRetry}>
           <RefreshCw aria-hidden="true" />
           {t.retry}
         </Button>
+        {/* Nút Sửa yêu cầu */}
         <Button type="button" variant="secondary" size="lg" onClick={onEditRequest}>
           <PencilLine aria-hidden="true" />
           {t.edit}
         </Button>
         {onBackToDraft ? (
+          /* Nút quay lại bản nháp */
           <Button type="button" variant="ghost" size="lg" onClick={onBackToDraft}>
             {t.back}
           </Button>
@@ -85,6 +90,7 @@ function FailedPanel({
  * create trip. The request and the latest draft live in page state only: leaving the page, or
  * opening "Plan with AI" again, starts with an empty form (nothing is stored).
  */
+/** Điều phối toàn bộ luồng lập kế hoạch bằng AI. */
 export function PlanDraftWorkspace() {
   const locale = useLocale();
   const [view, setView] = React.useState<View>({ phase: "form" });
@@ -100,6 +106,7 @@ export function PlanDraftWorkspace() {
   // Leaving the page cancels a request that is still running.
   React.useEffect(() => () => controllerRef.current?.abort(), []);
 
+  /** Bắt đầu tạo bản nháp. */
   async function generate(next: PlanDraftRequest) {
     controllerRef.current?.abort();
     const controller = new AbortController();
@@ -141,6 +148,7 @@ export function PlanDraftWorkspace() {
     }
   }
 
+  /** Hủy việc đang tạo. */
   function cancel() {
     controllerRef.current?.abort();
     controllerRef.current = null;
@@ -151,6 +159,7 @@ export function PlanDraftWorkspace() {
     }
   }
 
+  /** Quay lại sửa yêu cầu. */
   const editRequest = () => {
     setMoved(true);
     setView({ phase: "form" });
@@ -184,6 +193,7 @@ export function PlanDraftWorkspace() {
       ) : null;
     case "failed":
       return (
+        /* Khung báo lỗi */
         <FailedPanel
           title={view.title}
           message={view.message}
@@ -194,6 +204,7 @@ export function PlanDraftWorkspace() {
       );
     default:
       return (
+        /* Form lập kế hoạch bằng AI */
         <PlanDraftForm
           initialRequest={request}
           destinationError={view.destinationError}

@@ -12,6 +12,7 @@ export interface TripWorkspaceCounts {
   memberCount: number;
 }
 
+/** Kiểm tra tiền tệ của chuyến đi có dùng được cho chi phí không. */
 export function tripSupportsExpenses(currency: string): boolean {
   try {
     currencyPrecision(currency);
@@ -26,6 +27,7 @@ export function tripSupportsExpenses(currency: string): boolean {
  * Expenses = expenses, Members = members. Pass collections a page already loaded to avoid
  * querying them twice; `expenses: null` means the currency is unsupported.
  */
+/** Đếm số địa điểm, khoản chi, thành viên cho các tab. */
 export async function loadTripWorkspaceCounts(
   userId: string,
   trip: { id: string; currency: string },

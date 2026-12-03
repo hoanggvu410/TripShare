@@ -20,11 +20,13 @@ import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 type ExpensesPageParams = { params: Promise<{ lang: string; tripId: string }> };
 
+/** Tạo tiêu đề tab Chi phí. */
 export async function generateMetadata({ params }: ExpensesPageParams): Promise<Metadata> {
   const { lang } = await params;
   return { title: expenseMessages[toLocale(lang)].page.metaTitle };
 }
 
+/** Trang tab Chi phí của chuyến đi. */
 export default async function TripExpensesPage({ params }: ExpensesPageParams) {
   const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const locale = toLocale(lang);
@@ -78,6 +80,7 @@ export default async function TripExpensesPage({ params }: ExpensesPageParams) {
 
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar
         activeHref={routeBase}
         newTripHref="/trips/new"
@@ -98,6 +101,7 @@ export default async function TripExpensesPage({ params }: ExpensesPageParams) {
             src: member.image ?? undefined,
           }))}
         />
+        {/* Thanh tab của chuyến đi */}
         <TripWorkspaceTabs tripId={tripId} counts={counts} active="expenses" />
         {expenses && settlement ? (
           <ExpenseDashboard

@@ -39,6 +39,7 @@ export interface ButtonProps
   asChild?: boolean;
 }
 
+/** Nút bấm. */
 export function Button({ className, variant, size, asChild = false, ...props }: ButtonProps) {
   const Comp = asChild ? Slot : "button";
 

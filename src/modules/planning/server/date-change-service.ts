@@ -44,6 +44,7 @@ import {
 import { materializePlan } from "@/modules/planning/server/plan-materialization";
 import { assertTripCurrencyChangeAllowed } from "@/modules/trips/server";
 
+/** Tạo lỗi đang đồng bộ ngày chuyến đi. */
 const pendingError = () =>
   new AppError({
     code: "DATE_CHANGE_SYNC_PENDING",
@@ -51,6 +52,7 @@ const pendingError = () =>
     status: 503,
   });
 
+/** Kiểm tra hai lịch trình có cùng cấu trúc ngày. */
 function sameCalendarTopology(actual: PlanDocumentSnapshot, expected: PlanDocumentSnapshot) {
   return (
     actual.days.length === expected.days.length &&
@@ -63,12 +65,14 @@ function sameCalendarTopology(actual: PlanDocumentSnapshot, expected: PlanDocume
   );
 }
 
+/** Lấy dữ liệu lịch trình hiện tại từ Liveblocks. */
 async function currentBinary(tripId: string) {
   return new Uint8Array(
     await liveblocksServer().getYjsDocumentAsBinaryUpdate(canonicalRoomId(tripId)),
   );
 }
 
+/** Chờ và xác nhận phòng đã đúng lịch mới. */
 async function verifyTarget(tripId: string, expected: PlanDocumentSnapshot) {
   for (let attempt = 0; attempt < 20; attempt++) {
     const binary = await currentBinary(tripId);
@@ -79,6 +83,7 @@ async function verifyTarget(tripId: string, expected: PlanDocumentSnapshot) {
   throw pendingError();
 }
 
+/** Đổi ngày không làm mất điểm dừng. */
 async function applyNonDestructiveDateChange(
   tripId: string,
   initial: PlanDocumentSnapshot,
@@ -104,6 +109,7 @@ async function applyNonDestructiveDateChange(
   return verifyTarget(tripId, target);
 }
 
+/** Thu hồi mọi quyền vào phòng. */
 async function clearAllAccesses(roomId: string) {
   const client = liveblocksServer();
   const room = await client.getRoom(roomId);
@@ -114,6 +120,7 @@ async function clearAllAccesses(roomId: string) {
   });
 }
 
+/** Tạo lại phòng sau khi rút ngắn số ngày. */
 async function recreateAfterShrink(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -134,6 +141,7 @@ async function recreateAfterShrink(
   await client.deleteRoom(quarantineRoomId(tripId));
 }
 
+/** Rút ngắn chuyến đi, đóng phòng an toàn rồi áp ngày mới. */
 async function applyShrinkWithCutover(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -180,6 +188,7 @@ async function applyShrinkWithCutover(
   return verifyTarget(tripId, target);
 }
 
+/** Áp việc đổi ngày đang chờ (khi đang giữ khóa). */
 export async function applyPendingDateUnderLock(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -194,6 +203,7 @@ export async function applyPendingDateUnderLock(
   return result;
 }
 
+/** Đổi ngày bắt đầu, kết thúc của chuyến đi. */
 export async function changeTripDates(
   userId: string,
   tripId: string,

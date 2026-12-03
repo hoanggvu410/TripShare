@@ -5,6 +5,7 @@ import type { PlanDocumentSnapshot } from "@/modules/collaboration/domain/yjs-do
 import { parseCalendarDate } from "@/shared/calendar/calendar-date";
 import { AppError } from "@/shared/http/errors";
 
+/** Ghi lịch trình từ Yjs vào các bảng database. */
 export async function materializePlan(
   transaction: Prisma.TransactionClient,
   tripId: string,

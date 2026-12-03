@@ -95,6 +95,7 @@ export type UpdateTripPhotoInput = z.output<typeof updateTripPhotoSchema>;
 export type ReorderTripPhotosInput = z.output<typeof reorderTripPhotosSchema>;
 
 /** Resize target keeping the aspect ratio: the long edge becomes min(longEdge, maxEdge). */
+/** Thu nhỏ kích thước ảnh theo cạnh dài tối đa. */
 export function fitWithin(
   width: number,
   height: number,
@@ -109,6 +110,7 @@ export function fitWithin(
   };
 }
 
+/** Đọc vài byte thành chữ. */
 function ascii(bytes: Uint8Array, start: number, length: number): string {
   let text = "";
   for (let index = start; index < start + length && index < bytes.length; index += 1) {
@@ -118,6 +120,7 @@ function ascii(bytes: Uint8Array, start: number, length: number): string {
 }
 
 /** "image/webp" or "image/jpeg" from the first bytes, or null. */
+/** Nhận loại ảnh từ nội dung file. */
 export function sniffImageType(bytes: Uint8Array): TripPhotoContentType | null {
   if (bytes.length >= 12 && ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 4) === "WEBP") {
     return "image/webp";
@@ -128,6 +131,7 @@ export function sniffImageType(bytes: Uint8Array): TripPhotoContentType | null {
   return null;
 }
 
+/** Kiểm tra ảnh JPEG còn thông tin ẩn (EXIF). */
 function jpegHasMetadata(bytes: Uint8Array): boolean {
   let index = 2;
   while (index + 4 <= bytes.length) {
@@ -155,6 +159,7 @@ function jpegHasMetadata(bytes: Uint8Array): boolean {
   return true; // no start-of-scan before the end: malformed
 }
 
+/** Kiểm tra ảnh WebP còn thông tin ẩn. */
 function webpHasMetadata(bytes: Uint8Array): boolean {
   let index = 12;
   while (index + 8 <= bytes.length) {
@@ -178,6 +183,7 @@ function webpHasMetadata(bytes: Uint8Array): boolean {
  * segments starting "Exif\0\0" or the XMP namespace, WebP "EXIF"/"XMP " chunks or the VP8X flags.
  * Re-encoding through a canvas drops them; the server rejects whatever still has them.
  */
+/** Kiểm tra ảnh còn thông tin ẩn. */
 export function hasImageMetadata(bytes: Uint8Array, type: TripPhotoContentType): boolean {
   return type === "image/jpeg" ? jpegHasMetadata(bytes) : webpHasMetadata(bytes);
 }

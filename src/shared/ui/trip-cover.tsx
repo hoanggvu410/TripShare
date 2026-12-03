@@ -45,6 +45,7 @@ export interface TripCoverProps {
  * Trip cover: the first uploaded photo (Wave D), else the curated catalog photo (M9-F5, plan 26
  * §3.4), else the M9-F4 marble `DestinationMark`; each step also covers a failed image load.
  */
+/** Ảnh bìa chuyến đi. */
 export function TripCover({
   coverKey,
   photo,

@@ -19,7 +19,9 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 
+/** Gọi API thay đổi chuyến đi. */
 async function mutate(locale: Locale, path: string, method: string, body?: unknown) {
+  // Gọi API chung cho thao tác chuyến đi.
   const response = await fetch(path, {
     method,
     ...(body
@@ -39,6 +41,7 @@ const PLAN_MODES = ["EDIT", "VIEW"] as const;
 const headingClass = "font-display text-[1.375rem] font-extrabold tracking-[-0.02em]";
 
 /** Owner setting: who may edit the plan. Each option is a toggle button (`aria-pressed`). */
+/** Cài đặt cho phép thành viên sửa lịch trình. */
 export function PlanModeSettings({
   tripId,
   planMode,
@@ -54,11 +57,13 @@ export function PlanModeSettings({
   const baseId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  /** Đổi chế độ xem hoặc sửa. */
   async function changeMode(mode: "VIEW" | "EDIT") {
     if (mode === planMode) return;
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API PATCH /api/v1/trips/{tripId}/plan-mode: đổi quyền sửa lịch trình.
       await mutate(locale, `/api/v1/trips/${tripId}/plan-mode`, "PATCH", { mode });
       router.refresh();
     } catch (caught) {
@@ -68,6 +73,7 @@ export function PlanModeSettings({
     }
   }
   return (
+    /* Khối quyền chỉnh sửa lịch trình */
     <section id={id} aria-labelledby={`${baseId}-heading`} className="min-w-0 scroll-mt-4">
       <h2 id={`${baseId}-heading`} className={headingClass}>
         {t.planHeading}
@@ -83,6 +89,7 @@ export function PlanModeSettings({
           const option = { mode, ...t.modes[mode] };
           const current = option.mode === planMode;
           return (
+            /* Nút chọn chế độ xem hoặc sửa */
             <button
               key={option.mode}
               type="button"
@@ -127,6 +134,7 @@ export function PlanModeSettings({
 }
 
 /** Owner action: delete the trip after a confirmation dialog. */
+/** Phần xóa chuyến đi. */
 export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string }) {
   const router = useRouter();
   const locale = useLocale();
@@ -134,10 +142,12 @@ export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string 
   const baseId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  /** Xác nhận xóa chuyến đi. */
   async function remove() {
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API DELETE /api/v1/trips/{tripId}: xóa chuyến đi.
       await mutate(locale, `/api/v1/trips/${tripId}`, "DELETE");
       router.push("/trips");
       router.refresh();
@@ -147,6 +157,7 @@ export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string 
     }
   }
   return (
+    /* Khối xóa chuyến đi */
     <section id={id} aria-labelledby={`${baseId}-heading`} className="min-w-0 scroll-mt-4">
       <h2 id={`${baseId}-heading`} className={headingClass}>
         {t.deleteHeading}
@@ -160,8 +171,10 @@ export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string 
             {error}
           </p>
         ) : null}
+        {/* Hộp thoại xác nhận xóa chuyến đi */}
         <Dialog>
           <DialogTrigger asChild>
+            {/* Nút Xóa chuyến đi */}
             <Button variant="destructive" disabled={pending} className="mt-4">
               {t.deleteButton}
             </Button>
@@ -173,8 +186,10 @@ export function DeleteTripSection({ tripId, id }: { tripId: string; id?: string 
             </DialogHeader>
             <DialogFooter>
               <DialogClose asChild>
+                {/* Nút Hủy */}
                 <Button variant="secondary">{t.cancel}</Button>
               </DialogClose>
+              {/* Nút xác nhận xóa */}
               <Button variant="destructive" onClick={remove} disabled={pending}>
                 {pending ? t.deleting : t.deleteButton}
               </Button>

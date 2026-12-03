@@ -27,14 +27,17 @@ const schemas = {
   upgrade: "m6_upgrade_20261004",
 };
 
+/** Đặt tên bảng hoặc schema trong dấu ngoặc kép an toàn cho SQL. */
 function quoteIdentifier(value) {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
+/** Đọc file SQL của một migration. */
 async function migrationSql(name) {
   return readFile(path.join(migrationsDirectory, name, "migration.sql"), "utf8");
 }
 
+/** Xóa và tạo lại một schema database để thử migration. */
 async function recreateSchema(client, schema) {
   const quoted = quoteIdentifier(schema);
   await client.query(`DROP SCHEMA IF EXISTS ${quoted} CASCADE`);
@@ -42,12 +45,14 @@ async function recreateSchema(client, schema) {
   await client.query(`SET search_path TO ${quoted}`);
 }
 
+/** Chạy lần lượt các migration được chỉ định. */
 async function applyMigrations(client, names) {
   for (const name of names) {
     await client.query(await migrationSql(name));
   }
 }
 
+/** Chèn dữ liệu cũ (trước M6) để thử nâng cấp. */
 async function seedPreM6Rows(client) {
   await client.query(`
     INSERT INTO "User" ("id", "email", "status", "createdAt", "updatedAt")
@@ -62,6 +67,7 @@ async function seedPreM6Rows(client) {
   `);
 }
 
+/** Kiểm tra cấu trúc và dữ liệu sau migration M6. */
 async function assertM6Shape(client, schema, expectedTripId) {
   const table = await client.query(
     `SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = 'PublicPlan'`,

@@ -25,6 +25,7 @@ export interface PhotoStackProps {
 const FLIP_MS = 380;
 const FADE_MS = 150;
 
+/** Kiểm tra người dùng muốn giảm chuyển động. */
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" &&
@@ -44,6 +45,7 @@ interface PolaroidProps {
 }
 
 /** One print: white frame, 4:3 photo, caption line (kept even when empty so heights match). */
+/** Một tấm ảnh kiểu polaroid. */
 function Polaroid({ photo, size, destination, loading, failed, onError, alt }: PolaroidProps) {
   const compact = size === "compact";
   return (
@@ -82,6 +84,7 @@ function Polaroid({ photo, size, destination, loading, failed, onError, alt }: P
  * Trip photos as a pile of prints (plan 33 §4.5). Tapping, Enter, Space or → lifts the top print
  * off and shows the next one; ← goes back. One photo is a single print, not a button.
  */
+/** Chồng ảnh lật xem từng tấm. */
 export function PhotoStack({
   photos,
   label,
@@ -130,13 +133,16 @@ export function PhotoStack({
     return () => animation.cancel();
   }, [leaving]);
 
+  /** Chuyển sang ảnh trước hoặc sau. */
   function go(delta: 1 | -1) {
     if (count < 2 || leaving !== null) return;
     setLeaving(current);
     setIndex((current + delta + count) % count);
   }
 
+  /** Ghi nhớ ảnh tải lỗi. */
   const markFailed = (url: string) => setFailed((previous) => [...previous, url]);
+  /** Kiểm tra ảnh đã tải lỗi. */
   const isFailed = (url: string) => failed.includes(url);
 
   if (!photo) return null;

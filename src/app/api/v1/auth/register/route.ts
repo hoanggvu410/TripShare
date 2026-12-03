@@ -6,6 +6,7 @@ import { clientIp, enforceRateLimits, RATE_LIMITS } from "@/shared/http/rate-lim
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { registerWithEmail } from "@/modules/identity/server";
 
+/** API POST /api/v1/auth/register: đăng ký tài khoản. */
 export async function POST(request: Request) {
   try {
     await enforceRateLimits([{ rule: RATE_LIMITS.register, subject: clientIp(request.headers) }]);

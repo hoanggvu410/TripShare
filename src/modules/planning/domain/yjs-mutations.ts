@@ -8,6 +8,7 @@ import {
   type PlanItem,
 } from "@/modules/collaboration/domain/yjs-document";
 
+/** Lấy danh sách ngày trong tài liệu lịch trình. */
 function daysOf(document: Y.Doc): Y.Array<Y.Map<unknown>> {
   const root = document.getMap("root");
   if (root.get("schemaVersion") !== PLAN_SCHEMA_VERSION) throw new Error("Invalid Plan version.");
@@ -16,6 +17,7 @@ function daysOf(document: Y.Doc): Y.Array<Y.Map<unknown>> {
   return days as Y.Array<Y.Map<unknown>>;
 }
 
+/** Tìm một ngày theo id. */
 function locateDay(document: Y.Doc, dayId: string) {
   const day = daysOf(document)
     .toArray()
@@ -26,6 +28,7 @@ function locateDay(document: Y.Doc, dayId: string) {
   return { day, items: items as Y.Array<Y.Map<unknown>> };
 }
 
+/** Tìm một điểm dừng theo id. */
 function locateItem(document: Y.Doc, itemId: string) {
   for (const day of daysOf(document).toArray()) {
     const items = day.get("items");
@@ -38,10 +41,12 @@ function locateItem(document: Y.Doc, itemId: string) {
   throw new Error("Plan item was not found.");
 }
 
+/** Đánh lại thứ tự các điểm dừng. */
 function normalize(items: Y.Array<Y.Map<unknown>>) {
   items.toArray().forEach((item, index) => item.set("order", index));
 }
 
+/** Đổi điểm dừng thành đối tượng Yjs. */
 function mapItem(item: PlanItem): Y.Map<unknown> {
   const value = new Y.Map<unknown>();
   value.set("id", item.id);
@@ -52,6 +57,7 @@ function mapItem(item: PlanItem): Y.Map<unknown> {
   return value;
 }
 
+/** Đổi một ngày thành đối tượng Yjs. */
 function mapDay(day: PlanDay): Y.Map<unknown> {
   const value = new Y.Map<unknown>();
   value.set("id", day.id);
@@ -64,6 +70,7 @@ function mapDay(day: PlanDay): Y.Map<unknown> {
   return value;
 }
 
+/** Thêm điểm dừng vào một ngày. */
 export function addPlanItem(
   document: Y.Doc,
   dayId: string,
@@ -82,6 +89,7 @@ export function addPlanItem(
   return id;
 }
 
+/** Xóa điểm dừng. */
 export function removePlanItem(document: Y.Doc, itemId: string): void {
   document.transact(() => {
     const { items, index } = locateItem(document, itemId);
@@ -90,6 +98,7 @@ export function removePlanItem(document: Y.Doc, itemId: string): void {
   });
 }
 
+/** Chuyển điểm dừng sang vị trí hoặc ngày khác. */
 export function movePlanItem(
   document: Y.Doc,
   itemId: string,
@@ -116,12 +125,14 @@ export function movePlanItem(
   });
 }
 
+/** Đổi thứ tự điểm dừng trong cùng ngày. */
 export function reorderPlanItem(document: Y.Doc, dayId: string, itemId: string, toIndex: number) {
   const source = locateItem(document, itemId);
   if (source.day.get("id") !== dayId) throw new Error("Item does not belong to the selected day.");
   movePlanItem(document, itemId, dayId, toIndex);
 }
 
+/** Sửa ghi chú của một ngày. */
 export function setPlanDayNotes(document: Y.Doc, dayId: string, notes: string | null) {
   document.transact(() => {
     const { day } = locateDay(document, dayId);
@@ -133,6 +144,7 @@ export function setPlanDayNotes(document: Y.Doc, dayId: string, notes: string | 
 export const PLAN_NOTES_MAX_LENGTH = 4000;
 
 /** Trip-wide notes ("General tips") at `root.notes`; empty or whitespace clears them. */
+/** Sửa ghi chú chung của lịch trình. */
 export function setPlanNotes(document: Y.Doc, notes: string | null) {
   document.transact(() => {
     daysOf(document);
@@ -143,6 +155,7 @@ export function setPlanNotes(document: Y.Doc, notes: string | null) {
   });
 }
 
+/** Sửa ghi chú của điểm dừng. */
 export function setPlanItemNotes(document: Y.Doc, itemId: string, notes: string | null) {
   document.transact(() => {
     const { items, index } = locateItem(document, itemId);
@@ -155,6 +168,7 @@ export function setPlanItemNotes(document: Y.Doc, itemId: string, notes: string 
 const START_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const PLAN_ITEM_NOTES_MAX_LENGTH = 2000;
 
+/** Sửa giờ bắt đầu của điểm dừng. */
 export function setPlanItemStartTime(document: Y.Doc, itemId: string, time: string | null) {
   if (time != null && !START_TIME_PATTERN.test(time)) {
     throw new Error("Start time must use HH:mm.");
@@ -167,6 +181,7 @@ export function setPlanItemStartTime(document: Y.Doc, itemId: string, time: stri
   });
 }
 
+/** Đổi địa điểm của điểm dừng. */
 export function setPlanItemPlace(document: Y.Doc, itemId: string, placeId: string) {
   if (!placeId) throw new Error("An active Place must be selected.");
   document.transact(() => {
@@ -193,6 +208,7 @@ export type PlanItemUpdateResult =
   /** Someone else removed the stop, or its day, while it was being edited. Nothing changed. */
   | { ok: false; reason: "ITEM_NOT_FOUND" | "DAY_NOT_FOUND" };
 
+/** Tìm điểm dừng, không có thì trả null. */
 function findItem(document: Y.Doc, itemId: string) {
   try {
     return locateItem(document, itemId);
@@ -206,6 +222,7 @@ function findItem(document: Y.Doc, itemId: string) {
  * fields first, then a move when the day or position changes. Values equal to the current ones
  * are not written again.
  */
+/** Cập nhật nhiều thông tin của điểm dừng cùng lúc. */
 export function updatePlanItem(
   document: Y.Doc,
   itemId: string,
@@ -257,6 +274,7 @@ export function updatePlanItem(
 }
 
 /** Server-only calendar operation; ordinary UI must not call or expose this. */
+/** Áp việc đổi ngày vào tài liệu lịch trình. */
 export function applyCalendarTransformation(document: Y.Doc, target: PlanDocumentSnapshot): void {
   const current = decodePlanSnapshot(Y.encodeStateAsUpdate(document));
   const currentIds = new Set(current.days.map((day) => day.id));

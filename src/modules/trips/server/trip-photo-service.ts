@@ -47,6 +47,7 @@ const photoSelect = {
 
 type PhotoRow = Prisma.TripPhotoGetPayload<{ select: typeof photoSelect }>;
 
+/** Đổi dòng ảnh thành dữ liệu trả về. */
 function toDto(row: PhotoRow): TripPhotoDto {
   return {
     id: row.id,
@@ -59,15 +60,18 @@ function toDto(row: PhotoRow): TripPhotoDto {
   };
 }
 
+/** Tạo lỗi về ảnh theo mã. */
 function photoError(code: PhotoErrorCode): AppError {
   return new AppError(PHOTO_ERRORS[code]);
 }
 
+/** Ghi log thao tác ảnh. */
 function logLine(fields: Record<string, unknown>): void {
   // Metadata only: never a URL or a caption.
   console.info(JSON.stringify({ level: "info", ...fields }));
 }
 
+/** Khóa chuyến đi trong transaction. */
 async function lockTrip(transaction: Prisma.TransactionClient, tripId: string): Promise<void> {
   const rows = await transaction.$queryRaw<Array<{ id: string }>>`
     SELECT "id" FROM "Trip" WHERE "id" = ${tripId} FOR UPDATE
@@ -77,10 +81,12 @@ async function lockTrip(transaction: Prisma.TransactionClient, tripId: string): 
   }
 }
 
+/** Lấy nơi lưu ảnh đang cấu hình. */
 function resolveStorage(dependencies: TripPhotoDependencies): PhotoStorage | null {
   return dependencies.storage === undefined ? getPhotoStorage() : dependencies.storage;
 }
 
+/** Lấy danh sách ảnh của chuyến đi. */
 export async function listTripPhotos(userId: string, tripId: string): Promise<TripPhotoDto[]> {
   return prisma.$transaction(async (transaction) => {
     await requireMembership(transaction, userId, tripId);
@@ -100,6 +106,7 @@ export interface UploadTripPhotoInput {
   height: number;
 }
 
+/** Kiểm tra file ảnh tải lên hợp lệ. */
 function validateUpload(input: UploadTripPhotoInput): TripPhotoContentType {
   const { bytes, contentType, width, height } = input;
   if (!(TRIP_PHOTO_CONTENT_TYPES as readonly string[]).includes(contentType)) {
@@ -127,6 +134,7 @@ function validateUpload(input: UploadTripPhotoInput): TripPhotoContentType {
   return declared;
 }
 
+/** Tải ảnh lên và lưu thông tin. */
 export async function uploadTripPhoto(
   userId: string,
   tripId: string,
@@ -203,6 +211,7 @@ export async function uploadTripPhoto(
 }
 
 /** The Trip's published plan, whose static page shows the published photos (plan 36 G-D6). */
+/** Lấy id plan công khai của chuyến đi. */
 async function publishedPlanId(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -214,6 +223,7 @@ async function publishedPlanId(
   return plan?.id ?? null;
 }
 
+/** Sửa chú thích hoặc trạng thái công khai của ảnh. */
 export async function updateTripPhoto(
   userId: string,
   tripId: string,
@@ -244,6 +254,7 @@ export async function updateTripPhoto(
 }
 
 /** `photoIds` must be exactly the Trip's current photos; the array order becomes the order. */
+/** Sắp xếp lại thứ tự ảnh. */
 export async function reorderTripPhotos(
   userId: string,
   tripId: string,
@@ -273,6 +284,7 @@ export async function reorderTripPhotos(
 }
 
 /** Best effort: the rows are already gone, so a failure only leaves a file for photo-orphans. */
+/** Xóa file ảnh khỏi nơi lưu. */
 export async function deleteStoredFiles(
   storageKeys: string[],
   storage: PhotoStorage | null = getPhotoStorage(),
@@ -290,6 +302,7 @@ export async function deleteStoredFiles(
   }
 }
 
+/** Xóa ảnh. */
 export async function deleteTripPhoto(
   userId: string,
   tripId: string,

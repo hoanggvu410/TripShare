@@ -1,5 +1,6 @@
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/** Đọc chuỗi ngày YYYY-MM-DD thành Date. */
 export function parseCalendarDate(value: string): Date {
   const match = CALENDAR_DATE.exec(value);
   if (!match) throw new Error("Invalid calendar date.");
@@ -20,6 +21,7 @@ export function parseCalendarDate(value: string): Date {
   return date;
 }
 
+/** Đổi Date thành chuỗi YYYY-MM-DD. */
 export function serializeCalendarDate(value: Date): string {
   const year = value.getUTCFullYear().toString().padStart(4, "0");
   const month = (value.getUTCMonth() + 1).toString().padStart(2, "0");
@@ -27,6 +29,7 @@ export function serializeCalendarDate(value: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Kiểm tra chuỗi ngày hợp lệ. */
 export function isCalendarDate(value: string): boolean {
   try {
     parseCalendarDate(value);

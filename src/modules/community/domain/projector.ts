@@ -14,6 +14,7 @@ export interface PublicSnapshotPlaceSource {
   archivedAt: Date | null;
 }
 
+/** Tạo lỗi khi lịch trình không thể xuất bản an toàn. */
 function invalidSnapshot(): AppError {
   return new AppError({
     code: "INVALID_PUBLICATION_SNAPSHOT",
@@ -22,6 +23,7 @@ function invalidSnapshot(): AppError {
   });
 }
 
+/** Lấy id các địa điểm được lịch trình sử dụng. */
 export function referencedPlaceIds(snapshot: PlanDocumentSnapshot): string[] {
   const seen = new Set<string>();
   const ids: string[] = [];
@@ -36,6 +38,7 @@ export function referencedPlaceIds(snapshot: PlanDocumentSnapshot): string[] {
   return ids;
 }
 
+/** Tạo bản chụp công khai, chỉ giữ dữ liệu được phép công khai. */
 export function projectPublicPlanSnapshot(
   tripId: string,
   plan: PlanDocumentSnapshot,

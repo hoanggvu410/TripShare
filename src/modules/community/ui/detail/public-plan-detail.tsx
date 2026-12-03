@@ -39,6 +39,7 @@ export interface PublicPlanDetailProps {
   locale?: Locale;
 }
 
+/** Khối thông tin tác giả đã đăng plan. */
 function PublishedBy({ plan, locale }: Pick<PublicPlanDetailProps, "plan"> & { locale: Locale }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -55,6 +56,7 @@ function PublishedBy({ plan, locale }: Pick<PublicPlanDetailProps, "plan"> & { l
   );
 }
 
+/** Trang chi tiết plan công khai. */
 export function PublicPlanDetail({
   plan,
   isAuthenticated,
@@ -71,8 +73,10 @@ export function PublicPlanDetail({
     "inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-sm font-bold";
 
   const article = (
+    /* Trang chi tiết plan */
     <article className="pb-16">
       <ViewTracker publicPlanId={plan.id} />
+      {/* Link quay lại Khám phá */}
       <Link
         href="/discover"
         className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-control text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -80,9 +84,10 @@ export function PublicPlanDetail({
         <ArrowLeft aria-hidden="true" className="size-4" />
         {t.backToExplore}
       </Link>
+      {/* Phần đầu: tên plan và thông tin chung */}
       <header className="grid items-center gap-8 pb-10 pt-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14 lg:pb-14">
         <div className="min-w-0">
-          <h1 className="break-words font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[4.5rem]">
+          <h1 className="wrap-break-word font-display text-[2.75rem] font-extrabold leading-[0.95] tracking-[-0.04em] sm:text-[4.5rem]">
             {plan.title}
           </h1>
           <ul className="mt-5 flex flex-wrap gap-2" aria-label={t.facts}>
@@ -121,6 +126,7 @@ export function PublicPlanDetail({
             />
           ) : null}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+            {/* Nút Dùng plan này (sao chép) */}
             <ViewerClonePlanDialog
               publicPlanId={plan.id}
               title={plan.title}
@@ -128,6 +134,7 @@ export function PublicPlanDetail({
               durationDays={plan.durationDays}
               isAuthenticated={isAuthenticated}
             />
+            {/* Nút Thích */}
             <ViewerLikeButton
               publicPlanId={plan.id}
               initialLiked={plan.likedByMe}
@@ -146,6 +153,7 @@ export function PublicPlanDetail({
             photos, M9-F5: a postcard only when the plan has a catalog cover; without one the
             header stays text only. A missing photo file falls back to the marble in the frame. */}
         {plan.photos.length > 0 ? (
+          /* Chồng ảnh của plan */
           <PhotoStack
             photos={plan.photos}
             label={t.photosOf(plan.title)}
@@ -174,6 +182,7 @@ export function PublicPlanDetail({
 
       <PlanSnapshotView snapshot={plan.snapshot} locale={locale} />
 
+      {/* Khối bình luận */}
       <ViewerCommentsSection
         publicPlanId={plan.id}
         initialPage={comments}

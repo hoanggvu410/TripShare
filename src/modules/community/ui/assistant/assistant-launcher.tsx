@@ -24,6 +24,7 @@ const BUBBLE_CLASS =
  * (plan 32 §4.5, changed 2026-11-02 at the user's request). Closing unmounts the panel: the
  * conversation is gone and a running reply is cancelled.
  */
+/** Nút mở khung chat trợ lý AI. */
 export function AssistantLauncher({ signedIn, signInHref }: AssistantLauncherProps) {
   const t = useMessages(assistantMessages);
   const [open, setOpen] = React.useState(false);
@@ -38,6 +39,7 @@ export function AssistantLauncher({ signedIn, signInHref }: AssistantLauncherPro
 
   if (!signedIn) {
     return (
+      /* Link mở trợ lý (yêu cầu đăng nhập) */
       <Link href={signInHref} aria-label={t.ask} title={t.ask} className={BUBBLE_CLASS}>
         <BrandMark className="h-7 w-auto" />
       </Link>
@@ -58,12 +60,14 @@ export function AssistantLauncher({ signedIn, signInHref }: AssistantLauncherPro
           "sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[25rem]",
         )}
       >
+        {/* Khung chat trợ lý AI */}
         <AssistantPanel signInHref={signInHref} onClose={() => setOpen(false)} />
       </div>
     );
   }
 
   return (
+    /* Nút mở trợ lý AI */
     <button
       ref={bubbleRef}
       type="button"

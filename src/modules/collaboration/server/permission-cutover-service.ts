@@ -16,6 +16,7 @@ import {
 import { lockTripRealtime } from "@/modules/collaboration/server/realtime-lock";
 import { ensureRoomUnderLock, roomAccesses } from "@/modules/collaboration/server/realtime-service";
 
+/** Tạo danh sách quyền rỗng để thu hồi toàn bộ truy cập phòng. */
 function clearedAccesses(room: {
   usersAccesses: Record<string, unknown>;
   groupsAccesses: Record<string, unknown>;
@@ -27,6 +28,7 @@ function clearedAccesses(room: {
   };
 }
 
+/** Thu hồi quyền vào phòng trước khi đổi dữ liệu thành viên trong database. */
 export async function withPermissionCutover<T>(
   tripId: string,
   authorize: (transaction: Prisma.TransactionClient) => Promise<void>,
@@ -89,6 +91,7 @@ export async function withPermissionCutover<T>(
 
 /** Revoke one account from every active Trip room before committing its disabled
  * status. Room IDs are locked in order; no room receives access until SQL commits. */
+/** Thu hồi một tài khoản khỏi mọi phòng trước khi vô hiệu hóa. */
 export async function withAccountPermissionCutover(
   userId: string,
   applyDatabaseChange: (transaction: Prisma.TransactionClient) => Promise<void>,
@@ -150,12 +153,14 @@ export async function withAccountPermissionCutover(
   }
 }
 
+/** Lấy snapshot lịch trình hiện tại của phòng. */
 async function ensureRoomSnapshot(roomId: string) {
   return decodePlanSnapshot(
     new Uint8Array(await liveblocksServer().getYjsDocumentAsBinaryUpdate(roomId)),
   );
 }
 
+/** Đóng phòng an toàn khi xóa chuyến đi. */
 export async function withTripDeletionCutover(
   tripId: string,
   authorize: (transaction: Prisma.TransactionClient) => Promise<void>,

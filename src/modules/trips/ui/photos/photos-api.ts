@@ -21,8 +21,10 @@ export class PhotosApiError extends Error {
   }
 }
 
+/** Tạo địa chỉ API ảnh của chuyến đi. */
 const photosUrl = (tripId: string) => `/api/v1/trips/${encodeURIComponent(tripId)}/photos`;
 
+/** Đổi phản hồi lỗi thành đối tượng lỗi ảnh. */
 async function failure(response: Response): Promise<PhotosApiError> {
   const payload = (await response.json().catch(() => null)) as {
     error?: { code?: string; message?: string };
@@ -36,9 +38,11 @@ async function failure(response: Response): Promise<PhotosApiError> {
   );
 }
 
+/** Gửi yêu cầu ảnh, lỗi mạng thì báo lỗi. */
 async function send(url: string, init: RequestInit): Promise<Response> {
   let response: Response;
   try {
+    // Gọi API chung cho các API ảnh.
     response = await fetch(url, init);
   } catch {
     throw new PhotosApiError("Network error.", 0);
@@ -47,14 +51,17 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   return response;
 }
 
+/** Tạo tùy chọn gửi dạng JSON. */
 const json = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { "content-type": "application/json" },
   body: JSON.stringify(body),
 });
 
+/** Tải một ảnh lên. */
 export async function uploadPhoto(tripId: string, photo: PreparedPhoto): Promise<TripPhotoDto> {
   const query = new URLSearchParams({ width: String(photo.width), height: String(photo.height) });
+  // Gọi API POST /api/v1/trips/{tripId}/photos: tải ảnh lên.
   const response = await send(`${photosUrl(tripId)}?${query}`, {
     method: "POST",
     headers: { "content-type": photo.contentType },
@@ -63,16 +70,20 @@ export async function uploadPhoto(tripId: string, photo: PreparedPhoto): Promise
   return (await response.json()) as TripPhotoDto;
 }
 
+/** Gửi thứ tự ảnh mới. */
 export async function reorderPhotos(tripId: string, photoIds: string[]): Promise<TripPhotoDto[]> {
+  // Gọi API PUT /api/v1/trips/{tripId}/photos/order: sắp xếp ảnh.
   const response = await send(`${photosUrl(tripId)}/order`, json("PUT", { photoIds }));
   return (await response.json()) as TripPhotoDto[];
 }
 
+/** Sửa chú thích ảnh. */
 export async function updatePhotoCaption(
   tripId: string,
   photoId: string,
   caption: string | null,
 ): Promise<TripPhotoDto> {
+  // Gọi API PATCH /api/v1/trips/{tripId}/photos/{photoId}: sửa chú thích.
   const response = await send(
     `${photosUrl(tripId)}/${encodeURIComponent(photoId)}`,
     json("PATCH", { caption }),
@@ -80,11 +91,15 @@ export async function updatePhotoCaption(
   return (await response.json()) as TripPhotoDto;
 }
 
+/** Xóa ảnh. */
 export async function deletePhoto(tripId: string, photoId: string): Promise<void> {
+  // Gọi API DELETE /api/v1/trips/{tripId}/photos/{photoId}: xóa ảnh.
   await send(`${photosUrl(tripId)}/${encodeURIComponent(photoId)}`, { method: "DELETE" });
 }
 
+/** Lấy danh sách ảnh. */
 export async function fetchPhotos(tripId: string): Promise<TripPhotoDto[]> {
+  // Gọi API GET /api/v1/trips/{tripId}/photos: lấy danh sách ảnh.
   const response = await send(photosUrl(tripId), { cache: "no-store" });
   return (await response.json()) as TripPhotoDto[];
 }
@@ -93,6 +108,7 @@ export async function fetchPhotos(tripId: string): Promise<TripPhotoDto[]> {
  * Words for the person, by error code first, then by status. Never the raw server text.
  * `locale` picks the language (plan 39); English is the default.
  */
+/** Đổi lỗi ảnh thành thông báo. */
 export function describePhotoError(
   error: unknown,
   fallback?: string,

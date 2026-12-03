@@ -27,6 +27,7 @@ interface ErrorBody {
   error?: { code?: string; message?: string };
 }
 
+/** Nút thích plan. */
 export function LikeButton({
   publicPlanId,
   initialLiked,
@@ -42,6 +43,7 @@ export function LikeButton({
 
   if (initialLiked === null) {
     return (
+      /* Nút Thích (chưa đăng nhập) */
       <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
         <Link href={signInHref} aria-label={t.signInLabel(likes)}>
           <Heart aria-hidden="true" />
@@ -52,6 +54,7 @@ export function LikeButton({
     );
   }
 
+  /** Bật tắt lượt thích và gọi API. */
   async function toggle() {
     if (pending.current) return;
     pending.current = true;
@@ -61,6 +64,7 @@ export function LikeButton({
     setCount(Math.max(0, wasCount + (wasLiked ? -1 : 1)));
 
     try {
+      // Gọi API PUT hoặc DELETE /api/v1/public-plans/{id}/like: thích, bỏ thích.
       const response = await fetch(
         `/api/v1/public-plans/${encodeURIComponent(publicPlanId)}/like`,
         {
@@ -88,6 +92,7 @@ export function LikeButton({
   }
 
   return (
+    /* Nút Thích */
     <Button
       type="button"
       variant="secondary"

@@ -1,5 +1,6 @@
 import { PageContainer } from "@/shared/layout/page-container";
 
+/** Giao diện đang tải danh sách chuyến đi. */
 export default function TripsLoading() {
   return (
     <PageContainer as="main" className="py-10" aria-busy="true">

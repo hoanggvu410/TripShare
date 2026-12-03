@@ -12,14 +12,17 @@ export interface NormalizedSplit {
   percentage: number | null;
 }
 
+/** Báo lỗi cách chia tiền không hợp lệ. */
 function invalidSplit(message: string): never {
   throw new AppError({ code: "INVALID_SPLIT", message, status: 422 });
 }
 
+/** So sánh hai id người dùng để sắp xếp ổn định. */
 function compareUserIds(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+/** Chia khoản chi cho từng người theo kiểu chia. */
 export function normalizeSplits(
   type: SplitType,
   amountMinor: bigint,
@@ -119,6 +122,7 @@ export function normalizeSplits(
   return normalized;
 }
 
+/** Đổi số tiền chia thành chuỗi. */
 export function splitAmountsAsStrings(splits: NormalizedSplit[], currency: string) {
   return splits.map((split) => ({
     userId: split.userId,

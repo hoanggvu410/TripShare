@@ -9,10 +9,12 @@ import { PageContainer } from "@/shared/layout/page-container";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 
+/** Giao diện lỗi của trang chi tiết plan công khai. */
 export default function PublicPlanError({ reset }: { reset: () => void }) {
   const t = useMessages(detailMessages).error;
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main" className="py-10 sm:py-16">
         <Card
@@ -27,6 +29,7 @@ export default function PublicPlanError({ reset }: { reset: () => void }) {
             {t.title}
           </h1>
           <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">{t.body}</p>
+          {/* Nút Thử lại */}
           <Button type="button" className="mt-6" onClick={reset}>
             <RotateCcw aria-hidden="true" />
             {t.retry}

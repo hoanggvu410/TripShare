@@ -21,6 +21,7 @@ export interface TripTabsProps extends React.HTMLAttributes<HTMLElement> {
   activeValue: string;
 }
 
+/** Thanh tab chuyến đi, cuộn tới tab đang chọn. */
 export function TripTabs({ items, activeValue, className, ...props }: TripTabsProps) {
   const t = useMessages(tripsMessages).tabs;
   const scrollerRef = React.useRef<HTMLDivElement>(null);
@@ -39,6 +40,7 @@ export function TripTabs({ items, activeValue, className, ...props }: TripTabsPr
   }, [activeValue]);
 
   return (
+    /* Thanh tab chuyến đi */
     <nav aria-label={t.label} className={cn("border-b border-border", className)} {...props}>
       {/* When the row overflows, the right edge fades out instead of showing a scrollbar on small
           screens. The trailing padding lets the last tab scroll clear of the fade, and the scroll
@@ -46,12 +48,13 @@ export function TripTabs({ items, activeValue, className, ...props }: TripTabsPr
       <div
         ref={scrollerRef}
         data-testid="trip-tabs-scroller"
-        className="scroll-pr-8 overflow-x-auto [mask-image:linear-gradient(to_right,#000_calc(100%_-_2rem),transparent)] max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden"
+        className="scroll-pr-8 overflow-x-auto mask-[linear-gradient(to_right,#000_calc(100%-2rem),transparent)] max-sm:scrollbar-none max-sm:[&::-webkit-scrollbar]:hidden"
       >
         <div className="flex min-w-max items-end gap-7 pr-8">
           {items.map((item) => {
             const active = item.value === activeValue;
             return (
+              /* Một tab */
               <Link
                 key={item.value}
                 href={item.disabled ? "#" : item.href}

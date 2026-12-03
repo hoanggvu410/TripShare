@@ -5,6 +5,7 @@ const PRECISION = { VND: 0, JPY: 0, USD: 2, EUR: 2 } as const;
 const MAX_DECIMAL = new Prisma.Decimal("9999999999999999.9999");
 const DECIMAL_INPUT = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
 
+/** Lấy số chữ số thập phân của loại tiền. */
 export function currencyPrecision(currency: string): number {
   const precision = PRECISION[currency as keyof typeof PRECISION];
   if (precision === undefined) {
@@ -17,6 +18,7 @@ export function currencyPrecision(currency: string): number {
   return precision;
 }
 
+/** Đổi chuỗi số tiền thành đơn vị nhỏ nhất (số nguyên). */
 export function decimalToMinorUnits(
   value: string,
   currency: string,
@@ -38,6 +40,7 @@ export function decimalToMinorUnits(
   return BigInt(scaled.toFixed(0));
 }
 
+/** Đổi đơn vị nhỏ nhất thành chuỗi số thập phân. */
 export function minorUnitsToDecimalString(value: bigint, currency: string): string {
   const precision = currencyPrecision(currency);
   const negative = value < 0n;
@@ -47,6 +50,7 @@ export function minorUnitsToDecimalString(value: bigint, currency: string): stri
   return negative ? `-${result}` : result;
 }
 
+/** Đổi đơn vị nhỏ nhất thành kiểu Decimal. */
 export function minorUnitsToDecimal(value: bigint, currency: string): Prisma.Decimal {
   return new Prisma.Decimal(minorUnitsToDecimalString(value, currency));
 }

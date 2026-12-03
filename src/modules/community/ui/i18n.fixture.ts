@@ -6,6 +6,7 @@ import type { Messages } from "@/shared/i18n/messages";
 const ATTRIBUTES = ["aria-label", "placeholder", "title", "alt", "aria-description"] as const;
 
 /** Every English string leaf of `messages` whose Vietnamese value differs (min. 3 characters). */
+/** Gom các câu tiếng Anh cần kiểm tra (hỗ trợ test). */
 function englishStrings(en: unknown, vi: unknown, into: Set<string>) {
   if (typeof en === "string") {
     if (en.trim().length >= 3 && en !== vi) into.add(en.trim());
@@ -22,6 +23,7 @@ function englishStrings(en: unknown, vi: unknown, into: Set<string>) {
  * The English strings from `dictionaries` (and `extra` phrases) found in the text or the labelled
  * attributes of `root`. An empty array means nothing English was left behind.
  */
+/** Tìm chữ tiếng Anh còn sót trên giao diện tiếng Việt (hỗ trợ test). */
 export function findEnglishLeft(
   root: ParentNode,
   dictionaries: ReadonlyArray<Messages<unknown>>,
@@ -43,6 +45,7 @@ export function findEnglishLeft(
 }
 
 /** Whole-word match, so "Share" does not match inside an unrelated longer word. */
+/** Kiểm tra chuỗi có chứa trọn cụm từ. */
 function containsPhrase(value: string, phrase: string) {
   const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`(^|[^\\p{L}])${escaped}($|[^\\p{L}])`, "u").test(value);

@@ -24,6 +24,7 @@ type ShareStatus = "copied" | "failed" | null;
  * "⋯" menu on an Explore card (M9-F7 C1): Share (Web Share API, else copy the link) and Clone
  * (the clone dialog when signed in, else login with a callback to the plan). WAI-ARIA menu button.
  */
+/** Menu ba chấm trên thẻ plan (chia sẻ, sao chép). */
 export function PlanCardMenu({
   publicPlanId,
   title,
@@ -42,9 +43,11 @@ export function PlanCardMenu({
   const menuId = React.useId();
   const planPath = `/plans/${encodeURIComponent(publicPlanId)}`;
 
+  /** Lấy các mục trong menu. */
   const items = () =>
     Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
 
+  /** Đóng menu. */
   function close(focusButton = true) {
     setOpen(false);
     if (focusButton) buttonRef.current?.focus();
@@ -52,6 +55,7 @@ export function PlanCardMenu({
 
   const focusOnOpen = React.useRef<"first" | "last">("first");
 
+  /** Mở menu và đưa focus vào mục đầu hoặc cuối. */
   function openMenu(focus: "first" | "last" = "first") {
     focusOnOpen.current = focus;
     setOpen(true);
@@ -65,6 +69,7 @@ export function PlanCardMenu({
 
   React.useEffect(() => {
     if (!open) return;
+    /** Đóng menu khi bấm ra ngoài. */
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
@@ -81,6 +86,7 @@ export function PlanCardMenu({
     return () => window.clearTimeout(timer);
   }, [shareStatus]);
 
+  /** Điều khiển menu bằng bàn phím. */
   function onMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     const list = items();
     const index = list.indexOf(document.activeElement as HTMLButtonElement);
@@ -104,6 +110,7 @@ export function PlanCardMenu({
     }
   }
 
+  /** Chia sẻ link plan. */
   async function share() {
     close();
     const url = new URL(planPath, window.location.origin).toString();
@@ -123,6 +130,7 @@ export function PlanCardMenu({
     }
   }
 
+  /** Sao chép plan, chưa đăng nhập thì chuyển sang đăng nhập. */
   function clone() {
     close(false);
     if (!isAuthenticated) {
@@ -134,6 +142,7 @@ export function PlanCardMenu({
 
   return (
     <div className={cn("relative", className)}>
+      {/* Nút ba chấm */}
       <button
         ref={buttonRef}
         type="button"
@@ -162,8 +171,9 @@ export function PlanCardMenu({
           role="menu"
           aria-label={t.actions(title)}
           onKeyDown={onMenuKeyDown}
-          className="absolute right-0 top-12 z-20 min-w-48 overflow-hidden rounded-[0.875rem] bg-surface p-1.5 text-[0.9375rem] shadow-elevated"
+          className="absolute right-0 top-12 z-20 min-w-48 overflow-hidden rounded-control bg-surface p-1.5 text-[0.9375rem] shadow-elevated"
         >
+          {/* Nút Chia sẻ */}
           <button
             type="button"
             role="menuitem"
@@ -174,6 +184,7 @@ export function PlanCardMenu({
             <Share2 aria-hidden="true" className="size-4" />
             {t.share}
           </button>
+          {/* Nút Sao chép plan */}
           <button
             type="button"
             role="menuitem"
@@ -198,6 +209,7 @@ export function PlanCardMenu({
         </span>
       ) : null}
       {isAuthenticated ? (
+        /* Hộp thoại sao chép plan */
         <ControlledClonePlanDialog
           publicPlanId={publicPlanId}
           title={title}

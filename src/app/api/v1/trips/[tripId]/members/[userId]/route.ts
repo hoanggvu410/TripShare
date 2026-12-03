@@ -8,6 +8,7 @@ import { removeTripMember } from "@/modules/trips/server";
 // Vercel Hobby maximum with Fluid compute (also its default); a lower value would cut it short.
 export const maxDuration = 300;
 
+/** API DELETE /api/v1/trips/[tripId]/members/[userId]: xóa một thành viên khỏi chuyến đi. */
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ tripId: string; userId: string }> },

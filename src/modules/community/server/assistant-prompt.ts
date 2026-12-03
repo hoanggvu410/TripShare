@@ -9,6 +9,7 @@ import { tripContextJson } from "@/modules/community/server/assistant-trip-conte
  * System prompt of the TripShare assistant (plan 32 §4.4). `today` is YYYY-MM-DD so "next month"
  * and "this season" mean something. `trip` adds the picked trip as data (WC-B2).
  */
+/** Tạo prompt hệ thống cho trợ lý du lịch. */
 export function assistantSystemPrompt(today: string, trip: AssistantTripContext | null): string {
   const tripBlock = trip
     ? [

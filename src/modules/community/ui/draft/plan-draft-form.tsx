@@ -40,6 +40,7 @@ const DESTINATION_MAX = 120;
 
 type Field = "destination" | "days" | "interests" | "note";
 const FIELD_ORDER: Field[] = ["destination", "days", "interests", "note"];
+/** Thông báo lỗi cho từng ô trong form. */
 function fieldMessages(t: (typeof draftMessages)["en"]["form"]): Record<Field, string> {
   return {
     destination: t.destinationError,
@@ -79,11 +80,13 @@ const chipClass =
 const segmentClass =
   "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[0.625rem] px-2 py-1.5 sm:px-3 text-center text-sm font-semibold text-secondary-foreground transition-colors hover:text-foreground has-checked:bg-surface has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-2 has-focus-visible:ring-ring";
 
+/** Đưa con trỏ vào phần tử theo id. */
 function focusById(id: string) {
   document.getElementById(id)?.focus();
 }
 
 /** The picked suggestion as the request's `destinationPlace`, or undefined if it does not fit. */
+/** Đổi gợi ý điểm đến thành dữ liệu gửi đi. */
 function toDestinationPlace(
   suggestion: DestinationSuggestionDto,
 ): PlanDraftDestinationPlace | undefined {
@@ -111,6 +114,7 @@ interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
 }
 
+/** Nhóm nút chọn một trong nhiều. */
 function Segmented<T extends string>({
   legend,
   name,
@@ -128,6 +132,7 @@ function Segmented<T extends string>({
       <div className={cn("grid gap-1 rounded-control bg-surface-muted p-1", columns)}>
         {values.map((option) => (
           <label key={option} className={segmentClass}>
+            {/* Nút chọn một lựa chọn trong nhóm */}
             <input
               type="radio"
               name={name}
@@ -156,6 +161,7 @@ function Segmented<T extends string>({
 }
 
 /** The structured AI request (plan 29 §5.1), validated with the frozen schema before sending. */
+/** Form nhập yêu cầu lập lịch trình bằng AI. */
 export function PlanDraftForm({
   initialRequest,
   destinationError,
@@ -224,6 +230,7 @@ export function PlanDraftForm({
   const daysValid = Number.isInteger(dayCount) && dayCount >= 1 && dayCount <= PLAN_DRAFT_MAX_DAYS;
   const full = interests.length >= MAX_INTERESTS;
 
+  /** Xóa lỗi của một ô. */
   function clearError(field: Field) {
     setErrors((current) => {
       if (!current[field]) return current;
@@ -233,12 +240,14 @@ export function PlanDraftForm({
     });
   }
 
+  /** Tăng giảm số ngày. */
   function stepDays(delta: number) {
     const base = daysValid ? dayCount : delta > 0 ? 0 : PLAN_DRAFT_MAX_DAYS + 1;
     setDays(String(Math.min(PLAN_DRAFT_MAX_DAYS, Math.max(1, base + delta))));
     clearError("days");
   }
 
+  /** Bật tắt một sở thích. */
   function toggleInterest(interest: PlanDraftInterest) {
     setInterests((current) =>
       current.includes(interest)
@@ -250,6 +259,7 @@ export function PlanDraftForm({
     clearError("interests");
   }
 
+  /** Kiểm tra và gửi form. */
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = planDraftRequestSchema.safeParse({
@@ -286,11 +296,13 @@ export function PlanDraftForm({
 
   const budgetScope = planDraftBudgetScope(destinationPlace?.countryCode);
   const noteLength = note.trim().length;
+  /** Ghép các id mô tả cho ô nhập (trợ năng). */
   const describedBy = (...values: Array<string | false | undefined>) =>
     values.filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
+      {/* Form lập kế hoạch bằng AI */}
       <form
         noValidate
         className="grid gap-6 rounded-card-lg bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)] sm:p-8"
@@ -317,6 +329,7 @@ export function PlanDraftForm({
 
         <div className={fieldClass}>
           <label htmlFor={ids.destination}>{t.destination}</label>
+          {/* Ô nhập điểm đến có gợi ý */}
           <DestinationCombobox
             id={ids.destination}
             name="destination"
@@ -342,6 +355,7 @@ export function PlanDraftForm({
         <div className={fieldClass}>
           <label htmlFor={ids.days}>{t.daysLabel}</label>
           <div className="flex items-center gap-2">
+            {/* Nút giảm số ngày */}
             <Button
               type="button"
               variant="secondary"
@@ -353,6 +367,7 @@ export function PlanDraftForm({
             >
               <Minus aria-hidden="true" />
             </Button>
+            {/* Ô nhập số ngày */}
             <Input
               id={ids.days}
               name="days"
@@ -371,6 +386,7 @@ export function PlanDraftForm({
                 clearError("days");
               }}
             />
+            {/* Nút tăng số ngày */}
             <Button
               type="button"
               variant="secondary"
@@ -405,6 +421,7 @@ export function PlanDraftForm({
               const checked = interests.includes(interest);
               return (
                 <label key={interest} className={chipClass}>
+                  {/* Ô chọn sở thích */}
                   <input
                     type="checkbox"
                     name="interests"
@@ -480,6 +497,7 @@ export function PlanDraftForm({
               {noteLength}/{NOTE_MAX}
             </span>
           </div>
+          {/* Ô ghi chú thêm cho AI */}
           <textarea
             id={ids.note}
             ref={noteRef}
@@ -521,6 +539,7 @@ export function PlanDraftForm({
             {notice.signIn && notice.signInHref ? (
               <>
                 {" "}
+                {/* Link Đăng nhập */}
                 <Link
                   href={notice.signInHref}
                   className="font-bold text-primary underline-offset-4 hover:underline"
@@ -534,14 +553,17 @@ export function PlanDraftForm({
 
         <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
           {onBackToDraft ? (
+            /* Nút quay lại bản nháp */
             <Button type="button" variant="ghost" onClick={onBackToDraft}>
               {t.backToDraft}
             </Button>
           ) : (
+            /* Link tự tạo chuyến đi */
             <Link href="/trips/new" className={buttonVariants({ variant: "ghost" })}>
               {t.myself}
             </Link>
           )}
+          {/* Nút tạo bản nháp bằng AI */}
           <Button type="submit" size="lg">
             <Sparkles aria-hidden="true" />
             {t.submit}
@@ -549,6 +571,7 @@ export function PlanDraftForm({
         </div>
       </form>
 
+      {/* Cột xem trước yêu cầu */}
       <aside className="lg:sticky lg:top-24" aria-label={t.requestPreview}>
         <p className="mb-3 text-sm font-semibold text-muted-foreground">{t.yourRequest}</p>
         <div
@@ -557,7 +580,7 @@ export function PlanDraftForm({
         >
           <div className="min-w-0 p-5 sm:p-6">
             <p className="text-[0.8125rem] text-muted-foreground">{t.to}</p>
-            <p className="break-words font-condensed text-[2.75rem] font-extrabold leading-[0.95]">
+            <p className="wrap-break-word font-condensed text-[2.75rem] font-extrabold leading-[0.95]">
               {destination.trim() || t.somewhere}
             </p>
             <p className="mt-3.5 text-sm text-secondary-foreground">

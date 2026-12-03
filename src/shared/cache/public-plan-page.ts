@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
  * Next.js request (scripts, unit tests) there is no cache to clear: that is logged, not thrown,
  * because the database change has already been committed.
  */
+/** Làm mới cache trang plan công khai. */
 export function revalidatePublicPlanPage(publicPlanId: string): void {
   try {
     // Plan 39 J-D3: the page is rendered once per locale under src/app/[lang]/.

@@ -1,6 +1,7 @@
 // Ten public sample plans for launch (M9-B7, plan 25 Q1). Vietnamese copy, author "TripShare".
 // Coordinates were looked up with Photon (OpenStreetMap data) on 2026-10-23.
 
+/** Tạo một đối tượng địa điểm mẫu (tên, địa chỉ, tọa độ). */
 const P = (name, address, category, latitude, longitude) => ({
   name,
   address,

@@ -6,6 +6,7 @@ import { AppError } from "@/shared/http/errors";
 
 let client: Liveblocks | undefined;
 
+/** Tạo client server của Liveblocks. */
 export function liveblocksServer(): Liveblocks {
   const secret = process.env.LIVEBLOCKS_SECRET_KEY;
   if (!secret) {
@@ -19,14 +20,17 @@ export function liveblocksServer(): Liveblocks {
   return client;
 }
 
+/** Tạo mã phòng Liveblocks của chuyến đi. */
 export function canonicalRoomId(tripId: string): string {
   return `trip:${tripId}`;
 }
 
+/** Tạo mã phòng cách ly của chuyến đi. */
 export function quarantineRoomId(tripId: string): string {
   return `${canonicalRoomId(tripId)}:quarantine`;
 }
 
+/** Lấy phòng Liveblocks, trả null nếu chưa có. */
 export async function getRoomOrNull(roomId: string) {
   try {
     return await liveblocksServer().getRoom(roomId);

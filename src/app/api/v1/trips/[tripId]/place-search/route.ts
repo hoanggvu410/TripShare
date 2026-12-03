@@ -9,6 +9,7 @@ import { searchPlaces } from "@/modules/planning/server";
 type Context = { params: Promise<{ tripId: string }> };
 
 // The only caller of the geocoding provider: the browser never contacts Photon directly.
+/** API GET /api/v1/trips/[tripId]/place-search: tìm địa điểm để thêm vào chuyến đi. */
 export async function GET(request: Request, context: Context) {
   try {
     const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);

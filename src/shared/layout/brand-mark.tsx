@@ -3,6 +3,7 @@ import { cn } from "@/shared/utils";
 // The two-pin TripShare mark (public/brand/tripshare-logo.svg), drawn inline so the ink pin and
 // ribbon take the text color and follow light/dark, while the second pin stays coral.
 /** Decorative logo mark; the surrounding link carries the accessible name. */
+/** Biểu tượng logo. */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg

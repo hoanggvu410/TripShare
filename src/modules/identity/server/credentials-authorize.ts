@@ -26,6 +26,7 @@ export interface AuthorizedUser {
  * The Credentials provider's `authorize` (src/auth.ts). Kept here so integration tests can call
  * it: password attempts are capped per IP and per email (M9-B2) before Argon2id runs.
  */
+/** Xác thực đăng nhập bằng mật khẩu cho NextAuth, có giới hạn số lần. */
 export async function authorizeCredentials(
   rawCredentials: Partial<Record<"email" | "password", unknown>>,
   headers: Headers,

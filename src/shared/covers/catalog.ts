@@ -100,10 +100,12 @@ export const COVER_KEYS: readonly CoverKey[] = COVERS.map((cover) => cover.key);
 
 const coverKeySet: ReadonlySet<string> = new Set(COVER_KEYS);
 
+/** Kiểm tra khóa ảnh bìa hợp lệ. */
 export function isCoverKey(value: unknown): value is CoverKey {
   return typeof value === "string" && coverKeySet.has(value);
 }
 
+/** Lấy thông tin ảnh bìa theo khóa. */
 export function getCover(key: string | null | undefined): CoverEntry | null {
   if (!isCoverKey(key)) return null;
   return COVERS.find((cover) => cover.key === key) ?? null;
@@ -111,6 +113,7 @@ export function getCover(key: string | null | undefined): CoverEntry | null {
 
 export type CoverImageSize = 800 | 1600;
 
+/** Tạo đường dẫn file ảnh bìa. */
 export function coverImagePath(key: CoverKey, size: CoverImageSize): string {
   return `/covers/${key}-${size}.webp`;
 }

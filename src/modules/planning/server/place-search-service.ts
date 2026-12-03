@@ -76,6 +76,7 @@ const PHOTON_TEXT_FIELDS = [
 type PhotonProperties = Partial<Record<(typeof PHOTON_TEXT_FIELDS)[number], string>>;
 
 /** Keeps only non-blank string values of the Photon properties this mapper uses. */
+/** Lấy các trường chữ của kết quả Photon. */
 function textProperties(raw: Record<string, unknown>): PhotonProperties {
   const properties: PhotonProperties = {};
   for (const field of PHOTON_TEXT_FIELDS) {
@@ -85,6 +86,7 @@ function textProperties(raw: Record<string, unknown>): PhotonProperties {
   return properties;
 }
 
+/** Tạo lỗi tìm địa điểm tạm thời không dùng được. */
 function geocodingUnavailable(): AppError {
   return new AppError({
     code: "GEOCODING_UNAVAILABLE",
@@ -93,12 +95,14 @@ function geocodingUnavailable(): AppError {
   });
 }
 
+/** Ghép tên đường và số nhà. */
 function streetLine(properties: PhotonProperties): string | undefined {
   if (!properties.street) return undefined;
   return [properties.street, properties.housenumber].filter(Boolean).join(" ");
 }
 
 /** Maps one Photon GeoJSON feature to a result, or `null` when it cannot become a Place. */
+/** Đổi một kết quả Photon sang kết quả tìm địa điểm. */
 export function mapPhotonFeature(feature: unknown): PlaceSearchResultDto | null {
   const parsed = photonFeatureSchema.safeParse(feature);
   if (!parsed.success) return null;
@@ -151,6 +155,7 @@ const photonExtentSchema = z.object({
 });
 
 /** The feature's bounding box, or `null` when it is absent or not usable. */
+/** Lấy khung vùng từ kết quả Photon. */
 export function mapPhotonExtent(feature: unknown): GeocodeExtent | null {
   const parsed = photonExtentSchema.safeParse(feature);
   if (!parsed.success) return null;
@@ -168,6 +173,7 @@ interface UsableFeature {
 }
 
 /** Up to `limit` mappable features, deduped by name and coordinates rounded to five decimals. */
+/** Lọc các kết quả Photon dùng được. */
 function usablePhotonFeatures(body: unknown, limit: number = PLACE_SEARCH_LIMIT): UsableFeature[] {
   const parsed = photonResponseSchema.safeParse(body);
   if (!parsed.success) throw geocodingUnavailable();
@@ -187,10 +193,12 @@ function usablePhotonFeatures(body: unknown, limit: number = PLACE_SEARCH_LIMIT)
 }
 
 /** Normalizes a Photon response body; throws GEOCODING_UNAVAILABLE when the shape is wrong. */
+/** Chuẩn hóa phản hồi Photon. */
 export function mapPhotonResponse(body: unknown): PlaceSearchResultDto[] {
   return usablePhotonFeatures(body).map(({ result }) => result);
 }
 
+/** Tạo URL gọi Photon. */
 function photonUrl(
   query: PlaceSearchQueryInput,
   limit: number = PLACE_SEARCH_LIMIT,
@@ -218,15 +226,18 @@ export const PHOTON_BREAKER = { failures: 2, openMs: 60_000 };
 const photonHealth = { failures: 0, openUntil: 0 };
 
 /** For tests. */
+/** Đặt lại bộ ngắt mạch Photon (cho test). */
 export function resetPhotonBreaker(): void {
   photonHealth.failures = 0;
   photonHealth.openUntil = 0;
 }
 
+/** Kiểm tra đang tạm ngừng gọi Photon vì lỗi liên tục. */
 function photonBreakerOpen(): boolean {
   return Date.now() < photonHealth.openUntil;
 }
 
+/** Ghi nhận một lần Photon lỗi và tạo lỗi trả về. */
 function photonFailed(): AppError {
   photonHealth.failures += 1;
   if (photonHealth.failures >= PHOTON_BREAKER.failures) {
@@ -235,6 +246,7 @@ function photonFailed(): AppError {
   return geocodingUnavailable();
 }
 
+/** Gọi Photon có giới hạn thời gian. */
 async function fetchPhoton(url: string, timeoutMs: number = UPSTREAM_TIMEOUT_MS): Promise<unknown> {
   let response: Response;
   try {
@@ -265,6 +277,7 @@ async function fetchPhoton(url: string, timeoutMs: number = UPSTREAM_TIMEOUT_MS)
  * Searches Photon for an ACTIVE Trip member (any planMode). Access is checked before any
  * upstream call. The query is never logged.
  */
+/** Tìm địa điểm để thêm vào chuyến đi. */
 export async function searchPlaces(
   userId: string,
   tripId: string,
@@ -296,6 +309,7 @@ const photonKindSchema = z.object({
 });
 
 /** Kind from `osm_key`/`osm_value`, then Photon's `type`; `other` when neither tells. */
+/** Xác định loại địa điểm của kết quả Photon. */
 export function mapPhotonPlaceKind(feature: unknown): GeocodePlaceKind {
   const parsed = photonKindSchema.safeParse(feature);
   if (!parsed.success) return "other";
@@ -326,6 +340,7 @@ const photonPropertiesSchema = z.object({
 });
 
 /** The feature's country code, state and country; nulls when Photon leaves them out. */
+/** Lấy tỉnh, quốc gia của kết quả Photon. */
 export function mapPhotonArea(feature: unknown): GeocodeArea {
   const parsed = photonPropertiesSchema.safeParse(feature);
   const properties = parsed.success ? textProperties(parsed.data.properties) : {};
@@ -339,6 +354,7 @@ export function mapPhotonArea(feature: unknown): GeocodeArea {
 
 const GEOCODE_QUERY_MAX_LENGTH = 200;
 
+/** Chuẩn hóa chuỗi tìm kiếm. */
 function normalizedQuery(query: string): string {
   return truncate(query.replace(/\s+/g, " ").trim(), GEOCODE_QUERY_MAX_LENGTH);
 }
@@ -348,6 +364,7 @@ export interface GeocodeCandidate extends PlaceSearchResultDto, GeocodeArea {
   kind: GeocodePlaceKind;
 }
 
+/** Đổi kết quả thành ứng viên tọa độ. */
 function toCandidate({ result, feature }: UsableFeature): GeocodeCandidate {
   return {
     ...result,
@@ -357,6 +374,7 @@ function toCandidate({ result, feature }: UsableFeature): GeocodeCandidate {
   };
 }
 
+/** Tìm tọa độ bằng Photon. */
 async function photonCandidates(
   q: string,
   bias?: { latitude: number; longitude: number },
@@ -398,6 +416,7 @@ export interface GeocodeOptions {
 }
 
 /** One line per lookup, without the query (plan 34 §4.3, plan 35 F-D7). */
+/** Ghi log một lần tìm tọa độ. */
 function logGeocode(
   source: GeocodeSource,
   startedAt: number,
@@ -418,6 +437,7 @@ function logGeocode(
 }
 
 /** LocationIQ is on with a key; a broken LOCATIONIQ_* setting turns it off (logged), like env:ai. */
+/** Kiểm tra có bật LocationIQ. */
 function locationIqEnabled(): boolean {
   try {
     return Boolean(getLocationIqEnvironment().LOCATIONIQ_API_KEY);
@@ -428,6 +448,7 @@ function locationIqEnabled(): boolean {
 }
 
 /** Counts one LocationIQ request against the shared day cap; a counter fault allows it. */
+/** Kiểm tra còn trong hạn mức ngày của LocationIQ. */
 async function withinLocationIqDayCap(): Promise<boolean> {
   try {
     return (await consumeRateLimit(RATE_LIMITS.geocodeLocationIqDay, "global")).allowed;
@@ -436,6 +457,7 @@ async function withinLocationIqDayCap(): Promise<boolean> {
   }
 }
 
+/** Xác định lý do phải chuyển sang Photon. */
 function fallbackReason(
   located: GeocodeCandidate[] | "NO_RESULT",
   bias: { latitude: number; longitude: number } | undefined,
@@ -458,6 +480,7 @@ function fallbackReason(
  * `bias` ranks results near a point. Empty when nothing matches or the query is blank; a Photon
  * failure on the Photon path throws GEOCODING_UNAVAILABLE. The query is never logged.
  */
+/** Tìm tọa độ: LocationIQ trước, Photon dự phòng. */
 export async function geocodeCandidates(
   query: string,
   bias?: { latitude: number; longitude: number },
@@ -466,6 +489,7 @@ export async function geocodeCandidates(
   const q = normalizedQuery(query);
   if (!q) return [];
   const startedAt = Date.now();
+  /** Ghi log và trả kết quả tìm tọa độ. */
   const answer = (
     source: GeocodeSource,
     candidates: GeocodeCandidate[],
@@ -536,6 +560,7 @@ export async function geocodeCandidates(
 }
 
 /** One line per suggestion request answered without Photon; never the query. */
+/** Ghi log khi gợi ý điểm đến phải dùng dự phòng. */
 function logSuggestFallback(startedAt: number, reason: "photon_failed" | "photon_skipped") {
   console.info(
     JSON.stringify({
@@ -549,6 +574,7 @@ function logSuggestFallback(startedAt: number, reason: "photon_failed" | "photon
 }
 
 /** Destination candidates from LocationIQ autocomplete (plan 35 F-D4); 503 when it cannot answer. */
+/** Gợi ý điểm đến bằng LocationIQ (có kiểm tra hạn mức). */
 async function locationIqDestinationCandidates(q: string): Promise<SuggestEntry[]> {
   if (!(await withinLocationIqDayCap())) throw geocodingUnavailable();
   try {
@@ -564,6 +590,7 @@ async function locationIqDestinationCandidates(q: string): Promise<SuggestEntry[
 }
 
 /** Photon first (English names); LocationIQ when Photon fails or its breaker is open. */
+/** Lấy ứng viên điểm đến từ nguồn phù hợp. */
 async function destinationCandidates(q: string): Promise<SuggestEntry[]> {
   const startedAt = Date.now();
   const backed = locationIqEnabled();
@@ -606,6 +633,7 @@ const DESTINATION_NAME_MAX_LENGTH = 120;
 const DESTINATION_LABEL_MAX_LENGTH = 300;
 
 /** "Đà Lạt · Lâm Đồng, Việt Nam": the name, then state and country unless they repeat it. */
+/** Tạo tên hiển thị kèm tỉnh, quốc gia. */
 export function destinationLabel(
   name: string,
   area: Pick<GeocodeArea, "state" | "country">,
@@ -620,6 +648,7 @@ export function destinationLabel(
 }
 
 /** A city or region (countries count as regions) as a suggestion; `null` for any other kind. */
+/** Đổi ứng viên thành gợi ý điểm đến. */
 export function toDestinationSuggestion(
   candidate: GeocodeCandidate,
 ): DestinationSuggestionDto | null {
@@ -645,6 +674,7 @@ export function toDestinationSuggestion(
  * extent). Suggestions with the same label are shown once. GEOCODING_UNAVAILABLE when no source
  * can answer. The query is never logged.
  */
+/** Gợi ý điểm đến khi người dùng đang gõ. */
 export async function suggestDestinations(query: string): Promise<DestinationSuggestionDto[]> {
   const q = normalizedQuery(query);
   if (!q) return [];

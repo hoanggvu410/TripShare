@@ -8,6 +8,7 @@ import { leaveTrip } from "@/modules/trips/server";
 // Vercel Hobby maximum with Fluid compute (also its default); a lower value would cut it short.
 export const maxDuration = 300;
 
+/** API POST /api/v1/trips/[tripId]/leave: rời khỏi chuyến đi. */
 export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {
     assertSameOrigin(request);

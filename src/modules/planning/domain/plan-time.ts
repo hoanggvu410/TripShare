@@ -8,8 +8,10 @@ export const PLAN_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export type ParsedPlanTime = { ok: true; time: string | null } | { ok: false };
 
+/** Thêm số 0 cho đủ hai chữ số. */
 const pad = (value: number) => String(value).padStart(2, "0");
 
+/** Tạo giờ hợp lệ từ giờ và phút. */
 function toTime(hours: number, minutes: number): ParsedPlanTime {
   if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return { ok: false };
   if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return { ok: false };
@@ -21,6 +23,7 @@ function toTime(hours: number, minutes: number): ParsedPlanTime {
  * `7` → `07:00`, `730` → `07:30`, `7:5` → `07:05`, `1930` → `19:30`, `19.30` → `19:30`.
  * Empty text means "no time" (`time: null`). Anything else, such as `2400` or `7:75`, is not ok.
  */
+/** Đọc giờ người dùng gõ vào. */
 export function parsePlanTime(input: string): ParsedPlanTime {
   const text = input.trim();
   if (!text) return { ok: true, time: null };
@@ -42,6 +45,7 @@ export function parsePlanTime(input: string): ParsedPlanTime {
  * without a ":" get one before the last two (`730` → `7:30`, `1930` → `19:30`). This lets phone
  * number pads, which have no ":" key, still produce a time.
  */
+/** Tự định dạng giờ khi đang gõ. */
 export function formatPlanTimeInput(raw: string): string {
   const cleaned = raw.replace(/\./g, ":").replace(/[^\d:]/g, "");
   // A ":" the person typed stays where it is (`7:5`) while both sides fit in two digits.

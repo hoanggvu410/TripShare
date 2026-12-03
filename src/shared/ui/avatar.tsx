@@ -33,6 +33,7 @@ export const DEFAULT_AVATAR_COUNT = 15;
 export const avatarSeedHash = stableHash;
 
 /** Generated avatar for a person: `avatar-NN.svg` with `NN = hash(seed) mod 15 + 1`. */
+/** Chọn ảnh đại diện mặc định theo tên. */
 export function defaultAvatarSrc(seed: string) {
   const number = (avatarSeedHash(seed) % DEFAULT_AVATAR_COUNT) + 1;
   return `/avatars/avatar-${String(number).padStart(2, "0")}.svg`;
@@ -49,6 +50,7 @@ export interface AvatarProps
   seed?: string;
 }
 
+/** Ảnh đại diện. */
 export function Avatar({ name, src, alt = "", seed, size, className, ...props }: AvatarProps) {
   const generatedSrc = defaultAvatarSrc(seed ?? name);
   // Explicit picture first, then the generated avatar, then initials once both fail to load.
@@ -89,6 +91,7 @@ export interface AvatarStackProps extends React.HTMLAttributes<HTMLDivElement> {
   size?: VariantProps<typeof avatarVariants>["size"];
 }
 
+/** Nhóm ảnh đại diện chồng nhau. */
 export function AvatarStack({
   people,
   max = 4,

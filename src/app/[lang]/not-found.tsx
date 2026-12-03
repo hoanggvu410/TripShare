@@ -11,16 +11,21 @@ import { buttonVariants } from "@/shared/ui/button";
 
 // A Client Component so it reads the locale from the LocaleProvider: not-found files get no
 // params, and global-not-found.tsx renders it with its own provider.
+/** Trang 404 chung. */
 export default function NotFound() {
   const t = useMessages(layoutMessages).notFound;
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar />
       <PageContainer as="main">
+        {/* Khung trang 404 */}
         <OffTheMap title={t.title} description={t.body}>
+          {/* Link Chuyến đi của tôi */}
           <Link href="/trips" className={buttonVariants({ size: "lg" })}>
             {t.myTrips}
           </Link>
+          {/* Link Khám phá */}
           <Link href="/discover" className={buttonVariants({ variant: "secondary", size: "lg" })}>
             {t.explore}
           </Link>

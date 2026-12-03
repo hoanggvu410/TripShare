@@ -38,6 +38,7 @@ const IN_PROGRESS_STATUSES = new Set<RealtimeStatus>([
   "loadingLatest",
 ]);
 
+/** Khung chờ khi lịch trình đang tải. */
 function PlanDaysSkeleton() {
   return (
     <div className="mt-5 space-y-4" aria-hidden="true" data-testid="plan-days-skeleton">
@@ -59,6 +60,7 @@ function PlanDaysSkeleton() {
   );
 }
 
+/** Kết nối phòng cộng tác thời gian thực và hiển thị lịch trình. */
 export function RealtimePlanBoundary({
   tripId,
   places,
@@ -91,6 +93,7 @@ export function RealtimePlanBoundary({
   const [syncState, setSyncState] = useState<SyncState>("saved");
   const [uncertainEdits, setUncertainEdits] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  /** Cập nhật trạng thái đồng bộ. */
   const onSyncState = useCallback((state: SyncState) => setSyncState(state), []);
   const [slowGeneration, setSlowGeneration] = useState<number | null>(null);
 
@@ -100,6 +103,7 @@ export function RealtimePlanBoundary({
   }, [generation]);
 
   useEffect(() => {
+    /** Cập nhật trạng thái mất mạng. */
     const updateOnline = () => setIsOffline(!navigator.onLine);
     updateOnline();
     window.addEventListener("online", updateOnline);
@@ -114,7 +118,9 @@ export function RealtimePlanBoundary({
     let active = true;
     const roomId = `trip:${tripId}`;
     let disposeRoom: (() => void) | undefined;
+    /** Xin token vào phòng từ server. */
     const fetchAuthorization = async () => {
+      // Gọi API POST /api/v1/trips/{tripId}/realtime-auth: xin quyền vào phòng thời gian thực.
       const response = await fetch(`/api/v1/trips/${encodeURIComponent(tripId)}/realtime-auth`, {
         method: "POST",
       });
@@ -122,6 +128,7 @@ export function RealtimePlanBoundary({
       return (await response.json()) as { token: string };
     };
 
+    /** Kết nối vào phòng Liveblocks. */
     async function connect() {
       try {
         // Bootstrap and validate the canonical room before entering it. The
@@ -149,6 +156,7 @@ export function RealtimePlanBoundary({
         const { room, leave } = client.enterRoom(roomId, { initialPresence: {} });
         const provider = getYjsProviderForRoom(room);
         const document = provider.getYDoc();
+        /** Đọc lại lịch trình khi tài liệu thay đổi. */
         const onUpdate = () => {
           if (!active || !provider.synced) return;
           try {
@@ -244,6 +252,7 @@ export function RealtimePlanBoundary({
     IN_PROGRESS_STATUSES.has(connectionStatus) || (connectionStatus === "connected" && !connected);
   const waitingForFirstPlan = !connected && !stale && !isOffline && attemptInProgress;
   const slowConnect = slowGeneration === generation;
+  /** Kết nối lại phòng. */
   const reconnect = () => {
     setConnectionStatus("connecting");
     setGeneration((value) => value + 1);
@@ -262,6 +271,7 @@ export function RealtimePlanBoundary({
           </Badge>
         ) : null}
         {syncState === "delayed" && connected && !isOffline ? (
+          /* Nút Thử đồng bộ lại */
           <Button
             type="button"
             size="sm"
@@ -272,6 +282,7 @@ export function RealtimePlanBoundary({
           </Button>
         ) : null}
         {!connected && (!waitingForFirstPlan || slowConnect) ? (
+          /* Nút Kết nối lại */
           <Button type="button" size="sm" variant="outline" onClick={reconnect}>
             {t.reconnect}
           </Button>

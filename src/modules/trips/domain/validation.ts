@@ -19,6 +19,7 @@ const currency = z
     }
   }, "Use a supported ISO 4217 currency code.");
 
+/** Kiểm tra ngày kết thúc không trước ngày bắt đầu. */
 function validDateRange(input: { startDate?: string; endDate?: string }) {
   if (!input.startDate || !input.endDate) return true;
   return parseCalendarDate(input.startDate) <= parseCalendarDate(input.endDate);

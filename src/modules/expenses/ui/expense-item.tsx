@@ -32,6 +32,7 @@ const balanceClasses = {
   neutral: "text-muted-foreground",
 };
 
+/** Một dòng khoản chi trong danh sách. */
 export function ExpenseItem({
   title,
   category,
@@ -104,6 +105,7 @@ export function ExpenseItem({
           ) : null}
         </div>
         {canEdit ? (
+          /* Nút sửa khoản chi */
           <Button
             variant="ghost"
             size="icon-sm"

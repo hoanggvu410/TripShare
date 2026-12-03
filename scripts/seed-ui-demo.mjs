@@ -36,12 +36,14 @@ const DEFAULT_REMOTE_MEMBERS = [
 ];
 const LOCAL_ID_PREFIX = "ui-demo-";
 
+/** Đọc giá trị một tham số dòng lệnh theo tên. */
 function argument(name) {
   const found = process.argv.find((value) => value.startsWith(`--${name}=`));
   return found ? found.slice(name.length + 3) : undefined;
 }
 
 /** Today's calendar date in Vietnam, where the demo group lives, or --today=YYYY-MM-DD. */
+/** Lấy ngày hôm nay theo giờ Việt Nam hoặc theo tham số --today. */
 function today() {
   const given = argument("today");
   if (given) {
@@ -51,6 +53,7 @@ function today() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 }
 
+/** Cộng thêm số ngày vào một ngày dạng YYYY-MM-DD. */
 function addDays(calendarDate, offset) {
   const [year, month, day] = calendarDate.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
@@ -431,11 +434,13 @@ const COVER_BY_DESTINATION = [
 ];
 const FALLBACK_COVERS = ["coastal-beach", "sunset-valley", "mountain-lake", "tropical-beach"];
 
+/** Chọn ảnh bìa phù hợp với điểm đến. */
 function coverFor(destination, index) {
   const match = COVER_BY_DESTINATION.find(([pattern]) => pattern.test(destination));
   return match ? match[1] : FALLBACK_COVERS[index % FALLBACK_COVERS.length];
 }
 
+/** Lấy chuỗi kết nối database từ biến môi trường hoặc file cấu hình cục bộ. */
 function databaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   const localFile = new URL("../.env.local", import.meta.url);
@@ -444,6 +449,7 @@ function databaseUrl() {
 }
 
 /** The local tripshare_dev database, or (with --remote) any PostgreSQL database. */
+/** Xác định database sẽ ghi (local, hoặc từ xa khi có --remote). */
 function resolveTarget(value) {
   if (!value) throw new Error("DATABASE_URL is not set.");
   const url = new URL(value);
@@ -465,8 +471,10 @@ function resolveTarget(value) {
 }
 
 /** Rows, Yjs plan and dates for one demo trip. */
+/** Dựng dữ liệu và lịch trình cho một chuyến đi demo. */
 function buildTrip(trip, startDate, idPrefix) {
   const tripId = `${idPrefix}${trip.slug}`;
+  /** Tạo id địa điểm demo từ khóa. */
   const placeId = (key) => `${tripId}-place-${key}`;
   const days = trip.days.map((day, index) => ({
     id: `${tripId}-day-${index + 1}`,
@@ -500,6 +508,7 @@ function buildTrip(trip, startDate, idPrefix) {
 }
 
 // Mirrors snapshotToDocument in src/modules/collaboration/domain/yjs-document.ts.
+/** Mã hóa ghi chú và các ngày thành tài liệu Yjs. */
 function encodePlan(notes, days) {
   const document = new Y.Doc();
   const root = document.getMap("root");
@@ -534,6 +543,7 @@ function encodePlan(notes, days) {
 }
 
 /** Per-person shares in major units; the rounding remainder goes to the first sharer. */
+/** Chia một khoản chi cho từng người (đều, phần trăm, số tiền). */
 function splitShares(amount, split, peopleCount) {
   if (split === "EQUAL") {
     const base = Math.floor(amount / peopleCount);
@@ -553,8 +563,10 @@ function splitShares(amount, split, peopleCount) {
   return shares;
 }
 
+/** Đổi số nguyên thành chuỗi thập phân 4 chữ số. */
 const decimal = (value) => `${value}.0000`;
 
+/** Ghi một chuyến đi demo vào database, thay bản cũ nếu có. */
 async function writeTrip(client, trip, built, people) {
   const { tripId } = built;
   const owner = people[0];
@@ -761,6 +773,7 @@ async function writeTrip(client, trip, built, people) {
  * [{ email, name }]; `local` picks the ids (ui-demo-… locally, demo-<owner>-… elsewhere) and
  * whether published plans without a cover get one. Exported for the integration test.
  */
+/** Ghi tất cả chuyến đi demo trong một transaction. */
 export async function seedDemoTrips(
   client,
   { ownerEmail, memberList, createMembers = false, start, local, dryRun = false },
@@ -831,6 +844,7 @@ export async function seedDemoTrips(
   }
 }
 
+/** Chạy script tạo dữ liệu demo giao diện. */
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const createMembers = process.argv.includes("--create-members");

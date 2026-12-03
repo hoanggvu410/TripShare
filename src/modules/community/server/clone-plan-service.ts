@@ -33,6 +33,7 @@ interface LockedUser {
   status: UserStatus;
 }
 
+/** Tạo lỗi không tìm thấy plan công khai. */
 function publicPlanNotFound(): AppError {
   return new AppError({
     code: "PUBLIC_PLAN_NOT_FOUND",
@@ -41,6 +42,7 @@ function publicPlanNotFound(): AppError {
   });
 }
 
+/** Kiểm tra bản chụp plan hợp lệ và đúng số ngày. */
 function validateSnapshot(
   value: Prisma.JsonValue,
   expectedDurationDays: number,
@@ -68,6 +70,7 @@ function validateSnapshot(
   return parsed.data;
 }
 
+/** Sao chép plan công khai thành chuyến đi mới của người dùng. */
 export async function clonePublicPlan(
   userId: string,
   publicPlanId: string,

@@ -6,6 +6,7 @@ import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { cn } from "@/shared/utils";
 
+/** Khối xám giả khi đang tải. */
 function Block({ className }: { className?: string }) {
   return (
     <div
@@ -62,6 +63,7 @@ const bodies = {
  * Loading state for the Plan, Expenses and Members tabs; mirrors the workspace shell. A client
  * component: loading.tsx gets no params, so the status text follows the LocaleProvider.
  */
+/** Khung đang tải của các tab chuyến đi. */
 export function TripWorkspaceSkeleton({
   layout,
 }: {
@@ -72,6 +74,7 @@ export function TripWorkspaceSkeleton({
   const label = useMessages(tripPagesMessages).loading[layout];
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar />
       <PageContainer as="main" className="pb-16">
         <p role="status" aria-live="polite" className="pt-5 text-sm text-muted-foreground">

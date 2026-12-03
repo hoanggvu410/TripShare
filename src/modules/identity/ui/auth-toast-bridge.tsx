@@ -8,6 +8,7 @@ import { identityMessages } from "@/modules/identity/ui/messages";
 import { consumeAuthNotification } from "@/modules/identity/ui/notifications";
 import { useMessages } from "@/shared/i18n/locale-provider";
 
+/** Hiện thông báo còn chờ sau khi chuyển trang. */
 export function AuthToastBridge() {
   const pathname = usePathname();
   const copy = useMessages(identityMessages).notifications;

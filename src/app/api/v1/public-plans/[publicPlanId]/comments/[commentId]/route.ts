@@ -4,6 +4,7 @@ import { deletePublicPlanComment } from "@/modules/community/server";
 
 type Context = { params: Promise<{ publicPlanId: string; commentId: string }> };
 
+/** API DELETE /api/v1/public-plans/[publicPlanId]/comments/[commentId]: xóa bình luận trên plan công khai. */
 export async function DELETE(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

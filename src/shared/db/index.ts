@@ -7,6 +7,7 @@ import { getAuthEnvironment } from "@/shared/env/server";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+/** Tạo kết nối database Prisma. */
 function createPrismaClient() {
   const environment = getAuthEnvironment();
   const adapter = new PrismaPg({ connectionString: environment.DATABASE_URL });

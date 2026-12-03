@@ -41,6 +41,7 @@ export const SAMPLE_SPEND_VND = {
 };
 
 // Mirrors SPEND_TIER_THRESHOLDS_VND in src/modules/community/domain/spend.ts.
+/** Tính chi phí ước tính và mức chi (thấp, vừa, cao) cho plan mẫu. */
 export function sampleSpend(slug, days) {
   const perDay = SAMPLE_SPEND_VND[slug];
   if (!perDay) throw new Error(`${slug}: no sample spend.`);
@@ -49,6 +50,7 @@ export function sampleSpend(slug, days) {
 }
 
 // Sample trips have one member, so the group total is one person's cost.
+/** Ghi chi phí ước tính vào một plan mẫu đã đăng. */
 async function writeSampleSpend(client, slug, built) {
   const spend = sampleSpend(slug, built.days.length);
   const result = await client.query(
@@ -61,6 +63,7 @@ async function writeSampleSpend(client, slug, built) {
 }
 
 /** Sets only the cost columns of sample publications that already exist; touches nothing else. */
+/** Chỉ cập nhật cột chi phí cho tất cả plan mẫu. */
 export async function seedSampleSpend(client) {
   let updated = 0;
   await client.query("BEGIN");
@@ -79,20 +82,24 @@ export async function seedSampleSpend(client) {
 const TRIP_START_DATE = "2027-01-04";
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** Tạo id chuyến đi mẫu từ slug. */
 export function sampleTripId(slug) {
   return `sample-${slug}`;
 }
 
+/** Tạo id plan công khai mẫu từ slug. */
 export function samplePublicPlanId(slug) {
   return `sample-${slug}-public`;
 }
 
+/** Cộng thêm số ngày vào một ngày dạng YYYY-MM-DD. */
 function addCalendarDays(calendarDate, offset) {
   const [year, month, day] = calendarDate.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
 }
 
 /** Builds the rows, Yjs plan and public snapshot for one sample, matching the app's encoders. */
+/** Dựng dữ liệu chuyến đi, lịch trình và bản công khai cho một plan mẫu. */
 export function buildSamplePlan(sample) {
   const tripId = sampleTripId(sample.slug);
   const placeIdByKey = new Map(
@@ -176,6 +183,7 @@ export function buildSamplePlan(sample) {
 }
 
 // Mirrors snapshotToDocument in src/modules/collaboration/domain/yjs-document.ts.
+/** Mã hóa ghi chú và các ngày thành tài liệu Yjs. */
 function encodePlan(notes, days) {
   const document = new Y.Doc();
   const root = document.getMap("root");
@@ -209,6 +217,7 @@ function encodePlan(notes, days) {
   return Buffer.from(Y.encodeStateAsUpdate(document));
 }
 
+/** Dừng lại nếu id mẫu đang thuộc dữ liệu của người khác. */
 async function assertNoForeignRows(client, built) {
   const author = await client.query(`SELECT email FROM "User" WHERE id = $1`, [SAMPLE_AUTHOR.id]);
   if (author.rows.length > 0 && author.rows[0].email !== SAMPLE_AUTHOR.email) {
@@ -244,6 +253,7 @@ async function assertNoForeignRows(client, built) {
   return { trips: trips.rows.length, publications: publications.rows.length };
 }
 
+/** Ghi một plan mẫu vào database. */
 async function writeSample(client, sample, built, publishedAt) {
   const { tripId } = built;
 
@@ -338,6 +348,7 @@ async function writeSample(client, sample, built, publishedAt) {
 }
 
 /** Writes all samples in one transaction. `client` is a connected pg client. */
+/** Ghi toàn bộ plan mẫu trong một transaction. */
 export async function seedSamplePlans(client, { now = new Date() } = {}) {
   const built = SAMPLE_PLANS.map(buildSamplePlan);
   await client.query("BEGIN");
@@ -362,6 +373,7 @@ export async function seedSamplePlans(client, { now = new Date() } = {}) {
   }
 }
 
+/** Lấy chuỗi kết nối database từ biến môi trường hoặc file cấu hình cục bộ. */
 function databaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   const localFile = new URL("../.env.local", import.meta.url);
@@ -369,6 +381,7 @@ function databaseUrl() {
   return undefined;
 }
 
+/** Chạy script tạo plan mẫu. */
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const confirm = process.argv.find((argument) => argument.startsWith("--confirm="));

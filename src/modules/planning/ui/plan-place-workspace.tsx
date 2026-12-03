@@ -46,6 +46,7 @@ interface PlaceDraft {
   longitude: string;
 }
 
+/** Giá trị rỗng cho form địa điểm mới. */
 const emptyDraft = (): PlaceDraft => ({
   name: "",
   address: "",
@@ -54,7 +55,9 @@ const emptyDraft = (): PlaceDraft => ({
   longitude: "",
 });
 
+/** Gọi API và ném lỗi theo ngôn ngữ. */
 async function api<T>(locale: Locale, url: string, init?: RequestInit): Promise<T> {
+  // Gọi API chung cho các API địa điểm, bình luận.
   const response = await fetch(url, {
     ...init,
     headers: init?.body ? { "content-type": "application/json", ...init.headers } : init?.headers,
@@ -71,10 +74,12 @@ async function api<T>(locale: Locale, url: string, init?: RequestInit): Promise<
   return (response.status === 204 ? undefined : response.json()) as Promise<T>;
 }
 
+/** Kiểm tra lỗi không có quyền (403). */
 function isForbidden(error: unknown) {
   return error instanceof Error && "status" in error && error.status === 403;
 }
 
+/** Điền form từ kết quả tìm kiếm. */
 function draftFromSearch(result: PlaceSearchResultDto): PlaceDraft {
   return {
     name: result.name,
@@ -86,6 +91,7 @@ function draftFromSearch(result: PlaceSearchResultDto): PlaceDraft {
 }
 
 /** Centroid of the trip's saved places, used to bias place search; none without places. */
+/** Tính vị trí trung tâm để ưu tiên kết quả gần. */
 function searchBiasFor(places: PlaceDto[]) {
   if (!places.length) return undefined;
   const sum = places.reduce(
@@ -99,6 +105,7 @@ function searchBiasFor(places: PlaceDto[]) {
 }
 
 /** Escape inside an open suggestion list closes the list, not the whole sheet. */
+/** Không đóng bảng bên khi nhấn Escape trong ô gợi ý. */
 function keepSheetOpenForCombobox(event: KeyboardEvent) {
   const target = event.target;
   if (
@@ -110,6 +117,7 @@ function keepSheetOpenForCombobox(event: KeyboardEvent) {
   }
 }
 
+/** Điền form từ địa điểm đang sửa. */
 function draftFor(place: PlaceDto): PlaceDraft {
   return {
     name: place.name,
@@ -129,6 +137,7 @@ export interface PlanPlaceWorkspaceProps {
   initialItinerary?: ItineraryDto | null;
 }
 
+/** Trang làm việc Kế hoạch: bản đồ, địa điểm, lịch trình. */
 export function PlanPlaceWorkspace({
   tripId,
   currentUserId,
@@ -158,17 +167,21 @@ export function PlanPlaceWorkspace({
   const [pendingDayId, setPendingDayId] = useState<string>();
   const [pendingItemId, setPendingItemId] = useState<string>();
   const [pendingAddition, setPendingAddition] = useState<PendingPlaceAddition | null>(null);
+  /** Xóa yêu cầu thêm điểm đã xử lý xong. */
   const onPendingAdditionHandled = useCallback(() => setPendingAddition(null), []);
 
   const selected = places.find((place) => place.id === selectedId);
   const canWrite = access.currentUserRole === "OWNER" || access.planMode === "EDIT";
   const searchBias = useMemo(() => searchBiasFor(places), [places]);
+  /** Cập nhật tuyến đi hiện trên bản đồ. */
   const onRouteChange = useCallback((ids: string[]) => {
     setRoutePlaceIds((current) => (current.join("|") === ids.join("|") ? current : ids));
   }, []);
 
+  /** Tải lại quyền sửa của người dùng. */
   const refreshAccess = useCallback(async () => {
     try {
+      // Gọi API GET /api/v1/trips/{tripId}: lấy quyền sửa.
       const trip = await api<PlanAccessState>(locale, `/api/v1/trips/${tripId}`);
       setAccess({ currentUserRole: trip.currentUserRole, planMode: trip.planMode });
     } catch {
@@ -176,11 +189,13 @@ export function PlanPlaceWorkspace({
     }
   }, [locale, tripId]);
 
+  /** Tải bình luận của địa điểm. */
   const loadComments = useCallback(
     async (placeId: string) => {
       setCommentsLoading(true);
       try {
         setComments(
+          // Gọi API GET /api/v1/trips/{tripId}/places/{placeId}/comments: lấy bình luận.
           await api<CommentDto[]>(locale, `/api/v1/trips/${tripId}/places/${placeId}/comments`),
         );
       } catch (cause) {
@@ -192,17 +207,20 @@ export function PlanPlaceWorkspace({
     [errors.loadComments, locale, tripId],
   );
 
+  /** Bỏ yêu cầu thêm địa điểm mới đang chờ. */
   function clearNewPlaceRequest() {
     setPendingDayId(undefined);
     setPendingItemId(undefined);
   }
 
   /** Closing the sheet without saving drops a pending "Add a new place…" request. */
+  /** Mở hoặc đóng bảng địa điểm. */
   function onSheetOpenChange(open: boolean) {
     setSheetOpen(open);
     if (!open) clearNewPlaceRequest();
   }
 
+  /** Mở chi tiết một địa điểm. */
   function openPlace(placeId: string) {
     clearNewPlaceRequest();
     setSelectedId(placeId);
@@ -213,6 +231,7 @@ export function PlanPlaceWorkspace({
     void loadComments(placeId);
   }
 
+  /** Mở form tạo địa điểm mới. */
   function openCreate(
     coordinates?: { latitude: number; longitude: number },
     request?: { dayId: string; itemId?: string },
@@ -232,6 +251,7 @@ export function PlanPlaceWorkspace({
     setSheetOpen(true);
   }
 
+  /** Bắt đầu sửa địa điểm đang chọn. */
   function startEdit() {
     if (!selected) return;
     setDraft(draftFor(selected));
@@ -239,6 +259,7 @@ export function PlanPlaceWorkspace({
     setError(undefined);
   }
 
+  /** Lưu địa điểm. */
   async function savePlace(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
@@ -252,6 +273,7 @@ export function PlanPlaceWorkspace({
     };
     try {
       if (creating) {
+        // Gọi API POST /api/v1/trips/{tripId}/places: thêm địa điểm.
         const created = await api<PlaceDto>(locale, `/api/v1/trips/${tripId}/places`, {
           method: "POST",
           body: JSON.stringify(body),
@@ -272,6 +294,7 @@ export function PlanPlaceWorkspace({
           setComments([]);
         }
       } else if (selected) {
+        // Gọi API PATCH /api/v1/trips/{tripId}/places/{placeId}: sửa địa điểm.
         const updated = await api<PlaceDto>(
           locale,
           `/api/v1/trips/${tripId}/places/${selected.id}`,
@@ -291,11 +314,13 @@ export function PlanPlaceWorkspace({
     }
   }
 
+  /** Xóa địa điểm. */
   async function removePlace() {
     if (!selected || !window.confirm(t.confirmRemove(selected.name))) return;
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API DELETE /api/v1/trips/{tripId}/places/{placeId}: xóa địa điểm.
       await api(locale, `/api/v1/trips/${tripId}/places/${selected.id}`, { method: "DELETE" });
       setPlaces((current) => current.filter((place) => place.id !== selected.id));
       setSelectedId(undefined);
@@ -308,12 +333,14 @@ export function PlanPlaceWorkspace({
     }
   }
 
+  /** Thêm bình luận. */
   async function addComment(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected) return;
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API POST /api/v1/trips/{tripId}/places/{placeId}/comments: thêm bình luận.
       const created = await api<CommentDto>(
         locale,
         `/api/v1/trips/${tripId}/places/${selected.id}/comments`,
@@ -332,11 +359,13 @@ export function PlanPlaceWorkspace({
     }
   }
 
+  /** Xóa bình luận. */
   async function removeComment(commentId: string) {
     if (!selected) return;
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API DELETE /api/v1/trips/{tripId}/places/{placeId}/comments/{commentId}: xóa bình luận.
       await api(locale, `/api/v1/trips/${tripId}/places/${selected.id}/comments/${commentId}`, {
         method: "DELETE",
       });
@@ -359,6 +388,7 @@ export function PlanPlaceWorkspace({
             <Badge variant="neutral">{t.viewPlacesOnly}</Badge>
           ) : null}
           {canWrite ? (
+            /* Nút Thêm địa điểm */
             <Button size="lg" onClick={() => openCreate()}>
               <Plus aria-hidden /> {t.addPlace}
             </Button>
@@ -375,6 +405,7 @@ export function PlanPlaceWorkspace({
       {/* `isolate` keeps the list's z-[500] and Leaflet's pane z-indexes inside this box, so
           portalled dialogs and sheets (z-50) always stay on top. */}
       <div className="relative isolate mt-5 h-[min(75vh,42rem)] min-h-[34rem] md:grid md:h-auto md:min-h-[40rem] md:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)] md:items-start md:gap-6">
+        {/* Khối danh sách địa điểm */}
         <section
           aria-label={t.planList}
           className={cn(
@@ -382,6 +413,7 @@ export function PlanPlaceWorkspace({
             mobileListOpen ? "h-[min(72vh,39rem)]" : "h-36",
           )}
         >
+          {/* Nút mở danh sách trên điện thoại */}
           <button
             type="button"
             className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 border-b border-border text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:hidden"
@@ -421,6 +453,7 @@ export function PlanPlaceWorkspace({
               pendingAddition={pendingAddition}
               onPendingAdditionHandled={onPendingAdditionHandled}
             />
+            {/* Khối địa điểm đã lưu */}
             <section
               className="mt-8 border-t border-border pt-6"
               aria-labelledby="saved-places-heading"
@@ -440,6 +473,7 @@ export function PlanPlaceWorkspace({
                 <ul className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
                   {places.map((place, index) => (
                     <li key={place.id}>
+                      {/* Nút mở chi tiết địa điểm */}
                       <button
                         type="button"
                         onClick={() => openPlace(place.id)}
@@ -497,6 +531,7 @@ export function PlanPlaceWorkspace({
         </Card>
       </div>
 
+      {/* Bảng trượt chi tiết địa điểm */}
       <Sheet open={sheetOpen} onOpenChange={onSheetOpenChange}>
         <SheetContent
           side="right"
@@ -520,8 +555,10 @@ export function PlanPlaceWorkspace({
           ) : null}
 
           {editing ? (
+            /* Form thêm, sửa địa điểm */
             <form className="space-y-4" onSubmit={savePlace}>
               {creating && canWrite ? (
+                /* Ô tìm kiếm địa điểm */
                 <PlaceSearch
                   tripId={tripId}
                   bias={searchBias}
@@ -531,6 +568,7 @@ export function PlanPlaceWorkspace({
               ) : null}
               <label className="block text-sm font-semibold">
                 {t.placeName}
+                {/* Ô nhập tên địa điểm */}
                 <Input
                   className="mt-1.5"
                   required
@@ -542,6 +580,7 @@ export function PlanPlaceWorkspace({
               </label>
               <label className="block text-sm font-semibold">
                 {t.address}
+                {/* Ô nhập địa chỉ */}
                 <Input
                   className="mt-1.5"
                   maxLength={500}
@@ -551,6 +590,7 @@ export function PlanPlaceWorkspace({
               </label>
               <label className="block text-sm font-semibold">
                 {t.placeType}
+                {/* Ô nhập loại địa điểm */}
                 <Input
                   className="mt-1.5"
                   maxLength={80}
@@ -561,6 +601,7 @@ export function PlanPlaceWorkspace({
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-sm font-semibold">
                   {t.latitude}
+                  {/* Ô nhập vĩ độ */}
                   <Input
                     className="mt-1.5"
                     required
@@ -574,6 +615,7 @@ export function PlanPlaceWorkspace({
                 </label>
                 <label className="block text-sm font-semibold">
                   {t.longitude}
+                  {/* Ô nhập kinh độ */}
                   <Input
                     className="mt-1.5"
                     required
@@ -587,9 +629,11 @@ export function PlanPlaceWorkspace({
                 </label>
               </div>
               <div className="flex gap-2">
+                {/* Nút Lưu địa điểm */}
                 <Button type="submit" disabled={pending}>
                   {pending ? t.saving : t.savePlace}
                 </Button>
+                {/* Nút Hủy */}
                 <Button
                   type="button"
                   variant="secondary"
@@ -615,15 +659,18 @@ export function PlanPlaceWorkspace({
               </dl>
               {canWrite ? (
                 <div className="flex gap-2">
+                  {/* Nút Sửa địa điểm */}
                   <Button variant="secondary" onClick={startEdit}>
                     <Pencil aria-hidden /> {t.edit}
                   </Button>
+                  {/* Nút Xóa địa điểm */}
                   <Button variant="destructive" disabled={pending} onClick={removePlace}>
                     <Trash2 aria-hidden /> {t.delete}
                   </Button>
                 </div>
               ) : null}
 
+              {/* Khối bình luận địa điểm */}
               <section aria-labelledby="comments-heading" className="border-t border-border pt-5">
                 <div className="flex items-center gap-2">
                   <MessageCircle className="size-5 text-stamp" aria-hidden />
@@ -657,6 +704,7 @@ export function PlanPlaceWorkspace({
                               {item.author.name ?? t.traveler}
                             </p>
                             {item.userId === currentUserId ? (
+                              /* Nút xóa bình luận */
                               <button
                                 type="button"
                                 onClick={() => void removeComment(item.id)}
@@ -679,9 +727,11 @@ export function PlanPlaceWorkspace({
                     </li>
                   ))}
                 </ul>
+                {/* Form viết bình luận */}
                 <form onSubmit={addComment} className="mt-5 space-y-3">
                   <label className="block text-sm font-semibold">
                     {t.writeComment}
+                    {/* Ô nhập bình luận */}
                     <textarea
                       required
                       maxLength={2000}
@@ -692,6 +742,7 @@ export function PlanPlaceWorkspace({
                   </label>
                   <label className="block text-sm font-semibold">
                     {t.rating}
+                    {/* Ô chọn điểm đánh giá */}
                     <select
                       value={rating}
                       onChange={(event) => setRating(event.target.value)}
@@ -705,6 +756,7 @@ export function PlanPlaceWorkspace({
                       ))}
                     </select>
                   </label>
+                  {/* Nút đăng bình luận */}
                   <Button type="submit" disabled={pending || !comment.trim()}>
                     {t.postComment}
                   </Button>

@@ -21,8 +21,8 @@ describe("TripTabs", () => {
     render(<TripTabs items={items} activeValue="plan" />);
 
     const scroller = screen.getByTestId("trip-tabs-scroller");
-    expect(scroller).toHaveClass("overflow-x-auto", "max-sm:[scrollbar-width:none]");
-    expect(scroller.className).toContain("[mask-image:linear-gradient(");
+    expect(scroller).toHaveClass("overflow-x-auto", "max-sm:scrollbar-none");
+    expect(scroller.className).toContain("mask-[linear-gradient(");
     expect(screen.getByRole("navigation", { name: "Trip sections" })).toContainElement(scroller);
   });
 

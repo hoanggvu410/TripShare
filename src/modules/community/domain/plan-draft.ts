@@ -72,6 +72,7 @@ export type PlanDraftBudgetScope = keyof typeof PLAN_DRAFT_BUDGET_RANGES_VND;
 export const PLAN_DRAFT_HOME_COUNTRY = "VN";
 
 /** Domestic unless a chosen suggestion says the destination is in another country (A-D6). */
+/** Xác định chuyến đi trong nước hay nước ngoài để ước tính ngân sách. */
 export function planDraftBudgetScope(countryCode: string | null | undefined): PlanDraftBudgetScope {
   return countryCode && countryCode !== PLAN_DRAFT_HOME_COUNTRY ? "international" : "domestic";
 }
@@ -177,6 +178,7 @@ export const aiPlanDraftSchema = z.strictObject({
 export type AiPlanDraft = z.output<typeof aiPlanDraftSchema>;
 
 /** JSON Schema for `response_format: json_schema`, without the `$schema` dialect key. */
+/** Tạo JSON Schema yêu cầu AI trả đúng cấu trúc. */
 export function aiPlanDraftJsonSchema(): Record<string, unknown> {
   const schema = { ...(z.toJSONSchema(aiPlanDraftSchema) as Record<string, unknown>) };
   delete schema.$schema;
@@ -212,6 +214,7 @@ export type AiPlanDraftParseResult =
   { ok: true; draft: NormalizedAiPlanDraft } | { ok: false; issue: string };
 
 /** Cuts to at most `max` UTF-16 units without leaving a lone high surrogate. */
+/** Cắt chuỗi theo độ dài tối đa mà không làm hỏng ký tự. */
 function truncate(value: string, max: number): string {
   if (value.length <= max) return value;
   let cut = value.slice(0, max);
@@ -220,11 +223,13 @@ function truncate(value: string, max: number): string {
   return cut.trimEnd();
 }
 
+/** Gộp khoảng trắng thừa rồi cắt chuỗi. */
 function clean(value: string, max: number): string {
   return truncate(value.replace(/\s+/g, " ").trim(), max);
 }
 
 /** Accepts "8:30" or "08:30"; anything else becomes null. */
+/** Chuẩn hóa giờ bắt đầu về dạng HH:MM. */
 export function normalizeStartTime(value: string | null): string | null {
   const match = value?.trim().match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return null;
@@ -235,10 +240,12 @@ export function normalizeStartTime(value: string | null): string | null {
 }
 
 /** zod already rejects NaN and Infinity, so only rounding and clamping remain. */
+/** Làm tròn và giới hạn thời lượng. */
 function normalizeDuration(value: number): number {
   return Math.min(DURATION_MAX, Math.max(DURATION_MIN, Math.round(value)));
 }
 
+/** Lấy mô tả lỗi kiểm tra dữ liệu đầu tiên. */
 function firstIssue(error: z.ZodError): string {
   const issue = error.issues[0];
   if (!issue) return "Invalid JSON shape.";
@@ -251,6 +258,7 @@ function firstIssue(error: z.ZodError): string {
  * could fix are failures (wrong shape, wrong day count, a day without stops); length, time and
  * duration problems are repaired in place. Days are renumbered by position.
  */
+/** Kiểm tra và chuẩn hóa bản nháp do AI trả về. */
 export function parseAiPlanDraft(
   value: unknown,
   request: PlanDraftRequest,
@@ -352,11 +360,13 @@ export const DEFAULT_REGION_RADIUS: RegionRadiusConfig = {
 
 const EARTH_RADIUS_KM = 6_371;
 
+/** Đổi độ sang radian. */
 function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
 /** Great-circle (haversine) distance in kilometres. */
+/** Tính khoảng cách giữa hai tọa độ theo km. */
 export function distanceKm(from: GeoPoint, to: GeoPoint): number {
   const dLat = toRadians(to.latitude - from.latitude);
   const dLon = toRadians(to.longitude - from.longitude);
@@ -367,6 +377,7 @@ export function distanceKm(from: GeoPoint, to: GeoPoint): number {
 }
 
 /** Half the extent's diagonal plus a buffer, clamped to [floor, ceiling]; floor without extent. */
+/** Tính bán kính vùng hợp lệ quanh điểm đến. */
 export function regionRadiusKm(
   extent: GeoExtent | null,
   config: RegionRadiusConfig = DEFAULT_REGION_RADIUS,
@@ -413,11 +424,13 @@ export interface BuildPlanDraftResult {
   keptItemCount: number;
 }
 
+/** Tạo ghi chú cho một hoạt động (lý do và thời lượng). */
 function itemNotes(item: NormalizedAiItem): string {
   const duration = `Khoảng ${item.durationMinutes} phút.`;
   return truncate(item.reason ? `${item.reason} ${duration}` : duration, ITEM_NOTES_MAX);
 }
 
+/** Gộp tóm tắt và mẹo của AI thành ghi chú chuyến đi. */
 function tripNotes(ai: NormalizedAiPlanDraft): string | undefined {
   const parts = [ai.summary, ...ai.tips.map((tip) => `• ${tip}`)].filter(Boolean);
   const notes = truncate(parts.join("\n"), TRIP_NOTES_MAX);
@@ -429,6 +442,7 @@ function tripNotes(ai: NormalizedAiPlanDraft): string | undefined {
  * were not found or lie outside the destination's radius, merges repeated places into one key,
  * and numbers places `place_1..N` and items 0..n-1 per day.
  */
+/** Dựng bản nháp lịch trình từ kết quả AI và tọa độ tìm được. */
 export function buildPlanDraft(input: BuildPlanDraftInput): BuildPlanDraftResult {
   const { request, destination, ai, geocodes } = input;
   const radiusKm = regionRadiusKm(destination.extent, input.radius);
@@ -507,6 +521,7 @@ export function buildPlanDraft(input: BuildPlanDraftInput): BuildPlanDraftResult
  * False only when no stop survived. Plan 35 F-D5 removed the half-of-the-stops floor of plan 29
  * §5.4: a draft with any stop is shown, with the stops that were dropped listed beside it.
  */
+/** Bản nháp dùng được khi còn ít nhất một điểm dừng. */
 export function isPlanDraftUsable(result: Pick<BuildPlanDraftResult, "keptItemCount">): boolean {
   return result.keptItemCount > 0;
 }
@@ -516,6 +531,7 @@ export function isPlanDraftUsable(result: Pick<BuildPlanDraftResult, "keptItemCo
 
 export const planDraftSnapshotSchema = publicPlanSnapshotV1Schema.superRefine(
   (snapshot, context) => {
+    /** Thêm một lỗi kiểm tra vào danh sách lỗi. */
     const issue = (message: string, path: (string | number)[] = []) =>
       context.addIssue({ code: "custom", message, path });
 

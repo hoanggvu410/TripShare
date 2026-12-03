@@ -27,6 +27,7 @@ export interface PlanDocumentSnapshot {
   days: PlanDay[];
 }
 
+/** Kiểm tra snapshot lịch trình đúng định dạng chuẩn. */
 function assertCanonicalSnapshot(snapshot: PlanDocumentSnapshot): void {
   if (snapshot.schemaVersion !== PLAN_SCHEMA_VERSION) throw new Error("Unsupported Plan schema.");
   const dayIds = new Set<string>();
@@ -50,6 +51,7 @@ function assertCanonicalSnapshot(snapshot: PlanDocumentSnapshot): void {
   });
 }
 
+/** Đổi snapshot lịch trình thành tài liệu Yjs. */
 function snapshotToDocument(snapshot: PlanDocumentSnapshot): Y.Doc {
   assertCanonicalSnapshot(snapshot);
   const document = new Y.Doc();
@@ -84,14 +86,17 @@ function snapshotToDocument(snapshot: PlanDocumentSnapshot): Y.Doc {
   return document;
 }
 
+/** Tạo tài liệu lịch trình rỗng. */
 export function createEmptyPlanDocument(): Uint8Array {
   return encodePlanDocument({ schemaVersion: PLAN_SCHEMA_VERSION, days: [] });
 }
 
+/** Mã hóa snapshot lịch trình thành dạng nhị phân. */
 export function encodePlanDocument(snapshot: PlanDocumentSnapshot): Uint8Array {
   return Y.encodeStateAsUpdate(snapshotToDocument(snapshot));
 }
 
+/** Giải mã nhị phân thành tài liệu Yjs. */
 export function decodePlanDocument(state: Uint8Array): Y.Doc {
   const document = new Y.Doc();
   Y.applyUpdate(document, state);
@@ -102,6 +107,7 @@ export function decodePlanDocument(state: Uint8Array): Y.Doc {
   return document;
 }
 
+/** Giải mã nhị phân thành snapshot lịch trình. */
 export function decodePlanSnapshot(state: Uint8Array): PlanDocumentSnapshot {
   const root = decodePlanDocument(state).getMap("root");
   const days = root.get("days") as Y.Array<Y.Map<unknown>>;

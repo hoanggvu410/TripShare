@@ -25,6 +25,7 @@ export interface ItineraryItemProps extends React.HTMLAttributes<HTMLDivElement>
   locale?: Locale;
 }
 
+/** Một dòng hoạt động trong lịch trình. */
 export function ItineraryItem({
   time,
   period,
@@ -57,6 +58,7 @@ export function ItineraryItem({
     >
       <div className="flex items-center gap-2">
         {canDrag && !readOnly ? (
+          /* Nút kéo để đổi thứ tự */
           <button
             type="button"
             className="cursor-grab rounded-control p-1 text-muted-foreground outline-none hover:bg-surface-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
@@ -84,6 +86,7 @@ export function ItineraryItem({
         {note ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{note}</p> : null}
       </div>
 
+      {/* Nút thao tác khác */}
       <Button
         variant="ghost"
         size="icon-sm"

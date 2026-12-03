@@ -7,6 +7,7 @@ export const ADDRESS_MAX_LENGTH = 500;
 export const CATEGORY_MAX_LENGTH = 80;
 
 /** Cuts to at most `max` UTF-16 units without leaving a lone high surrogate. */
+/** Cắt chuỗi theo độ dài tối đa. */
 export function truncate(value: string, max: number): string {
   if (value.length <= max) return value;
   let cut = value.slice(0, max);
@@ -15,11 +16,13 @@ export function truncate(value: string, max: number): string {
   return cut.trimEnd();
 }
 
+/** So sánh chữ không phân biệt hoa thường. */
 export function sameText(left: string, right: string): boolean {
   return left.toLocaleLowerCase() === right.toLocaleLowerCase();
 }
 
 /** Joins the non-empty parts that differ from `name` and from each other; null when none. */
+/** Ghép địa chỉ, bỏ phần trùng. */
 export function joinAddress(parts: ReadonlyArray<string | undefined>, name: string): string | null {
   const kept: string[] = [];
   for (const part of parts) {
@@ -30,6 +33,7 @@ export function joinAddress(parts: ReadonlyArray<string | undefined>, name: stri
   return kept.length > 0 ? truncate(kept.join(", "), ADDRESS_MAX_LENGTH) : null;
 }
 
+/** Kiểm tra tọa độ hợp lệ. */
 export function isValidCoordinate(latitude: number, longitude: number): boolean {
   return (
     Number.isFinite(latitude) &&
@@ -42,10 +46,12 @@ export function isValidCoordinate(latitude: number, longitude: number): boolean 
 }
 
 /** Great-circle distance in km (haversine). */
+/** Tính khoảng cách hai tọa độ theo km. */
 export function distanceBetweenKm(
   a: { latitude: number; longitude: number },
   b: { latitude: number; longitude: number },
 ): number {
+  /** Đổi độ sang radian. */
   const rad = (degrees: number) => (degrees * Math.PI) / 180;
   const dLat = rad(b.latitude - a.latitude);
   const dLon = rad(b.longitude - a.longitude);

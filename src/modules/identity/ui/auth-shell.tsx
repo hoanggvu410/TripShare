@@ -43,6 +43,7 @@ const ACCOUNT_FRAME = "h-[min(50rem,calc(100dvh-2rem))] grid-rows-[minmax(0,1fr)
  * The sign-in "boarding pass" (UI-02): a blue stub with the brand on the left, the form on the
  * right. Used by the full auth pages and by the landing page's sign-in popup.
  */
+/** Khung vé chứa form đăng nhập, đăng ký. */
 export function AuthTicket({
   heading,
   description,
@@ -75,6 +76,7 @@ export function AuthTicket({
       >
         {showBrand ? <AuthBrand /> : null}
         {switcher}
+        {/* Phần đầu vé đăng nhập */}
         <header className="pr-10">
           {heading}
           {typeof description === "string" ? (
@@ -106,6 +108,7 @@ interface AuthShellProps {
   stub?: AuthStub;
 }
 
+/** Bố cục trang xác thực. */
 export function AuthShell({
   title,
   description,

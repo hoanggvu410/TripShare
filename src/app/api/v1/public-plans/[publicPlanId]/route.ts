@@ -6,6 +6,7 @@ import { getPublicPlan } from "@/modules/community/server";
 
 type Context = { params: Promise<{ publicPlanId: string }> };
 
+/** API GET /api/v1/public-plans/[publicPlanId]: lấy chi tiết một plan công khai. */
 export async function GET(_request: Request, context: Context) {
   try {
     const { publicPlanId } = await context.params;

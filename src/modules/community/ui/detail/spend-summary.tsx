@@ -5,6 +5,7 @@ import { SpendTierBadge } from "@/modules/community/ui/spend-tier-badge";
 import type { Locale } from "@/shared/i18n/locales";
 
 /** The cost block of a public plan: the per-person-per-day figure first, the group total under it. */
+/** Khối Chi phí chuyến đi trên trang plan. */
 export function SpendSummary({
   spend,
   sample,
@@ -17,6 +18,7 @@ export function SpendSummary({
 }) {
   const t = detailMessages[locale].spend;
   return (
+    /* Khối chi phí chuyến đi */
     <section
       aria-label={t.title}
       className="mt-5 max-w-md rounded-card border border-dashed border-border-strong bg-surface p-4"

@@ -58,11 +58,13 @@ const newTripClasses = buttonVariants({ variant: "primary" });
  * (hint cookie first, then the session). Signed out gets a labelled "Sign in" button, not just an
  * anonymous icon; a signed-in visitor keeps the neutral account icon.
  */
+/** Khu vực tài khoản cho khách chưa đăng nhập. */
 function GuestAccount({ accountHref, signInHref }: { accountHref: string; signInHref: string }) {
   const t = useMessages(layoutMessages).nav;
   const viewer = useViewer();
   if (viewer.signedIn) {
     return (
+      /* Link tài khoản */
       <Link
         href={accountHref}
         aria-label={t.account}
@@ -73,6 +75,7 @@ function GuestAccount({ accountHref, signInHref }: { accountHref: string; signIn
     );
   }
   return (
+    /* Link Đăng nhập */
     <Link href={signInHref} className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}>
       {t.signIn}
     </Link>
@@ -80,6 +83,7 @@ function GuestAccount({ accountHref, signInHref }: { accountHref: string; signIn
 }
 
 /** The mobile menu's account row: "Sign in" for a visitor who is not signed in. */
+/** Link tài khoản trong menu di động. */
 function SheetAccountLink({
   accountHref,
   signInHref,
@@ -93,12 +97,14 @@ function SheetAccountLink({
   const viewer = useViewer();
   const known = signedIn || viewer.signedIn;
   return (
+    /* Nút Đăng nhập hoặc tài khoản */
     <Button asChild variant="secondary" className="justify-start">
       <Link href={known ? accountHref : signInHref}>{known ? t.account : t.signIn}</Link>
     </Button>
   );
 }
 
+/** Thanh điều hướng chính của ứng dụng. */
 export function GlobalNavbar({
   activeHref,
   newTripHref,
@@ -129,6 +135,7 @@ export function GlobalNavbar({
   // Language lives in Settings (profile) for signed-in people; a visitor has no profile page.
   const showLanguage = !user && !viewer.signedIn;
 
+  /** Kiểm tra mục menu đang được chọn. */
   const isActive = ({ href, activeMatch = "prefix" }: GlobalNavItem) => {
     if (activeMatch === "none" || onExpenses) return false;
     const path =
@@ -139,7 +146,9 @@ export function GlobalNavbar({
     return path === href || (href !== "/" && path.startsWith(`${href}/`));
   };
 
+  /** Một link trong menu. */
   const navLink = (item: GlobalNavItem, mobile = false) => (
+    /* Link trong menu chính */
     <Link
       key={item.href}
       href={item.href}
@@ -159,8 +168,10 @@ export function GlobalNavbar({
     </Link>
   );
 
+  /** Khu vực tài khoản trên thanh điều hướng. */
   const account = (mobile = false) =>
     !accountHref ? null : user ? (
+      /* Link mở hồ sơ */
       <Link
         href={accountHref}
         aria-label={t.openProfile({ name: user.name })}
@@ -178,17 +189,21 @@ export function GlobalNavbar({
     );
 
   return (
+    /* Thanh điều hướng trên cùng */
     <header className={cn("sticky top-0 z-40 bg-background py-4", className)} {...props}>
       <PageContainer>
         <div className="relative flex min-h-12 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <Brand locale={locale} />
 
           <div className="hidden items-center gap-2 lg:flex">
+            {/* Menu chính (máy tính) */}
             <nav aria-label={t.main} className="flex items-center gap-1">
               {navigation.map((item) => navLink(item))}
+              {/* Nút Chi phí */}
               <ExpenseTripPicker current={onExpenses} />
             </nav>
             {resolvedNewTripHref ? (
+              /* Link Tạo chuyến đi mới */
               <Link href={resolvedNewTripHref} className={cn(newTripClasses, "ml-3")}>
                 <Plus aria-hidden="true" />
                 {t.newTrip}
@@ -203,8 +218,10 @@ export function GlobalNavbar({
 
           <div className="flex items-center gap-2 lg:hidden">
             {account(true)}
+            {/* Menu trượt trên điện thoại */}
             <Sheet>
               <SheetTrigger asChild>
+                {/* Nút mở menu */}
                 <Button variant="ghost" size="icon" aria-label={t.openMenu}>
                   <Menu aria-hidden="true" />
                 </Button>
@@ -214,10 +231,13 @@ export function GlobalNavbar({
                   <SheetTitle>{t.sheetTitle}</SheetTitle>
                   <SheetDescription className="sr-only">{t.sheetDescription}</SheetDescription>
                 </SheetHeader>
+                {/* Menu trên điện thoại */}
                 <nav aria-label={t.mobile} className="flex flex-col gap-2 overflow-y-auto">
                   {navigation.map((item) => navLink(item, true))}
+                  {/* Mục Chi phí */}
                   <ExpenseTripPicker variant="inline" current={onExpenses} />
                   {resolvedNewTripHref ? (
+                    /* Link Tạo chuyến đi mới */
                     <Link
                       href={resolvedNewTripHref}
                       className={cn(newTripClasses, "mt-2 justify-start")}
@@ -227,6 +247,7 @@ export function GlobalNavbar({
                     </Link>
                   ) : null}
                   {accountHref ? (
+                    /* Link tài khoản */
                     <SheetAccountLink
                       accountHref={accountHref}
                       signInHref={signInHref}
@@ -243,6 +264,7 @@ export function GlobalNavbar({
                     >
                       <span lang="en">Language</span> / <span lang="vi">Ngôn ngữ</span>
                     </span>
+                    {/* Ô chọn ngôn ngữ */}
                     <LocaleSelect size="compact" />
                   </div>
                 ) : null}
@@ -259,6 +281,7 @@ export function GlobalNavbar({
  * Plan 36 G2: the navbar of a static page, which cannot read the session on the server. The
  * account button shows the generic icon until the browser knows who is viewing, then the avatar.
  */
+/** Thanh điều hướng cho trang tĩnh, đọc người dùng ở trình duyệt. */
 export function StaticPageNavbar(props: Omit<GlobalNavbarProps, "user">) {
   const viewer = useViewer();
   const user = viewer.user

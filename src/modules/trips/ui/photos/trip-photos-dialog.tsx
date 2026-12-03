@@ -50,10 +50,12 @@ interface UploadRow {
   message?: string;
 }
 
+/** Đánh lại vị trí các ảnh. */
 const renumber = (photos: TripPhotoDto[]) =>
   photos.map((photo, position) => ({ ...photo, position }));
 
 /** The owner's photo manager (plan 33 §4.5): add, make first, edit the caption, delete. */
+/** Hộp thoại quản lý ảnh chuyến đi. */
 export function TripPhotosDialog({
   tripId,
   open,
@@ -83,9 +85,11 @@ export function TripPhotosDialog({
   const full = photos.length >= TRIP_PHOTO_MAX_COUNT;
   const busy = adding || workingId !== null;
 
+  /** Cập nhật một dòng đang tải lên. */
   const patchRow = (id: number, patch: Partial<UploadRow>) =>
     setUploads((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
 
+  /** Thêm các file được chọn và tải lên. */
   async function addFiles(fileList: FileList | null) {
     const files = Array.from(fileList ?? []);
     if (inputRef.current) inputRef.current.value = "";
@@ -134,6 +138,7 @@ export function TripPhotosDialog({
     }
   }
 
+  /** Đưa một ảnh lên đầu. */
   async function makeFirst(photo: TripPhotoDto) {
     if (busy) return;
     const previous = photos;
@@ -156,6 +161,7 @@ export function TripPhotosDialog({
     }
   }
 
+  /** Lưu chú thích ảnh. */
   async function saveCaption(photo: TripPhotoDto) {
     if (busy) return;
     setWorkingId(photo.id);
@@ -171,6 +177,7 @@ export function TripPhotosDialog({
     }
   }
 
+  /** Xóa một ảnh. */
   async function remove(photo: TripPhotoDto) {
     if (busy) return;
     setWorkingId(photo.id);
@@ -187,6 +194,7 @@ export function TripPhotosDialog({
   }
 
   return (
+    /* Hộp thoại quản lý ảnh */
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto overscroll-contain"
@@ -204,6 +212,7 @@ export function TripPhotosDialog({
         <div className="grid gap-2">
           <div className="flex flex-wrap items-center gap-3">
             {uploadsEnabled ? (
+              /* Nút Thêm ảnh */
               <Button
                 type="button"
                 variant="secondary"
@@ -217,6 +226,7 @@ export function TripPhotosDialog({
             <span className="text-sm font-semibold tabular-nums text-muted-foreground">
               {photos.length} / {TRIP_PHOTO_MAX_COUNT}
             </span>
+            {/* Ô chọn file ảnh */}
             <input
               ref={inputRef}
               type="file"
@@ -291,6 +301,7 @@ export function TripPhotosDialog({
                   </div>
 
                   {editing ? (
+                    /* Form sửa chú thích ảnh */
                     <form
                       className="grid gap-1.5"
                       onSubmit={(event) => {
@@ -298,6 +309,7 @@ export function TripPhotosDialog({
                         void saveCaption(photo);
                       }}
                     >
+                      {/* Ô nhập chú thích */}
                       <Input
                         aria-label={t.captionOf(number)}
                         value={draft}
@@ -306,9 +318,11 @@ export function TripPhotosDialog({
                         autoFocus
                       />
                       <div className="flex gap-1.5">
+                        {/* Nút Lưu chú thích */}
                         <Button type="submit" size="sm" disabled={working}>
                           {t.save}
                         </Button>
+                        {/* Nút Hủy */}
                         <Button
                           type="button"
                           size="sm"
@@ -331,6 +345,7 @@ export function TripPhotosDialog({
                     <div role="group" aria-label={t.confirmLabel(number)} className="grid gap-1.5">
                       <p className="text-xs leading-5">{t.confirmText}</p>
                       <div className="flex gap-1.5">
+                        {/* Nút xác nhận xóa ảnh */}
                         <Button
                           type="button"
                           size="sm"
@@ -340,6 +355,7 @@ export function TripPhotosDialog({
                         >
                           {t.delete}
                         </Button>
+                        {/* Nút Hủy xóa */}
                         <Button
                           type="button"
                           size="sm"
@@ -353,6 +369,7 @@ export function TripPhotosDialog({
                   ) : !editing ? (
                     <div className="flex flex-wrap gap-1">
                       {index > 0 ? (
+                        /* Nút đưa ảnh lên đầu */
                         <Button
                           type="button"
                           size="sm"
@@ -365,6 +382,7 @@ export function TripPhotosDialog({
                           {t.makeFirst}
                         </Button>
                       ) : null}
+                      {/* Nút sửa chú thích */}
                       <Button
                         type="button"
                         size="sm"
@@ -379,6 +397,7 @@ export function TripPhotosDialog({
                         <Pencil aria-hidden="true" />
                         {t.caption}
                       </Button>
+                      {/* Nút xóa ảnh */}
                       <Button
                         type="button"
                         size="sm"

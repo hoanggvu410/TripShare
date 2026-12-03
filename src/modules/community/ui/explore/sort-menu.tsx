@@ -25,6 +25,7 @@ export interface SortMenuProps {
  * Filter icon on Explore: shows the current ordering and opens a small menu to change it
  * (Wave B follow-up). WAI-ARIA menu button; the options are links, so the choice stays in the URL.
  */
+/** Menu chọn cách sắp xếp. */
 export function SortMenu({ sort, hrefs, className }: SortMenuProps) {
   const {
     open,
@@ -42,6 +43,7 @@ export function SortMenu({ sort, hrefs, className }: SortMenuProps) {
 
   return (
     <div className={cn("relative", className)}>
+      {/* Nút Sắp xếp */}
       <button
         ref={buttonRef}
         type="button"
@@ -63,9 +65,10 @@ export function SortMenu({ sort, hrefs, className }: SortMenuProps) {
           role="menu"
           aria-label={t.menu}
           onKeyDown={onMenuKeyDown}
-          className="absolute right-0 top-12 z-20 min-w-44 overflow-hidden rounded-[0.875rem] bg-surface p-1.5 text-[0.9375rem] shadow-elevated"
+          className="absolute right-0 top-12 z-20 min-w-44 overflow-hidden rounded-control bg-surface p-1.5 text-[0.9375rem] shadow-elevated"
         >
           {OPTIONS.map((option) => (
+            /* Một cách sắp xếp */
             <Link
               key={option}
               href={hrefs[option]}

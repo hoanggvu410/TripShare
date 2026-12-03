@@ -22,6 +22,7 @@ const legacySeedNames = new Map([
   [tripIds[2], new Set(["Singapore City Highlights"])],
 ]);
 
+/** Chặn script nếu database không phải database phát triển. */
 function requireDevelopmentDatabase(value) {
   let url;
 
@@ -232,18 +233,21 @@ const trips = [
   },
 ];
 
+/** Tạo id cố định cho dữ liệu demo để chạy lại không bị trùng. */
 function deterministicId(kind, tripIndex, itemIndex, nestedIndex) {
   return ["ui-r6", kind, tripIndex + 1, itemIndex + 1, nestedIndex == null ? null : nestedIndex + 1]
     .filter(Boolean)
     .join("-");
 }
 
+/** Cộng thêm số ngày vào một ngày dạng YYYY-MM-DD. */
 function addCalendarDays(calendarDate, offset) {
   const [year, month, day] = calendarDate.split("-").map(Number);
   const result = new Date(Date.UTC(year, month - 1, day + offset));
   return result.toISOString().slice(0, 10);
 }
 
+/** Mã hóa lịch trình demo thành tài liệu Yjs. */
 function encodeTripPlan(trip, tripIndex, placeIds) {
   const document = new Y.Doc();
   const root = document.getMap("root");
@@ -278,6 +282,7 @@ function encodeTripPlan(trip, tripIndex, placeIds) {
   return Buffer.from(Y.encodeStateAsUpdate(document));
 }
 
+/** Chọn các người dùng thật đang hoạt động để làm thành viên demo. */
 async function selectDemoUsers(client) {
   const result = await client.query(`
     SELECT id, name, email
@@ -301,6 +306,7 @@ async function selectDemoUsers(client) {
   return result.rows;
 }
 
+/** Kiểm tra id demo không đè lên chuyến đi của người khác. */
 async function verifyCollisions(client, ownerId) {
   const result = await client.query(
     `SELECT id, name, description, "createdBy" FROM "Trip" WHERE id = ANY($1::text[]) ORDER BY id`,
@@ -319,6 +325,7 @@ async function verifyCollisions(client, ownerId) {
   return result.rows.length;
 }
 
+/** Chèn một chuyến đi demo cùng dữ liệu liên quan vào database. */
 async function insertTrip(client, trip, tripIndex, users) {
   await client.query(
     `INSERT INTO "Trip" (id, name, description, destination, "startDate", "endDate", currency, "planMode", "createdBy", "createdAt", "updatedAt")
@@ -424,6 +431,7 @@ async function insertTrip(client, trip, tripIndex, users) {
   }
 }
 
+/** In thống kê dữ liệu demo đã tạo. */
 async function summarize(client) {
   const result = await client.query(
     `SELECT

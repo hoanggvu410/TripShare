@@ -30,6 +30,7 @@ type AddState =
 
 const TRIP_LABEL_MAX = 24;
 
+/** Rút gọn tên chuyến đi quá dài. */
 function shortTripName(name: string): string {
   return name.length > TRIP_LABEL_MAX ? `${name.slice(0, TRIP_LABEL_MAX)}…` : name;
 }
@@ -38,14 +39,17 @@ function shortTripName(name: string): string {
  * A place the assistant mentioned (plan 32 §4.5): map link, and with a picked trip either "Add to
  * {trip}" (posts to the existing places route), "Already in this trip" or a view-only note.
  */
+/** Thẻ địa điểm do trợ lý gợi ý. */
 export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
   const t = useMessages(assistantMessages).card;
   const [add, setAdd] = React.useState<AddState>({ status: "idle" });
 
+  /** Thêm địa điểm gợi ý vào chuyến đi. */
   async function addToTrip() {
     if (!trip || add.status === "adding") return;
     setAdd({ status: "adding" });
     try {
+      // Gọi API POST /api/v1/trips/{tripId}/places: thêm địa điểm gợi ý.
       const response = await fetch(`/api/v1/trips/${encodeURIComponent(trip.id)}/places`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -79,6 +83,7 @@ export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
         {place.address ? (
           <p className="text-[0.8125rem] leading-snug text-muted-foreground">{place.address}</p>
         ) : null}
+        {/* Link mở địa điểm trên bản đồ */}
         <a
           href={place.mapUrl}
           target="_blank"
@@ -103,6 +108,7 @@ export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
                   <Check aria-hidden="true" className="size-3.5 text-primary" />
                   {t.added}
                 </span>
+                {/* Link mở Kế hoạch của chuyến đi */}
                 <Link
                   href={`/trips/${encodeURIComponent(trip.id)}/plan`}
                   className="text-primary underline-offset-4 hover:underline"
@@ -112,6 +118,7 @@ export function AssistantPlaceCard({ place, trip }: AssistantPlaceCardProps) {
               </p>
             ) : trip.canEdit ? (
               <div className="space-y-1.5">
+                {/* Nút thêm địa điểm vào chuyến đi */}
                 <Button
                   type="button"
                   size="sm"

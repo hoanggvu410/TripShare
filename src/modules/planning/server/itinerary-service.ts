@@ -7,6 +7,7 @@ import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { requirePlanAccess } from "@/modules/planning/server/plan-access";
 
+/** Kiểm tra ngày của lịch trình nằm trong chuyến đi. */
 export function validateItineraryDate(date: Date, startDate: Date, endDate: Date): void {
   if (!isItineraryDateInRange(date, startDate, endDate)) {
     throw new AppError({
@@ -17,6 +18,7 @@ export function validateItineraryDate(date: Date, startDate: Date, endDate: Date
   }
 }
 
+/** Lấy lịch trình đã lưu trong database. */
 export async function getMaterializedItinerary(
   userId: string,
   tripId: string,

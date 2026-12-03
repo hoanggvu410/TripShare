@@ -38,10 +38,12 @@ interface ErrorBody {
 
 const COUNTER_WARNING_FROM = 900;
 
+/** Đọc JSON từ phản hồi, lỗi thì trả null. */
 async function readJson<T>(response: Response): Promise<(T & ErrorBody) | null> {
   return (await response.json().catch(() => null)) as (T & ErrorBody) | null;
 }
 
+/** Phần bình luận của plan công khai. */
 export function CommentsSection({
   publicPlanId,
   initialPage,
@@ -52,6 +54,7 @@ export function CommentsSection({
   const base = `/api/v1/public-plans/${encodeURIComponent(publicPlanId)}/comments`;
   const locale = useLocale();
   const t = engagementMessages[locale].comments;
+  /** Lấy thông báo lỗi theo ngôn ngữ. */
   const errorText = (body: ErrorBody | null, fallback: string) =>
     apiErrorMessage(locale, body?.error?.code, body?.error?.message ?? fallback);
   const [items, setItems] = React.useState(initialPage.items);
@@ -71,12 +74,14 @@ export function CommentsSection({
 
   const trimmedLength = content.trim().length;
 
+  /** Gửi bình luận mới. */
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (posting || trimmedLength === 0) return;
     setPosting(true);
     setPostError(null);
     try {
+      // Gọi API POST /api/v1/public-plans/{id}/comments: đăng bình luận.
       const response = await fetch(base, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -97,11 +102,13 @@ export function CommentsSection({
     }
   }
 
+  /** Tải thêm bình luận. */
   async function loadMore() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     setLoadError(null);
     try {
+      // Gọi API GET /api/v1/public-plans/{id}/comments: tải thêm bình luận.
       const response = await fetch(`${base}?cursor=${encodeURIComponent(nextCursor)}`);
       const body = await readJson<PublicCommentListDto>(response);
       if (!response.ok || !body?.items) {
@@ -117,11 +124,13 @@ export function CommentsSection({
     }
   }
 
+  /** Xác nhận xóa bình luận. */
   async function confirmDelete() {
     const target = pendingDelete;
     if (!target || deleting) return;
     setDeleting(true);
     try {
+      // Gọi API DELETE /api/v1/public-plans/{id}/comments/{commentId}: xóa bình luận.
       const response = await fetch(`${base}/${encodeURIComponent(target.id)}`, {
         method: "DELETE",
       });
@@ -142,6 +151,7 @@ export function CommentsSection({
   }
 
   return (
+    /* Khối bình luận */
     <section aria-labelledby="comments-heading" className="mt-14 max-w-3xl">
       <h2
         ref={headingRef}
@@ -153,10 +163,12 @@ export function CommentsSection({
       </h2>
 
       {viewer ? (
+        /* Form viết bình luận */
         <form onSubmit={submit} className="mt-5" noValidate>
           <label htmlFor={textareaId} className="sr-only">
             {t.add}
           </label>
+          {/* Ô nhập bình luận */}
           <textarea
             id={textareaId}
             name="content"
@@ -187,6 +199,7 @@ export function CommentsSection({
               {postError}
             </p>
           ) : null}
+          {/* Nút đăng bình luận */}
           <Button
             type="submit"
             className="mt-3 w-full sm:w-auto"
@@ -198,7 +211,7 @@ export function CommentsSection({
         </form>
       ) : (
         <p className="mt-5 text-secondary-foreground">
-          {t.signInPrompt}{" "}
+          {t.signInPrompt} {/* Link đăng nhập để bình luận */}
           <Link
             href={signInHref}
             className="font-bold text-primary underline-offset-4 hover:underline"
@@ -236,11 +249,12 @@ export function CommentsSection({
                     className="text-[0.8125rem] text-muted-foreground"
                   />
                 </div>
-                <p className="mt-1 whitespace-pre-wrap break-words leading-7 text-secondary-foreground">
+                <p className="mt-1 whitespace-pre-wrap wrap-break-word leading-7 text-secondary-foreground">
                   {comment.content}
                 </p>
               </div>
               {comment.canDelete ? (
+                /* Nút xóa bình luận */
                 <Button
                   type="button"
                   variant="ghost"
@@ -263,6 +277,7 @@ export function CommentsSection({
               {loadError}
             </p>
           ) : null}
+          {/* Nút tải thêm bình luận */}
           <Button
             type="button"
             variant="secondary"
@@ -275,6 +290,7 @@ export function CommentsSection({
         </div>
       ) : null}
 
+      {/* Hộp thoại xác nhận xóa bình luận */}
       <Dialog
         open={pendingDelete !== null}
         onOpenChange={(open) => {
@@ -295,6 +311,7 @@ export function CommentsSection({
             <DialogDescription>{t.confirmBody}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
+            {/* Nút Hủy */}
             <Button
               type="button"
               variant="secondary"
@@ -303,6 +320,7 @@ export function CommentsSection({
             >
               {t.cancel}
             </Button>
+            {/* Nút xác nhận xóa */}
             <Button type="button" variant="destructive" onClick={confirmDelete} disabled={deleting}>
               {deleting ? t.deleting : t.confirm}
             </Button>

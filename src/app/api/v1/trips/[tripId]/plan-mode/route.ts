@@ -11,6 +11,7 @@ import { updateTripPlanMode } from "@/modules/trips/server";
 // Vercel Hobby maximum with Fluid compute (also its default); a lower value would cut it short.
 export const maxDuration = 300;
 
+/** API PATCH /api/v1/trips/[tripId]/plan-mode: đổi chế độ lập kế hoạch của chuyến đi. */
 export async function PATCH(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {
     assertSameOrigin(request);

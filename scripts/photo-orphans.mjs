@@ -26,6 +26,7 @@ export const DEFAULT_GRACE_MINUTES = 15;
  * Blobs with no row, oldest first. `blobs` are `{ pathname, uploadedAt }` from Blob `list()`;
  * `rowKeys` are the TripPhoto.storageKey values. Pure.
  */
+/** Tìm ảnh trên Blob không còn dòng nào trong database trỏ tới (ảnh mồ côi). */
 export function findOrphans(
   blobs,
   rowKeys,
@@ -41,6 +42,7 @@ export function findOrphans(
 }
 
 /** Every blob under the photo prefix, following the cursor until there is no more. */
+/** Liệt kê toàn bộ ảnh trên Blob, đi hết các trang kết quả. */
 export async function listAllPhotoBlobs(listBlobs = list) {
   const blobs = [];
   let cursor;
@@ -52,6 +54,7 @@ export async function listAllPhotoBlobs(listBlobs = list) {
   return blobs;
 }
 
+/** Lấy chuỗi kết nối database từ biến môi trường hoặc file cấu hình cục bộ. */
 function databaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   const localFile = new URL("../.env.local", import.meta.url);
@@ -59,11 +62,13 @@ function databaseUrl() {
   return undefined;
 }
 
+/** Đọc giá trị của một tham số dòng lệnh dạng --ten=giá-trị. */
 function option(name) {
   const argument = process.argv.find((value) => value.startsWith(`${name}=`));
   return argument ? argument.slice(name.length + 1) : undefined;
 }
 
+/** Chạy script dọn ảnh mồ côi, chỉ xóa khi có --delete và xác nhận. */
 async function main() {
   const doDelete = process.argv.includes("--delete");
   const confirm = option("--confirm");

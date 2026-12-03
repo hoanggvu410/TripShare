@@ -37,10 +37,12 @@ const panelHeading = "font-display text-2xl font-extrabold tracking-[-0.02em] sm
 const textLink =
   "inline-flex min-h-10 items-center gap-1.5 text-sm font-bold text-primary hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+/** Biểu tượng của loại chi phí. */
 function ExpenseCategoryGlyph({ category }: { category: string | null }) {
   return createElement(expenseCategoryIcon(category), { size: 18, "aria-hidden": true });
 }
 
+/** Tạo dòng chữ trạng thái thời gian chuyến đi (sắp đi, đang đi, đã đi). */
 function timelineCopy(
   state: TripCalendarState,
   startDate: string,
@@ -48,6 +50,7 @@ function timelineCopy(
   locale: Locale,
 ) {
   const t = tripPagesMessages[locale].overview;
+  /** Định dạng ngày theo ngôn ngữ. */
   const date = (value: string) => formatCalendarDate(value, {}, locale);
   if (state.status === "upcoming") {
     return {
@@ -73,6 +76,7 @@ function timelineCopy(
   };
 }
 
+/** Bố cục các ô tổng quan chuyến đi. */
 export function TripOverviewBento({
   trip,
   members,
@@ -98,6 +102,7 @@ export function TripOverviewBento({
   locale?: Locale;
 }) {
   const t = tripPagesMessages[locale].overview;
+  /** Định dạng số tiền theo tiền tệ của chuyến đi. */
   const money = (amount: string) => formatMoney(locale, amount, trip.currency);
   const departure = tripCalendarState(trip.startDate, trip.endDate, today);
   const timeline = timelineCopy(departure, trip.startDate, trip.endDate, locale);
@@ -136,11 +141,13 @@ export function TripOverviewBento({
         ) + 1;
 
   return (
+    /* Khối tổng quan chuyến đi */
     <section
       className="grid items-start gap-4 pt-6 sm:gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4.5fr)]"
       aria-label={t.label}
     >
       <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+        {/* Thẻ ảnh bìa và trạng thái chuyến đi */}
         <article
           className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-x-4 rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-[112px_minmax(0,1fr)_15.625rem] sm:gap-x-5"
           aria-labelledby="ov-timeline-title"
@@ -151,7 +158,7 @@ export function TripOverviewBento({
             destination={trip.destination}
             size={800}
             sizes="112px"
-            className="my-3 ml-3 h-[84px] rounded-[0.875rem] sm:my-3.5 sm:ml-3.5 sm:h-[104px]"
+            className="my-3 ml-3 h-[84px] rounded-control sm:my-3.5 sm:ml-3.5 sm:h-[104px]"
           />
           <div className="min-w-0 py-3 pr-4 sm:py-5">
             <p className="text-sm font-semibold text-muted-foreground">{timeline.detail}</p>
@@ -195,6 +202,7 @@ export function TripOverviewBento({
         </article>
 
         {photos}
+        {/* Thẻ lịch trình theo ngày */}
         <article
           className="rounded-card-lg bg-board p-5 text-board-foreground sm:p-[1.875rem]"
           aria-labelledby="ov-itinerary-title"
@@ -228,7 +236,7 @@ export function TripOverviewBento({
                       })}
                     </h3>
                     {items.length === 0 && day.notes ? (
-                      <p className="mt-2 rounded-[0.875rem] bg-board-raised px-4 py-3 text-board-muted">
+                      <p className="mt-2 rounded-control bg-board-raised px-4 py-3 text-board-muted">
                         {day.notes}
                       </p>
                     ) : null}
@@ -238,7 +246,7 @@ export function TripOverviewBento({
                         return (
                           <li
                             key={item.id}
-                            className="mt-2 grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 rounded-[0.875rem] bg-board-raised px-3.5 py-3 sm:grid-cols-[5.75rem_minmax(0,1fr)] sm:px-[1.125rem]"
+                            className="mt-2 grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 rounded-control bg-board-raised px-3.5 py-3 sm:grid-cols-[5.75rem_minmax(0,1fr)] sm:px-[1.125rem]"
                           >
                             <span
                               className={cn(
@@ -282,6 +290,7 @@ export function TripOverviewBento({
               {t.moreDays(activeDays.length - featuredDays.length)}
             </p>
           ) : null}
+          {/* Link mở Kế hoạch */}
           <Link
             href={`${routeBase}/plan`}
             className="mt-4 inline-flex min-h-10 items-center gap-1.5 font-bold text-board-foreground hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -291,17 +300,20 @@ export function TripOverviewBento({
           </Link>
         </article>
 
+        {/* Thẻ điểm đến và bản đồ */}
         <article className={panel} aria-labelledby="ov-map-title">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="ov-map-title" className={panelHeading}>
               {t.destinations}
             </h2>
+            {/* Link mở bản đồ trong Kế hoạch */}
             <Link href={`${routeBase}/plan`} className={textLink}>
               {t.openMapPlan} <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
           <div className="mt-4 h-60 overflow-hidden rounded-2xl bg-surface-muted">
             {validPlaces.length > 0 ? (
+              /* Bản đồ tổng quan */
               <TripOverviewMap places={validPlaces} routePlaceIds={routePlaceIds} />
             ) : (
               <div className="grid h-full place-items-center p-6 text-center text-muted-foreground">
@@ -341,12 +353,15 @@ export function TripOverviewBento({
         </article>
       </div>
 
+      {/* Cột tiền và thành viên */}
       <aside className="flex min-w-0 flex-col gap-4 sm:gap-6" aria-label={t.moneyGroup}>
+        {/* Thẻ chi tiêu */}
         <article className={panel} aria-labelledby="ov-spend-title">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="ov-spend-title" className={panelHeading}>
               {t.spending}
             </h2>
+            {/* Link xem tất cả khoản chi */}
             <Link href={`${routeBase}/expenses`} className={textLink}>
               {t.allExpenses} <ArrowRight size={15} aria-hidden="true" />
             </Link>
@@ -398,6 +413,7 @@ export function TripOverviewBento({
                   </li>
                 ))}
               </ul>
+              {/* Link Quyết toán */}
               <Link
                 href={`${routeBase}/expenses`}
                 className={cn(buttonVariants({ variant: "secondary" }), "mt-5 w-full")}
@@ -408,6 +424,7 @@ export function TripOverviewBento({
           )}
         </article>
 
+        {/* Thẻ khoản chi gần đây */}
         <article className={panel} aria-labelledby="ov-recent-title">
           <h2 id="ov-recent-title" className={panelHeading}>
             {t.recentExpenses}
@@ -444,11 +461,13 @@ export function TripOverviewBento({
               ))}
             </ul>
           )}
+          {/* Link xem tất cả khoản chi */}
           <Link href={`${routeBase}/expenses`} className={cn(textLink, "mt-2")}>
             {t.viewAllExpenses} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </article>
 
+        {/* Thẻ nhóm đi cùng */}
         <article className={panel} aria-labelledby="ov-people-title">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="ov-people-title" className={panelHeading}>
@@ -491,6 +510,7 @@ export function TripOverviewBento({
           <p className="mt-3 text-[0.8125rem] text-muted-foreground">
             {trip.planMode === "EDIT" ? t.everyoneEdits : t.ownerEdits}
           </p>
+          {/* Link xem thành viên */}
           <Link href={`${routeBase}/members`} className={cn(textLink, "mt-1")}>
             {t.viewMembers} <ArrowRight size={15} aria-hidden="true" />
           </Link>

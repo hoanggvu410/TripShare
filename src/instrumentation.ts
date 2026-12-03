@@ -7,6 +7,7 @@ import { sentryOptions } from "@/shared/observability/sentry-options";
  * production server starts without the configuration that realtime planning needs, instead
  * of failing only when a user opens the Plan tab.
  */
+/** Khởi tạo theo dõi lỗi và kiểm tra cấu hình khi server chạy. */
 export function register() {
   // M9-B3: server and edge error reporting; disabled unless the DSN is set in production.
   if (process.env.NEXT_RUNTIME === "nodejs" || process.env.NEXT_RUNTIME === "edge") {

@@ -6,6 +6,7 @@ import { planningMessages } from "@/modules/planning/ui/messages";
 import type { PlaceMapProps } from "@/modules/planning/ui/place-map";
 import { useMessages } from "@/shared/i18n/locale-provider";
 
+/** Khung chờ khi bản đồ đang tải. */
 function MapLoading() {
   const t = useMessages(planningMessages).map;
   return (
@@ -15,11 +16,13 @@ function MapLoading() {
   );
 }
 
+/** Nạp bản đồ chỉ ở trình duyệt. */
 const PlaceMap = dynamic(() => import("@/modules/planning/ui/place-map"), {
   ssr: false,
   loading: () => <MapLoading />,
 });
 
+/** Bọc bản đồ để dùng ở trang. */
 export function PlaceMapLoader(props: PlaceMapProps) {
   return <PlaceMap {...props} />;
 }

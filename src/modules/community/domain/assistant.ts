@@ -101,6 +101,7 @@ export interface AssistantPlaceMention {
 }
 
 /** Distinct mentions in order of appearance, at most ASSISTANT_MAX_PLACES (case-insensitive dedupe). */
+/** Tách các địa điểm được AI nhắc đến trong câu trả lời. */
 export function extractPlaceMentions(text: string): AssistantPlaceMention[] {
   const mentions: AssistantPlaceMention[] = [];
   const seen = new Set<string>();
@@ -121,6 +122,7 @@ export function extractPlaceMentions(text: string): AssistantPlaceMention[] {
  * Text for display while streaming: complete markers become their name; an unfinished marker at the
  * very end ("…[[Chợ H") is hidden until it completes or the stream ends. Pure; called on every delta.
  */
+/** Làm sạch ký hiệu địa điểm trong câu trả lời khi đang hiển thị. */
 export function renderAssistantText(text: string, streaming: boolean): string {
   let rendered = text.replace(PLACE_MARKER, (_marker, name: string) => name.trim());
   if (streaming) {
@@ -131,6 +133,7 @@ export function renderAssistantText(text: string, streaming: boolean): string {
 }
 
 /** OpenStreetMap link for a point. */
+/** Tạo link OpenStreetMap cho một tọa độ. */
 export function openStreetMapUrl(latitude: number, longitude: number): string {
   const lat = latitude.toFixed(6);
   const lon = longitude.toFixed(6);
@@ -138,6 +141,7 @@ export function openStreetMapUrl(latitude: number, longitude: number): string {
 }
 
 /** Normalised name for duplicate checks: NFKD, no diacritics, lower case, single spaces. */
+/** Chuẩn hóa tên địa điểm (bỏ dấu, chữ thường) để so sánh. */
 export function normalizePlaceName(name: string): string {
   return name
     .normalize("NFKD")
@@ -183,6 +187,7 @@ const PLACE_TYPE_PREFIXES = [
   ["museum"],
 ];
 
+/** Bỏ từ chỉ loại địa điểm ở đầu tên. */
 function withoutPlaceType(words: string[]): string[] {
   const prefix = PLACE_TYPE_PREFIXES.find(
     (type) => words.length > type.length && type.every((word, index) => words[index] === word),
@@ -190,11 +195,14 @@ function withoutPlaceType(words: string[]): string[] {
   return prefix ? words.slice(prefix.length) : words;
 }
 
+/** Kiểm tra chuỗi từ dài có bắt đầu bằng chuỗi từ ngắn. */
 function startsWithAll(long: string[], short: string[]): boolean {
   return short.length > 0 && short.length <= long.length && short.every((w, i) => long[i] === w);
 }
 
+/** Kiểm tra tên được nhắc có khớp với kết quả tìm địa điểm. */
 export function placeNamesMatch(mention: string, candidate: string): boolean {
+  /** Tách tên thành các từ đã chuẩn hóa. */
   const words = (name: string) =>
     normalizePlaceName(name)
       .replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -210,11 +218,13 @@ export function placeNamesMatch(mention: string, candidate: string): boolean {
 }
 
 /** Great-circle distance in metres (haversine). */
+/** Tính khoảng cách giữa hai tọa độ theo mét. */
 export function distanceMeters(
   a: { latitude: number; longitude: number },
   b: { latitude: number; longitude: number },
 ): number {
   const radius = 6_371_000;
+  /** Đổi độ sang radian. */
   const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
   const deltaLat = toRadians(b.latitude - a.latitude);
   const deltaLon = toRadians(b.longitude - a.longitude);

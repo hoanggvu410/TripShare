@@ -12,6 +12,7 @@ import { cn } from "@/shared/utils";
 export const ADD_NEW_PLACE_LABEL = planningMessages.en.picker.addNew;
 
 /** Case- and accent-insensitive text for matching ("ho hoan" finds "Hồ Hoàn Kiếm"). */
+/** Bỏ dấu tiếng Việt để tìm kiếm. */
 export function searchText(value: string): string {
   return value
     .normalize("NFD")
@@ -45,6 +46,7 @@ export interface SavedPlacePickerProps {
 }
 
 /** Plan 38 §4.2: an ARIA combobox over the trip's saved places, built like `DestinationCombobox`. */
+/** Ô chọn địa điểm đã lưu hoặc thêm mới. */
 export function SavedPlacePicker({
   id,
   places,
@@ -79,6 +81,7 @@ export function SavedPlacePicker({
     ...(onAddNew ? [{ kind: "new" as const }] : []),
   ];
   const expanded = open && options.length > 0;
+  /** Tạo id cho từng lựa chọn. */
   const optionId = (option: PickerOption) =>
     option.kind === "new" ? `${baseId}-option-new` : `${baseId}-option-${option.place.id}`;
   const active = expanded && activeIndex >= 0 ? options[activeIndex] : undefined;
@@ -90,11 +93,13 @@ export function SavedPlacePicker({
     window.document.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" });
   }, [activeId]);
 
+  /** Đóng danh sách. */
   function close() {
     setOpen(false);
     setActiveIndex(-1);
   }
 
+  /** Chọn một lựa chọn. */
   function choose(option: PickerOption) {
     close();
     setTyping(false);
@@ -110,6 +115,7 @@ export function SavedPlacePicker({
     onSelect(option.place);
   }
 
+  /** Di chuyển giữa các lựa chọn. */
   function move(step: 1 | -1) {
     if (!options.length) return;
     if (!expanded) {
@@ -122,6 +128,7 @@ export function SavedPlacePicker({
     );
   }
 
+  /** Điều khiển danh sách bằng bàn phím. */
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     switch (event.key) {
       case "ArrowDown":
@@ -169,6 +176,7 @@ export function SavedPlacePicker({
         aria-hidden
         className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-board-muted"
       />
+      {/* Ô tìm địa điểm đã lưu */}
       <input
         ref={inputRef}
         id={id}
@@ -206,6 +214,7 @@ export function SavedPlacePicker({
         }}
         className="h-12 w-full rounded-[0.75rem] bg-board-raised pl-10 pr-11 text-[0.9375rem] font-medium text-board-foreground shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] outline-none transition-shadow placeholder:text-board-muted hover:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.34)] focus-visible:ring-2 focus-visible:ring-board-accent"
       />
+      {/* Nút mở danh sách địa điểm đã lưu */}
       <button
         type="button"
         tabIndex={-1}

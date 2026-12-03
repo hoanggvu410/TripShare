@@ -14,6 +14,7 @@ import { toLocale } from "@/shared/i18n/locales";
 // `[lang]` segment (plan 39 J-D3): one static page per locale, no cookie or header read here.
 type PublicPlanParams = { params: Promise<{ lang?: string; publicPlanId: string }> };
 
+/** Tạo tiêu đề trang plan công khai theo ngôn ngữ. */
 export async function generateMetadata({ params }: PublicPlanParams): Promise<Metadata> {
   const t = detailMessages[toLocale((await params).lang)];
   return { title: t.metaTitle, description: t.metaDescription };
@@ -25,10 +26,12 @@ export async function generateMetadata({ params }: PublicPlanParams): Promise<Me
 // visitor sees: no session is read here, and the browser loads the viewer's own state.
 export const revalidate = 3600;
 
+/** Không dựng sẵn plan nào lúc build, dựng khi có người truy cập. */
 export function generateStaticParams(): Array<{ publicPlanId: string }> {
   return [];
 }
 
+/** Trang chi tiết một plan công khai. */
 export default async function PublicPlanPage({ params }: PublicPlanParams) {
   const { lang, publicPlanId } = await params;
   const locale = toLocale(lang);
@@ -46,6 +49,7 @@ export default async function PublicPlanPage({ params }: PublicPlanParams) {
 
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <StaticPageNavbar activeHref="/discover" profileHref="/profile" />
       <PageContainer as="main" className="pt-5 sm:pt-8">
         <PublicPlanDetail

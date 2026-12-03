@@ -19,6 +19,7 @@ import { MAP_THEME_STYLES, mapTileLayerOptions, useMapTheme } from "@/shared/ui/
 
 const DEFAULT_CENTER: LatLngExpression = [16.0544, 108.2022];
 
+/** Tự căn khung bản đồ theo các địa điểm. */
 function MapViewport({
   places,
   selectedId,
@@ -55,6 +56,7 @@ function MapViewport({
 }
 
 /** Stop number shown on each marker: route order when a route is shown, otherwise list order. */
+/** Đánh số các marker theo thứ tự tuyến đi. */
 export function placeMarkerNumbers(places: PlaceDto[], routePlaceIds: string[]) {
   return new Map(
     places.map((place, index) => {
@@ -65,10 +67,12 @@ export function placeMarkerNumbers(places: PlaceDto[], routePlaceIds: string[]) 
   );
 }
 
+/** Tạo nhãn cho marker. */
 export function placeMarkerLabel(number: number | null, name: string) {
   return number === null ? name : `${number}. ${name}`;
 }
 
+/** Một marker địa điểm trên bản đồ. */
 function PlaceMarker({
   place,
   icon,
@@ -105,6 +109,7 @@ function PlaceMarker({
   );
 }
 
+/** Bắt sự kiện bấm bản đồ để chọn tọa độ. */
 function LocationPicker({ onPick }: { onPick?: (latitude: number, longitude: number) => void }) {
   useMapEvents({ click: ({ latlng }) => onPick?.(latlng.lat, latlng.lng) });
   return null;
@@ -119,6 +124,7 @@ export interface PlaceMapProps {
   onLocationSelect?: (latitude: number, longitude: number) => void;
 }
 
+/** Bản đồ địa điểm kèm tuyến đi. */
 export default function PlaceMap({
   places,
   routePlaceIds = [],
@@ -176,6 +182,7 @@ export default function PlaceMap({
           }}
         />
         <MapViewport places={places} selectedId={selectedId} routePlaceIds={routePlaceIds} />
+        {/* Bắt sự kiện bấm bản đồ để chọn vị trí */}
         <LocationPicker onPick={onLocationSelect} />
         {routePositions.length > 1 ? (
           <Polyline

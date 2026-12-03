@@ -264,6 +264,7 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
 };
 
 /** Client text for an API error: Vietnamese for known codes, otherwise the server's message. */
+/** Thông báo lỗi chi phí theo ngôn ngữ. */
 export function expenseApiErrorText(
   locale: Locale,
   code: string | undefined,
@@ -279,6 +280,7 @@ type PresetKey = (typeof PRESET_KEYS)[number];
 /** Stored category values the dialog offers as quick picks; these are never translated. */
 export const CATEGORY_PRESETS = ["Food", "Stay", "Transport", "Activities", "Shopping"];
 
+/** Tìm khóa của loại chi phí có sẵn. */
 function presetKey(category: string): PresetKey | undefined {
   const key = category.trim().toLowerCase();
   if (key === "accommodation") return "stay";
@@ -289,6 +291,7 @@ function presetKey(category: string): PresetKey | undefined {
  * A stored category as shown to the reader. Display only: the stored value is never changed.
  * English shows the stored text as before; Vietnamese names the preset categories.
  */
+/** Tên loại chi phí theo ngôn ngữ. */
 export function categoryLabel(locale: Locale, category: string): string {
   if (locale === "en") return category;
   const key = presetKey(category);
@@ -300,6 +303,7 @@ export function categoryLabel(locale: Locale, category: string): string {
  * "Traveler"). For Vietnamese, rebuild them: current members from the member list, everyone
  * else (a former member) from the server's label. English is returned unchanged.
  */
+/** Đổi tên người dùng theo ngôn ngữ (thành viên cũ). */
 export function localizeExpenseNames(
   locale: Locale,
   names: Record<string, string>,

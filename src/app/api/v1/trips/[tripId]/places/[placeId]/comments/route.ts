@@ -7,6 +7,7 @@ import { createComment, listComments } from "@/modules/planning/server";
 
 type Context = { params: Promise<{ tripId: string; placeId: string }> };
 
+/** API GET /api/v1/trips/[tripId]/places/[placeId]/comments: lấy bình luận của một địa điểm. */
 export async function GET(_request: Request, context: Context) {
   try {
     const [user, { tripId, placeId }] = await Promise.all([requireApiUser(), context.params]);
@@ -16,6 +17,7 @@ export async function GET(_request: Request, context: Context) {
   }
 }
 
+/** API POST /api/v1/trips/[tripId]/places/[placeId]/comments: thêm bình luận cho một địa điểm. */
 export async function POST(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

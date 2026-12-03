@@ -7,6 +7,7 @@ import { createSettlementPayment } from "@/modules/expenses/server";
 
 type Context = { params: Promise<{ tripId: string }> };
 
+/** API POST /api/v1/trips/[tripId]/settlement/payments: ghi nhận một lần trả tiền giữa thành viên. */
 export async function POST(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

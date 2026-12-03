@@ -28,6 +28,7 @@ const panel = "rounded-card-lg bg-surface p-5 shadow-[inset_0_0_0_1px_var(--bord
  * The Trip's photos on the Overview (plan 33 §4.5): a flip-through stack with a manage button for
  * the owner. Members only see it when there is something to see.
  */
+/** Khung ảnh của chuyến đi trên trang tổng quan, có nút quản lý ảnh. */
 export function TripPhotosPanel({
   tripId,
   tripName,
@@ -42,6 +43,7 @@ export function TripPhotosPanel({
   // The ticket thumbnail above is rendered on the server from the first photo: when the dialog
   // closes after a change, ask the page to render again so it shows the new cover.
   const changed = React.useRef(false);
+  /** Cập nhật danh sách ảnh và đánh dấu là đã thay đổi. */
   const setPhotos = React.useCallback<React.Dispatch<React.SetStateAction<TripPhotoDto[]>>>(
     (update) => {
       changed.current = true;
@@ -54,6 +56,7 @@ export function TripPhotosPanel({
   const headingId = React.useId();
 
   const dialog = canManage ? (
+    /* Hộp thoại quản lý ảnh */
     <TripPhotosDialog
       tripId={tripId}
       open={open}
@@ -79,6 +82,7 @@ export function TripPhotosPanel({
     if (!canManage || !uploadsEnabled) return dialog;
     return (
       <>
+        {/* Khung khi chưa có ảnh */}
         <article
           className="flex flex-col items-center gap-3 rounded-card-lg border-2 border-dashed border-border p-6 text-center sm:flex-row sm:text-left"
           aria-labelledby={headingId}
@@ -90,6 +94,7 @@ export function TripPhotosPanel({
             </h2>
             <p className="mt-1 text-sm text-secondary-foreground">{t.emptyBody}</p>
           </div>
+          {/* Nút Thêm ảnh */}
           <Button
             type="button"
             variant="secondary"
@@ -109,8 +114,10 @@ export function TripPhotosPanel({
 
   return (
     <>
+      {/* Khung chồng ảnh */}
       <article className={panel} aria-labelledby={headingId}>
         <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-8">
+          {/* Chồng ảnh lật xem */}
           <PhotoStack
             photos={photos}
             label={t.stackLabel({ name: tripName })}
@@ -134,6 +141,7 @@ export function TripPhotosPanel({
               {photos.length > 1 ? t.flipHint : t.single}
             </p>
             {canManage ? (
+              /* Nút Quản lý ảnh */
               <Button
                 type="button"
                 variant="secondary"

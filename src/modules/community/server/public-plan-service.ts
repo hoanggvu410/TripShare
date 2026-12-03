@@ -100,6 +100,7 @@ export interface PublishPlanResult {
   created: boolean;
 }
 
+/** Tạo lỗi chuyến đi chưa được xuất bản. */
 function publicationNotFound(): AppError {
   return new AppError({
     code: "PUBLICATION_NOT_FOUND",
@@ -108,6 +109,7 @@ function publicationNotFound(): AppError {
   });
 }
 
+/** Tạo lỗi lịch trình không xuất bản được. */
 function invalidPublicationSnapshot(): AppError {
   return new AppError({
     code: "INVALID_PUBLICATION_SNAPSHOT",
@@ -116,6 +118,7 @@ function invalidPublicationSnapshot(): AppError {
   });
 }
 
+/** Tạo lỗi không tìm thấy plan công khai. */
 function publicPlanNotFound(): AppError {
   return new AppError({
     code: "PUBLIC_PLAN_NOT_FOUND",
@@ -124,6 +127,7 @@ function publicPlanNotFound(): AppError {
   });
 }
 
+/** Tên tác giả mặc định khi để trống. */
 function normalizeAuthorName(name: string | null): string {
   return name?.trim() || "Traveler";
 }
@@ -144,6 +148,7 @@ const NO_SPEND = {
 } as const;
 
 /** Wave I: `null` when hidden, when the Trip had no Expense, or for plans published before it. */
+/** Đổi cột chi phí thành dữ liệu trả về, ẩn nếu tác giả tắt. */
 function toSpendDto(row: SpendColumns): PublicPlanSpendDto | null {
   if (
     !row.showSpend ||
@@ -170,6 +175,7 @@ function toSpendDto(row: SpendColumns): PublicPlanSpendDto | null {
  * SettlementPayment moves money between members and is not spend. Expenses exist only for
  * currencies the money helpers support, so a non-zero sum always has a precision.
  */
+/** Tính tổng chi phí và mức chi lúc xuất bản. */
 async function computeSpend(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -196,6 +202,7 @@ async function computeSpend(
   };
 }
 
+/** Dữ liệu quản lý bản xuất bản cho chủ chuyến đi. */
 function toManagementDto(
   publication: PublicPlanRow,
   publishedPhotoIds: string[],
@@ -222,6 +229,7 @@ function toManagementDto(
   };
 }
 
+/** Đổi dòng dữ liệu thành một thẻ trong danh sách Khám phá. */
 function toPublicListItem(
   publication: PublicReadRow,
   engagement: PublicPlanEngagementDto,
@@ -243,6 +251,7 @@ function toPublicListItem(
   };
 }
 
+/** Đổi dòng dữ liệu thành chi tiết plan công khai. */
 function toPublicDetail(
   publication: PublicDetailRow,
   engagement: PublicPlanEngagementDto,
@@ -268,6 +277,7 @@ interface PublicPhotoRow extends PhotoViewDto {
  * the last publish (`publishedPosition` set), in public order. `coverOnly` keeps just the first,
  * which is all an Explore card needs. A plan whose Trip is gone has no `sourceTripId`, so no photos.
  */
+/** Lấy ảnh công khai của các plan. */
 async function loadPublicPhotos(
   publicPlanIds: string[],
   { coverOnly }: { coverOnly: boolean },
@@ -290,6 +300,7 @@ async function loadPublicPhotos(
   return photos;
 }
 
+/** Lấy id các ảnh đang được công khai của chuyến đi. */
 async function publishedPhotoIds(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -302,6 +313,7 @@ async function publishedPhotoIds(
   return rows.map((row) => row.id);
 }
 
+/** Khóa chuyến đi trong transaction. */
 async function lockTrip(transaction: Prisma.TransactionClient, tripId: string): Promise<void> {
   const rows = await transaction.$queryRaw<Array<{ id: string }>>`
     SELECT "id" FROM "Trip" WHERE "id" = ${tripId} FOR UPDATE
@@ -311,6 +323,7 @@ async function lockTrip(transaction: Prisma.TransactionClient, tripId: string): 
   }
 }
 
+/** Kiểm tra người dùng là chủ chuyến đi đang hoạt động. */
 async function requireActiveOwner(
   transaction: Prisma.TransactionClient,
   userId: string,
@@ -360,6 +373,7 @@ async function requireActiveOwner(
   return user;
 }
 
+/** Đọc lịch trình chuẩn từ database để xuất bản. */
 async function authoritativeSnapshot(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -393,6 +407,7 @@ async function authoritativeSnapshot(
   return projectPublicPlanSnapshot(tripId, plan, places);
 }
 
+/** Xuất bản chuyến đi thành plan công khai. */
 export async function publishPlan(
   userId: string,
   tripId: string,
@@ -473,6 +488,7 @@ export async function publishPlan(
   return result;
 }
 
+/** Lấy trạng thái xuất bản của chuyến đi. */
 export async function getTripPublication(
   userId: string,
   tripId: string,
@@ -488,6 +504,7 @@ export async function getTripPublication(
   });
 }
 
+/** Gỡ plan công khai. */
 export async function unpublishPlan(userId: string, tripId: string): Promise<void> {
   const publicPlanId = await prisma.$transaction(async (transaction) => {
     await requireActiveOwner(transaction, userId, tripId, { lockTrip: true });
@@ -521,6 +538,7 @@ const SPEND_TIERS: Record<SpendFilter, PublicPlanSpendTier> = {
   high: "HIGH",
 };
 
+/** Lấy danh sách plan công khai có lọc, sắp xếp, phân trang. */
 export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<PublicPlanListDto> {
   // Plan 31 B-D7: each sort has its own cursor kind; the wrong kind is INVALID_CURSOR.
   const byLikes = input.sort === "likes";
@@ -618,6 +636,7 @@ export async function listPublicPlans(input: PublicPlanListQueryInput): Promise<
  * Explore search suggestions (M9-F7 S1): the most-published destinations among PUBLISHED plans,
  * grouped case-insensitively (most recent spelling wins), topped up with a fixed list.
  */
+/** Lấy gợi ý điểm đến phổ biến cho ô tìm kiếm. */
 export async function listDestinationSuggestions(): Promise<string[]> {
   const rows = await prisma.$queryRaw<Array<{ destination: string }>>(Prisma.sql`
     SELECT (array_agg(p."destination" ORDER BY p."publishedAt" DESC))[1] AS "destination"
@@ -630,6 +649,7 @@ export async function listDestinationSuggestions(): Promise<string[]> {
   return mergeDestinationSuggestions(rows.map((row) => row.destination));
 }
 
+/** Lấy chi tiết một plan công khai. */
 export async function getPublicPlan(
   publicPlanId: string,
   viewerUserId: string | null = null,

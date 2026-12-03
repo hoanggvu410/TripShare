@@ -27,6 +27,7 @@ export interface TripWorkspaceTrip {
  * viewer's role badge and, for owners, Manage & share on the right. A client component so the
  * text follows the locale on every tab page without each page passing it (plan 39).
  */
+/** Thanh trên cùng của các tab chuyến đi (nút quay lại, tên chuyến). */
 export function TripWorkspaceTopBar({
   tripId,
   trip,
@@ -40,6 +41,7 @@ export function TripWorkspaceTopBar({
   const isOwner = trip.currentUserRole === "OWNER";
   return (
     <div className={cn("flex flex-wrap items-center justify-between gap-3", className)}>
+      {/* Link quay lại danh sách chuyến đi */}
       <Link
         href="/trips"
         className="inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-medium text-muted-foreground outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
@@ -50,6 +52,7 @@ export function TripWorkspaceTopBar({
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant="primary">{isOwner ? t.owner : t.member}</Badge>
         {isOwner ? (
+          /* Nút Quản lý và chia sẻ */
           <TripManagementDialog
             tripId={tripId}
             planMode={trip.planMode}
@@ -64,6 +67,7 @@ export function TripWorkspaceTopBar({
 }
 
 /** Tab row with the same counts on every tab (UI-01 D6). */
+/** Thanh tab Kế hoạch, Chi phí, Thành viên kèm số lượng. */
 export function TripWorkspaceTabs({
   tripId,
   counts,
@@ -77,6 +81,7 @@ export function TripWorkspaceTabs({
 }) {
   const locale = useLocale();
   return (
+    /* Thanh tab Kế hoạch, Chi phí, Thành viên */
     <TripTabs
       items={createCoreTripNavigation({
         routeBase: `/trips/${tripId}`,

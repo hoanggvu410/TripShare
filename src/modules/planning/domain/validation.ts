@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+/** Kiểu dữ liệu chữ tùy chọn, rỗng thành null. */
 const optionalText = (max: number) =>
   z
     .string()
@@ -31,6 +32,7 @@ export const updatePlaceSchema = z
   .refine((value) => Object.keys(value).length > 0, { message: "At least one field is required." });
 
 // Query-string coordinate: absent or blank means "not sent"; otherwise a finite number in range.
+/** Kiểu dữ liệu tọa độ tùy chọn trên URL. */
 const optionalQueryCoordinate = (min: number, max: number) =>
   z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),

@@ -6,6 +6,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   invalid?: boolean;
 }
 
+/** Ô nhập liệu. */
 export function Input({
   className,
   type,

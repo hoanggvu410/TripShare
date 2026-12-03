@@ -4,6 +4,7 @@ import type { PlanDay, PlanDocumentSnapshot } from "@/modules/collaboration/doma
 
 export class DateShrinkConflict extends Error {}
 
+/** Liệt kê các ngày từ ngày đầu đến ngày cuối. */
 function range(start: string, end: string): string[] {
   const first = parseCalendarDate(start).getTime();
   const last = parseCalendarDate(end).getTime();
@@ -15,6 +16,7 @@ function range(start: string, end: string): string[] {
   return dates;
 }
 
+/** Kiểm tra lịch trình khớp khoảng ngày. */
 export function planMatchesDateRange(
   snapshot: PlanDocumentSnapshot,
   start: string,
@@ -29,6 +31,7 @@ export function planMatchesDateRange(
 
 /** Calendar topology proof for a server-authorized date intent. Item edits on
  * retained days may continue while SQL materialization catches up. */
+/** Kiểm tra lịch trình mới đúng với việc đổi ngày đã cho phép. */
 export function matchesAuthorizedDateTarget(
   baseline: PlanDocumentSnapshot,
   target: PlanDocumentSnapshot,
@@ -55,6 +58,7 @@ export function matchesAuthorizedDateTarget(
   });
 }
 
+/** Phân loại kiểu đổi ngày (dời, thêm, bớt). */
 export function classifyDateChange(
   fromStart: string,
   fromEnd: string,
@@ -71,6 +75,7 @@ export function classifyDateChange(
   throw new Error("Date range change must shift, extend, or shrink approved boundaries.");
 }
 
+/** Chuyển lịch trình sang khoảng ngày mới. */
 export function transformDateRange(
   snapshot: PlanDocumentSnapshot,
   fromStart: string,

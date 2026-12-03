@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = path.join(root, "src");
 
+/** Đổi đường dẫn import (bí danh hoặc tương đối) thành file thật trên đĩa. */
 function resolveImport(from, specifier) {
   let base;
   if (specifier.startsWith("@/")) base = path.join(src, specifier.slice(2));
@@ -25,6 +26,7 @@ const importPattern =
 const edges = new Map();
 const violations = new Map();
 
+/** Đọc một file, ghi lại các import của nó và lý do file chỉ được chạy ở server. */
 function scan(file) {
   if (edges.has(file)) return;
   const text = readFileSync(file, "utf8");
@@ -62,6 +64,7 @@ const files = [];
 const clientEntries = files.filter((file) =>
   /^\s*["']use client["']/.test(readFileSync(file, "utf8")),
 );
+/** Đổi đường dẫn tuyệt đối thành đường dẫn tương đối từ gốc dự án. */
 const relative = (file) => path.relative(root, file).replaceAll("\\", "/");
 const reported = new Set();
 

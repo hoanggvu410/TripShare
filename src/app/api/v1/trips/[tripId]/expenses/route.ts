@@ -7,6 +7,7 @@ import { createExpense, listExpenses } from "@/modules/expenses/server";
 
 type Context = { params: Promise<{ tripId: string }> };
 
+/** API GET /api/v1/trips/[tripId]/expenses: lấy danh sách khoản chi của chuyến đi. */
 export async function GET(_request: Request, context: Context) {
   try {
     const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
@@ -16,6 +17,7 @@ export async function GET(_request: Request, context: Context) {
   }
 }
 
+/** API POST /api/v1/trips/[tripId]/expenses: thêm khoản chi mới. */
 export async function POST(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

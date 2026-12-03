@@ -11,6 +11,7 @@ export interface ParseJsonBodyOptions {
   maxBytes?: number;
 }
 
+/** Đọc thân yêu cầu có giới hạn dung lượng. */
 async function readLimitedBody(request: Request, maxBytes: number): Promise<Uint8Array> {
   const reader = request.body?.getReader();
   if (!reader) return new Uint8Array();
@@ -44,10 +45,12 @@ async function readLimitedBody(request: Request, maxBytes: number): Promise<Uint
 }
 
 /** For routes whose body is a file (Wave D photos): the raw bytes, at most `maxBytes` (else 413). */
+/** Đọc thân yêu cầu dạng byte. */
 export async function readLimitedBytes(request: Request, maxBytes: number): Promise<Uint8Array> {
   return readLimitedBody(request, maxBytes);
 }
 
+/** Đọc và kiểm tra JSON của yêu cầu. */
 export async function parseJsonBody<TSchema extends ZodType>(
   request: Request,
   schema: TSchema,
@@ -78,6 +81,7 @@ export async function parseJsonBody<TSchema extends ZodType>(
   return schema.parse(body);
 }
 
+/** Đổi lỗi thành phản hồi API. */
 export function errorResponse(error: unknown): NextResponse {
   const serialized = serializeHttpError(error);
   // Expected errors (AppError, validation) are part of the API contract; only log the rest.

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   },
 };
 
+/** Bắt buộc đăng nhập trước khi vào khu vực chuyến đi. */
 export default async function TripsLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await requireCurrentUser();
   return children;

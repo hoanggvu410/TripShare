@@ -21,11 +21,13 @@ export type PublicPlanSort = (typeof PUBLIC_PLAN_SORTS)[number];
 export const BOT_USER_AGENT =
   /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|curl|wget|python-requests|httpclient|axios|node-fetch|go-http-client|okhttp|java\//i;
 
+/** Nhận biết trình duyệt tự động (bot) để không tính lượt xem. */
 export function isBotUserAgent(userAgent: string | null | undefined): boolean {
   return !userAgent?.trim() || BOT_USER_AGENT.test(userAgent);
 }
 
 /** Display name of a comment author (plan 31 B-D5, B-D12). */
+/** Tên hiển thị của người bình luận, kể cả tài khoản đã xóa. */
 export function publicCommentAuthorName(
   status: AccountStatus,
   name: string | null,
@@ -37,6 +39,7 @@ export function publicCommentAuthorName(
 const compactCount = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 
 /** 999 → "999", 1200 → "1.2K", 15300 → "15.3K". Screen-reader labels use the exact number. */
+/** Rút gọn số tương tác (1200 thành 1.2K). */
 export function formatEngagementCount(count: number): string {
   return compactCount.format(count);
 }

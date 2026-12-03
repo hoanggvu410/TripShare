@@ -19,14 +19,17 @@ const outFile = path.join(root, "docs/agents/REPO-MAP.md");
 const MODULES = ["collaboration", "identity", "trips", "expenses", "planning", "community"];
 const MAX_VALUES = 5;
 
+/** Chạy một lệnh git và trả về kết quả. */
 function git(...args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 }
 
+/** Đổi đường dẫn Windows sang dấu gạch chéo xuôi. */
 function posix(p) {
   return p.split(path.sep).join("/");
 }
 
+/** Duyệt đệ quy một thư mục và trả về danh sách file. */
 function walk(dir) {
   if (!existsSync(dir)) return [];
   const result = [];
@@ -39,9 +42,11 @@ function walk(dir) {
   return result.sort();
 }
 
+/** Kiểm tra file có phải mã nguồn (không phải file test). */
 const isSource = (file) => /\.(ts|tsx)$/.test(file) && !/\.test\.(ts|tsx)$/.test(file);
 
 /** Exported value names (functions, consts, classes), type count and `export *` targets. */
+/** Lấy tên các hàm, biến, kiểu mà một file export. */
 function exportsOf(file) {
   const text = readFileSync(file, "utf8");
   const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -85,6 +90,7 @@ function exportsOf(file) {
   return { values, types, reexports };
 }
 
+/** Tạo một dòng mô tả file và những gì nó export cho bản đồ repo. */
 function describe(file, relativeTo) {
   const { values, types, reexports } = exportsOf(file);
   const name = posix(path.relative(relativeTo, file)).replace(/\.(ts|tsx)$/, "");
@@ -97,13 +103,16 @@ function describe(file, relativeTo) {
   return parts.length ? `${name}: ${parts.join(", ")}` : name;
 }
 
+/** Tính dung lượng file theo KB. */
 function sizeKb(file) {
   return Math.round(statSync(file).size / 1024);
 }
 
 const lines = [];
+/** Thêm một dòng vào nội dung bản đồ repo. */
 const out = (line = "") => lines.push(line);
 
+/** Viết phần bản đồ cho một module. */
 function moduleSection(moduleName) {
   const base = path.join(root, "src/modules", moduleName);
   out(`### ${moduleName}`);
@@ -136,6 +145,7 @@ function moduleSection(moduleName) {
   out();
 }
 
+/** Liệt kê các API route. */
 function routeLines() {
   const apiRoot = path.join(root, "src/app/api");
   const entries = [];
@@ -169,6 +179,7 @@ function routeLines() {
   return entries;
 }
 
+/** Liệt kê các trang của ứng dụng. */
 function pageLines() {
   const appRoot = path.join(root, "src/app");
   return walk(appRoot)
@@ -177,6 +188,7 @@ function pageLines() {
     .map((p) => (p === "/." || p === "/" ? "/" : p));
 }
 
+/** Liệt kê model, enum và migration của Prisma. */
 function prismaLines() {
   const schema = readFileSync(path.join(root, "prisma/schema.prisma"), "utf8");
   const models = [...schema.matchAll(/^model (\w+)/gm)].map((m) => m[1]);
@@ -185,6 +197,7 @@ function prismaLines() {
   return { models, enums, migrations };
 }
 
+/** Liệt kê các file tài liệu trong docs. */
 function docsLines() {
   return readdirSync(path.join(root, "docs"))
     .filter((n) => n.endsWith(".md"))
@@ -199,6 +212,7 @@ function docsLines() {
     });
 }
 
+/** Liệt kê các file kế hoạch trong docs/plans. */
 function plansLines() {
   const dir = path.join(root, "docs/plans");
   return readdirSync(dir)
@@ -211,8 +225,10 @@ function plansLines() {
     });
 }
 
+/** Thống kê số lượng file test. */
 function testLines() {
   const unit = walk(path.join(root, "src")).filter((f) => /\.test\.(ts|tsx)$/.test(f)).length;
+  /** Lấy tên các file test trong một thư mục con theo đuôi file. */
   const names = (sub, suffix) =>
     walk(path.join(root, "src/test", sub))
       .filter((f) => f.endsWith(suffix))
@@ -225,6 +241,7 @@ function testLines() {
   ];
 }
 
+/** Kiểm tra bản đồ repo có còn khớp với commit hiện tại không. */
 function check() {
   if (!existsSync(outFile)) {
     console.log("No map yet: run `node scripts/repo-map.mjs`.");

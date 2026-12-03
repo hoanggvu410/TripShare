@@ -16,6 +16,7 @@ import {
 } from "@/shared/env/schema";
 import { logUnexpectedError } from "@/shared/http/log";
 
+/** Lấy cấu hình server. */
 export function getServerEnvironment(): ServerEnvironment {
   return parseServerEnvironment({
     NODE_ENV: process.env.NODE_ENV,
@@ -24,6 +25,7 @@ export function getServerEnvironment(): ServerEnvironment {
 
 let cachedAuthEnvironment: AuthEnvironment | undefined;
 
+/** Lấy cấu hình đăng nhập và database. */
 export function getAuthEnvironment(): AuthEnvironment {
   cachedAuthEnvironment ??= parseAuthEnvironment({
     NODE_ENV: process.env.NODE_ENV,
@@ -46,6 +48,7 @@ export function getAuthEnvironment(): AuthEnvironment {
 
 let cachedGeocodingEnvironment: GeocodingEnvironment | undefined;
 
+/** Lấy cấu hình tìm địa điểm. */
 export function getGeocodingEnvironment(): GeocodingEnvironment {
   cachedGeocodingEnvironment ??= parseGeocodingEnvironment({
     GEOCODING_BASE_URL: process.env.GEOCODING_BASE_URL,
@@ -58,6 +61,7 @@ export function getGeocodingEnvironment(): GeocodingEnvironment {
  * AI-01 provider settings. Not cached: parsing four variables is cheap, and reading them on each
  * call lets tests change them without reloading the module.
  */
+/** Lấy cấu hình AI. */
 export function getAiEnvironment(): AiEnvironment {
   return parseAiEnvironment({
     AI_API_KEY: process.env.AI_API_KEY,
@@ -69,6 +73,7 @@ export function getAiEnvironment(): AiEnvironment {
 }
 
 /** Wave E (plan 34 §4.1). Read at call time so tests can turn LocationIQ on and off. */
+/** Lấy cấu hình LocationIQ. */
 export function getLocationIqEnvironment(): LocationIqEnvironment {
   return parseLocationIqEnvironment({
     LOCATIONIQ_API_KEY: process.env.LOCATIONIQ_API_KEY,
@@ -77,6 +82,7 @@ export function getLocationIqEnvironment(): LocationIqEnvironment {
 }
 
 /** Read at call time, like the AI variables, so tests can change them. */
+/** Lấy cấu hình lưu ảnh. */
 export function getPhotoEnvironment(): PhotoEnvironment {
   return parsePhotoEnvironment({
     BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
@@ -89,6 +95,7 @@ export function getPhotoEnvironment(): PhotoEnvironment {
  * hides the feature instead of breaking the pages that ask (`/trips/new`, empty My Trips); it is
  * logged, and the draft route still fails loudly when called.
  */
+/** Kiểm tra có bật tính năng lập kế hoạch bằng AI. */
 export function isPlanDraftEnabled(): boolean {
   try {
     return Boolean(getAiEnvironment().AI_API_KEY);

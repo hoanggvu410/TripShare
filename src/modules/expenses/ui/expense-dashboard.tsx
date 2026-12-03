@@ -73,12 +73,15 @@ interface Draft {
   values: Record<string, string>;
 }
 
+/** Đổi ngày giờ sang giá trị cho ô nhập giờ địa phương. */
 function localDateTime(value: Date): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 /** Same order as the expenses API: expenseDate, then createdAt, then id, newest first. */
+/** Sắp xếp khoản chi mới nhất trước. */
 function sortExpenses(list: ExpenseDto[]): ExpenseDto[] {
+  /** Tạo khóa sắp xếp của khoản chi. */
   const key = (expense: ExpenseDto) =>
     [Date.parse(expense.expenseDate), Date.parse(expense.createdAt)] as const;
   return [...list].sort((a, b) => {
@@ -90,6 +93,7 @@ function sortExpenses(list: ExpenseDto[]): ExpenseDto[] {
   });
 }
 
+/** Giá trị mặc định cho form khoản chi mới. */
 function freshDraft(members: ExpenseMemberOption[], currentUserId: string): Draft {
   return {
     paidBy: members.some((member) => member.userId === currentUserId)
@@ -109,6 +113,7 @@ function freshDraft(members: ExpenseMemberOption[], currentUserId: string): Draf
  * Plan 37 H-D5 / V1 M1: people an Expense references (payer or split) who are no longer members.
  * They exist for that edit only; `names` already carries "{name} (left)" or "Former member".
  */
+/** Lấy những thành viên cũ có trong khoản chi đang sửa. */
 function formerMembersOf(
   expense: ExpenseDto | null,
   members: ExpenseMemberOption[],
@@ -123,6 +128,7 @@ function formerMembersOf(
     .map((userId) => ({ userId, name: names[userId] ?? formerMember }));
 }
 
+/** Điền form từ khoản chi đang sửa. */
 function editDraft(expense: ExpenseDto): Draft {
   return {
     paidBy: expense.paidBy,
@@ -145,12 +151,14 @@ function editDraft(expense: ExpenseDto): Draft {
   };
 }
 
+/** Đổi chuỗi tiền thành đơn vị nhỏ nhất ở trình duyệt. */
 function canonicalToMinor(amount: string, currency: string): bigint {
   const precision = currency === "VND" || currency === "JPY" ? 0 : 2;
   const [whole, fraction = ""] = amount.split(".");
   return BigInt(whole) * 10n ** BigInt(precision) + BigInt(fraction.padEnd(precision, "0") || "0");
 }
 
+/** Cộng các chuỗi số tiền. */
 function addCanonicalAmounts(amounts: string[], currency: string): string {
   const precision = currency === "VND" || currency === "JPY" ? 0 : 2;
   const total = amounts.reduce((sum, amount) => sum + canonicalToMinor(amount, currency), 0n);
@@ -158,6 +166,7 @@ function addCanonicalAmounts(amounts: string[], currency: string): string {
   return precision === 0 ? digits : `${digits.slice(0, -precision)}.${digits.slice(-precision)}`;
 }
 
+/** Đọc thông báo lỗi từ API. */
 async function readApiError(response: Response, locale: Locale): Promise<string> {
   const body = (await response.json().catch(() => null)) as {
     error?: { code?: string; message?: string };
@@ -170,6 +179,7 @@ async function readApiError(response: Response, locale: Locale): Promise<string>
 }
 
 /** Plan 37 H-D4: the creator, or the OWNER once the creator is no longer a member. */
+/** Kiểm tra được phép sửa khoản chi không. */
 export function canEditExpense(
   createdBy: string,
   currentUserId: string,
@@ -182,6 +192,7 @@ export function canEditExpense(
   );
 }
 
+/** Bảng quản lý chi phí của chuyến đi. */
 export function ExpenseDashboard({
   tripId,
   currentUserId,
@@ -243,6 +254,7 @@ export function ExpenseDashboard({
   const formerMembers = formerMembersOf(editing, members, names, formerMember);
   const formerPayer = formerMembers.find((member) => member.userId === editing?.paidBy);
   const participantRows = [...members, ...formerMembers];
+  /** Kiểm tra người dùng sửa được khoản chi này. */
   const canEdit = (expense: ExpenseDto) =>
     canEditExpense(expense.createdBy, currentUserId, isOwner, members);
 
@@ -250,6 +262,7 @@ export function ExpenseDashboard({
   const addButtonId = React.useId();
   const emptyAddId = React.useId();
   const openedFromEmpty = React.useRef(false);
+  /** Mở form thêm khoản chi. */
   const openAdd = () => {
     setOtherCategory(false);
     setEditing(null);
@@ -257,6 +270,7 @@ export function ExpenseDashboard({
     setError(null);
     setOpen(true);
   };
+  /** Mở form sửa khoản chi. */
   const openEdit = (expense: ExpenseDto) => {
     if (!canEdit(expense)) return;
     setOtherCategory(false);
@@ -265,11 +279,14 @@ export function ExpenseDashboard({
     setError(null);
     setOpen(true);
   };
+  /** Tải lại khoản chi và quyết toán. */
   const refresh = async () => {
     setRefreshing(true);
     try {
       const [expenseResponse, settlementResponse] = await Promise.all([
+        // Gọi API GET /api/v1/trips/{tripId}/expenses: lấy khoản chi.
         fetch(`${base}/expenses`, { cache: "no-store" }),
+        // Gọi API GET /api/v1/trips/{tripId}/settlement: lấy quyết toán.
         fetch(`${base}/settlement`, { cache: "no-store" }),
       ]);
       if (!expenseResponse.ok) throw new Error(await readApiError(expenseResponse, locale));
@@ -283,6 +300,7 @@ export function ExpenseDashboard({
       setRefreshing(false);
     }
   };
+  /** Lưu khoản chi (thêm hoặc sửa). */
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
@@ -299,6 +317,7 @@ export function ExpenseDashboard({
             ? { userId, amount: draft.values[userId] ?? "" }
             : { userId },
       );
+      // Gọi API POST hoặc PATCH /api/v1/trips/{tripId}/expenses: lưu khoản chi.
       const response = await fetch(
         editing ? `${base}/expenses/${encodeURIComponent(editing.id)}` : `${base}/expenses`,
         {
@@ -329,11 +348,13 @@ export function ExpenseDashboard({
       setBusy(false);
     }
   };
+  /** Xóa khoản chi đang mở. */
   const remove = async () => {
     if (!editing || !canEdit(editing)) return;
     setBusy(true);
     setError(null);
     try {
+      // Gọi API DELETE /api/v1/trips/{tripId}/expenses/{expenseId}: xóa khoản chi.
       const response = await fetch(`${base}/expenses/${encodeURIComponent(editing.id)}`, {
         method: "DELETE",
       });
@@ -382,6 +403,7 @@ export function ExpenseDashboard({
   });
 
   return (
+    /* Khối tổng quan chi phí */
     <section className={cn("mt-7", className)} aria-labelledby="expenses-heading" {...props}>
       <h2
         id="expenses-heading"
@@ -403,6 +425,7 @@ export function ExpenseDashboard({
               button, the AI launcher owns the bottom-right corner. The --primary edge is
               the fill colour in light theme and lifts the fill off the dark cell (3:1). */}
           <dd className="mt-4">
+            {/* Nút Thêm khoản chi */}
             <Button id={addButtonId} size="lg" className="w-full sm:w-auto" onClick={openAdd}>
               <Plus aria-hidden="true" /> {t.addExpense}
             </Button>
@@ -441,7 +464,7 @@ export function ExpenseDashboard({
           role="alert"
           className="mt-5 rounded-control border border-coral bg-coral-soft p-3 text-sm"
         >
-          {pageError}{" "}
+          {pageError} {/* Nút Thử lại */}
           <Button variant="ghost" size="sm" onClick={refresh}>
             {t.retry}
           </Button>
@@ -454,6 +477,7 @@ export function ExpenseDashboard({
       ) : null}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(20rem,5fr)]">
+        {/* Cột số dư và quyết toán */}
         <aside
           className="grid content-start gap-6 lg:col-start-2 lg:row-start-1"
           aria-label={t.balancesAside}
@@ -467,6 +491,7 @@ export function ExpenseDashboard({
             onChanged={refresh}
           />
           <Card padding="none" className="overflow-hidden">
+            {/* Khối số dư của nhóm */}
             <section aria-labelledby="group-balances-heading">
               <div className="flex items-center justify-between p-5 pb-3">
                 <h3
@@ -518,6 +543,7 @@ export function ExpenseDashboard({
             </section>
           </Card>
           <Card>
+            {/* Khối chi tiêu theo loại */}
             <section aria-labelledby="spending-category-heading">
               <h3
                 id="spending-category-heading"
@@ -580,6 +606,7 @@ export function ExpenseDashboard({
                   label: categoryLabel(locale, category),
                 })),
               ].map(({ value, label }) => (
+                /* Nút lọc theo loại chi phí */
                 <button
                   key={value}
                   type="button"
@@ -647,6 +674,7 @@ export function ExpenseDashboard({
                   {t.tryAnotherCategory}
                 </p>
               ) : (
+                /* Nút Thêm khoản chi đầu tiên */
                 <Button
                   id={emptyAddId}
                   variant="secondary"
@@ -664,6 +692,7 @@ export function ExpenseDashboard({
         </div>
       </div>
 
+      {/* Hộp thoại thêm, sửa khoản chi */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           className="max-h-[90vh] overflow-y-auto"
@@ -680,9 +709,11 @@ export function ExpenseDashboard({
             <DialogTitle>{editing ? f.editTitle : f.addTitle}</DialogTitle>
             <DialogDescription>{f.description}</DialogDescription>
           </DialogHeader>
+          {/* Form khoản chi */}
           <form id="expense-form" onSubmit={save} className="grid gap-4">
             <label className="grid gap-1.5 text-sm font-semibold">
               {f.expense}
+              {/* Ô nhập mô tả khoản chi */}
               <Input
                 required
                 maxLength={2000}
@@ -694,6 +725,7 @@ export function ExpenseDashboard({
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold">
                 {f.amount(currencyLabel(currency))}
+                {/* Ô nhập số tiền */}
                 <Input
                   required
                   inputMode="decimal"
@@ -704,6 +736,7 @@ export function ExpenseDashboard({
               </label>
               <div className="grid gap-1.5 text-sm font-semibold">
                 <label htmlFor="expense-paid-by">{f.paidBy}</label>
+                {/* Ô chọn người trả */}
                 <select
                   id="expense-paid-by"
                   className="h-16 rounded-[0.75rem] border border-border-strong bg-surface px-3.5 text-[0.9375rem] font-semibold focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-soft"
@@ -723,6 +756,7 @@ export function ExpenseDashboard({
             </div>
             <label className="grid gap-1.5 text-sm font-semibold">
               {f.dateTime}
+              {/* Ô chọn ngày giờ chi */}
               <Input
                 required
                 type="datetime-local"
@@ -742,6 +776,7 @@ export function ExpenseDashboard({
                 {CATEGORY_PRESETS.map((preset) => {
                   const selected = draft.category.toLowerCase() === preset.toLowerCase();
                   return (
+                    /* Nút chọn loại chi phí */
                     <button
                       key={preset}
                       type="button"
@@ -756,6 +791,7 @@ export function ExpenseDashboard({
                     </button>
                   );
                 })}
+                {/* Nút chọn loại khác */}
                 <button
                   type="button"
                   aria-pressed={showOtherCategory}
@@ -769,6 +805,7 @@ export function ExpenseDashboard({
                 </button>
               </div>
               {showOtherCategory ? (
+                /* Ô nhập tên loại khác */
                 <Input
                   aria-label={f.otherCategory}
                   placeholder={f.otherPlaceholder}
@@ -788,6 +825,7 @@ export function ExpenseDashboard({
                 className="inline-flex w-fit flex-wrap gap-1 rounded-control bg-surface-muted p-1"
               >
                 {SPLIT_MODES.map((value) => (
+                  /* Nút chọn cách chia tiền */
                   <button
                     key={value}
                     type="button"
@@ -819,6 +857,7 @@ export function ExpenseDashboard({
                     className="flex min-h-14 items-center gap-3 shadow-[0_1px_0_var(--border)] last:shadow-none"
                   >
                     <label className="flex min-w-0 flex-1 items-center gap-3 text-[0.9375rem] font-bold">
+                      {/* Ô chọn người được chia */}
                       <input
                         type="checkbox"
                         checked={selected}
@@ -841,6 +880,7 @@ export function ExpenseDashboard({
                       <span className="truncate">{member.name}</span>
                     </label>
                     {selected && draft.splitType !== "EQUAL" ? (
+                      /* Ô nhập phần chia của từng người */
                       <Input
                         aria-label={
                           draft.splitType === "PERCENTAGE"
@@ -875,7 +915,7 @@ export function ExpenseDashboard({
             </fieldset>
             <p
               aria-live="polite"
-              className="flex items-center justify-between gap-3 rounded-[0.875rem] bg-surface-muted px-4 py-3 text-sm font-semibold"
+              className="flex items-center justify-between gap-3 rounded-control bg-surface-muted px-4 py-3 text-sm font-semibold"
             >
               <span>{splitSummary.label}</span>
               <span className="font-condensed text-xl font-extrabold">{splitSummary.value}</span>
@@ -888,13 +928,16 @@ export function ExpenseDashboard({
           </form>
           <DialogFooter>
             {editing ? (
+              /* Nút Xóa khoản chi */
               <Button variant="destructive" type="button" onClick={remove} disabled={busy}>
                 {f.deleteExpense}
               </Button>
             ) : null}
+            {/* Nút Hủy */}
             <Button variant="ghost" type="button" onClick={() => setOpen(false)} disabled={busy}>
               {f.cancel}
             </Button>
+            {/* Nút Lưu khoản chi */}
             <Button type="submit" form="expense-form" size="lg" disabled={busy}>
               {busy ? f.saving : editing ? f.saveChanges : f.saveExpense}
             </Button>

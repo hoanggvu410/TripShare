@@ -46,6 +46,7 @@ import {
 import { SpendTierBadge } from "@/modules/community/ui/spend-tier-badge";
 import { cn } from "@/shared/utils";
 
+/** Diễn đạt thời gian đã đăng (hôm nay, vài ngày trước). */
 function formatPublishedContext(publishedAt: string, referenceDate: string, locale: Locale) {
   const t = exploreMessages[locale].card;
   const millisecondsPerDay = 86_400_000;
@@ -86,6 +87,7 @@ export interface DiscoverHeroProps extends React.HTMLAttributes<HTMLElement> {
   locale?: Locale;
 }
 
+/** Phần đầu trang Khám phá có ô tìm kiếm. */
 export function DiscoverHero({
   query,
   suggestions = [],
@@ -99,16 +101,18 @@ export function DiscoverHero({
 }: DiscoverHeroProps) {
   const t = exploreMessages[locale].hero;
   return (
+    /* Khối đầu trang Khám phá */
     <section className={cn("pb-10 pt-6 text-center sm:pb-12 sm:pt-14", className)} {...props}>
       <h1 className="mx-auto max-w-4xl font-display text-[3.375rem] font-extrabold leading-[0.92] tracking-[-0.045em] sm:text-[6.5rem]">
         {t.title}
       </h1>
       <p className="mt-3 text-[1.0625rem] text-secondary-foreground">{t.lead}</p>
 
+      {/* Form tìm kiếm plan */}
       <form
         action="/discover"
         role="search"
-        className="mx-auto mt-8 flex max-w-[42.5rem] items-center gap-2 rounded-full bg-surface p-1.5 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] focus-within:ring-2 focus-within:ring-ring"
+        className="mx-auto mt-8 flex max-w-170 items-center gap-2 rounded-full bg-surface p-1.5 shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] focus-within:ring-2 focus-within:ring-ring"
       >
         {people ? <input type="hidden" name="people" value={people} /> : null}
         {spend ? <input type="hidden" name="spend" value={spend} /> : null}
@@ -118,6 +122,7 @@ export function DiscoverHero({
             className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
+          {/* Ô nhập từ khóa tìm kiếm */}
           <input
             type="search"
             name="q"
@@ -126,6 +131,7 @@ export function DiscoverHero({
             className="h-12 w-full rounded-full bg-transparent pl-12 pr-3 text-[1.0625rem] outline-none placeholder:text-muted-foreground"
           />
         </label>
+        {/* Nút Tìm kiếm */}
         <Button type="submit" size="lg" className="shrink-0 rounded-full px-6">
           {t.search}
         </Button>
@@ -133,11 +139,12 @@ export function DiscoverHero({
 
       {suggestions.length ? (
         <ul
-          className="mx-auto mt-[1.125rem] flex max-w-2xl flex-wrap justify-center gap-2"
+          className="mx-auto mt-4.5 flex max-w-2xl flex-wrap justify-center gap-2"
           aria-label={t.suggestions}
         >
           {suggestions.map((destination) => (
             <li key={destination}>
+              {/* Nút điểm đến gợi ý */}
               <Link
                 href={buildDiscoverHref({ query: destination, people, spend })}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface-muted px-4 text-[0.9375rem] font-bold outline-none transition-[background-color,transform] hover:-translate-y-px hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none"
@@ -153,6 +160,7 @@ export function DiscoverHero({
       {planDraftEnabled ? (
         <p className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
           {t.noPlan}
+          {/* Link Lập kế hoạch bằng AI */}
           <Link href={planDraftHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Sparkles aria-hidden="true" />
             {t.planWithAi}
@@ -176,6 +184,7 @@ export interface DiscoverHrefInput {
   cursor?: string;
 }
 
+/** Tạo URL trang Khám phá theo bộ lọc. */
 export function buildDiscoverHref({
   query,
   destination,
@@ -216,6 +225,7 @@ export type DiscoverFilterMenuProps = DiscoverFilterState & { className?: string
  * offers People and Budget; every option is a link that keeps the other filters and the sort and
  * drops the cursor, so the list starts again from the top.
  */
+/** Menu bộ lọc của trang Khám phá. */
 export function DiscoverFilterMenu({
   query,
   destination,
@@ -230,6 +240,7 @@ export function DiscoverFilterMenu({
   const t = exploreMessages[locale].filters;
   const activeCount = (people ? 1 : 0) + (spend ? 1 : 0);
   return (
+    /* Menu Bộ lọc */
     <FiltersMenu
       className={className}
       activeCount={activeCount}
@@ -289,6 +300,7 @@ export function DiscoverFilterMenu({
 }
 
 /** True when anything narrows the list: search, destination, duration, people or budget. */
+/** Kiểm tra đang có bộ lọc nào không. */
 export function hasActiveDiscoverFilters(filters: Omit<DiscoverFilterState, "sort">) {
   return Boolean(
     filters.query || filters.destination || filters.durationDays || filters.people || filters.spend,
@@ -297,6 +309,7 @@ export function hasActiveDiscoverFilters(filters: Omit<DiscoverFilterState, "sor
 
 export type PublicPlanFiltersProps = React.HTMLAttributes<HTMLElement> & DiscoverFilterState;
 
+/** Các bộ lọc đang áp dụng và nút bỏ lọc. */
 export function PublicPlanFilters({
   query,
   destination,
@@ -313,10 +326,12 @@ export function PublicPlanFilters({
   const t = exploreMessages[locale].filters;
 
   return (
+    /* Khối các bộ lọc đang áp dụng */
     <section className={className} aria-label={t.active} {...props}>
       <div className="overflow-x-auto pb-1">
         <div className="flex min-w-max items-center gap-2">
           {destination ? (
+            /* Nút bỏ lọc điểm đến */
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ ...base, destination: undefined })}
@@ -328,6 +343,7 @@ export function PublicPlanFilters({
             </Button>
           ) : null}
           {durationDays ? (
+            /* Nút bỏ lọc số ngày */
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ ...base, durationDays: undefined })}
@@ -339,6 +355,7 @@ export function PublicPlanFilters({
             </Button>
           ) : null}
           {people ? (
+            /* Nút bỏ lọc số người */
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ ...base, people: undefined })}
@@ -350,6 +367,7 @@ export function PublicPlanFilters({
             </Button>
           ) : null}
           {spend ? (
+            /* Nút bỏ lọc chi phí */
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={buildDiscoverHref({ ...base, spend: undefined })}
@@ -360,6 +378,7 @@ export function PublicPlanFilters({
               </Link>
             </Button>
           ) : null}
+          {/* Nút Xóa tất cả bộ lọc */}
           <Button asChild size="sm" variant="ghost">
             <Link href={buildDiscoverHref({ sort })}>{t.clear}</Link>
           </Button>
@@ -369,6 +388,7 @@ export function PublicPlanFilters({
   );
 }
 
+/** Một số liệu trên thẻ plan. */
 function CardStat({
   icon,
   count,
@@ -391,6 +411,7 @@ function CardStat({
   );
 }
 
+/** Số liệu tương tác trên thẻ plan. */
 function CardEngagement({
   engagement,
   locale,
@@ -445,6 +466,7 @@ export interface PublicPlanCardProps extends React.HTMLAttributes<HTMLElement> {
 /** Cards in the first rendered row (up to four columns) load their cover eagerly. */
 export const EAGER_COVER_CARD_COUNT = 4;
 
+/** Thẻ plan công khai trong danh sách. */
 export function PublicPlanCard({
   plan,
   referenceDate,
@@ -458,15 +480,16 @@ export function PublicPlanCard({
   const groupSize = plan.groupSize !== null && plan.groupSize > 0 ? plan.groupSize : null;
   const tier = plan.spend?.tier ?? null;
   return (
+    /* Thẻ một plan công khai */
     <article
       className={cn(
-        "group relative flex h-full flex-col rounded-[1.375rem] bg-surface p-3 pb-[1.125rem] shadow-[inset_0_0_0_1px_var(--border)] transition-[box-shadow,transform] duration-200 hover:-translate-y-[3px] hover:shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] motion-reduce:transform-none",
+        "group relative flex h-full flex-col rounded-[1.375rem] bg-surface p-3 pb-4.5 shadow-[inset_0_0_0_1px_var(--border)] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.75 hover:shadow-[inset_0_0_0_1px_var(--border-strong),var(--shadow-card)] motion-reduce:transform-none",
         className,
       )}
       {...props}
     >
       {/* M9-F7 C2: travel-guide card. The title link covers the card; the menu sits above it. */}
-      <div className="relative overflow-hidden rounded-[0.875rem]">
+      <div className="relative overflow-hidden rounded-control">
         <div className="transition-[transform,filter] duration-300 ease-out group-hover:scale-[1.04] group-hover:brightness-95 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
           <TripCover
             coverKey={plan.coverKey}
@@ -481,6 +504,7 @@ export function PublicPlanCard({
         <span className="absolute bottom-2.5 left-2.5 z-10 rounded-[0.625rem] bg-surface px-2.5 py-1 font-condensed text-lg font-extrabold leading-tight">
           {exploreMessages[locale].card.duration(plan.durationDays)}
         </span>
+        {/* Menu ba chấm trên thẻ plan */}
         <PlanCardMenu
           publicPlanId={plan.id}
           title={plan.title}
@@ -492,6 +516,7 @@ export function PublicPlanCard({
       </div>
 
       <h3 className="mt-3.5 truncate px-1.5 font-display text-[1.375rem] font-extrabold leading-tight tracking-[-0.02em]">
+        {/* Link mở chi tiết plan */}
         <Link
           href={`/plans/${encodeURIComponent(plan.id)}`}
           title={plan.title}
@@ -552,6 +577,7 @@ export interface LatestPlansSectionProps extends React.HTMLAttributes<HTMLElemen
   locale?: Locale;
 }
 
+/** Danh sách plan mới nhất kèm phân trang. */
 export function LatestPlansSection({
   plans,
   referenceDate,
@@ -569,6 +595,7 @@ export function LatestPlansSection({
 }: LatestPlansSectionProps) {
   const t = exploreMessages[locale].list;
   return (
+    /* Khối danh sách plan */
     <section
       id="latest-plans"
       className={className}
@@ -593,6 +620,7 @@ export function LatestPlansSection({
       {plans.length > 0 ? (
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {plans.map((plan, index) => (
+            /* Thẻ plan */
             <PublicPlanCard
               key={plan.id}
               plan={plan}
@@ -616,6 +644,7 @@ export function LatestPlansSection({
             {peopleFilterActive || budgetFilterActive ? t.noMatchFiltered : t.noMatchSearch}
             {budgetFilterActive ? t.noBudgetNote : null}
           </p>
+          {/* Nút Xóa bộ lọc */}
           <Button asChild variant="secondary" className="mt-5">
             <Link href="/discover">{exploreMessages[locale].filters.clear}</Link>
           </Button>
@@ -634,6 +663,7 @@ export function LatestPlansSection({
       )}
       {nextHref ? (
         <div className="mt-8 flex justify-center">
+          {/* Nút xem thêm plan */}
           <Button asChild variant="secondary" size="lg">
             <Link href={nextHref}>
               {t.more}
@@ -652,6 +682,7 @@ export interface DiscoverCreatorCalloutProps extends React.HTMLAttributes<HTMLEl
   locale?: Locale;
 }
 
+/** Lời mời người dùng chia sẻ chuyến đi của mình. */
 export function DiscoverCreatorCallout({
   tripsHref = "/trips",
   locale = "en",
@@ -660,6 +691,7 @@ export function DiscoverCreatorCallout({
 }: DiscoverCreatorCalloutProps) {
   const t = exploreMessages[locale].callout;
   return (
+    /* Khối mời chia sẻ chuyến đi */
     <section
       className={cn(
         "grid items-center gap-6 rounded-card-lg bg-surface-raised p-6 sm:p-9 lg:grid-cols-[minmax(0,1fr)_auto]",
@@ -673,6 +705,7 @@ export function DiscoverCreatorCallout({
         </h2>
         <p className="mt-2 max-w-2xl text-secondary-foreground">{t.body}</p>
       </div>
+      {/* Nút đi tới chuyến đi của tôi */}
       <Button asChild size="lg">
         <Link href={tripsHref}>
           {t.action}

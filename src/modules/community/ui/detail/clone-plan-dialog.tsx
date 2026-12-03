@@ -42,10 +42,12 @@ interface ApiErrorBody {
   error?: { code?: string; message?: string };
 }
 
+/** Đọc phản hồi API sao chép plan. */
 async function readResponse(response: Response): Promise<ApiErrorBody & Partial<CloneTripDto>> {
   return ((await response.json().catch(() => null)) ?? {}) as ApiErrorBody & Partial<CloneTripDto>;
 }
 
+/** Hộp thoại sao chép plan thành chuyến đi. */
 export function ClonePlanDialog({
   publicPlanId,
   title,
@@ -58,6 +60,7 @@ export function ClonePlanDialog({
 
   if (!isAuthenticated) {
     return (
+      /* Nút đăng nhập để sao chép plan */
       <Button asChild size="lg" className="w-full sm:w-auto">
         <Link href={`/login?callbackUrl=${encodeURIComponent(publicDetailPath)}`}>
           <Copy aria-hidden="true" />
@@ -68,6 +71,7 @@ export function ClonePlanDialog({
   }
 
   return (
+    /* Hộp thoại sao chép plan */
     <AuthenticatedClonePlanDialog
       publicPlanId={publicPlanId}
       title={title}
@@ -77,10 +81,12 @@ export function ClonePlanDialog({
   );
 }
 
+/** Hộp thoại sao chép được điều khiển mở đóng từ bên ngoài. */
 export function ControlledClonePlanDialog(props: ControlledClonePlanDialogProps) {
   return <AuthenticatedClonePlanDialog {...props} />;
 }
 
+/** Hộp thoại sao chép dành cho người đã đăng nhập. */
 function AuthenticatedClonePlanDialog({
   publicPlanId,
   title,
@@ -98,6 +104,7 @@ function AuthenticatedClonePlanDialog({
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
   const controlled = controlledOpen !== undefined;
   const open = controlled ? controlledOpen : uncontrolledOpen;
+  /** Mở hoặc đóng hộp thoại. */
   const setOpen = (next: boolean) =>
     controlled ? onOpenChange?.(next) : setUncontrolledOpen(next);
   const [pending, setPending] = React.useState(false);
@@ -107,6 +114,7 @@ function AuthenticatedClonePlanDialog({
   const currencyId = React.useId();
   const errorId = React.useId();
 
+  /** Gửi yêu cầu sao chép plan. */
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -121,6 +129,7 @@ function AuthenticatedClonePlanDialog({
     setError(null);
 
     try {
+      // Gọi API POST /api/v1/public-plans/{id}/clone: sao chép plan.
       const response = await fetch(
         `/api/v1/public-plans/${encodeURIComponent(publicPlanId)}/clone`,
         {
@@ -143,6 +152,7 @@ function AuthenticatedClonePlanDialog({
   }
 
   return (
+    /* Hộp thoại sao chép plan */
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
@@ -153,6 +163,7 @@ function AuthenticatedClonePlanDialog({
     >
       {controlled ? null : (
         <DialogTrigger asChild>
+          {/* Nút Dùng plan này */}
           <Button size="lg" className="w-full sm:w-auto">
             <Copy aria-hidden="true" />
             {t.use}
@@ -169,7 +180,7 @@ function AuthenticatedClonePlanDialog({
         <div className="grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)]">
           <div className="min-w-0 px-5 py-4">
             <p className="text-sm text-muted-foreground">{t.to}</p>
-            <p className="break-words font-condensed text-3xl font-extrabold leading-none">
+            <p className="wrap-break-word font-condensed text-3xl font-extrabold leading-none">
               {destination}
             </p>
             <p className="mt-2 text-[0.8125rem] text-muted-foreground">{t.copied}</p>
@@ -181,9 +192,11 @@ function AuthenticatedClonePlanDialog({
           </div>
         </div>
 
+        {/* Form sao chép plan thành chuyến đi */}
         <form className="grid gap-4" onSubmit={submit}>
           <label className="grid gap-1.5 text-sm font-semibold" htmlFor={nameId}>
             {t.tripName}
+            {/* Ô nhập tên chuyến đi */}
             <Input
               id={nameId}
               name="name"
@@ -198,6 +211,7 @@ function AuthenticatedClonePlanDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={startDateId}>
               {t.departure}
+              {/* Ô chọn ngày bắt đầu */}
               <Input
                 id={startDateId}
                 name="startDate"
@@ -209,6 +223,7 @@ function AuthenticatedClonePlanDialog({
             </label>
             <label className="grid gap-1.5 text-sm font-semibold" htmlFor={currencyId}>
               {t.currency}
+              {/* Ô nhập loại tiền */}
               <Input
                 id={currencyId}
                 name="currency"
@@ -237,9 +252,11 @@ function AuthenticatedClonePlanDialog({
           ) : null}
 
           <DialogFooter className="border-t border-border pt-5">
+            {/* Nút Hủy */}
             <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
               {t.cancel}
             </Button>
+            {/* Nút tạo chuyến đi từ plan */}
             <Button type="submit" size="lg" disabled={pending}>
               {pending ? (
                 <LoaderCircle

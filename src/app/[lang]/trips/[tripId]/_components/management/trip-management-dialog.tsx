@@ -41,6 +41,7 @@ const SECTIONS = [
 type SectionId = (typeof SECTIONS)[number]["id"];
 
 /** Marks the section nearest the top of the dialog while the owner scrolls. */
+/** Hook xác định mục đang xem khi cuộn hộp thoại quản lý. */
 function useActiveSection(): [SectionId, (id: SectionId) => void] {
   const [active, setActive] = React.useState<SectionId>(SECTIONS[0].id);
   React.useEffect(() => {
@@ -72,6 +73,7 @@ function useActiveSection(): [SectionId, (id: SectionId) => void] {
  * The ids of the Trip's photos, for the "photos changed" hint in the share section. A failed
  * request just leaves them unknown, which hides the photo lines.
  */
+/** Hook lấy danh sách id ảnh của chuyến đi. */
 function useTripPhotoIds(tripId: string): string[] | undefined {
   const [ids, setIds] = React.useState<string[] | undefined>(undefined);
   React.useEffect(() => {
@@ -88,6 +90,7 @@ function useTripPhotoIds(tripId: string): string[] | undefined {
   return ids;
 }
 
+/** Các bảng quản lý chuyến đi (ảnh bìa, xuất bản, chia sẻ). */
 function TripManagementPanels({
   tripId,
   planMode,
@@ -101,10 +104,12 @@ function TripManagementPanels({
   const t = useMessages(tripPagesMessages).manage;
   return (
     <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-7">
+      {/* Menu các mục quản lý */}
       <nav aria-label={t.nav} className="md:sticky md:top-0 md:self-start">
         <ul className="flex gap-1 overflow-x-auto rounded-card bg-surface-muted p-1.5 md:flex-col">
           {SECTIONS.map((section) => (
             <li key={section.id} className="shrink-0">
+              {/* Link nhảy tới một mục */}
               <a
                 href={`#${section.id}`}
                 aria-current={active === section.id ? "location" : undefined}
@@ -147,17 +152,21 @@ function TripManagementPanels({
           tripCoverKey={cover.state.status === "ready" ? cover.state.coverKey : undefined}
           tripPhotoIds={photoIds}
         />
+        {/* Khối xóa chuyến đi */}
         <DeleteTripSection id="manage-delete" tripId={tripId} />
       </div>
     </div>
   );
 }
 
+/** Hộp thoại Quản lý và chia sẻ chuyến đi. */
 export function TripManagementDialog(props: TripManagementProps) {
   const t = useMessages(tripPagesMessages).manage;
   return (
+    /* Hộp thoại Quản lý và chia sẻ */
     <Dialog>
       <DialogTrigger asChild>
+        {/* Nút Quản lý và chia sẻ */}
         <Button variant="secondary" className="rounded-full px-4">
           <Settings2 size={16} aria-hidden="true" />
           {t.trigger}

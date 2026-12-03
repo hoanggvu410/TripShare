@@ -7,6 +7,7 @@ import { setPublicPlanLike } from "@/modules/community/server";
 
 type Context = { params: Promise<{ publicPlanId: string }> };
 
+/** Xử lý chung cho thích và bỏ thích một plan. */
 async function handle(request: Request, context: Context, liked: boolean) {
   try {
     assertSameOrigin(request);
@@ -18,10 +19,12 @@ async function handle(request: Request, context: Context, liked: boolean) {
   }
 }
 
+/** API PUT /api/v1/public-plans/[publicPlanId]/like: thích một plan. */
 export function PUT(request: Request, context: Context) {
   return handle(request, context, true);
 }
 
+/** API DELETE /api/v1/public-plans/[publicPlanId]/like: bỏ thích một plan. */
 export function DELETE(request: Request, context: Context) {
   return handle(request, context, false);
 }

@@ -12,6 +12,7 @@ export const maxDuration = 300;
 
 const emptyHint = z.object({}).strict();
 
+/** API POST /api/v1/trips/[tripId]/itinerary-sync: đồng bộ lịch trình xuống database. */
 export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {
     assertSameOrigin(request);

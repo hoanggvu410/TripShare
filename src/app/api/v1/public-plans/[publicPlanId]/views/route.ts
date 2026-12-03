@@ -8,6 +8,7 @@ type Context = { params: Promise<{ publicPlanId: string }> };
 
 // Plan 31 B-D2/B-D6: always 204, whether or not the view was counted (no probing of plan state,
 // bots or limits).
+/** API POST /api/v1/public-plans/[publicPlanId]/views: ghi nhận lượt xem plan (luôn trả 204). */
 export async function POST(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

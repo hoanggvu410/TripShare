@@ -9,6 +9,7 @@ import type { Locale } from "@/shared/i18n/locales";
 const BULLET = /^\s*[-•*]\s+/;
 
 /** Trip notes as a bullet list when every line starts with "-", "•" or "*", otherwise as text. */
+/** Hiển thị ghi chú của chuyến đi. */
 export function TripNotes({ notes }: { notes: string }) {
   const lines = notes.split(/\r?\n/).filter((line) => line.trim() !== "");
   if (lines.length > 1 && lines.every((line) => BULLET.test(line))) {
@@ -35,6 +36,7 @@ export interface PlanSnapshotViewProps {
  * The read-only body of a plan snapshot: trip notes, the day-by-day departure boards and the map.
  * Shared by the public plan page and the AI draft preview (AI-01 F1).
  */
+/** Hiển thị lịch trình theo ngày của bản công khai. */
 export function PlanSnapshotView({
   snapshot,
   emptyDayMessage,
@@ -47,6 +49,7 @@ export function PlanSnapshotView({
   return (
     <>
       {snapshot.notes ? (
+        /* Khối ghi chú chuyến đi */
         <section
           aria-labelledby="trip-notes-heading"
           className="mb-7 rounded-card-lg bg-surface-muted p-6 sm:p-7"
@@ -62,6 +65,7 @@ export function PlanSnapshotView({
       ) : null}
 
       <div className="grid items-start gap-7 xl:grid-cols-[minmax(0,1fr)_25rem]">
+        {/* Khối lịch trình theo ngày */}
         <section aria-labelledby="itinerary-heading">
           <div className="flex items-baseline justify-between gap-4">
             <h2
@@ -160,8 +164,10 @@ export function PlanSnapshotView({
           </ol>
         </section>
 
+        {/* Cột bản đồ */}
         <aside className="space-y-4 xl:sticky xl:top-24" aria-label={t.mapRegion}>
           <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em]">{t.map}</h2>
+          {/* Bản đồ của plan */}
           <PublicPlanMap places={snapshot.places} />
         </aside>
       </div>

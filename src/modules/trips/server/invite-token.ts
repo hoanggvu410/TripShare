@@ -20,10 +20,12 @@ export class InviteTokenError extends Error {
   }
 }
 
+/** Ký nội dung lời mời bằng HMAC. */
 function sign(encodedPayload: string, secret: string): string {
   return createHmac("sha256", secret).update(encodedPayload).digest("base64url");
 }
 
+/** Tạo token lời mời có hạn. */
 export function createInviteToken(
   tripId: string,
   secret: string,
@@ -45,6 +47,7 @@ export function createInviteToken(
   };
 }
 
+/** Kiểm tra token lời mời. */
 export function verifyInviteToken(token: string, secret: string, now = new Date()): InvitePayload {
   const [encodedPayload, signature, extra] = token.split(".");
   if (!encodedPayload || !signature || extra) throw new InviteTokenError("invalid");

@@ -83,6 +83,7 @@ export const REGION_WITHOUT_EXTENT_FLOOR_KM = 150;
  */
 export const PHOTON_ERROR_STREAK_LIMIT = 3;
 
+/** Tạo lỗi dịch vụ bản đồ không dùng được. */
 function photonUnavailableForStops(): AppError {
   return new AppError({
     code: "GEOCODING_UNAVAILABLE",
@@ -99,6 +100,7 @@ type Pace = () => Promise<void>;
  * LocationIQ query takes its own slot, plan 35 §4.3), and refuses one after `deadlineAt` with
  * `GeocodingTooSlowError` (503 GEOCODING_UNAVAILABLE), which no stop lookup absorbs.
  */
+/** Giãn nhịp các lần gọi tìm tọa độ và giới hạn thời gian. */
 function geocodePacer(intervalMs: number, deadlineAt: number): Pace {
   let nextStart = 0;
   return async () => {
@@ -113,6 +115,7 @@ function geocodePacer(intervalMs: number, deadlineAt: number): Pace {
  * What `geocodeCandidates` throws when the lookup fails: Photon failed (network, timeout, non-2xx,
  * bad body) after LocationIQ was unavailable or was not used (plan 34 §4.3). Not the deadline.
  */
+/** Kiểm tra lỗi có phải do dịch vụ bản đồ. */
 function isPhotonFailure(error: unknown): boolean {
   return (
     error instanceof AppError &&
@@ -121,6 +124,7 @@ function isPhotonFailure(error: unknown): boolean {
   );
 }
 
+/** Tạo lỗi không tìm thấy điểm đến trên bản đồ. */
 function destinationNotFound(): AppError {
   return new AppError({
     code: "DESTINATION_NOT_FOUND",
@@ -136,6 +140,7 @@ interface ChosenDestination {
   radiusKm: number;
 }
 
+/** Kiểm tra kết quả là vùng hoặc thành phố. */
 function isArea(candidate: GeocodeCandidate): boolean {
   return candidate.kind === "region" || candidate.kind === "city";
 }
@@ -144,6 +149,7 @@ function isArea(candidate: GeocodeCandidate): boolean {
  * The draft shows the user's own text (`name`), not the geocoder's local name ("東京都"), and is
  * checked against a radius that suits the place's kind.
  */
+/** Tạo thông tin điểm đến đã chọn và bán kính vùng. */
 function chooseDestination(
   name: string,
   place: Pick<GeocodeCandidate, "latitude" | "longitude" | "extent" | "kind">,
@@ -161,6 +167,7 @@ function chooseDestination(
   return { destination, radius, radiusKm: regionRadiusKm(destination.extent, radius) };
 }
 
+/** Kiểm tra một điểm nằm trong khung tọa độ. */
 function contains(extent: NonNullable<GeocodeCandidate["extent"]>, point: GeocodeCandidate) {
   const inLongitude =
     extent.west <= extent.east
@@ -175,6 +182,7 @@ function contains(extent: NonNullable<GeocodeCandidate["extent"]>, point: Geocod
  * province second; the loop people mean is 60–75 km out, so the province's extent is used. The
  * radius ceiling (150 km) still applies.
  */
+/** Chọn khung vùng rộng nhất quanh điểm đến. */
 function widestExtentAround(
   match: GeocodeCandidate,
   candidates: GeocodeCandidate[],
@@ -193,6 +201,7 @@ function widestExtentAround(
  * matched an Indonesian village): the first region or city with an extent, else the first region
  * or city, else the first candidate. A Photon failure here still fails the draft (503, A-D9).
  */
+/** Tìm điểm đến trên bản đồ. */
 async function findDestination(
   pace: Pace,
   query: string,
@@ -214,6 +223,7 @@ async function findDestination(
  * The suggestion the user picked (wave A, plan 30 §4.3): its coordinates, extent and kind
  * replace the destination lookup; the name stays the user's text, as without a pick.
  */
+/** Dùng điểm đến người dùng đã chọn từ gợi ý. */
 function pickedDestination(name: string, place: PlanDraftDestinationPlace): ChosenDestination {
   return chooseDestination(name, place);
 }
@@ -239,6 +249,7 @@ interface DraftProgress {
   photonSkipped: number;
 }
 
+/** Gọi AI tạo bản nháp, sai định dạng thì gọi lại một lần. */
 async function generateNormalizedDraft(
   provider: AiProvider,
   request: PlanDraftRequest,
@@ -269,12 +280,14 @@ async function generateNormalizedDraft(
   throw aiDraftFailedError();
 }
 
+/** Đếm nguồn tìm tọa độ đã dùng. */
 function countSource(progress: DraftProgress): (source: GeocodeSource) => void {
   return (source) => {
     progress.geocodeSources[source] += 1;
   };
 }
 
+/** Đếm kết quả tìm tọa độ. */
 function countOutcome(progress: DraftProgress): (outcome: GeocodeOutcome) => void {
   return (outcome) => {
     if (outcome.alternate) progress.nameLookups += 1;
@@ -288,6 +301,7 @@ function countOutcome(progress: DraftProgress): (outcome: GeocodeOutcome) => voi
  * A stop's local name with the destination, e.g. "Đồi chè Cầu Đất, Đà Lạt": what the map itself
  * calls the place, for when the translated `searchQuery` matches nothing (plan 35 F-D1).
  */
+/** Ghép tên địa phương với tên điểm đến để tìm. */
 function localNameQuery(name: string, destinationName: string): string {
   const place = name.trim();
   const destination = destinationName.trim();
@@ -297,6 +311,7 @@ function localNameQuery(name: string, destinationName: string): string {
   return `${place}, ${destination}`;
 }
 
+/** Đóng gói kết quả tìm được tọa độ. */
 function found(candidate: GeocodeCandidate): ItemGeocode {
   return {
     status: "FOUND",
@@ -318,6 +333,7 @@ function found(candidate: GeocodeCandidate): ItemGeocode {
  * `PHOTON_ERROR_STREAK_LIMIT` failures in a row the stop is dropped without a lookup. The
  * deadline still fails the whole draft.
  */
+/** Tìm tọa độ cho một điểm dừng. */
 async function geocodeItem(
   pace: Pace,
   item: NormalizedAiItem,
@@ -355,6 +371,7 @@ async function geocodeItem(
 }
 
 /** One geocode per item, same day/item positions, one request at a time through the pacer. */
+/** Tìm tọa độ lần lượt cho tất cả điểm dừng. */
 async function geocodeItems(
   pace: Pace,
   draft: NormalizedAiPlanDraft,
@@ -378,6 +395,7 @@ async function geocodeItems(
 }
 
 /** One line per request with counts only: never the destination, note or any generated text. */
+/** Ghi log một lần tạo bản nháp (chỉ số đếm). */
 function logDraft(fields: Record<string, unknown>): void {
   console.info(JSON.stringify({ level: "info", event: "plan_draft", ...fields }));
 }
@@ -393,6 +411,7 @@ export interface GeneratePlanDraftOptions {
   onProgress?: (event: PlanDraftProgress) => void;
 }
 
+/** Tạo bản nháp lịch trình bằng AI từ đầu đến cuối. */
 export async function generatePlanDraft(
   userId: string,
   input: PlanDraftRequest,
@@ -400,6 +419,7 @@ export async function generatePlanDraft(
   options: GeneratePlanDraftOptions = {},
 ): Promise<PlanDraftDto> {
   const startedAt = Date.now();
+  /** Báo tiến độ tạo bản nháp. */
   const report = (event: PlanDraftProgress) => {
     try {
       options.onProgress?.(event);
@@ -497,6 +517,7 @@ export async function generatePlanDraft(
  * answer. The route checks the user, origin and rate limits before calling this. Unexpected
  * errors are logged as `errorResponse` does.
  */
+/** Tạo bản nháp và gửi tiến độ về trình duyệt theo luồng. */
 export function streamPlanDraft(
   userId: string,
   input: PlanDraftRequest,
@@ -506,6 +527,7 @@ export function streamPlanDraft(
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       let open = true;
+      /** Gửi một sự kiện vào luồng nếu còn mở. */
       const send = (event: PlanDraftStreamEvent) => {
         if (!open) return;
         try {

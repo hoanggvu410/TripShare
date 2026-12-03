@@ -5,6 +5,7 @@ import { requireApiUser, assertSameOrigin } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { createTrip, listTripsForUser } from "@/modules/trips/server";
 
+/** API GET /api/v1/trips: lấy danh sách chuyến đi của người dùng. */
 export async function GET() {
   try {
     const user = await requireApiUser();
@@ -14,6 +15,7 @@ export async function GET() {
   }
 }
 
+/** API POST /api/v1/trips: tạo chuyến đi mới. */
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);

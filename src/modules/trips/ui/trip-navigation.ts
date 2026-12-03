@@ -10,6 +10,7 @@ interface CoreTripNavigationOptions {
   locale?: Locale;
 }
 
+/** Danh sách tab Kế hoạch, Chi phí, Thành viên. */
 export function createCoreTripNavigation({
   routeBase,
   planCount,

@@ -18,6 +18,7 @@ import { toLocale } from "@/shared/i18n/locales";
 
 type TripsPageProps = { params: Promise<{ lang: string }> };
 
+/** Tạo tiêu đề trang Chuyến đi của tôi. */
 export async function generateMetadata({ params }: TripsPageProps): Promise<Metadata> {
   const t = tripPagesMessages[toLocale((await params).lang)].meta;
   return { title: t.myTrips, description: t.myTripsDescription };
@@ -26,12 +27,14 @@ export async function generateMetadata({ params }: TripsPageProps): Promise<Meta
 const sectionTitle =
   "mb-4 flex items-center gap-2.5 font-display text-2xl font-extrabold tracking-[-0.02em]";
 
+/** Trang danh sách chuyến đi của người dùng, chia theo thời gian. */
 export default async function TripsPage({ params }: TripsPageProps) {
   const locale = toLocale((await params).lang);
   const t = tripPagesMessages[locale];
   const user = await requireCurrentUser();
   const trips = await listTripsForUser(user.id);
   const referenceDate = calendarDateInZone(new Date(), "Asia/Ho_Chi_Minh");
+  /** Xác định thời điểm của một chuyến đi (sắp đi, đang đi, đã đi). */
   const timingOf = (trip: (typeof trips)[number]) => getTripTiming(trip, referenceDate);
   const ongoing = trips.filter((trip) => timingOf(trip) === "ongoing");
   const planDraftEnabled = isPlanDraftEnabled();
@@ -49,6 +52,7 @@ export default async function TripsPage({ params }: TripsPageProps) {
   ];
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar
         activeHref="/trips"
         newTripHref={trips.length ? "/trips/new" : undefined}
@@ -60,6 +64,7 @@ export default async function TripsPage({ params }: TripsPageProps) {
         }}
       />
       <PageContainer as="main" className="pb-24">
+        {/* Phần đầu trang Chuyến đi của tôi */}
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-2 pt-6 sm:pt-8">
           <div>
             <h1 className="font-display text-[2.75rem] font-extrabold leading-none tracking-[-0.03em] sm:text-[4.5rem]">
@@ -73,18 +78,21 @@ export default async function TripsPage({ params }: TripsPageProps) {
           </div>
           {/* Wave A: the empty state below has its own Plan with AI link. */}
           {trips.length ? (
+            /* Link Lập kế hoạch bằng AI */
             <TripsPlanWithAiLink planDraftEnabled={planDraftEnabled} locale={locale} />
           ) : null}
         </header>
         {trips.length ? (
           <>
             {ongoing.length ? (
+              /* Khối chuyến đi đang diễn ra */
               <section className="mt-12" aria-labelledby="ongoing-trips-title">
                 <h2 id="ongoing-trips-title" className={sectionTitle}>
                   {t.list.happeningNow}
                 </h2>
                 <div className="flex flex-col gap-4">
                   {ongoing.map((trip) => (
+                    /* Thẻ chuyến đi đang diễn ra */
                     <HappeningNowCard
                       key={trip.id}
                       trip={trip}
@@ -97,6 +105,7 @@ export default async function TripsPage({ params }: TripsPageProps) {
             ) : null}
             {sections.map(({ key, label, group }) =>
               group.length ? (
+                /* Khối một nhóm chuyến đi */
                 <section key={key} className="mt-12" aria-labelledby={`${key}-trips-title`}>
                   <h2 id={`${key}-trips-title`} className={sectionTitle}>
                     {label}
@@ -123,6 +132,7 @@ export default async function TripsPage({ params }: TripsPageProps) {
         )}
       </PageContainer>
       {planDraftEnabled ? (
+        /* Nút mở trợ lý AI */
         <AssistantLauncher
           signedIn
           signInHref={`/login?callbackUrl=${encodeURIComponent("/trips")}`}

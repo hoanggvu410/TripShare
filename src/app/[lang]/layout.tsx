@@ -14,6 +14,7 @@ import "../globals.css";
 
 type LangParams = { params: Promise<{ lang: string }> };
 
+/** Tạo tiêu đề và mô tả mặc định của toàn ứng dụng. */
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const { lang } = await params;
   return { title: "TripShare", description: layoutMessages[toLocale(lang)].metaDescription };
@@ -21,11 +22,13 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
 
 // Plan 39 J-D3: src/proxy.ts rewrites every page URL to /{lang}/..., so each locale is its own
 // static page while the address bar keeps the bare path. Any other value is not a page.
+/** Khai báo các ngôn ngữ để dựng trang tĩnh. */
 export function generateStaticParams(): Array<{ lang: string }> {
   return LOCALES.map((lang) => ({ lang }));
 }
 
 // Typed by hand: CI runs `tsc` before `next build` generates LayoutProps.
+/** Layout gốc: kiểm tra ngôn ngữ, bọc theme và các provider. */
 export default async function RootLayout({
   children,
   params,
@@ -44,6 +47,7 @@ export default async function RootLayout({
       </head>
       <body>
         <LocaleProvider locale={lang}>
+          {/* Link bỏ qua tới nội dung chính */}
           <a
             href="#main-content"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-control focus:border focus:border-border focus:bg-surface focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-elevated focus:outline-none focus:ring-2 focus:ring-ring"

@@ -20,6 +20,7 @@ interface LockedUser {
  * AI-01 (plan 29 §6.2): creates a Trip from a draft snapshot that the client sends back. The
  * request schema has already re-validated the snapshot; nothing links the Trip to the draft.
  */
+/** Tạo chuyến đi thật từ bản nháp đã duyệt. */
 export async function createTripFromDraft(
   userId: string,
   input: CreateTripFromDraftInput,

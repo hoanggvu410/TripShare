@@ -6,12 +6,14 @@ import { auth } from "@/auth";
 import { assertActiveUser } from "@/modules/identity/server/auth-service";
 import { AppError } from "@/shared/http/errors";
 
+/** Lấy người dùng hiện tại, chưa đăng nhập thì trả null. */
 export async function resolveCurrentUser() {
   const session = await auth();
   if (!session?.user?.id) return null;
   return assertActiveUser(session.user.id);
 }
 
+/** Bắt buộc đăng nhập, chưa thì chuyển sang trang đăng nhập. */
 export async function requireCurrentUser() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");

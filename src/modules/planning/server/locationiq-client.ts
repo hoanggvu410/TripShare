@@ -67,6 +67,7 @@ const resultSchema = z.object({
 });
 
 /** Non-blank trimmed string values only. */
+/** Lấy các trường chữ từ kết quả. */
 function texts(record: Record<string, unknown> | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(record ?? {})) {
@@ -76,6 +77,7 @@ function texts(record: Record<string, unknown> | undefined): Record<string, stri
 }
 
 // O1 (2026-11-06, 5 real results): boundingbox is [south, north, west, east].
+/** Đổi khung tọa độ của LocationIQ. */
 function mapExtent(box: number[] | undefined): GeocodeExtent | null {
   if (!box) return null;
   const [south, north, west, east] = box;
@@ -87,6 +89,7 @@ function mapExtent(box: number[] | undefined): GeocodeExtent | null {
 
 const REGION_TYPES = new Set([...REGION_PLACE_VALUES]);
 
+/** Xác định loại địa điểm theo OpenStreetMap. */
 function mapKind(osmClass: string | undefined, type: string | undefined): GeocodePlaceKind {
   if (osmClass === "boundary") return "region";
   if (!type) return "other";
@@ -97,6 +100,7 @@ function mapKind(osmClass: string | undefined, type: string | undefined): Geocod
 }
 
 /** Maps one LocationIQ search result, or `null` when it cannot become a Place. Pure. */
+/** Đổi một kết quả LocationIQ sang dạng chung. */
 export function mapLocationIqResult(result: unknown): GeocodeCandidate | null {
   const parsed = resultSchema.safeParse(result);
   if (!parsed.success) return null;
@@ -133,6 +137,7 @@ export function mapLocationIqResult(result: unknown): GeocodeCandidate | null {
 }
 
 /** Up to `limit` usable results, deduped by name and coordinates rounded to five decimals. */
+/** Đổi cả phản hồi LocationIQ sang dạng chung. */
 export function mapLocationIqResponse(
   body: unknown,
   limit: number = LOCATIONIQ_LIMIT,
@@ -152,6 +157,7 @@ export function mapLocationIqResponse(
   return candidates;
 }
 
+/** Tạo URL tìm kiếm LocationIQ. */
 function searchUrl(
   baseUrl: string,
   key: string,
@@ -191,6 +197,7 @@ export const LOCATIONIQ_DESTINATION_LIMIT = 10;
 const DESTINATION_TAGS =
   "place:city,place:town,place:state,place:province,place:country,place:island,place:archipelago,natural:bay";
 
+/** Tạo URL gợi ý điểm đến LocationIQ. */
 function autocompleteUrl(baseUrl: string, key: string, query: string): string {
   const params = new URLSearchParams({
     key,
@@ -204,10 +211,12 @@ function autocompleteUrl(baseUrl: string, key: string, query: string): string {
 }
 
 /** Never logs the query or the key. */
+/** Ghi log khi LocationIQ không dùng được. */
 function logUnavailable(status: number | null): void {
   console.warn(JSON.stringify({ level: "warn", event: "geocode_locationiq_unavailable", status }));
 }
 
+/** Gọi LocationIQ một lần có giới hạn thời gian. */
 async function requestOnce(url: string): Promise<Response> {
   try {
     return await fetch(url, {
@@ -222,6 +231,7 @@ async function requestOnce(url: string): Promise<Response> {
   }
 }
 
+/** Kiểm tra bị giới hạn số lần gọi mỗi giây. */
 async function isPerSecondLimit(response: Response): Promise<boolean> {
   try {
     const body = (await response.clone().json()) as { error?: unknown };
@@ -236,6 +246,7 @@ async function isPerSecondLimit(response: Response): Promise<boolean> {
  * Second" is retried once after `LOCATIONIQ_RETRY.delayMs`; every other failure throws
  * `LocationIqUnavailable`.
  */
+/** Gọi LocationIQ và thử lại khi bị giới hạn. */
 async function requestCandidates(
   url: string,
   limit: number,
@@ -265,6 +276,7 @@ async function requestCandidates(
   }
 }
 
+/** Lấy khóa API LocationIQ, không có thì báo lỗi. */
 function requireKey(): { key: string; baseUrl: string } {
   const { LOCATIONIQ_API_KEY: key, LOCATIONIQ_BASE_URL: baseUrl } = getLocationIqEnvironment();
   if (!key) throw new LocationIqUnavailable(null);
@@ -275,6 +287,7 @@ function requireKey(): { key: string; baseUrl: string } {
  * LocationIQ candidates for a normalized, non-blank query (see `requestCandidates` for the
  * failure rules). Requires LOCATIONIQ_API_KEY.
  */
+/** Tìm tọa độ bằng LocationIQ. */
 export async function locationIqCandidates(
   query: string,
   bias?: { latitude: number; longitude: number },
@@ -288,6 +301,7 @@ export async function locationIqCandidates(
  * F-D4): /v1/autocomplete, used only when Photon cannot answer destination suggestions. Same
  * failure rules as `locationIqCandidates`.
  */
+/** Gợi ý điểm đến bằng LocationIQ. */
 export async function locationIqDestinations(
   query: string,
 ): Promise<GeocodeCandidate[] | "NO_RESULT"> {

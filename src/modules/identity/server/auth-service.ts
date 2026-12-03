@@ -42,6 +42,7 @@ interface IssuedToken {
   rawToken: string;
 }
 
+/** Tạo lỗi link xác thực không hợp lệ hoặc hết hạn. */
 const INVALID_AUTH_TOKEN = () =>
   new AppError({
     code: "INVALID_AUTH_TOKEN",
@@ -49,6 +50,7 @@ const INVALID_AUTH_TOKEN = () =>
     status: 400,
   });
 
+/** Kiểm tra lỗi trùng dữ liệu duy nhất. */
 function isUniqueConstraintError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -58,6 +60,7 @@ function isUniqueConstraintError(error: unknown): boolean {
   );
 }
 
+/** Tạo link chứa token gửi trong email. */
 function tokenLink(pathname: string, rawToken: string, callbackUrl?: string): string {
   const url = new URL(pathname, getAuthEnvironment().APP_URL);
   url.searchParams.set("token", rawToken);
@@ -67,6 +70,7 @@ function tokenLink(pathname: string, rawToken: string, callbackUrl?: string): st
   return url.toString();
 }
 
+/** Gửi email, thất bại thì báo lỗi. */
 async function deliverOrThrow(message: AuthEmail, delivery: EmailDelivery): Promise<void> {
   try {
     await delivery.send(message);
@@ -79,6 +83,7 @@ async function deliverOrThrow(message: AuthEmail, delivery: EmailDelivery): Prom
   }
 }
 
+/** Gửi email, thất bại chỉ ghi log để không lộ thông tin. */
 async function deliverPrivately(message: AuthEmail, delivery: EmailDelivery): Promise<void> {
   try {
     await delivery.send(message);
@@ -90,6 +95,7 @@ async function deliverPrivately(message: AuthEmail, delivery: EmailDelivery): Pr
   }
 }
 
+/** Đăng ký bằng email và mật khẩu, gửi email xác minh. */
 export async function registerWithEmail(
   input: RegisterInput,
   dependencies: AuthServiceDependencies = {},
@@ -142,6 +148,7 @@ export async function registerWithEmail(
   );
 }
 
+/** Tạo token mới thay token cũ. */
 async function issueReplacementToken(
   email: string,
   type: AuthTokenType,
@@ -199,6 +206,7 @@ async function issueReplacementToken(
   });
 }
 
+/** Gửi lại email xác minh. */
 export async function resendVerification(
   email: string,
   dependencies: AuthServiceDependencies = {},
@@ -219,6 +227,7 @@ export async function resendVerification(
   );
 }
 
+/** Gửi email đặt lại mật khẩu. */
 export async function requestPasswordReset(
   email: string,
   dependencies: AuthServiceDependencies = {},
@@ -238,6 +247,7 @@ export async function requestPasswordReset(
   );
 }
 
+/** Dùng token một lần và cập nhật người dùng. */
 async function consumeAuthToken(
   rawToken: string,
   expectedType: AuthTokenType,
@@ -280,6 +290,7 @@ async function consumeAuthToken(
   });
 }
 
+/** Xác minh email. */
 export function verifyEmail(rawToken: string, now = new Date()): Promise<void> {
   return consumeAuthToken(
     rawToken,
@@ -291,6 +302,7 @@ export function verifyEmail(rawToken: string, now = new Date()): Promise<void> {
   );
 }
 
+/** Đặt lại mật khẩu. */
 export async function resetPassword(
   rawToken: string,
   password: string,
@@ -307,6 +319,7 @@ export async function resetPassword(
   );
 }
 
+/** Kiểm tra email và mật khẩu khi đăng nhập. */
 export async function authenticateCredentials(
   email: string,
   password: string,
@@ -326,6 +339,7 @@ export async function authenticateCredentials(
   return { user, emailNotVerified: false };
 }
 
+/** Quyết định cho phép đăng nhập bằng Google. */
 export async function authorizeGoogleSignIn(input: {
   providerAccountId: string;
   email: string | null | undefined;
@@ -358,6 +372,7 @@ export async function authorizeGoogleSignIn(input: {
   return true;
 }
 
+/** Bảo đảm tài khoản tồn tại và đang hoạt động. */
 export async function assertActiveUser(userId: string): Promise<User> {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) {
@@ -377,6 +392,7 @@ export async function assertActiveUser(userId: string): Promise<User> {
   return user;
 }
 
+/** Xóa mềm tài khoản. */
 export async function softDeleteUser(userId: string, now = new Date()): Promise<void> {
   await withAccountPermissionCutover(userId, async (transaction) => {
     const user = await transaction.user.findUnique({ where: { id: userId } });
@@ -402,6 +418,7 @@ export async function softDeleteUser(userId: string, now = new Date()): Promise<
   });
 }
 
+/** Khóa (cấm) tài khoản. */
 export async function banUser(userId: string, now = new Date()): Promise<void> {
   await withAccountPermissionCutover(userId, async (transaction) => {
     await transaction.authToken.updateMany({

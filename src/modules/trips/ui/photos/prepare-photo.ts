@@ -36,6 +36,7 @@ export interface PreparedPhoto {
   contentType: TripPhotoContentType;
 }
 
+/** Xuất canvas thành file ảnh nén. */
 function encode(
   canvas: HTMLCanvasElement,
   type: TripPhotoContentType,
@@ -45,6 +46,7 @@ function encode(
 }
 
 /** Resizes to at most 1600 px on the long edge and encodes WebP (JPEG where WebP is missing). */
+/** Thu nhỏ và nén ảnh trước khi tải lên. */
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   if (file.size > MAX_SOURCE_BYTES) throw new PreparePhotoError("unsupported");
 

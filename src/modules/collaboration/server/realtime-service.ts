@@ -33,16 +33,19 @@ export interface RealtimeStep {
 const realtimeTimings = new AsyncLocalStorage<RealtimeStep[]>();
 
 /** Runs `run` with `steps` collecting its timeRealtimeStep entries. */
+/** Chạy một hàm và thu thập thời gian từng bước. */
 export function withRealtimeTimings<T>(steps: RealtimeStep[], run: () => Promise<T>): Promise<T> {
   return realtimeTimings.run(steps, run);
 }
 
 /** One metadata-only JSON line per realtime request. Callers must never pass IDs or content. */
+/** Ghi một dòng log về thời gian thực, không chứa dữ liệu riêng. */
 export function logRealtimeEvent(event: string, fields: Record<string, unknown>): void {
   console.info(JSON.stringify({ level: "info", event, ...fields }));
 }
 
 /** Times one database or Liveblocks step of realtime-auth. `step` is a fixed label, never data. */
+/** Đo thời gian một bước gọi database hoặc Liveblocks. */
 export async function timeRealtimeStep<T>(step: string, run: () => Promise<T>): Promise<T> {
   const steps = realtimeTimings.getStore();
   if (!steps) return run();
@@ -62,6 +65,7 @@ export async function timeRealtimeStep<T>(step: string, run: () => Promise<T>): 
   }
 }
 
+/** Tạo các ngày của lịch trình từ ngày bắt đầu đến ngày kết thúc. */
 function calendarDays(startDate: Date, endDate: Date): PlanDocumentSnapshot {
   const days: PlanDocumentSnapshot["days"] = [];
   for (let time = startDate.getTime(); time <= endDate.getTime(); time += 86_400_000) {
@@ -76,6 +80,7 @@ function calendarDays(startDate: Date, endDate: Date): PlanDocumentSnapshot {
   return { schemaVersion: 1, days };
 }
 
+/** Lấy danh sách quyền vào phòng theo thành viên chuyến đi. */
 export async function roomAccesses(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -108,6 +113,7 @@ export async function roomAccesses(
  * default or group access, and the same users with the same permissions. Anything else, even a
  * harmless difference in order or format, counts as a mismatch so the caller repairs it.
  */
+/** Kiểm tra quyền của phòng đã đúng chưa. */
 export function roomAccessesMatch(
   room: {
     defaultAccesses: readonly string[];
@@ -130,6 +136,7 @@ export function roomAccessesMatch(
   });
 }
 
+/** Cập nhật quyền vào phòng cho đúng thành viên. */
 async function applyRoomAccesses(roomId: string, permitted: RoomAccesses): Promise<void> {
   const client = liveblocksServer();
   const room = await timeRealtimeStep("lb.getRoom.acl", () => client.getRoom(roomId));
@@ -148,6 +155,7 @@ async function applyRoomAccesses(roomId: string, permitted: RoomAccesses): Promi
   );
 }
 
+/** Tải snapshot lịch trình từ Liveblocks. */
 export async function fetchRoomSnapshot(roomId: string): Promise<PlanDocumentSnapshot> {
   const binary = await timeRealtimeStep("lb.getYjs", () =>
     liveblocksServer().getYjsDocumentAsBinaryUpdate(roomId),
@@ -155,6 +163,7 @@ export async function fetchRoomSnapshot(roomId: string): Promise<PlanDocumentSna
   return decodePlanSnapshot(new Uint8Array(binary));
 }
 
+/** Khôi phục dữ liệu từ phòng cách ly. */
 async function recoverQuarantine(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -199,6 +208,7 @@ async function recoverQuarantine(
   await timeRealtimeStep("lb.deleteRoom.quarantine", () => client.deleteRoom(quarantineId));
 }
 
+/** Bảo đảm phòng tồn tại và có dữ liệu (chạy khi đang giữ khóa). */
 export async function ensureRoomUnderLock(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -299,10 +309,12 @@ export async function ensureRoomUnderLock(
 }
 
 /** One line per realtime-auth request: path, fallback reason, step timings, error code. No IDs. */
+/** Ghi log cho một lần cấp quyền thời gian thực. */
 function logRealtimeAuth(fields: Record<string, unknown>): void {
   logRealtimeEvent("realtime_auth", fields);
 }
 
+/** Kiểm tra quyền và cấp token vào phòng chỉnh sửa chung. */
 export async function authorizeRealtime(userId: string, tripId: string) {
   const steps: RealtimeStep[] = [];
   const startedAt = performance.now();

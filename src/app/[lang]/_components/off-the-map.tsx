@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 /** UI-02 404 layout: a huge display headline with the coral "404" stamp. */
+/** Khung giao diện trang không tìm thấy (404). */
 export function OffTheMap({
   title,
   description,

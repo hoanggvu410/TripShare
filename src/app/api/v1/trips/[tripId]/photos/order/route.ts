@@ -7,6 +7,7 @@ import { errorResponse, parseJsonBody } from "@/shared/http/route";
 
 type Context = { params: Promise<{ tripId: string }> };
 
+/** API PUT /api/v1/trips/[tripId]/photos/order: sắp xếp lại thứ tự ảnh. */
 export async function PUT(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

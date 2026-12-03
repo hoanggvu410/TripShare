@@ -21,6 +21,7 @@ export interface LocaleSelectProps {
  * in that language (plan 39 J-D5). Lives in Settings on the profile page; visitors who are not
  * signed in also get it in the navbar because they have no profile page.
  */
+/** Ô chọn ngôn ngữ. */
 export function LocaleSelect({ size = "field", className }: LocaleSelectProps) {
   const locale = useLocale();
   const t = useMessages(layoutMessages).language;
@@ -30,6 +31,7 @@ export function LocaleSelect({ size = "field", className }: LocaleSelectProps) {
     if (pending) reloadPage();
   }, [pending]);
 
+  /** Đổi ngôn ngữ và tải lại trang. */
   const onChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const next = event.target.value as Locale;
     if (pending || next === locale) return;
@@ -39,6 +41,7 @@ export function LocaleSelect({ size = "field", className }: LocaleSelectProps) {
 
   return (
     <div className={cn("relative inline-flex", className)}>
+      {/* Ô chọn ngôn ngữ */}
       <select
         aria-label={t.label}
         value={pending ?? locale}

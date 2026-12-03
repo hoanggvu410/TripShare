@@ -36,6 +36,7 @@ import {
 import { requirePlanAccess } from "@/modules/planning/server/plan-access";
 import { materializePlan } from "@/modules/planning/server/plan-materialization";
 
+/** So sánh khoảng ngày giống nhau. */
 function sameDates(
   left: { startDate: string; endDate: string },
   right: { startDate: string; endDate: string },
@@ -43,6 +44,7 @@ function sameDates(
   return left.startDate === right.startDate && left.endDate === right.endDate;
 }
 
+/** Đồng bộ lịch trình từ Liveblocks vào database một lần. */
 async function syncOnce(tripId: string, userId?: string) {
   let clearIntentAfterCommit = false;
   const result = await prisma.$transaction(
@@ -152,6 +154,7 @@ async function syncOnce(tripId: string, userId?: string) {
   return result;
 }
 
+/** Đồng bộ lịch trình, thử lại khi lỗi. */
 export async function syncItinerary(tripId: string, userId?: string) {
   const delays = [500, 1_000, 2_000];
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -201,6 +204,7 @@ interface StoredEvidence {
 type Assessment = { reason: RealtimeConnectFallback } | { reason: null; dayCount: number };
 
 /** Quarantine room, canonical room and canonical Yjs state: three independent provider reads. */
+/** Đọc trạng thái phòng trên Liveblocks. */
 async function readLiveEvidence(tripId: string): Promise<LiveEvidence> {
   const roomId = canonicalRoomId(tripId);
   const [quarantine, room, binary] = await Promise.all([
@@ -233,6 +237,7 @@ const TRIP_STATE_SELECT = {
  * materializePlan writes in the same transaction as the relational read model, equals the
  * current Yjs state.
  */
+/** So trạng thái phòng với database để biết có cần sửa. */
 function assessEvidence(live: LiveEvidence, stored: StoredEvidence): Assessment {
   const { quarantine, room, binary } = live;
   const { trip, permitted } = stored;
@@ -275,6 +280,7 @@ function assessEvidence(live: LiveEvidence, stored: StoredEvidence): Assessment 
  * syncOnce's order. WA-F2: this is now only the authoritative second look for a connect whose
  * lock-free proof (lockFreeAssessment) found a reason.
  */
+/** Tìm lý do phải đi đường kết nối đầy đủ. */
 async function connectFallbackReason(
   tripId: string,
   userId: string,
@@ -311,6 +317,7 @@ async function connectFallbackReason(
  * is finished by that writer, and every later client update, webhook and connect re-runs this
  * proof. Any difference, partial state or error makes the caller run the full sync.
  */
+/** Đánh giá trạng thái mà không giữ khóa. */
 async function lockFreeAssessment(tripId: string, userId?: string): Promise<Assessment> {
   const owned = await timeRealtimeStep("db.trip", () =>
     prisma.trip.findUnique({ where: { id: tripId }, select: { id: true } }),
@@ -354,6 +361,7 @@ async function lockFreeAssessment(tripId: string, userId?: string): Promise<Asse
  * (provider or SQL error, 503) also falls back so the full sync and its retry policy decide;
  * access errors are thrown unchanged.
  */
+/** Chuẩn bị phòng trước khi người dùng kết nối. */
 export async function prepareRealtimeConnect(
   tripId: string,
   userId: string,
@@ -383,6 +391,7 @@ export async function prepareRealtimeConnect(
  * full syncItinerary (same lock, same retries). Access errors are thrown unchanged. One
  * `realtime_hint` log line per call: path, reason, timings, error code; no IDs or content.
  */
+/** Đồng bộ lịch trình khi có tín hiệu thay đổi. */
 export async function syncItineraryHint(
   tripId: string,
   userId?: string,

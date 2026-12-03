@@ -71,6 +71,7 @@ const tabs = [
   { value: "members", label: "Members", href: "#members", count: 5 },
 ];
 
+/** Một khối mục trong trang mẫu giao diện. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section
@@ -88,6 +89,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Trang mẫu giao diện (chỉ có khi phát triển). */
 export default function UIKitPage() {
   if (process.env.NODE_ENV === "production") {
     notFound();

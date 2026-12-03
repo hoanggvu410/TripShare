@@ -14,6 +14,7 @@ import {
 export const maxDuration = 120;
 
 // Plan with AI words its 503 for drafts; the assistant says it its own way (same code).
+/** Đổi thông báo lỗi AI không khả dụng cho phần trợ lý. */
 function assistantUnavailable(error: unknown): unknown {
   return error instanceof AppError && error.code === "AI_UNAVAILABLE"
     ? new AppError({
@@ -26,6 +27,7 @@ function assistantUnavailable(error: unknown): unknown {
 
 // The only caller of the AI provider for chat and, for place cards, of Photon: the browser
 // contacts neither.
+/** API POST /api/v1/assistant/chat: chat với trợ lý AI, trả lời kèm thẻ địa điểm. */
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);

@@ -26,11 +26,13 @@ import { toLocale } from "@/shared/i18n/locales";
 
 type TripMembersPageProps = { params: Promise<{ lang: string; tripId: string }> };
 
+/** Tạo tiêu đề tab Thành viên. */
 export async function generateMetadata({ params }: TripMembersPageProps): Promise<Metadata> {
   return { title: tripPagesMessages[toLocale((await params).lang)].meta.members };
 }
 
 /** Plan 37 H-D1: signed settlement balance (> 0 is owed, < 0 owes) to the dialog view; zero is none. */
+/** Đổi số dư thành dạng được nhận lại hoặc còn nợ. */
 function toBalanceView(
   balance: string | undefined,
   currency: string,
@@ -41,6 +43,7 @@ function toBalanceView(
     : { amount: balance, currency, direction: "owed" };
 }
 
+/** Trang tab Thành viên của chuyến đi. */
 export default async function TripMembersPage({ params }: TripMembersPageProps) {
   const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const locale = toLocale(lang);
@@ -60,6 +63,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
     loadTripWorkspaceCounts(user.id, { id: tripId, currency: trip.currency }, { members }),
     supported ? getSettlement(user.id, tripId) : null,
   ]);
+  /** Lấy số dư của một thành viên. */
   const balanceOf = (userId: string) =>
     toBalanceView(
       settlement?.balances.find((entry) => entry.userId === userId)?.balance,
@@ -67,6 +71,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
     );
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar
         activeHref="/trips"
         newTripHref="/trips/new"
@@ -91,7 +96,9 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
             src: member.image ?? undefined,
           }))}
         />
+        {/* Thanh tab của chuyến đi */}
         <TripWorkspaceTabs tripId={tripId} counts={counts} active="members" />
+        {/* Khối danh sách thành viên */}
         <section
           className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
           aria-labelledby="members-heading"
@@ -121,7 +128,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="break-words text-[1.0625rem] font-bold">{name}</h3>
+                        <h3 className="wrap-break-word text-[1.0625rem] font-bold">{name}</h3>
                         {member.userId === user.id ? (
                           <span className="text-[0.8125rem] text-muted-foreground">{m.you}</span>
                         ) : null}
@@ -142,6 +149,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
                       </p>
                     </div>
                     {trip.currentUserRole === "OWNER" && !owner ? (
+                      /* Nút Xóa thành viên */
                       <RemoveMemberButton
                         tripId={tripId}
                         userId={member.userId}
@@ -154,6 +162,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
               })}
             </ul>
           </div>
+          {/* Cột mời thành viên và quyền hạn */}
           <aside className="grid content-start gap-6" aria-label={m.aside}>
             {trip.currentUserRole === "OWNER" ? (
               <div className="relative mb-3 rounded-t-card-lg bg-surface px-6 pb-8 pt-6 shadow-card">
@@ -161,6 +170,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
                   {m.inviteHeading}
                 </h2>
                 <p className="mb-5 mt-1.5 text-secondary-foreground">{m.inviteBody}</p>
+                {/* Nút tạo link mời */}
                 <InviteLinkButton tripId={tripId} />
                 <svg
                   aria-hidden="true"
@@ -172,6 +182,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
                 </svg>
               </div>
             ) : null}
+            {/* Khối ai được làm gì */}
             <section
               className="rounded-card-lg bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)]"
               aria-labelledby="permissions-heading"
@@ -197,6 +208,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
               </dl>
             </section>
             {trip.currentUserRole === "OWNER" ? null : (
+              /* Khối rời chuyến đi */
               <section
                 className="rounded-card-lg bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)]"
                 aria-labelledby="membership-heading"
@@ -208,6 +220,7 @@ export default async function TripMembersPage({ params }: TripMembersPageProps) 
                   {m.membershipHeading}
                 </h2>
                 <p className="mb-4 mt-1.5 text-secondary-foreground">{m.leaveHint}</p>
+                {/* Nút Rời chuyến đi */}
                 <LeaveTripButton tripId={tripId} balance={balanceOf(user.id)} />
               </section>
             )}

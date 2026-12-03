@@ -37,12 +37,14 @@ export interface SnapshotTrip {
   endDate: Date;
 }
 
+/** Cộng số ngày vào một ngày. */
 function addCalendarDays(date: Date, dayCount: number): Date {
   const result = new Date(date);
   result.setUTCDate(result.getUTCDate() + dayCount);
   return result;
 }
 
+/** Đổi chuỗi giờ HH:MM thành kiểu giờ. */
 function localTime(value: string | null): Date | null {
   return value ? new Date(`1970-01-01T${value}:00.000Z`) : null;
 }
@@ -52,6 +54,7 @@ function localTime(value: string | null): Date | null {
  * a snapshot inside the caller's transaction. Shared by PublicPlan clone (M8) and AI-01 drafts;
  * the caller locks and checks the actor (and the source) first.
  */
+/** Ghi chuyến đi mới từ bản chụp plan (dùng khi sao chép). */
 export async function createTripFromSnapshot(
   transaction: Prisma.TransactionClient,
   input: CreateTripFromSnapshotInput,

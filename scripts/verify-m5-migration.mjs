@@ -12,6 +12,7 @@ if (url.pathname !== "/tripshare_test") {
   throw new Error("Migration verification requires tripshare_test.");
 }
 
+/** Chạy migration và kiểm tra kết quả trên database test. */
 function migrate(targetUrl, label) {
   process.stdout.write(`Verifying ${label} migration on tripshare_test...\n`);
   const result = spawnSync(

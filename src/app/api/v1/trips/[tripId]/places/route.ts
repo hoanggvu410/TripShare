@@ -12,6 +12,7 @@ export const maxDuration = 300;
 
 type Context = { params: Promise<{ tripId: string }> };
 
+/** API GET /api/v1/trips/[tripId]/places: lấy danh sách địa điểm của chuyến đi. */
 export async function GET(_request: Request, context: Context) {
   try {
     const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
@@ -21,6 +22,7 @@ export async function GET(_request: Request, context: Context) {
   }
 }
 
+/** API POST /api/v1/trips/[tripId]/places: thêm địa điểm mới. */
 export async function POST(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

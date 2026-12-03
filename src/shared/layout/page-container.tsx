@@ -6,6 +6,7 @@ export interface PageContainerProps extends React.HTMLAttributes<HTMLDivElement>
   as?: "div" | "main" | "section";
 }
 
+/** Khung nội dung của trang. */
 export function PageContainer({ as: Comp = "div", className, ...props }: PageContainerProps) {
   return (
     <Comp

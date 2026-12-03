@@ -37,9 +37,11 @@ class AuthRequestError extends Error {
   }
 }
 
+/** Gửi dữ liệu form tới API xác thực. */
 async function submitJson(path: string, body: unknown): Promise<string> {
   let response: Response;
   try {
+    // Gọi API POST chung cho các form xác thực.
     response = await fetch(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -54,14 +56,17 @@ async function submitJson(path: string, body: unknown): Promise<string> {
 }
 
 /** True when the API answered 429 RATE_LIMITED (M9-B2); those forms say so plainly. */
+/** Kiểm tra lỗi do gửi quá nhiều lần. */
 function isRateLimited(caught: unknown): boolean {
   return caught instanceof AuthRequestError && caught.code === "RATE_LIMITED";
 }
 
+/** Hiện thông báo lỗi nổi. */
 function errorToast(message: string) {
   toast.error(message, { duration: 8_000 });
 }
 
+/** Chữ kèm vòng xoay khi đang xử lý. */
 function LoadingLabel({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-2">
@@ -71,6 +76,7 @@ function LoadingLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Ô nhập có nhãn và báo lỗi. */
 function Field({
   label,
   error,
@@ -83,6 +89,7 @@ function Field({
     // content-start: in a two-column row a neighbour's error line must not stretch this field.
     <label htmlFor={id} className="grid content-start gap-2 text-sm font-semibold">
       <span>{label}</span>
+      {/* Ô nhập liệu */}
       <Input
         {...props}
         id={id}
@@ -98,6 +105,7 @@ function Field({
   );
 }
 
+/** Ô nhập mật khẩu có nút ẩn hiện. */
 function PasswordField({
   label,
   error,
@@ -131,6 +139,7 @@ function PasswordField({
         {labelAction}
       </div>
       <span className="relative block">
+        {/* Ô nhập mật khẩu */}
         <Input
           {...props}
           id={id}
@@ -139,6 +148,7 @@ function PasswordField({
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
         />
+        {/* Nút ẩn hiện mật khẩu */}
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
@@ -166,6 +176,7 @@ function PasswordField({
   );
 }
 
+/** Khu vực thông báo thành công hoặc lỗi của form. */
 function FormStatus({ message, error }: { message?: string; error?: string }) {
   const errorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -185,6 +196,7 @@ function FormStatus({ message, error }: { message?: string; error?: string }) {
   );
 }
 
+/** Che bớt email khi hiển thị. */
 function maskEmail(email: string, fallback: string): string {
   const [local, domain] = email.split("@");
   if (!local || !domain) return fallback;
@@ -193,6 +205,7 @@ function maskEmail(email: string, fallback: string): string {
 }
 
 /** Google's four-colour "G" (brand mark; colours fixed by Google's guidelines). */
+/** Logo Google. */
 function GoogleLogo() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
@@ -217,6 +230,7 @@ function GoogleLogo() {
 }
 
 /** "or" + "Continue with Google": the same block under the sign-in and create-account forms. */
+/** Nút đăng nhập bằng Google. */
 function GoogleOption({
   redirectTo,
   disabled,
@@ -236,6 +250,7 @@ function GoogleOption({
         {t.or}
         <span className="h-px flex-1 bg-border" />
       </div>
+      {/* Nút đăng nhập bằng Google */}
       <Button
         type="button"
         variant="secondary"
@@ -261,6 +276,7 @@ function GoogleOption({
   );
 }
 
+/** Form đăng nhập. */
 export function LoginForm({
   redirectTo,
   googleEnabled,
@@ -296,6 +312,7 @@ export function LoginForm({
         ? t.noticePasswordReset
         : undefined;
 
+  /** Gửi form đăng nhập. */
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
@@ -338,10 +355,12 @@ export function LoginForm({
 
   return (
     <div className="grid gap-5">
+      {/* Form đăng nhập */}
       <form className="grid gap-5" onSubmit={onSubmit}>
         {/* The form flows naturally; the popup frame keeps its size (auth-shell), not the buttons
             their position. */}
         <div className="grid gap-5">
+          {/* Ô nhập email */}
           <Field
             label={messages.fields.email}
             name="email"
@@ -352,6 +371,7 @@ export function LoginForm({
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
+          {/* Ô nhập mật khẩu */}
           <PasswordField
             label={messages.fields.password}
             name="password"
@@ -361,6 +381,7 @@ export function LoginForm({
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             labelAction={
+              /* Link Quên mật khẩu */
               <Link
                 href="/forgot-password"
                 className="rounded-sm text-sm font-semibold text-primary hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -374,6 +395,7 @@ export function LoginForm({
         {noticeMessage && !error ? <FormStatus message={noticeMessage} /> : null}
         <FormStatus error={error} />
         {unverified ? (
+          /* Nút gửi lại email xác minh */
           <Button asChild variant="secondary">
             <Link
               href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}
@@ -383,6 +405,7 @@ export function LoginForm({
             </Link>
           </Button>
         ) : null}
+        {/* Nút Đăng nhập */}
         <Button type="submit" size="lg" disabled={pending}>
           {pending ? <LoadingLabel>{t.pending}</LoadingLabel> : t.submit}
         </Button>
@@ -396,7 +419,7 @@ export function LoginForm({
         />
       ) : null}
       <p className="text-center text-sm text-muted-foreground">
-        {t.needNewLink}{" "}
+        {t.needNewLink} {/* Link gửi lại email xác minh */}
         <Link className="font-semibold text-primary hover:underline" href="/verify-email">
           {t.resendIt}
         </Link>
@@ -405,6 +428,7 @@ export function LoginForm({
   );
 }
 
+/** Form đăng ký. */
 export function RegisterForm({
   redirectTo,
   googleEnabled,
@@ -428,12 +452,14 @@ export function RegisterForm({
   const [duplicate, setDuplicate] = useState(false);
   const confirmError =
     confirmChecked && confirmPassword !== password ? t.passwordMismatch : undefined;
+  /** Chuyển sang màn hình kiểm tra email. */
   function goToCheckEmail(deliveryFailed: boolean) {
     setPendingAuthEmail(email);
     const query = new URLSearchParams({ callbackUrl: redirectTo, sent: "1" });
     if (deliveryFailed) query.set("delivery", "failed");
     router.push(`/verify-email?${query.toString()}`);
   }
+  /** Gửi form đăng ký. */
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setConfirmChecked(true);
@@ -446,6 +472,7 @@ export function RegisterForm({
     setError(undefined);
     setDuplicate(false);
     try {
+      // Gọi API POST /api/v1/auth/register: đăng ký.
       await submitJson("/api/v1/auth/register", {
         name,
         email,
@@ -482,10 +509,12 @@ export function RegisterForm({
   }
   return (
     <div className="flex flex-1 flex-col gap-5">
+      {/* Form đăng ký */}
       <form className="flex flex-1 flex-col gap-5" onSubmit={onSubmit}>
         {/* One field per row. The fields stay at the top; the buttons below sit at the bottom of
             the frame (the form fills the room the fields leave). */}
         <div className="grid gap-5">
+          {/* Ô nhập họ tên */}
           <Field
             label={messages.fields.name}
             name="name"
@@ -495,6 +524,7 @@ export function RegisterForm({
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
+          {/* Ô nhập email */}
           <Field
             label={messages.fields.email}
             name="email"
@@ -505,6 +535,7 @@ export function RegisterForm({
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
+          {/* Ô nhập mật khẩu */}
           <PasswordField
             label={messages.fields.password}
             name="password"
@@ -518,6 +549,7 @@ export function RegisterForm({
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
+          {/* Ô nhập lại mật khẩu */}
           <PasswordField
             id={confirmId}
             label={messages.fields.confirmPassword}
@@ -537,12 +569,15 @@ export function RegisterForm({
         <FormStatus error={error} />
         {duplicate ? (
           <div className="grid gap-2 sm:grid-cols-3">
+            {/* Nút đi tới đăng nhập */}
             <Button asChild variant="secondary" size="sm">
               <Link href={`/login?callbackUrl=${encodeURIComponent(redirectTo)}`}>{t.signIn}</Link>
             </Button>
+            {/* Nút Quên mật khẩu */}
             <Button asChild variant="ghost" size="sm">
               <Link href="/forgot-password">{t.forgotPassword}</Link>
             </Button>
+            {/* Nút gửi lại email xác minh */}
             <Button asChild variant="ghost" size="sm">
               <Link
                 href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}
@@ -553,6 +588,7 @@ export function RegisterForm({
             </Button>
           </div>
         ) : null}
+        {/* Nút Đăng ký */}
         <Button type="submit" size="lg" disabled={pending} className="mt-auto">
           {pending ? <LoadingLabel>{t.pending}</LoadingLabel> : t.submit}
         </Button>
@@ -569,6 +605,7 @@ export function RegisterForm({
   );
 }
 
+/** Form xác minh email và gửi lại. */
 export function VerifyEmailForm({
   token,
   redirectTo,
@@ -597,11 +634,13 @@ export function VerifyEmailForm({
     const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1_000);
     return () => window.clearTimeout(timer);
   }, [seconds]);
+  /** Gọi API xác minh email. */
   async function verify() {
     if (!token) return;
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API POST /api/v1/auth/verify-email: xác minh email.
       await submitJson("/api/v1/auth/verify-email", { token });
       queueAuthNotification("email-verified");
       clearPendingAuthEmail();
@@ -614,12 +653,14 @@ export function VerifyEmailForm({
       setPending(false);
     }
   }
+  /** Gọi API gửi lại email xác minh. */
   async function resend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
     setMessage(undefined);
     setError(undefined);
     try {
+      // Gọi API POST /api/v1/auth/resend-verification: gửi lại email xác minh.
       await submitJson("/api/v1/auth/resend-verification", {
         email,
         callbackUrl: redirectTo,
@@ -638,11 +679,13 @@ export function VerifyEmailForm({
   if (token)
     return (
       <div className="grid gap-4">
+        {/* Nút Xác nhận email */}
         <Button type="button" size="lg" disabled={pending} onClick={verify}>
           {pending ? <LoadingLabel>{t.confirming}</LoadingLabel> : t.confirm}
         </Button>
         <FormStatus error={error} />
         {error ? (
+          /* Nút xin link xác minh mới */
           <Button asChild variant="secondary">
             <Link href={`/verify-email?callbackUrl=${encodeURIComponent(redirectTo)}`}>
               {t.requestNewLink}
@@ -668,7 +711,9 @@ export function VerifyEmailForm({
       </div>
       {deliveryWarning ? <FormStatus error={t.deliveryWarning} /> : null}
       <FormStatus message={message} error={error} />
+      {/* Form gửi lại email xác minh */}
       <form className="grid gap-3 border-t border-border pt-5" onSubmit={resend}>
+        {/* Ô nhập email */}
         <Field
           label={messages.fields.email}
           name="email"
@@ -682,6 +727,7 @@ export function VerifyEmailForm({
             setPendingAuthEmail(event.target.value);
           }}
         />
+        {/* Nút Gửi lại email */}
         <Button type="submit" variant="secondary" disabled={pending || seconds > 0}>
           {pending ? (
             <LoadingLabel>{messages.common.sending}</LoadingLabel>
@@ -692,6 +738,7 @@ export function VerifyEmailForm({
           )}
         </Button>
       </form>
+      {/* Link tạo tài khoản */}
       <Link
         className="text-center text-sm font-semibold text-primary hover:underline"
         href={`/register?callbackUrl=${encodeURIComponent(redirectTo)}`}
@@ -703,6 +750,7 @@ export function VerifyEmailForm({
   );
 }
 
+/** Form quên mật khẩu. */
 export function ForgotPasswordForm() {
   const messages = useMessages(identityMessages);
   const t = messages.forgot;
@@ -716,10 +764,12 @@ export function ForgotPasswordForm() {
     const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1_000);
     return () => window.clearTimeout(timer);
   }, [seconds]);
+  /** Gọi API gửi email đặt lại mật khẩu. */
   async function requestReset() {
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API POST /api/v1/auth/forgot-password: gửi email đặt lại mật khẩu.
       await submitJson("/api/v1/auth/forgot-password", { email });
       setSubmittedEmail(email);
       setSeconds(60);
@@ -749,6 +799,7 @@ export function ForgotPasswordForm() {
           </p>
         </div>
         <FormStatus error={error} />
+        {/* Nút gửi lại email đặt lại mật khẩu */}
         <Button
           type="button"
           variant="secondary"
@@ -763,6 +814,7 @@ export function ForgotPasswordForm() {
             t.sendAgain
           )}
         </Button>
+        {/* Nút dùng email khác */}
         <button
           type="button"
           className="text-sm font-semibold text-primary hover:underline"
@@ -776,6 +828,7 @@ export function ForgotPasswordForm() {
       </div>
     );
   return (
+    /* Form quên mật khẩu */
     <form
       className="grid gap-4"
       onSubmit={(event) => {
@@ -783,6 +836,7 @@ export function ForgotPasswordForm() {
         void requestReset();
       }}
     >
+      {/* Ô nhập email */}
       <Field
         label={messages.fields.email}
         name="email"
@@ -794,6 +848,7 @@ export function ForgotPasswordForm() {
         onChange={(event) => setEmail(event.target.value)}
       />
       <FormStatus error={error} />
+      {/* Nút Gửi link đặt lại */}
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? <LoadingLabel>{messages.common.sending}</LoadingLabel> : t.submit}
       </Button>
@@ -801,6 +856,7 @@ export function ForgotPasswordForm() {
   );
 }
 
+/** Form đặt lại mật khẩu. */
 export function ResetPasswordForm({ token }: { token?: string }) {
   const messages = useMessages(identityMessages);
   const t = messages.reset;
@@ -808,12 +864,14 @@ export function ResetPasswordForm({ token }: { token?: string }) {
   const [pending, setPending] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
+  /** Gửi mật khẩu mới. */
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token) return;
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API POST /api/v1/auth/reset-password: đặt lại mật khẩu.
       await submitJson("/api/v1/auth/reset-password", { token, password });
       queueAuthNotification("password-reset");
       router.replace("/login?passwordReset=1");
@@ -836,13 +894,16 @@ export function ResetPasswordForm({ token }: { token?: string }) {
     return (
       <div className="grid gap-4">
         <FormStatus error={t.missing} />
+        {/* Nút xin link đặt lại mới */}
         <Button asChild variant="secondary">
           <Link href="/forgot-password">{messages.common.requestAnotherLink}</Link>
         </Button>
       </div>
     );
   return (
+    /* Form đặt lại mật khẩu */
     <form className="grid gap-4" onSubmit={onSubmit}>
+      {/* Ô nhập mật khẩu mới */}
       <PasswordField
         label={messages.fields.newPassword}
         name="password"
@@ -855,10 +916,12 @@ export function ResetPasswordForm({ token }: { token?: string }) {
       />
       <FormStatus error={error} />
       {error ? (
+        /* Nút xin link đặt lại mới */
         <Button asChild variant="secondary">
           <Link href="/forgot-password">{messages.common.requestAnotherLink}</Link>
         </Button>
       ) : null}
+      {/* Nút Đặt lại mật khẩu */}
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? <LoadingLabel>{t.pending}</LoadingLabel> : t.submit}
       </Button>

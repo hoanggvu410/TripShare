@@ -20,6 +20,7 @@ const commentProjection = {
 
 type ProjectedComment = Prisma.CommentGetPayload<{ select: typeof commentProjection }>;
 
+/** Đổi dòng bình luận thành dữ liệu trả về. */
 function commentDto({ user, ...comment }: ProjectedComment): CommentDto {
   return {
     ...comment,
@@ -28,6 +29,7 @@ function commentDto({ user, ...comment }: ProjectedComment): CommentDto {
   };
 }
 
+/** Kiểm tra địa điểm tồn tại trong chuyến đi. */
 async function requirePlace(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -38,6 +40,7 @@ async function requirePlace(
   }
 }
 
+/** Lấy bình luận của một địa điểm. */
 export async function listComments(
   userId: string,
   tripId: string,
@@ -55,6 +58,7 @@ export async function listComments(
   });
 }
 
+/** Thêm bình luận cho địa điểm. */
 export async function createComment(
   userId: string,
   tripId: string,
@@ -72,6 +76,7 @@ export async function createComment(
   });
 }
 
+/** Xóa bình luận của chính mình. */
 export async function deleteComment(
   userId: string,
   tripId: string,

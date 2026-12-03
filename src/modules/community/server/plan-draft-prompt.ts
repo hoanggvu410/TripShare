@@ -122,6 +122,7 @@ export const PLAN_DRAFT_EXAMPLE_RESPONSE: AiPlanDraft = {
   ],
 };
 
+/** Mô tả số điểm dừng mỗi ngày theo nhịp độ cho prompt. */
 function paceLine(): string {
   return Object.entries(PLAN_DRAFT_STOPS_PER_DAY)
     .map(([pace, { min, max }]) => `"${pace}" = ${min}–${max} stops per day`)
@@ -129,6 +130,7 @@ function paceLine(): string {
 }
 
 /** "2,000,000". Grouped by hand, not by locale data, so the text is the same everywhere. */
+/** Định dạng số có dấu phẩy ngăn hàng nghìn. */
 function grouped(amount: number): string {
   return String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
@@ -137,6 +139,7 @@ function grouped(amount: number): string {
  * The budget level as an amount (wave A, A-D2), e.g. "500,000–2,000,000 VND per person per day,
  * flights excluded". Domestic ranges unless a picked suggestion lies outside Vietnam (A-D6).
  */
+/** Diễn đạt mức ngân sách thành câu cho AI. */
 export function planDraftBudgetText(
   request: Pick<PlanDraftRequest, "budget" | "destinationPlace">,
 ): string {
@@ -190,16 +193,19 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 /** The fixed system prompt (identical on every call). */
+/** Lấy prompt hệ thống để lập lịch trình. */
 export function planDraftSystemPrompt(): string {
   return SYSTEM_PROMPT;
 }
 
 /** JSON Schema sent as `response_format.json_schema` to providers that support it. */
+/** Lấy JSON Schema yêu cầu AI trả về. */
 export function planDraftJsonSchema(): AiJsonSchema {
   return { name: AI_PLAN_DRAFT_SCHEMA_NAME, schema: aiPlanDraftJsonSchema() };
 }
 
 /** The validated request as JSON, with a fixed key order; `note` only when present. */
+/** Tạo tin nhắn người dùng gửi cho AI từ yêu cầu. */
 export function buildPlanDraftUserMessage(request: PlanDraftRequest): string {
   return JSON.stringify({
     destination: request.destination,
@@ -217,6 +223,7 @@ export function buildPlanDraftUserMessage(request: PlanDraftRequest): string {
  * The second (and last) attempt after a JSON or schema failure (plan §5.2): the same request
  * plus the first problem found, so the model can correct it.
  */
+/** Tạo tin nhắn yêu cầu AI sửa khi câu trả lời bị từ chối. */
 export function buildPlanDraftRetryMessage(request: PlanDraftRequest, issue: string): string {
   return [
     buildPlanDraftUserMessage(request),

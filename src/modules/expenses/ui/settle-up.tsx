@@ -28,10 +28,12 @@ export interface SettleUpProps {
 type Transfer = SettlementDto["transfers"][number];
 type Notice = { kind: "status" | "alert"; scope: "transfers" | "paid"; text: string };
 
+/** Tạo khóa nhận diện một lần chuyển tiền. */
 function transferKey(transfer: Transfer): string {
   return `${transfer.fromUserId}>${transfer.toUserId}>${transfer.amount}`;
 }
 
+/** Đọc mã và thông báo lỗi từ API. */
 async function readApiError(
   response: Response,
   locale: Locale,
@@ -45,6 +47,7 @@ async function readApiError(
   return { code, message: expenseApiErrorText(locale, code, message) };
 }
 
+/** Phần quyết toán: ai trả ai, đánh dấu đã trả. */
 export function SettleUp({
   tripId,
   currentUserId,
@@ -59,13 +62,16 @@ export function SettleUp({
   const locale = useLocale();
   const t = expenseMessages[locale].settle;
   const base = `/api/v1/trips/${encodeURIComponent(tripId)}/settlement/payments`;
+  /** Lấy tên theo id người dùng. */
   const nameOf = (userId: string) => names[userId] ?? expenseMessages[locale].names.formerMember;
+  /** Kiểm tra mình là người trả hoặc người nhận. */
   const isParty = (item: { fromUserId: string; toUserId: string }) =>
     item.fromUserId === currentUserId || item.toUserId === currentUserId;
   const { transfers, payments, reduction } = settlement;
   const idPrefix = React.useId();
   const simplified = reduction.directCount > reduction.simplifiedCount;
 
+  /** Thêm hoặc bớt một khóa khỏi tập đang xử lý. */
   const withKey = (set: ReadonlySet<string>, key: string, present: boolean) => {
     const next = new Set(set);
     if (present) next.add(key);
@@ -73,6 +79,7 @@ export function SettleUp({
     return next;
   };
 
+  /** Đánh dấu một khoản chuyển đã trả. */
   const tick = async (transfer: Transfer) => {
     const key = transferKey(transfer);
     if (!isParty(transfer) || pendingTicks.has(key)) return;
@@ -80,6 +87,7 @@ export function SettleUp({
     // Optimistic: the row reads as paid while the request runs and reverts if it fails.
     setPendingTicks((current) => withKey(current, key, true));
     try {
+      // Gọi API POST /api/v1/trips/{tripId}/settlement/payments: đánh dấu đã trả.
       const response = await fetch(base, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -111,11 +119,13 @@ export function SettleUp({
     }
   };
 
+  /** Hoàn tác một lần trả đã đánh dấu. */
   const undo = async (payment: SettlementPaymentDto) => {
     if (!isParty(payment) || pendingUndos.has(payment.id)) return;
     setNotice(null);
     setPendingUndos((current) => withKey(current, payment.id, true));
     try {
+      // Gọi API DELETE /api/v1/trips/{tripId}/settlement/payments/{paymentId}: hoàn tác.
       const response = await fetch(`${base}/${encodeURIComponent(payment.id)}`, {
         method: "DELETE",
       });
@@ -140,6 +150,7 @@ export function SettleUp({
   // The status region stays mounted so screen readers announce changes; alerts appear in the
   // card where the action happened (the Paid card can disappear after a refresh).
   const status = notice?.kind === "status" ? notice.text : "";
+  /** Kiểm tra cảnh báo thuộc khu vực nào. */
   const alertIn = (scope: Notice["scope"]) =>
     notice?.kind === "alert" &&
     (notice.scope === scope || (scope === "transfers" && payments.length === 0)) ? (
@@ -155,6 +166,7 @@ export function SettleUp({
     <>
       {/* The settle-up receipt (UI-02 motif): paper with a torn edge and a stamp. */}
       <Card padding="none" className="relative mb-3 rounded-b-none border-0 shadow-card">
+        {/* Khối các khoản cần trả */}
         <section aria-labelledby="suggested-transfers-heading">
           {/* The stamp sits beside the heading, never over the transfer rows. */}
           <div className="flex items-start justify-between gap-4 p-5 pb-3 sm:p-6 sm:pb-3">
@@ -179,7 +191,7 @@ export function SettleUp({
             {simplified ? (
               <span
                 aria-hidden="true"
-                className="grid size-[5.5rem] shrink-0 -rotate-12 place-items-center rounded-full border-4 border-stamp p-2.5 text-center font-condensed text-sm font-extrabold leading-tight text-stamp motion-safe:animate-[stamp_.5s_.15s_both] sm:size-24 sm:text-base"
+                className="grid size-22 shrink-0 -rotate-12 place-items-center rounded-full border-4 border-stamp p-2.5 text-center font-condensed text-sm font-extrabold leading-tight text-stamp motion-safe:animate-[stamp_.5s_.15s_both] sm:size-24 sm:text-base"
               >
                 {t.stamp(reduction.simplifiedCount, reduction.directCount)}
               </span>
@@ -218,6 +230,7 @@ export function SettleUp({
                     )}
                     title={allowed ? undefined : t.onlyParties(from, to)}
                   >
+                    {/* Ô đánh dấu đã trả */}
                     <input
                       type="checkbox"
                       aria-label={t.markPaid(from, to, amount)}
@@ -230,7 +243,7 @@ export function SettleUp({
                   </label>
                   <Avatar name={from} seed={transfer.fromUserId} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold break-words">
+                    <p className="text-sm font-semibold wrap-break-word">
                       {from}{" "}
                       <ArrowRight
                         className="inline size-4 text-muted-foreground"
@@ -279,6 +292,7 @@ export function SettleUp({
       </Card>
       {payments.length > 0 ? (
         <Card padding="none" className="overflow-hidden">
+          {/* Khối các khoản đã trả */}
           <section aria-labelledby="paid-transfers-heading">
             <div className="flex items-center justify-between p-5 pb-3">
               <h3
@@ -304,7 +318,7 @@ export function SettleUp({
                   >
                     <Avatar name={from} seed={payment.fromUserId} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold break-words">
+                      <p className="text-sm font-semibold wrap-break-word">
                         {t.paidTo(from, to)}
                         <span className="text-muted-foreground" aria-hidden="true">
                           {" "}
@@ -319,6 +333,7 @@ export function SettleUp({
                       </p>
                     </div>
                     {isParty(payment) ? (
+                      /* Nút Hoàn tác đã trả */
                       <Button
                         variant="secondary"
                         size="sm"

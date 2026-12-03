@@ -25,6 +25,7 @@ const OSM_ATTRIBUTION =
  * high-density screens, zoom 0–20). Without a key, the OpenStreetMap tiles used before M9 so local
  * development and tests keep working.
  */
+/** Cấu hình lớp nền bản đồ theo giao diện. */
 export function mapTileLayerOptions(
   theme: MapTheme,
   cartoKey: string = publicEnvironment.cartoBasemapsKey,
@@ -47,14 +48,17 @@ export function mapTileLayerOptions(
 }
 
 /** Same rule as the app theme: light unless the person picked dark (`data-theme="dark"`). */
+/** Xác định bản đồ sáng hay tối. */
 export function resolveMapTheme(dataTheme: string | null | undefined): MapTheme {
   return dataTheme === "dark" ? "dark" : "light";
 }
 
+/** Đọc giao diện hiện tại cho bản đồ. */
 function getMapTheme(): MapTheme {
   return resolveMapTheme(document.documentElement.getAttribute("data-theme"));
 }
 
+/** Theo dõi đổi giao diện. */
 function subscribeToMapTheme(callback: () => void) {
   // The theme control sets or removes `data-theme` on <html>.
   const observer = new MutationObserver(callback);
@@ -63,6 +67,7 @@ function subscribeToMapTheme(callback: () => void) {
 }
 
 /** Current app theme for map tiles; client components only. */
+/** Hook lấy giao diện cho bản đồ. */
 export function useMapTheme(): MapTheme {
   return useSyncExternalStore(subscribeToMapTheme, getMapTheme, () => "light");
 }

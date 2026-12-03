@@ -76,6 +76,7 @@ export const SEED_COMMENTS = [
 ];
 
 /** Small deterministic generator (mulberry32) so the same plan always gets the same numbers. */
+/** Tạo bộ sinh số ngẫu nhiên cố định theo chuỗi gốc. */
 export function seededRandom(seed) {
   let state = 0;
   for (const char of seed) state = (Math.imul(state, 31) + char.codePointAt(0)) >>> 0;
@@ -88,11 +89,13 @@ export function seededRandom(seed) {
   };
 }
 
+/** Lấy số nguyên ngẫu nhiên trong khoảng min đến max. */
 function between(random, min, max) {
   return min + Math.floor(random() * (max - min + 1));
 }
 
 /** The starting numbers for one plan: deterministic from its id. */
+/** Tính số like, view, bình luận ban đầu cho một plan công khai. */
 export function engagementFor(publicPlanId) {
   const random = seededRandom(publicPlanId);
   const likes = between(random, 6, SEED_TRAVELERS.length);
@@ -101,11 +104,13 @@ export function engagementFor(publicPlanId) {
   return { likes, views, comments };
 }
 
+/** Tạo id cho người dùng giả (traveler) theo số thứ tự. */
 function travelerId(index) {
   return `${SEED_USER_PREFIX}${String(index + 1).padStart(2, "0")}`;
 }
 
 /** Picks `count` distinct traveler indexes, deterministic from the plan id. */
+/** Chọn ngẫu nhiên một số traveler không trùng nhau. */
 function pickTravelers(random, count) {
   const indexes = SEED_TRAVELERS.map((_, index) => index);
   for (let index = indexes.length - 1; index > 0; index -= 1) {
@@ -115,6 +120,7 @@ function pickTravelers(random, count) {
   return indexes.slice(0, count);
 }
 
+/** Tạo các tài khoản traveler giả nếu chưa có. */
 async function ensureTravelers(client) {
   for (const [index, name] of SEED_TRAVELERS.entries()) {
     await client.query(
@@ -126,6 +132,7 @@ async function ensureTravelers(client) {
   }
 }
 
+/** Lấy các plan công khai cần thêm tương tác mẫu. */
 async function targetPlans(client, authorEmail) {
   const result = await client.query(
     `SELECT p.id, p."publishedAt"
@@ -143,6 +150,7 @@ async function targetPlans(client, authorEmail) {
  * Adds the starting engagement to every PUBLISHED plan that has none seeded yet. Returns what was
  * written (or would be, with `dryRun`). `client` is a connected pg client.
  */
+/** Thêm like, bình luận, lượt xem mẫu cho các plan đã đăng. */
 export async function seedEngagement(
   client,
   { authorEmail, dryRun = false, now = new Date() } = {},
@@ -222,6 +230,7 @@ export async function seedEngagement(
 }
 
 /** Deletes the seeded likes and comments and recomputes `likeCount` for the plans they touched. */
+/** Xóa tương tác mẫu và tính lại số like. */
 export async function removeSeededEngagement(client) {
   await client.query("BEGIN");
   try {
@@ -253,6 +262,7 @@ export async function removeSeededEngagement(client) {
   }
 }
 
+/** Lấy chuỗi kết nối database từ biến môi trường hoặc file cấu hình cục bộ. */
 function databaseUrl() {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   const localFile = new URL("../.env.local", import.meta.url);
@@ -260,11 +270,13 @@ function databaseUrl() {
   return undefined;
 }
 
+/** Đọc giá trị của một tham số dòng lệnh dạng --ten=giá-trị. */
 function option(name) {
   const argument = process.argv.find((value) => value.startsWith(`${name}=`));
   return argument ? argument.slice(name.length + 1) : undefined;
 }
 
+/** Chạy script thêm hoặc gỡ tương tác mẫu. */
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const remove = process.argv.includes("--remove");

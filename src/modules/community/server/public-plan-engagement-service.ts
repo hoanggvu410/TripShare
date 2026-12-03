@@ -12,6 +12,7 @@ import { logUnexpectedError } from "@/shared/http/log";
 /** Chance that a recorded view also prunes dedupe rows older than yesterday (plan 31 §4.8). */
 export const VIEW_PRUNE_PROBABILITY = 0.01;
 
+/** Tạo lỗi không tìm thấy plan công khai. */
 function publicPlanNotFound(): AppError {
   return new AppError({
     code: "PUBLIC_PLAN_NOT_FOUND",
@@ -21,6 +22,7 @@ function publicPlanNotFound(): AppError {
 }
 
 /** Locks the caller's `User` row for share and requires an ACTIVE account (lock order: User first). */
+/** Khóa và kiểm tra người dùng đang hoạt động. */
 async function requireActiveUser(transaction: Prisma.TransactionClient, userId: string) {
   const users = await transaction.$queryRaw<Array<{ status: UserStatus }>>`
     SELECT "status" FROM "User" WHERE "id" = ${userId} FOR SHARE
@@ -47,6 +49,7 @@ async function requireActiveUser(transaction: Prisma.TransactionClient, userId: 
  * `PublicPlan.likeCount` always equals the number of `PublicPlanLike` rows of the plan: the row
  * and the counter change in one transaction, with the plan row locked.
  */
+/** Thích hoặc bỏ thích một plan và cập nhật số like. */
 export async function setPublicPlanLike(
   userId: string,
   publicPlanId: string,
@@ -92,6 +95,7 @@ export async function setPublicPlanLike(
 }
 
 /** First 32 hex chars of sha256 of the viewer identity (plan 31 B-D2). Raw IP/UA are never stored. */
+/** Tạo khóa ẩn danh nhận diện người xem. */
 export function publicPlanViewerKey(input: {
   viewerUserId: string | null;
   ip: string;
@@ -116,6 +120,7 @@ export interface RecordPublicPlanViewInput {
  * Counts one view per viewer, plan and UTC day. Bots, the plan's author and plans that are not
  * PUBLISHED are ignored. Returns whether the view was counted; callers never expose that.
  */
+/** Đếm lượt xem, mỗi người một lần trong ngày. */
 export async function recordPublicPlanView(
   input: RecordPublicPlanViewInput,
 ): Promise<{ counted: boolean }> {
@@ -157,6 +162,7 @@ export async function recordPublicPlanView(
  * Engagement for a page of plans: the stored counters plus comment and clone counts computed in two
  * grouped queries (plan 31 B-D8). Plans without rows count 0.
  */
+/** Lấy số like, bình luận, lượt xem của nhiều plan. */
 export async function loadPublicPlanEngagement(
   rows: ReadonlyArray<{ id: string; likeCount: number; viewCount: number }>,
 ): Promise<Map<string, PublicPlanEngagementDto>> {

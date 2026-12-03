@@ -6,6 +6,7 @@ import { AppError } from "@/shared/http/errors";
 import { isAllowedMutationOrigin } from "@/shared/http/origin";
 import { assertActiveUser } from "@/modules/identity/server/auth-service";
 
+/** Bắt buộc đăng nhập cho API. */
 export async function requireApiUser() {
   const session = await auth();
   if (!session?.user?.id) {
@@ -18,6 +19,7 @@ export async function requireApiUser() {
   return assertActiveUser(session.user.id);
 }
 
+/** Chặn yêu cầu từ trang khác (chống CSRF). */
 export function assertSameOrigin(request: Request): void {
   const origin = request.headers.get("origin");
   if (!isAllowedMutationOrigin(origin, getAuthEnvironment().APP_URL)) {

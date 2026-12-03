@@ -15,6 +15,7 @@ const boardButton =
   "text-board-foreground hover:bg-board-raised focus-visible:ring-board-accent focus-visible:ring-offset-board";
 
 /** Id of a stop's Edit button; focus returns there when its Edit form closes. */
+/** Tạo id cho nút Sửa của điểm dừng. */
 export const planItemEditButtonId = (itemId: string) => `plan-item-edit-${itemId}`;
 
 /**
@@ -22,6 +23,7 @@ export const planItemEditButtonId = (itemId: string) => `plan-item-edit-${itemId
  * the drag handle (pointer devices), the time as a shortcut into Edit, Edit and Remove. The
  * read-only preview (plan 36 G3) renders the same row, so nothing jumps once realtime connects.
  */
+/** Một dòng điểm dừng trong ngày. */
 export function PlanItemRow({
   item,
   place,
@@ -57,6 +59,7 @@ export function PlanItemRow({
         {editable ? (
           <div className="flex min-h-11 items-center justify-between gap-2">
             {item.startTime ? (
+              /* Nút đổi giờ */
               <button
                 type="button"
                 onClick={() => onEdit?.("time")}
@@ -68,6 +71,7 @@ export function PlanItemRow({
                 </time>
               </button>
             ) : (
+              /* Nút thêm giờ */
               <button
                 type="button"
                 onClick={() => onEdit?.("time")}
@@ -79,6 +83,7 @@ export function PlanItemRow({
               </button>
             )}
             <div className="flex shrink-0 items-center gap-1">
+              {/* Nút Sửa điểm dừng */}
               <Button
                 id={planItemEditButtonId(item.id)}
                 type="button"
@@ -90,6 +95,7 @@ export function PlanItemRow({
                 <Pencil aria-hidden />
                 {t.edit}
               </Button>
+              {/* Nút xóa khỏi ngày */}
               <Button
                 type="button"
                 size="icon"
@@ -109,6 +115,7 @@ export function PlanItemRow({
         ) : null}
 
         {place ? (
+          /* Nút xem địa điểm */
           <button
             type="button"
             onClick={() => onPlaceSelect(place.id)}

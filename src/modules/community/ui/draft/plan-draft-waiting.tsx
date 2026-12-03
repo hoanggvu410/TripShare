@@ -18,6 +18,7 @@ export interface PlanDraftWaitingProgress {
 }
 
 /** Folds one stream event into the progress shown on the waiting screen. */
+/** Cập nhật tiến độ theo sự kiện nhận được. */
 export function nextProgress(
   current: PlanDraftWaitingProgress,
   event: PlanDraftProgress,
@@ -46,6 +47,7 @@ interface Step {
   state: StepState;
 }
 
+/** Danh sách các bước đang chờ. */
 function steps(
   destination: string,
   progress: PlanDraftWaitingProgress,
@@ -72,6 +74,7 @@ function steps(
  * Skeleton day boards while the draft is generated; Cancel aborts the request. Plan 36 G4: the
  * three steps (destination, AI, map checks) follow the server's progress events.
  */
+/** Màn hình chờ AI lập lịch trình. */
 export function PlanDraftWaiting({
   destination,
   days,
@@ -86,6 +89,7 @@ export function PlanDraftWaiting({
   const current = list.find((step) => step.state === "current") ?? list[list.length - 1]!;
 
   return (
+    /* Màn hình chờ AI */
     <section aria-labelledby="plan-draft-waiting-heading" className="pb-16">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
@@ -103,7 +107,7 @@ export function PlanDraftWaiting({
             id="plan-draft-waiting-heading"
             ref={headingRef}
             tabIndex={-1}
-            className="mt-2 break-words font-display text-4xl font-extrabold leading-none tracking-[-0.03em] outline-none sm:text-5xl"
+            className="mt-2 wrap-break-word font-display text-4xl font-extrabold leading-none tracking-[-0.03em] outline-none sm:text-5xl"
           >
             {t.heading({ days: messages.days(days), destination })}
           </h1>
@@ -138,6 +142,7 @@ export function PlanDraftWaiting({
           </ol>
           <p className="mt-3 max-w-[60ch] text-secondary-foreground">{t.usually}</p>
         </div>
+        {/* Nút Hủy */}
         <Button type="button" variant="secondary" size="lg" onClick={onCancel}>
           {t.cancel}
         </Button>

@@ -17,6 +17,7 @@ const categoryIcons: Record<string, LucideIcon> = {
 };
 
 /** Icon for an expense category; free-text categories fall back to a receipt. */
+/** Chọn biểu tượng cho loại chi phí. */
 export function expenseCategoryIcon(category: string | null | undefined): LucideIcon {
   return categoryIcons[category?.trim().toLowerCase() ?? ""] ?? Receipt;
 }

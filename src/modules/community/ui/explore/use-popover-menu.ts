@@ -11,6 +11,7 @@ export const EXPLORE_CONTROL_CLASS =
  * button): arrows/Home/End move between the items matched by `itemSelector`, Escape closes and
  * returns focus to the button, Tab and a pointer press outside close without moving focus.
  */
+/** Hook dùng chung cho menu thả xuống. */
 export function usePopoverMenu(itemSelector: string) {
   const [open, setOpen] = React.useState(false);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
@@ -18,16 +19,19 @@ export function usePopoverMenu(itemSelector: string) {
   const focusOnOpen = React.useRef<"first" | "last">("first");
   const menuId = React.useId();
 
+  /** Lấy các mục trong menu. */
   const items = React.useCallback(
     () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>(itemSelector) ?? []),
     [itemSelector],
   );
 
+  /** Đóng menu. */
   function close(focusButton = true) {
     setOpen(false);
     if (focusButton) buttonRef.current?.focus();
   }
 
+  /** Mở menu và đưa focus vào mục đầu hoặc cuối. */
   function openMenu(focus: "first" | "last" = "first") {
     focusOnOpen.current = focus;
     setOpen(true);
@@ -42,6 +46,7 @@ export function usePopoverMenu(itemSelector: string) {
 
   React.useEffect(() => {
     if (!open) return;
+    /** Đóng menu khi bấm ra ngoài. */
     function onPointerDown(event: PointerEvent) {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
@@ -52,6 +57,7 @@ export function usePopoverMenu(itemSelector: string) {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [open]);
 
+  /** Di chuyển giữa các mục bằng bàn phím. */
   function onMenuKeyDown(event: React.KeyboardEvent<HTMLElement>) {
     const list = items();
     const index = list.indexOf(document.activeElement as HTMLElement);
@@ -75,6 +81,7 @@ export function usePopoverMenu(itemSelector: string) {
     }
   }
 
+  /** Mở menu bằng phím mũi tên trên nút. */
   function onButtonKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();

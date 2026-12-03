@@ -25,6 +25,7 @@ export interface TripHeaderProps extends React.HTMLAttributes<HTMLElement> {
   showMore?: boolean;
 }
 
+/** Phần đầu trang chuyến đi. */
 export function TripHeader({
   title,
   destination,
@@ -42,8 +43,10 @@ export function TripHeader({
 }: TripHeaderProps) {
   const t = useMessages(tripsMessages).header;
   return (
+    /* Phần đầu trang chuyến đi */
     <section className={cn("pb-5 pt-3", className)} aria-labelledby="trip-title" {...props}>
       {showBackLink ? (
+        /* Link quay lại */
         <Link
           href={backHref}
           className="mb-2 inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-semibold text-secondary-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -79,12 +82,14 @@ export function TripHeader({
         <div className="flex flex-wrap items-center gap-3">
           {members.length > 0 ? <AvatarStack people={members} max={5} /> : null}
           {canShare ? (
+            /* Nút Chia sẻ */
             <Button variant="secondary" size="sm" onClick={onShare}>
               <Share2 aria-hidden="true" />
               {t.share}
             </Button>
           ) : null}
           {showMore ? (
+            /* Nút thao tác khác */
             <Button variant="secondary" size="icon-sm" onClick={onMore} aria-label={t.more}>
               <MoreHorizontal aria-hidden="true" />
             </Button>

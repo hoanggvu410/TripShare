@@ -12,6 +12,7 @@ export class EnvironmentValidationError extends Error {
   }
 }
 
+/** Kiểm tra biến môi trường theo schema. */
 export function parseEnvironment<TSchema extends ZodType>(
   schema: TSchema,
   input: unknown,

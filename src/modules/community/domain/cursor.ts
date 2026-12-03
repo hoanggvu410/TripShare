@@ -20,6 +20,7 @@ export interface PublicPlanCursor {
   id: string;
 }
 
+/** Tạo lỗi con trỏ phân trang không hợp lệ. */
 function invalidCursor(): AppError {
   return new AppError({
     code: "INVALID_CURSOR",
@@ -28,6 +29,7 @@ function invalidCursor(): AppError {
   });
 }
 
+/** Mã hóa con trỏ phân trang plan công khai. */
 export function encodePublicPlanCursor(cursor: PublicPlanCursor): string {
   return Buffer.from(
     JSON.stringify({ v: 1, publishedAt: cursor.publishedAt.toISOString(), id: cursor.id }),
@@ -35,6 +37,7 @@ export function encodePublicPlanCursor(cursor: PublicPlanCursor): string {
   ).toString("base64url");
 }
 
+/** Giải mã con trỏ dạng JSON và kiểm tra hợp lệ. */
 function decodeJsonCursor<TSchema extends z.ZodType>(
   value: string,
   schema: TSchema,
@@ -52,10 +55,12 @@ function decodeJsonCursor<TSchema extends z.ZodType>(
   }
 }
 
+/** Mã hóa đối tượng thành con trỏ. */
 function encodeJsonCursor(payload: object): string {
   return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 }
 
+/** Giải mã con trỏ phân trang plan công khai. */
 export function decodePublicPlanCursor(value: string): PublicPlanCursor {
   const parsed = decodeJsonCursor(value, publicPlanCursorSchema);
   return { publishedAt: new Date(parsed.publishedAt), id: parsed.id };
@@ -76,10 +81,12 @@ export interface PublicPlanLikesCursor {
   id: string;
 }
 
+/** Mã hóa con trỏ khi sắp xếp theo lượt thích. */
 export function encodePublicPlanLikesCursor(cursor: PublicPlanLikesCursor): string {
   return encodeJsonCursor({ v: 2, sort: "likes", likeCount: cursor.likeCount, id: cursor.id });
 }
 
+/** Giải mã con trỏ khi sắp xếp theo lượt thích. */
 export function decodePublicPlanLikesCursor(value: string): PublicPlanLikesCursor {
   const parsed = decodeJsonCursor(value, publicPlanLikesCursorSchema);
   return { likeCount: parsed.likeCount, id: parsed.id };
@@ -100,6 +107,7 @@ export interface PublicCommentCursor {
   id: string;
 }
 
+/** Mã hóa con trỏ phân trang bình luận. */
 export function encodePublicCommentCursor(cursor: PublicCommentCursor): string {
   return encodeJsonCursor({
     v: 1,
@@ -109,6 +117,7 @@ export function encodePublicCommentCursor(cursor: PublicCommentCursor): string {
   });
 }
 
+/** Giải mã con trỏ phân trang bình luận. */
 export function decodePublicCommentCursor(value: string): PublicCommentCursor {
   const parsed = decodeJsonCursor(value, publicCommentCursorSchema);
   return { createdAt: new Date(parsed.createdAt), id: parsed.id };

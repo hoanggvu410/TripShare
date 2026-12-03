@@ -8,6 +8,7 @@ import { prisma } from "@/shared/db";
 
 type AdapterUserWithStatus = AdapterUser & { status: UserStatus };
 
+/** Đổi user trong database sang dạng của NextAuth. */
 function toAdapterUser(user: User): AdapterUserWithStatus {
   return {
     id: user.id,
@@ -19,6 +20,7 @@ function toAdapterUser(user: User): AdapterUserWithStatus {
   };
 }
 
+/** Đổi tài khoản liên kết sang dạng của NextAuth. */
 function toAdapterAccount(account: Account): AdapterAccount {
   return {
     userId: account.userId,

@@ -14,9 +14,11 @@ interface BrandProps {
   locale?: Locale;
 }
 
+/** Logo kèm link về trang chính. */
 export function Brand({ href = "/trips", compact = false, className, locale = "en" }: BrandProps) {
   const t = layoutMessages[locale];
   return (
+    /* Logo dẫn về trang chính */
     <Link
       href={href}
       aria-label={href === "/trips" ? t.brandTrips : t.brandHome}

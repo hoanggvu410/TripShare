@@ -20,16 +20,19 @@ export const DESTINATION_TONES = [
 /** Number of generated covers in `public/trip-covers/` (`cover-01.svg` … `cover-15.svg`). */
 export const TRIP_COVER_COUNT = 15;
 
+/** Băm tên điểm đến thành số. */
 function destinationHash(destination: string): number {
   return stableHash(destination.normalize("NFC").trim().toLocaleLowerCase("vi-VN"));
 }
 
 /** Stable fallback colour for a destination. */
+/** Chọn màu cố định cho điểm đến. */
 export function destinationToneIndex(destination: string): number {
   return destinationHash(destination) % DESTINATION_TONES.length;
 }
 
 /** Stable cover for a destination: `cover-NN.svg` with `NN = hash mod 15 + 1`. */
+/** Chọn ảnh bìa mặc định cho điểm đến. */
 export function destinationCoverSrc(destination: string): string {
   const number = (destinationHash(destination) % TRIP_COVER_COUNT) + 1;
   return `/trip-covers/cover-${String(number).padStart(2, "0")}.svg`;
@@ -50,6 +53,7 @@ export interface DestinationMarkProps {
 }
 
 /** Decorative cover; the destination name must also appear as text nearby. */
+/** Ô minh họa điểm đến. */
 export function DestinationMark({ destination, size = "md", className }: DestinationMarkProps) {
   const tone = DESTINATION_TONES[destinationToneIndex(destination)];
   const coverSrc = destinationCoverSrc(destination);

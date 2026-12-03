@@ -31,16 +31,19 @@ export interface PlaceSearchProps {
   autoFocus?: boolean;
 }
 
+/** Kiểm tra lỗi do hủy yêu cầu. */
 function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
+/** Ô tìm địa điểm có gợi ý. */
 export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchProps) {
   const t = useMessages(planningMessages).search;
   const baseId = useId();
   const inputId = `${baseId}-input`;
   const listId = `${baseId}-list`;
   const hintId = `${baseId}-hint`;
+  /** Tạo id cho từng kết quả. */
   const optionId = (index: number) => `${baseId}-option-${index}`;
 
   // `value` is what the input shows; `term` is what the user typed. Selecting a
@@ -75,6 +78,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
       setStatus("loading");
       void (async () => {
         try {
+          // Gọi API GET /api/v1/trips/{tripId}/place-search: tìm địa điểm.
           const response = await fetch(
             `/api/v1/trips/${encodeURIComponent(tripId)}/place-search?${params}`,
             {
@@ -112,6 +116,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
   // Earlier suggestions stay visible while the next request runs, to avoid flicker.
   const expanded = open && results.length > 0 && (status === "done" || status === "loading");
 
+  /** Chọn một kết quả tìm kiếm. */
   function select(result: PlaceSearchResultDto) {
     setValue(result.name);
     setOpen(false);
@@ -120,6 +125,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
     onSelect(result);
   }
 
+  /** Điều khiển kết quả bằng bàn phím. */
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     switch (event.key) {
       case "ArrowDown": {
@@ -187,6 +193,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
           className="pointer-events-none absolute left-4 top-1/2 size-[1.125rem] -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
+        {/* Ô tìm kiếm địa điểm */}
         <Input
           id={inputId}
           role="combobox"

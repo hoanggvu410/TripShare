@@ -5,6 +5,7 @@ import type { Locale } from "@/shared/i18n/locales";
  * Pass the plural form when it is not the singular plus "s", e.g. `plural(n, "person", "people")`.
  * Vietnamese nouns have no plural form: `plural(2, "địa điểm", undefined, "vi")` is "2 địa điểm".
  */
+/** Ghép số với danh từ theo ngôn ngữ. */
 export function plural(
   count: number,
   singular: string,

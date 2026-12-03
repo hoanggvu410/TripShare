@@ -32,16 +32,19 @@ export interface AssistantDependencies {
   trip?: AssistantTripContext | null;
 }
 
+/** Ghi log lượt chat, không chứa nội dung. */
 function logLine(fields: Record<string, unknown>): void {
   // Metadata only: never the conversation, the reply or trip content.
   console.info(JSON.stringify({ level: "info", ...fields }));
 }
 
+/** Chờ một khoảng thời gian. */
 function sleep(ms: number): Promise<void> {
   return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
 
 /** The trip already has this place: same normalised name, or within ASSISTANT_SAME_PLACE_METERS (C-D17). */
+/** Kiểm tra địa điểm đã có trong chuyến đi chưa. */
 function isInTrip(
   trip: AssistantTripContext,
   name: string,
@@ -55,6 +58,7 @@ function isInTrip(
   );
 }
 
+/** Tìm tọa độ các địa điểm AI nhắc tới để làm thẻ. */
 async function findPlaces(
   text: string,
   dependencies: AssistantDependencies,
@@ -105,6 +109,7 @@ async function findPlaces(
  * returns the events to send: text deltas as they arrive, then the found places, then done. A
  * failure after the first event becomes one `error` event (code AI_UNAVAILABLE) and ends the stream.
  */
+/** Gọi AI và phát câu trả lời của trợ lý theo từng phần. */
 export async function startAssistantReply(
   input: AssistantChatRequest,
   dependencies: AssistantDependencies,
@@ -178,11 +183,13 @@ export async function startAssistantReply(
 }
 
 /** NDJSON body for the route: one JSON event per line; cancelling stops the underlying stream. */
+/** Đổi các sự kiện thành luồng NDJSON gửi về trình duyệt. */
 export function toNdjsonStream(
   events: AsyncIterable<AssistantStreamEvent>,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   const iterator = events[Symbol.asyncIterator]();
+  /** Mã hóa một sự kiện thành một dòng JSON. */
   const line = (event: AssistantStreamEvent) => encoder.encode(`${JSON.stringify(event)}\n`);
   return new ReadableStream<Uint8Array>({
     async pull(controller) {

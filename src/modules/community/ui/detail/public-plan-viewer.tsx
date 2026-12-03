@@ -32,8 +32,10 @@ interface ViewerState {
 
 const PublicPlanViewerContext = React.createContext<ViewerState | null>(null);
 
+/** Gọi API GET, lỗi thì trả null. */
 async function getJson<T>(url: string): Promise<T | null> {
   try {
+    // Gọi API GET chung cho dữ liệu của người xem.
     const response = await fetch(url, { headers: { accept: "application/json" } });
     return response.ok ? ((await response.json()) as T) : null;
   } catch {
@@ -41,6 +43,7 @@ async function getJson<T>(url: string): Promise<T | null> {
   }
 }
 
+/** Tải dữ liệu riêng của người xem (đã thích, bình luận) ở trình duyệt. */
 export function PublicPlanViewerProvider({
   publicPlanId,
   children,
@@ -60,11 +63,13 @@ export function PublicPlanViewerProvider({
     if (confirmedUserId === null) return;
     let active = true;
     const base = `/api/v1/public-plans/${encodeURIComponent(publicPlanId)}`;
+    // Gọi API GET /api/v1/public-plans/{id}: dữ liệu riêng của người xem.
     void getJson<PublicPlanDetailDto>(base).then((loaded) => {
       if (active && loaded) setPlan({ likedByMe: loaded.likedByMe, engagement: loaded.engagement });
     });
     // Every visitor: comments deleted since the page was built disappear; a signed-in one also
     // gets which comments they may delete.
+    // Gọi API GET /api/v1/public-plans/{id}/comments: lấy bình luận.
     void getJson<PublicCommentListDto>(`${base}/comments`).then((loaded) => {
       if (!active) return;
       if (loaded) setComments(loaded);
@@ -90,12 +95,14 @@ export function PublicPlanViewerProvider({
   );
 }
 
+/** Hook lấy trạng thái người xem. */
 function useViewerState(): ViewerState | null {
   return React.useContext(PublicPlanViewerContext);
 }
 
 type CloneProps = React.ComponentProps<typeof ClonePlanDialog>;
 
+/** Nút sao chép plan theo trạng thái đăng nhập của người xem. */
 export function ViewerClonePlanDialog(props: CloneProps) {
   const state = useViewerState();
   return <ClonePlanDialog {...props} isAuthenticated={state?.signedIn ?? props.isAuthenticated} />;
@@ -103,11 +110,13 @@ export function ViewerClonePlanDialog(props: CloneProps) {
 
 type LikeProps = React.ComponentProps<typeof LikeButton>;
 
+/** Nút thích theo dữ liệu của người xem. */
 export function ViewerLikeButton(props: LikeProps) {
   const state = useViewerState();
   if (!state) return <LikeButton {...props} />;
   if (state.plan) {
     return (
+      /* Nút Thích */
       <LikeButton
         // Remount: LikeButton keeps its own state from the first props.
         key={`loaded:${String(state.plan.likedByMe)}`}
@@ -121,6 +130,7 @@ export function ViewerLikeButton(props: LikeProps) {
     // Signed in, own like not loaded yet: the button without the sign-in link, not clickable.
     return (
       <div inert aria-busy="true" className="opacity-70">
+        {/* Nút Thích */}
         <LikeButton {...props} initialLiked={false} />
       </div>
     );
@@ -128,6 +138,7 @@ export function ViewerLikeButton(props: LikeProps) {
   return <LikeButton {...props} />;
 }
 
+/** Số liệu tương tác được cập nhật theo người xem. */
 export function ViewerEngagementStats({ engagement }: { engagement: PublicPlanEngagementDto }) {
   const state = useViewerState();
   return <EngagementStats engagement={state?.plan?.engagement ?? engagement} />;
@@ -135,6 +146,7 @@ export function ViewerEngagementStats({ engagement }: { engagement: PublicPlanEn
 
 type CommentsProps = React.ComponentProps<typeof CommentsSection>;
 
+/** Phần bình luận theo dữ liệu của người xem. */
 export function ViewerCommentsSection(props: CommentsProps) {
   const state = useViewerState();
   if (!state) return <CommentsSection {...props} />;
@@ -145,11 +157,13 @@ export function ViewerCommentsSection(props: CommentsProps) {
     // V1 m5: the viewer's own page replaces this one; nothing typed or posted here would survive.
     return (
       <div inert aria-busy="true" className="opacity-70">
+        {/* Khối bình luận */}
         <CommentsSection {...props} viewer={viewer} />
       </div>
     );
   }
   return (
+    /* Khối bình luận */
     <CommentsSection
       // Remount when the viewer's own page arrives: CommentsSection keeps its list in state.
       key={state.comments ? "viewer" : "static"}

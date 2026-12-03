@@ -20,12 +20,14 @@ const STUB_ART: Record<AuthStub, { image: string; position: string }> = {
 };
 
 /** The stub: the photo, its scrim and copy, and the perforation next to the form. */
+/** Hình minh họa trên cuống vé. */
 export function AuthStubArt({ stub, account }: { stub: AuthStub; account: boolean }) {
   const shell = useMessages(identityMessages).shell;
   const art = STUB_ART[stub];
   const copy = shell[stub];
   const pass = "pass" in copy ? copy : null;
   return (
+    /* Cột hình minh họa trên cuống vé */
     <aside
       className={cn(
         "relative hidden flex-col justify-between gap-10 overflow-hidden bg-board p-9 text-board-foreground lg:flex",
@@ -78,11 +80,13 @@ export function AuthStubArt({ stub, account }: { stub: AuthStub; account: boolea
 }
 
 /** The brand link above the form on the full auth pages. */
+/** Logo dẫn về trang chủ trên trang xác thực. */
 export function AuthBrand() {
   return <Brand href="/" className="mb-8" locale={useLocale()} />;
 }
 
 /** "Sign in / Create account" tabs. In the popup they `replace`, so Back still closes it. */
+/** Thanh chuyển giữa Đăng nhập và Đăng ký. */
 export function AuthSwitcher({
   mode,
   callbackUrl,
@@ -94,7 +98,9 @@ export function AuthSwitcher({
 }) {
   const t = useMessages(identityMessages).shell;
   const query = callbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : "";
+  /** Một mục trong thanh chuyển. */
   const item = (value: "login" | "register", label: string) => (
+    /* Link chuyển giữa đăng nhập và đăng ký */
     <Link
       href={`/${value}${query}`}
       replace={replace}
@@ -110,6 +116,7 @@ export function AuthSwitcher({
     </Link>
   );
   return (
+    /* Thanh chuyển Đăng nhập, Đăng ký */
     <nav
       aria-label={t.switcherLabel}
       className="mb-5 inline-flex gap-1 self-start rounded-control bg-surface-muted p-1"

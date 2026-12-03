@@ -5,6 +5,7 @@ import { defineMessages } from "@/shared/i18n/messages";
 // Plan 39 §4.4–4.5: text owned by the planning module UI and the trip Plan page.
 // Vietnamese: sentence case, "bạn", verbs on buttons; glossary terms only.
 
+/** Câu thông báo số gợi ý cho trình đọc màn hình. */
 const suggestionsSummary = (count: number) =>
   `${count} ${count === 1 ? "suggestion" : "suggestions"}. Use the up and down arrows to choose.`;
 const attribution = "Search by Photon · © OpenStreetMap contributors";
@@ -368,6 +369,7 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
 };
 
 /** Client text for a failed Plan request: by status (both locales), refined by code in `vi`. */
+/** Thông báo lỗi lịch trình theo ngôn ngữ. */
 export function planApiErrorText(locale: Locale, status: number, code: string | undefined) {
   const t = planningMessages[locale].errors;
   if (locale !== "en" && code && VI_API_ERRORS[code]) return VI_API_ERRORS[code];

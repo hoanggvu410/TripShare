@@ -46,6 +46,7 @@ export const credentialsSchema = z
   .object({ email: emailSchema, password: z.string().max(128) })
   .strict();
 
+/** Chuẩn hóa email (bỏ khoảng trắng, chữ thường). */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }

@@ -7,16 +7,19 @@ import { tripApiErrorText, tripsMessages } from "@/modules/trips/ui/messages";
 import { useLocale } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
 
+/** Khung chấp nhận lời mời vào chuyến đi. */
 export function InviteAccept({ token, email }: { token: string; email?: string | null }) {
   const router = useRouter();
   const locale = useLocale();
   const t = tripsMessages[locale].invite;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  /** Gọi API tham gia chuyến đi. */
   async function join() {
     setPending(true);
     setError(undefined);
     try {
+      // Gọi API POST /api/v1/invites/accept: tham gia chuyến đi.
       const response = await fetch("/api/v1/invites/accept", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -67,6 +70,7 @@ export function InviteAccept({ token, email }: { token: string; email?: string |
         </p>
       ) : null}
       <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+        {/* Nút Tham gia chuyến đi */}
         <Button size="lg" onClick={join} disabled={pending}>
           {pending ? t.joining : t.join}
         </Button>

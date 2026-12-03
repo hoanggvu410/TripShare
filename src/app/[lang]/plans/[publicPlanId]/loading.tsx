@@ -6,10 +6,12 @@ import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 
 // A Client Component so it reads the locale from the LocaleProvider: loading files get no params.
+/** Giao diện đang tải của trang chi tiết plan công khai. */
 export default function PublicPlanLoading() {
   const t = useMessages(detailMessages).loading;
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main" className="py-5 sm:py-8">
         <div role="status" aria-label={t.label} aria-busy="true" className="space-y-8">

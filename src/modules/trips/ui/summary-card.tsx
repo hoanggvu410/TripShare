@@ -19,6 +19,7 @@ const toneClasses = {
   yellow: "bg-yellow-soft text-foreground",
 };
 
+/** Thẻ số liệu tóm tắt. */
 export function SummaryCard({
   label,
   value,

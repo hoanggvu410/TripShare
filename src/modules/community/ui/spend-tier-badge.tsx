@@ -4,6 +4,7 @@ import type { Locale } from "@/shared/i18n/locales";
 import { cn } from "@/shared/utils";
 
 /** The spend tier as a small ticket tag. */
+/** Nhãn mức chi tiêu trên thẻ plan. */
 export function SpendTierBadge({
   tier,
   locale = "en",

@@ -19,6 +19,7 @@ export interface LandingDestination {
   stops: LandingStop[];
 }
 
+/** Tạo một điểm dừng mẫu hiển thị trên landing page. */
 const stop = (time: string, place: string, addedBy: string, confirmed = true): LandingStop => ({
   time,
   place,

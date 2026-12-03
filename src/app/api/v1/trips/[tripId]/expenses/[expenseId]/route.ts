@@ -7,6 +7,7 @@ import { deleteExpense, getExpense, updateExpense } from "@/modules/expenses/ser
 
 type Context = { params: Promise<{ tripId: string; expenseId: string }> };
 
+/** API GET /api/v1/trips/[tripId]/expenses/[expenseId]: lấy một khoản chi. */
 export async function GET(_request: Request, context: Context) {
   try {
     const [user, { tripId, expenseId }] = await Promise.all([requireApiUser(), context.params]);
@@ -16,6 +17,7 @@ export async function GET(_request: Request, context: Context) {
   }
 }
 
+/** API PATCH /api/v1/trips/[tripId]/expenses/[expenseId]: sửa một khoản chi. */
 export async function PATCH(request: Request, context: Context) {
   try {
     assertSameOrigin(request);
@@ -30,6 +32,7 @@ export async function PATCH(request: Request, context: Context) {
   }
 }
 
+/** API DELETE /api/v1/trips/[tripId]/expenses/[expenseId]: xóa một khoản chi. */
 export async function DELETE(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

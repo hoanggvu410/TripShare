@@ -11,6 +11,7 @@ import {
 import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
 import { getTripForUser } from "@/modules/trips/server";
 
+/** Rút gọn ghi chú dài trước khi gửi cho AI. */
 function shortNote(note: string | null, state: { truncated: boolean }): string | null {
   if (!note) return null;
   const trimmed = note.trim();
@@ -25,6 +26,7 @@ function shortNote(note: string | null, state: { truncated: boolean }): string |
  * not a member → 403 FORBIDDEN, no such trip → 404 TRIP_NOT_FOUND, account not active → 403
  * ACCOUNT_DISABLED. Only names, places, days and notes: never expenses, members, comments, emails.
  */
+/** Lấy dữ liệu một chuyến đi làm ngữ cảnh cho trợ lý. */
 export async function loadAssistantTripContext(
   userId: string,
   tripId: string,
@@ -84,7 +86,9 @@ export async function loadAssistantTripContext(
  * not need it. Over the size cap, items are dropped from the last day, then places from the end,
  * until it fits, and `truncated` is set.
  */
+/** Tạo khối JSON chuyến đi đưa vào prompt, cắt nếu quá dài. */
 export function tripContextJson(trip: AssistantTripContext): string {
+  /** Tạo chuỗi JSON của chuyến đi ở một mức rút gọn. */
   const view = (current: AssistantTripContext, truncated: boolean) =>
     JSON.stringify({
       name: current.name,

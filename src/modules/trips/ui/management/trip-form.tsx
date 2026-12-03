@@ -14,6 +14,7 @@ import { cn } from "@/shared/utils";
 
 const CURRENCIES = ["VND", "USD", "EUR", "JPY"] as const;
 
+/** Đếm số ngày của chuyến đi. */
 function tripDays(startDate: string, endDate: string): number | null {
   if (!startDate || !endDate) return null;
   const days =
@@ -49,6 +50,7 @@ export interface CreateTripFormProps {
 }
 
 /** The new-trip form with a live ticket preview (UI-02). Field names match the API. */
+/** Form tạo chuyến đi mới. */
 export function CreateTripForm({
   planDraftEnabled = false,
   destinationInput,
@@ -66,6 +68,7 @@ export function CreateTripForm({
   const days = tripDays(startDate, endDate);
   const datesWrong = days !== null && days < 1;
 
+  /** Gửi form tạo chuyến đi. */
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (datesWrong) return;
@@ -74,6 +77,7 @@ export function CreateTripForm({
     const form = new FormData(event.currentTarget);
     try {
       const description = String(form.get("description") ?? "").trim();
+      // Gọi API POST /api/v1/trips: tạo chuyến đi.
       const response = await fetch("/api/v1/trips", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -111,6 +115,7 @@ export function CreateTripForm({
   };
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14">
+      {/* Form tạo chuyến đi */}
       <form
         className="grid gap-5 rounded-card-lg bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)] sm:p-8"
         onSubmit={onSubmit}
@@ -126,6 +131,7 @@ export function CreateTripForm({
           <p className="mt-2.5 text-secondary-foreground">{t.intro}</p>
           {planDraftEnabled ? (
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-secondary-foreground">
+              {/* Link Lập kế hoạch bằng AI */}
               <Link
                 href="/trips/new/draft"
                 className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -139,6 +145,7 @@ export function CreateTripForm({
         </div>
         <label className={fieldClass}>
           {t.name}
+          {/* Ô nhập tên chuyến đi */}
           <Input
             name="name"
             required
@@ -152,6 +159,7 @@ export function CreateTripForm({
           {isValidElement(destinationInput) ? (
             cloneElement(destinationInput, destinationProps)
           ) : (
+            /* Ô nhập điểm đến */
             <Input
               id={destinationProps.id}
               name={destinationProps.name}
@@ -165,6 +173,7 @@ export function CreateTripForm({
         <div className="grid gap-5 sm:grid-cols-2">
           <label className={fieldClass}>
             {t.startDate}
+            {/* Ô chọn ngày đi */}
             <Input
               name="startDate"
               type="date"
@@ -175,6 +184,7 @@ export function CreateTripForm({
           </label>
           <label className={fieldClass}>
             {t.endDate}
+            {/* Ô chọn ngày về */}
             <Input
               name="endDate"
               type="date"
@@ -195,6 +205,7 @@ export function CreateTripForm({
           <span>
             {t.description} <span className="font-medium text-muted-foreground">{t.optional}</span>
           </span>
+          {/* Ô nhập mô tả */}
           <textarea
             name="description"
             rows={4}
@@ -204,6 +215,7 @@ export function CreateTripForm({
         </label>
         <label className={cn(fieldClass, "sm:max-w-72")}>
           {t.currency}
+          {/* Ô chọn loại tiền */}
           <select
             name="currency"
             value={currency}
@@ -229,15 +241,18 @@ export function CreateTripForm({
           </p>
         ) : null}
         <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between">
+          {/* Link Hủy */}
           <Link href="/trips" className={buttonVariants({ variant: "ghost" })}>
             {t.cancel}
           </Link>
+          {/* Nút Tạo chuyến đi */}
           <Button type="submit" size="lg" disabled={pending || datesWrong}>
             {pending ? t.creating : t.create}
           </Button>
         </div>
       </form>
 
+      {/* Cột xem trước vé chuyến đi */}
       <aside className="order-first lg:sticky lg:top-24 lg:order-none" aria-label={t.preview}>
         <p className="mb-3 text-sm font-semibold text-muted-foreground">{t.yourTicket}</p>
         <div
@@ -246,11 +261,11 @@ export function CreateTripForm({
         >
           <div className="min-w-0 p-5 sm:p-6">
             <p className="text-[0.8125rem] text-muted-foreground">{t.trip}</p>
-            <p className="break-words font-display text-2xl font-extrabold leading-tight tracking-tight">
+            <p className="wrap-break-word font-display text-2xl font-extrabold leading-tight tracking-tight">
               {name.trim() || t.nextTrip}
             </p>
             <p className="mt-3.5 text-[0.8125rem] text-muted-foreground">{t.to}</p>
-            <p className="break-words font-condensed text-[2.75rem] font-extrabold leading-[0.95]">
+            <p className="wrap-break-word font-condensed text-[2.75rem] font-extrabold leading-[0.95]">
               {destination.trim() || t.somewhereNew}
             </p>
             <p className="mt-3.5 text-sm text-secondary-foreground">

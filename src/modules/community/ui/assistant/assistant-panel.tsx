@@ -55,6 +55,7 @@ const STICK_TO_BOTTOM_PX = 48;
 
 type AssistantErrors = (typeof assistantMessages)["en"]["errors"];
 
+/** Đổi lỗi của trợ lý thành thông báo cho người dùng. */
 function describeError(
   error: unknown,
   t: AssistantErrors,
@@ -76,6 +77,7 @@ function describeError(
 }
 
 /** What goes to the server: the last messages that have text, ending with the user's question. */
+/** Chọn các tin nhắn gần đây để gửi lên AI. */
 function payloadFor(history: ChatMessage[]): AssistantMessage[] {
   return history
     .filter((message) => message.status !== "error" && message.content.trim().length > 0)
@@ -83,6 +85,7 @@ function payloadFor(history: ChatMessage[]): AssistantMessage[] {
     .map(({ role, content }) => ({ role, content: content.trim() }));
 }
 
+/** Ba chấm động khi trợ lý đang trả lời. */
 function TypingDots() {
   const t = useMessages(assistantMessages);
   return (
@@ -99,17 +102,19 @@ function TypingDots() {
   );
 }
 
+/** Bong bóng câu trả lời của trợ lý. */
 function AssistantBubble({ message }: { message: ChatMessage }) {
   const streaming = message.status === "streaming";
   const text = renderAssistantText(message.content, streaming);
   if (!text && !streaming) return null;
   return (
-    <div className="max-w-[92%] whitespace-pre-wrap break-words rounded-[1rem] rounded-bl-sm bg-surface-muted px-3.5 py-2.5 leading-6">
+    <div className="max-w-[92%] whitespace-pre-wrap wrap-break-word rounded-[1rem] rounded-bl-sm bg-surface-muted px-3.5 py-2.5 leading-6">
       {text || <TypingDots />}
     </div>
   );
 }
 
+/** Khung chat với trợ lý AI. */
 export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
   const locale = useLocale();
   const t = assistantMessages[locale];
@@ -137,6 +142,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
   // The user's trips, once per time the panel opens (plan 32 §4.5, F2).
   React.useEffect(() => {
     const controller = new AbortController();
+    // Gọi API GET /api/v1/trips: lấy chuyến đi để chọn.
     fetch("/api/v1/trips", { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
@@ -168,14 +174,17 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     if (list && stickRef.current) list.scrollTop = list.scrollHeight;
   }, [messages]);
 
+  /** Tạo id cho tin nhắn mới. */
   const nextId = () => `m${(idRef.current += 1)}`;
 
+  /** Cập nhật một tin nhắn theo id. */
   const update = React.useCallback((id: string, change: (message: ChatMessage) => ChatMessage) => {
     setMessages((current) =>
       current.map((message) => (message.id === id ? change(message) : message)),
     );
   }, []);
 
+  /** Áp một sự kiện nhận được vào tin nhắn đang trả lời. */
   function apply(id: string, event: AssistantStreamEvent) {
     if (event.type === "delta") {
       update(id, (message) => ({ ...message, content: message.content + event.text }));
@@ -189,6 +198,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     }
   }
 
+  /** Gửi lịch sử chat lên và nhận câu trả lời. */
   async function run(history: ChatMessage[]) {
     const controller = new AbortController();
     abortRef.current = controller;
@@ -224,6 +234,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     }
   }
 
+  /** Gửi tin nhắn mới của người dùng. */
   function send(text: string) {
     const content = text.trim();
     if (!content || busy) return;
@@ -231,6 +242,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     void run([...messages, { id: nextId(), role: "user", content, places: [], status: "done" }]);
   }
 
+  /** Gửi lại tin nhắn bị lỗi. */
   function retry(id: string) {
     if (busy) return;
     const index = messages.findIndex((message) => message.id === id);
@@ -238,10 +250,12 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     void run(messages.slice(0, index));
   }
 
+  /** Dừng câu trả lời đang chạy. */
   function stop() {
     abortRef.current?.abort();
   }
 
+  /** Bắt đầu cuộc trò chuyện mới. */
   function newChat() {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -250,12 +264,14 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     setBusy(false);
   }
 
+  /** Đổi chuyến đi làm ngữ cảnh và mở cuộc chat mới. */
   function pickTrip(next: string) {
     // A different trip is a different conversation (C-D16).
     newChat();
     setTripId(next);
   }
 
+  /** Theo dõi cuộn để biết có tự cuộn xuống không. */
   function onScroll() {
     const list = listRef.current;
     if (!list) return;
@@ -273,6 +289,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {/* Phần đầu khung chat */}
       <header className="border-b border-border">
         <div className="flex items-center gap-3 px-4 py-3">
           <span
@@ -284,6 +301,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
           <h2 className="min-w-0 flex-1 truncate text-base font-extrabold leading-tight">
             {t.title}
           </h2>
+          {/* Nút Cuộc trò chuyện mới */}
           <Button
             type="button"
             variant="ghost"
@@ -294,6 +312,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
           >
             <RotateCcw aria-hidden="true" />
           </Button>
+          {/* Nút đóng khung chat */}
           <Button
             type="button"
             variant="ghost"
@@ -305,6 +324,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
             <X aria-hidden="true" />
           </Button>
         </div>
+        {/* Ô chọn chuyến đi để hỏi */}
         <AssistantTripPicker
           trips={trips}
           loadFailed={tripsFailed}
@@ -329,6 +349,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
             <ul aria-label={t.suggestedQuestions} className="flex flex-col gap-2">
               {t.suggestions.map((suggestion) => (
                 <li key={suggestion}>
+                  {/* Nút câu hỏi gợi ý */}
                   <Button
                     type="button"
                     variant="secondary"
@@ -347,7 +368,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
         {messages.map((message) =>
           message.role === "user" ? (
             <div key={message.id} className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-[1rem] rounded-br-sm bg-primary-fill px-3.5 py-2.5 text-primary-foreground">
+              <p className="max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-[1rem] rounded-br-sm bg-primary-fill px-3.5 py-2.5 text-primary-foreground">
                 {message.content}
               </p>
             </div>
@@ -357,6 +378,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
               {message.places.length > 0 ? (
                 <ul aria-label={t.placesMentioned} className="w-full max-w-[92%] space-y-2">
                   {message.places.map((place) => (
+                    /* Thẻ địa điểm gợi ý */
                     <AssistantPlaceCard
                       key={`${place.latitude},${place.longitude}`}
                       place={place}
@@ -368,7 +390,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
               {message.places.length > 0 ? (
                 // Wave E (plan 34 E-D9): LocationIQ's free plan requires a visible link.
                 <p className="text-xs text-muted-foreground">
-                  {t.searchBy}{" "}
+                  {t.searchBy} {/* Link ghi nguồn bản đồ */}
                   <a
                     href="https://locationiq.com"
                     target="_blank"
@@ -388,10 +410,12 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
                   <p className="font-semibold text-coral">{message.error}</p>
                   <div className="flex flex-wrap gap-2">
                     {message.signIn ? (
+                      /* Nút Đăng nhập */
                       <Button asChild size="sm" variant="secondary">
                         <Link href={signInHref}>{t.signIn}</Link>
                       </Button>
                     ) : null}
+                    {/* Nút Thử lại câu trả lời */}
                     <Button
                       type="button"
                       size="sm"
@@ -409,6 +433,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
         )}
       </div>
 
+      {/* Form gửi tin nhắn cho trợ lý */}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -420,6 +445,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
           {t.message}
         </label>
         <div className="flex items-end gap-2">
+          {/* Ô nhập tin nhắn */}
           <textarea
             id={inputId}
             ref={inputRef}
@@ -438,6 +464,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
             className="block max-h-32 min-h-11 flex-1 resize-none rounded-[1.375rem] border-[1.5px] border-border bg-surface-muted px-4 py-2.5 text-base leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           {busy ? (
+            /* Nút dừng trả lời */
             <Button
               type="button"
               variant="secondary"
@@ -449,6 +476,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
               <Square aria-hidden="true" className="fill-current" />
             </Button>
           ) : (
+            /* Nút gửi tin nhắn */
             <Button
               type="submit"
               size="icon"

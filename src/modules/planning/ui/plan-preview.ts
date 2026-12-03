@@ -19,6 +19,7 @@ export interface PlanPreview {
  * no trip-wide notes (the read model does not keep them). `null` when it cannot be built: the
  * page then shows the loading skeleton as before.
  */
+/** Tạo bản xem trước lịch trình từ dữ liệu đã lưu. */
 export function buildPlanPreview(itinerary: ItineraryDto | null | undefined): PlanPreview | null {
   if (!itinerary || itinerary.days.length === 0) return null;
   const snapshot: PlanDocumentSnapshot = {

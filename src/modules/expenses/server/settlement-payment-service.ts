@@ -16,6 +16,7 @@ import {
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
+/** Kiểm tra người thao tác đang là thành viên. */
 async function requireCurrentMember(
   transaction: Prisma.TransactionClient,
   actorId: string,
@@ -34,6 +35,7 @@ async function requireCurrentMember(
     });
 }
 
+/** Chỉ người trả hoặc người nhận được thao tác thanh toán. */
 function requireParty(actorId: string, payment: { fromUserId: string; toUserId: string }) {
   if (actorId !== payment.fromUserId && actorId !== payment.toUserId)
     throw new AppError({
@@ -43,6 +45,7 @@ function requireParty(actorId: string, payment: { fromUserId: string; toUserId: 
     });
 }
 
+/** Báo lỗi số dư đã thay đổi, cần tải lại. */
 function settlementChanged(): never {
   throw new AppError({
     code: "SETTLEMENT_CHANGED",
@@ -51,6 +54,7 @@ function settlementChanged(): never {
   });
 }
 
+/** Đổi số tiền thành đơn vị nhỏ nhất, sai thì trả null. */
 function amountInMinorUnits(amount: string, currency: string): bigint | null {
   try {
     return decimalToMinorUnits(amount, currency);
@@ -64,6 +68,7 @@ function amountInMinorUnits(amount: string, currency: string): bigint | null {
  * Records one full suggested transfer as paid (FEAT-01 S2, S4). Lock order matches Expense writes:
  * User FOR SHARE, then Trip FOR UPDATE, so ticks, Expense writes and currency changes serialize.
  */
+/** Ghi nhận một lần trả tiền. */
 export async function createSettlementPayment(
   actorId: string,
   tripId: string,
@@ -99,6 +104,7 @@ export async function createSettlementPayment(
 }
 
 /** Removes a recorded payment (FEAT-01 S5). Only its payer or receiver, as a current member. */
+/** Xóa một lần trả tiền (hoàn tác). */
 export async function deleteSettlementPayment(
   actorId: string,
   tripId: string,

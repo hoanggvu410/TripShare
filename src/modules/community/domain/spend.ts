@@ -40,6 +40,7 @@ export type SpendFilter = (typeof SPEND_FILTERS)[number];
 const RATE_SCALE = 10_000n;
 
 /** Spend per person per day in minor units, rounded down; `null` without people or days. */
+/** Tính chi phí mỗi người mỗi ngày. */
 export function perPersonPerDayMinor(
   totalMinor: bigint,
   groupSize: number,
@@ -55,6 +56,7 @@ export function perPersonPerDayMinor(
  * no rate. Minor units follow the currency's ISO digits (VND/JPY 0, USD/EUR 2), the same as the
  * Expense money helpers for every currency Expenses accept.
  */
+/** Xếp mức chi tiêu thấp, vừa, cao. */
 export function spendTierFor(
   currency: string,
   perPersonPerDayMinor: bigint,

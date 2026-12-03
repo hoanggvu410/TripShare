@@ -18,6 +18,7 @@ export interface AuthRouteModalProps {
 }
 
 /** What the query string asks for; never renders a provider error's value. */
+/** Đọc tham số trên URL (trang quay lại, thông báo) cho hộp thoại đăng nhập. */
 function readQuery(params: Pick<URLSearchParams, "get" | "has">) {
   const callbackUrl = getSafeAuthRedirect(params.get("callbackUrl"));
   const notice =
@@ -29,6 +30,7 @@ function readQuery(params: Pick<URLSearchParams, "get" | "has">) {
   return { callbackUrl, notice, providerError: params.has("error") };
 }
 
+/** Nội dung hộp thoại đăng nhập hoặc đăng ký theo chế độ. */
 function Modal({
   mode,
   googleEnabled,
@@ -49,6 +51,7 @@ function Modal({
       description={copy.description}
     >
       {mode === "login" ? (
+        /* Form đăng nhập */
         <LoginForm
           redirectTo={query.callbackUrl}
           googleEnabled={googleEnabled}
@@ -56,12 +59,14 @@ function Modal({
           providerError={query.providerError}
         />
       ) : (
+        /* Form đăng ký */
         <RegisterForm redirectTo={query.callbackUrl} googleEnabled={googleEnabled} />
       )}
     </AuthModal>
   );
 }
 
+/** Hộp thoại lấy tham số từ URL hiện tại. */
 function ModalFromQuery(props: AuthRouteModalProps) {
   return <Modal {...props} query={readQuery(useSearchParams())} />;
 }
@@ -74,6 +79,7 @@ const EMPTY_QUERY = readQuery(new URLSearchParams());
  * browser. The static HTML already holds the popup with the defaults; the browser fills in the
  * query before anyone can submit.
  */
+/** Hộp thoại cho /login và /register, có bản dự phòng khi chờ tham số. */
 export function AuthRouteModal(props: AuthRouteModalProps) {
   return (
     <React.Suspense fallback={<Modal {...props} query={EMPTY_QUERY} />}>

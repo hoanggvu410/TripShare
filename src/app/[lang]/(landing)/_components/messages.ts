@@ -203,6 +203,7 @@ export const landingMessages = defineMessages(
 );
 
 /** The image description in `alt` for a landing picture, or the data file's English one. */
+/** Lấy mô tả ảnh (alt) theo ngôn ngữ, không có thì dùng bản tiếng Anh. */
 export function landingAlt(
   t: { alt: Readonly<Record<string, string>> },
   image: string,

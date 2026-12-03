@@ -62,17 +62,20 @@ const RETENTION_SECONDS = 24 * 60 * 60;
  * `RATE_LIMIT_DISABLED=1` turns limits off for local E2E (many sign-ups from one IP). It is
  * ignored in production so a stray variable cannot remove the protection there.
  */
+/** Kiểm tra có bật giới hạn số lần gọi. */
 export function rateLimitingEnabled(): boolean {
   return process.env.NODE_ENV === "production" || process.env.RATE_LIMIT_DISABLED !== "1";
 }
 
 /** First address in `x-forwarded-for` (set by the host), then `x-real-ip`, else "unknown". */
+/** Lấy địa chỉ IP người gọi. */
 export function clientIp(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 /** Subjects are stored hashed so the table never holds raw IPs, emails or user ids. */
+/** Tạo khóa giới hạn đã băm. */
 export function rateLimitKey(rule: RateLimitRule, subject: string): string {
   const digest = createHash("sha256").update(subject.trim().toLowerCase()).digest("hex");
   return `${rule.name}:${digest.slice(0, 48)}`;
@@ -85,6 +88,7 @@ export interface RateLimitResult {
 }
 
 /** Counts one request against `rule` for `subject` atomically and reports whether it fits. */
+/** Tính một lượt gọi và kiểm tra còn hạn mức. */
 export async function consumeRateLimit(
   rule: RateLimitRule,
   subject: string,
@@ -111,6 +115,7 @@ export async function consumeRateLimit(
   return { allowed: count <= rule.limit, count, retryAfterSeconds };
 }
 
+/** Tạo lỗi gọi quá nhiều lần. */
 export function rateLimitedError(retryAfterSeconds: number): AppError {
   return new AppError({
     code: "RATE_LIMITED",
@@ -124,6 +129,7 @@ export function rateLimitedError(retryAfterSeconds: number): AppError {
  * Throws `429 RATE_LIMITED` when any rule is exceeded. Fails open (logs, allows the request)
  * if the counter table cannot be reached, so a limiter fault never takes the app down.
  */
+/** Áp nhiều giới hạn cùng lúc. */
 export async function enforceRateLimits(
   checks: ReadonlyArray<{ rule: RateLimitRule; subject: string }>,
 ): Promise<void> {

@@ -11,11 +11,13 @@ import { toLocale } from "@/shared/i18n/locales";
 
 type PlanDraftPageProps = { params: Promise<{ lang: string }> };
 
+/** Tạo tiêu đề trang lập kế hoạch bằng AI. */
 export async function generateMetadata({ params }: PlanDraftPageProps): Promise<Metadata> {
   return { title: tripPagesMessages[toLocale((await params).lang)].meta.planDraft };
 }
 
 /** AI-01: draft a trip with AI (plan 29 §6.4). Without an AI key the route does not exist. */
+/** Trang lập kế hoạch bằng AI, ẩn nếu không có khóa AI. */
 export default async function PlanDraftPage({ params }: PlanDraftPageProps) {
   // The session read comes first: it makes the route dynamic, so the flag is read per request
   // and never frozen into a build-time prerender.
@@ -25,6 +27,7 @@ export default async function PlanDraftPage({ params }: PlanDraftPageProps) {
 
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar
         activeHref="/trips"
         profileHref="/profile"

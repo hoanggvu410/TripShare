@@ -26,10 +26,12 @@ export interface TripListItem {
 
 export type TripTiming = "ongoing" | "upcoming" | "completed";
 
+/** Định dạng khoảng ngày của chuyến đi. */
 export function formatTripDates(startDate: string, endDate: string, locale: Locale = "en") {
   return formatCalendarRange(startDate, endDate, locale);
 }
 
+/** Xác định chuyến đi sắp tới, đang đi hay đã qua. */
 export function getTripTiming(trip: TripListItem, referenceDate: string): TripTiming {
   const day = referenceDate.slice(0, 10);
   if (day < trip.startDate.slice(0, 10)) return "upcoming";
@@ -37,6 +39,7 @@ export function getTripTiming(trip: TripListItem, referenceDate: string): TripTi
   return "ongoing";
 }
 
+/** Tính số ngày giữa hai ngày. */
 function dayNumber(fromDate: string, toDate: string) {
   return Math.round(
     (Date.parse(`${toDate.slice(0, 10)}T00:00:00Z`) -
@@ -46,6 +49,7 @@ function dayNumber(fromDate: string, toDate: string) {
 }
 
 /** The stub's big figure and its unit, e.g. 50 + "days to go", or "Day 2" + "of 4". */
+/** Nội dung cuống vé của chuyến đi. */
 export function getTripStub(trip: TripListItem, referenceDate: string, locale: Locale = "en") {
   const t = tripsMessages[locale].directory;
   const timing = getTripTiming(trip, referenceDate);
@@ -61,6 +65,7 @@ export function getTripStub(trip: TripListItem, referenceDate: string, locale: L
   return { timing, figure: "", unit: t.completed };
 }
 
+/** Dòng điểm đến của chuyến đi. */
 function TripMeta({ trip, locale }: { trip: TripListItem; locale: Locale }) {
   return (
     <span className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm text-secondary-foreground">
@@ -74,6 +79,7 @@ function TripMeta({ trip, locale }: { trip: TripListItem; locale: Locale }) {
 }
 
 /** A trip drawn as a travel ticket (UI-02): the trip on the main part, its timing on the stub. */
+/** Một dòng chuyến đi trong danh sách. */
 export function TripRow({
   trip,
   referenceDate,
@@ -87,6 +93,7 @@ export function TripRow({
   const stub = getTripStub(trip, referenceDate, locale);
   return (
     <li>
+      {/* Link mở chuyến đi */}
       <Link
         href={`/trips/${trip.id}`}
         aria-label={t.openTrip({ name: trip.name })}
@@ -144,6 +151,7 @@ export function TripRow({
 }
 
 /** The one loud block on My Trips: the trip happening right now, drawn as a departure board. */
+/** Thẻ chuyến đi đang diễn ra. */
 export function HappeningNowCard({
   trip,
   referenceDate,
@@ -160,6 +168,7 @@ export function HappeningNowCard({
     timeZone: "UTC",
   }).format(new Date(`${referenceDate.slice(0, 10)}T00:00:00Z`));
   return (
+    /* Link mở chuyến đi */
     <Link
       href={`/trips/${trip.id}`}
       aria-label={t.openTrip({ name: trip.name })}
@@ -175,7 +184,7 @@ export function HappeningNowCard({
         <span className="mt-3 block text-board-muted">
           {t.to} {trip.destination} · {formatTripDates(trip.startDate, trip.endDate, locale)}
         </span>
-        <span className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-[0.875rem] bg-board-raised px-[1.125rem] py-3.5">
+        <span className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-control bg-board-raised px-[1.125rem] py-3.5">
           <span className="font-condensed text-[1.625rem] font-extrabold leading-none">
             {t.todaysPlan}
           </span>
@@ -197,6 +206,7 @@ export function HappeningNowCard({
   );
 }
 
+/** Màn hình khi chưa có chuyến đi nào. */
 export function EmptyTrips({
   createHref,
   planDraftEnabled = false,
@@ -209,6 +219,7 @@ export function EmptyTrips({
 }) {
   const t = tripsMessages[locale].directory;
   return (
+    /* Khối khi chưa có chuyến đi */
     <section
       className="mt-10 grid items-center gap-8 rounded-[1.75rem] bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)] sm:p-12 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-12"
       aria-labelledby="empty-trips-title"
@@ -222,6 +233,7 @@ export function EmptyTrips({
         </h2>
         <p className="mb-6 mt-3.5 max-w-[34ch] text-lg text-secondary-foreground">{t.emptyBody}</p>
         <div className="flex flex-wrap gap-3">
+          {/* Nút Tạo chuyến đi */}
           <Button asChild size="lg">
             <Link href={createHref}>
               <Plus aria-hidden="true" />
@@ -229,6 +241,7 @@ export function EmptyTrips({
             </Link>
           </Button>
           {planDraftEnabled ? (
+            /* Nút Lập kế hoạch bằng AI */
             <Button asChild variant="outline" size="lg">
               <Link href="/trips/new/draft">
                 <Sparkles aria-hidden="true" />
@@ -236,6 +249,7 @@ export function EmptyTrips({
               </Link>
             </Button>
           ) : null}
+          {/* Nút xem Khám phá */}
           <Button asChild variant="secondary" size="lg">
             <Link href="/discover">{t.browseExplore}</Link>
           </Button>
@@ -256,6 +270,7 @@ export function EmptyTrips({
  * Wave A: "Plan with AI" in the My Trips header once the list has trips (the empty state has its
  * own). Renders nothing unless the page passes the server flag.
  */
+/** Link Lập kế hoạch bằng AI. */
 export function TripsPlanWithAiLink({
   planDraftEnabled = false,
   locale = "en",
@@ -265,6 +280,7 @@ export function TripsPlanWithAiLink({
 }) {
   if (!planDraftEnabled) return null;
   return (
+    /* Nút Lập kế hoạch bằng AI */
     <Button asChild variant="outline">
       <Link href="/trips/new/draft">
         <Sparkles aria-hidden="true" />

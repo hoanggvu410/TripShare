@@ -13,6 +13,7 @@ import { Button } from "@/shared/ui/button";
 type ThemePreference = "light" | "dark";
 const THEME_EVENT = "tripshare-theme-change";
 
+/** Lắng nghe thay đổi giao diện sáng tối. */
 function subscribeToTheme(callback: () => void) {
   window.addEventListener("storage", callback);
   window.addEventListener(THEME_EVENT, callback);
@@ -22,10 +23,12 @@ function subscribeToTheme(callback: () => void) {
   };
 }
 
+/** Đọc giao diện đang chọn. */
 function getThemeSnapshot(): ThemePreference {
   return window.localStorage.getItem("tripshare-theme") === "dark" ? "dark" : "light";
 }
 
+/** Đổi giao diện sáng hoặc tối. */
 function updateTheme(value: ThemePreference) {
   if (value === "dark") {
     window.localStorage.setItem("tripshare-theme", "dark");
@@ -39,6 +42,7 @@ function updateTheme(value: ThemePreference) {
 
 const THEME_OPTIONS: readonly ThemePreference[] = ["light", "dark"];
 
+/** Điều khiển chọn giao diện sáng tối. */
 export function ThemeControl() {
   const t = useMessages(identityMessages).controls;
   const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, () => "light");
@@ -50,6 +54,7 @@ export function ThemeControl() {
       className="inline-flex flex-wrap gap-1 rounded-control bg-surface-muted p-1"
     >
       {THEME_OPTIONS.map((value) => (
+        /* Nút chọn giao diện sáng hoặc tối */
         <button
           key={value}
           type="button"
@@ -69,10 +74,12 @@ export function ThemeControl() {
   );
 }
 
+/** Nút đăng xuất. */
 export function SignOutButton() {
   const t = useMessages(identityMessages).controls;
   const [pending, setPending] = useState(false);
   return (
+    /* Nút Đăng xuất */
     <Button
       type="button"
       variant="secondary"

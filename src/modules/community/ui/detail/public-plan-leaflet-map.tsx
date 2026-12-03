@@ -14,6 +14,7 @@ export interface PublicPlanLeafletMapProps {
 }
 
 /** Read-only map of a public plan's places: numbered markers, fitted bounds, no editing. */
+/** Bản đồ Leaflet của plan công khai. */
 export default function PublicPlanLeafletMap({ places }: PublicPlanLeafletMapProps) {
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
   const t = useMessages(detailMessages).map;

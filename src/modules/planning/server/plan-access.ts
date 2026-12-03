@@ -9,6 +9,7 @@ export interface PlanAccess {
   planMode: PlanMode;
 }
 
+/** Kiểm tra quyền xem hoặc sửa lịch trình. */
 export async function requirePlanAccess(
   transaction: Prisma.TransactionClient,
   userId: string,

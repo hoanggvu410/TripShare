@@ -7,6 +7,7 @@ export type TripCalendarState =
   | { status: "ongoing"; daysUntilStart: 0; dayNumber: number; totalDays: number }
   | { status: "completed"; daysUntilStart: 0 };
 
+/** Lời chào ở đầu trang tổng quan theo trạng thái chuyến đi. */
 export function tripOverviewHeroCopy(status: TripCalendarState["status"], destination: string) {
   switch (status) {
     case "upcoming":
@@ -27,10 +28,12 @@ export function tripOverviewHeroCopy(status: TripCalendarState["status"], destin
   }
 }
 
+/** Lấy ngày hôm nay theo múi giờ Việt Nam. */
 export function todayInHoChiMinh(now: Date = new Date()): string {
   return calendarDateInZone(now, "Asia/Ho_Chi_Minh");
 }
 
+/** Xác định chuyến đi sắp diễn ra, đang diễn ra hay đã xong. */
 export function tripCalendarState(
   startDate: string,
   endDate: string,
@@ -41,6 +44,7 @@ export function tripCalendarState(
   const current = today.slice(0, 10);
   if (current > end) return { status: "completed", daysUntilStart: 0 };
   if (current >= start) {
+    /** Đổi ngày thành số thứ tự ngày để trừ cho nhau. */
     const day = (value: string) => Date.parse(`${value}T00:00:00Z`) / 86_400_000;
     return {
       status: "ongoing",
@@ -76,6 +80,7 @@ const ENGLISH_SPENDING_LABELS: SpendingLabels = {
   otherCategories: "Other categories",
 };
 
+/** Tính cơ cấu chi tiêu theo từng loại cho biểu đồ. */
 export function spendingComposition(
   expenses: ReadonlyArray<Pick<ExpenseDto, "amount" | "category">>,
   currency: string,

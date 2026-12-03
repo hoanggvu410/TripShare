@@ -6,6 +6,7 @@ import { deleteSettlementPayment } from "@/modules/expenses/server";
 
 type Context = { params: Promise<{ tripId: string; paymentId: string }> };
 
+/** API DELETE /api/v1/trips/[tripId]/settlement/payments/[paymentId]: xóa một lần thanh toán đã ghi. */
 export async function DELETE(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

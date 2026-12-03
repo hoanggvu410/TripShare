@@ -7,6 +7,7 @@ import { errorResponse, parseJsonBody } from "@/shared/http/route";
 
 type Context = { params: Promise<{ tripId: string; photoId: string }> };
 
+/** API PATCH /api/v1/trips/[tripId]/photos/[photoId]: sửa thông tin một ảnh. */
 export async function PATCH(request: Request, context: Context) {
   try {
     assertSameOrigin(request);
@@ -21,6 +22,7 @@ export async function PATCH(request: Request, context: Context) {
   }
 }
 
+/** API DELETE /api/v1/trips/[tripId]/photos/[photoId]: xóa một ảnh. */
 export async function DELETE(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

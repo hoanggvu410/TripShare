@@ -6,6 +6,7 @@ import { clientIp, enforceRateLimits, RATE_LIMITS } from "@/shared/http/rate-lim
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { requestPasswordReset } from "@/modules/identity/server";
 
+/** API POST /api/v1/auth/forgot-password: quên mật khẩu: gửi email đặt lại, có giới hạn số lần. */
 export async function POST(request: Request) {
   try {
     await enforceRateLimits([

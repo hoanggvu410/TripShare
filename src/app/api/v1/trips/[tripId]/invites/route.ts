@@ -4,6 +4,7 @@ import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse } from "@/shared/http/route";
 import { issueTripInvite } from "@/modules/trips/server";
 
+/** API POST /api/v1/trips/[tripId]/invites: tạo link mời vào chuyến đi. */
 export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
   try {
     assertSameOrigin(request);

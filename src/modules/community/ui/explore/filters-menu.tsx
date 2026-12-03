@@ -58,6 +58,7 @@ const chipSelected = "border-transparent bg-foreground text-background";
  * choices. WAI-ARIA menu button; every choice is a link, so the filter stays in the URL, the back
  * button works and the list renders on the server.
  */
+/** Menu Bộ lọc (số người, mức chi tiêu). */
 export function FiltersMenu({
   groups,
   activeCount,
@@ -79,6 +80,7 @@ export function FiltersMenu({
 
   return (
     <div className={cn("relative", className)}>
+      {/* Nút Bộ lọc */}
       <button
         ref={buttonRef}
         type="button"
@@ -131,6 +133,7 @@ export function FiltersMenu({
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {group.options.map((option) => (
+                    /* Một lựa chọn lọc */
                     <Link
                       key={option.value ?? "any"}
                       href={option.href}
@@ -158,6 +161,7 @@ export function FiltersMenu({
           })}
           {activeCount > 0 ? (
             <div className="mt-4 border-t border-dashed border-border-strong pt-3">
+              {/* Link xóa bộ lọc */}
               <Link
                 href={clearHref}
                 role="menuitem"

@@ -17,6 +17,7 @@ import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
+/** Tạo lỗi không tìm thấy plan công khai. */
 function publicPlanNotFound(): AppError {
   return new AppError({
     code: "PUBLIC_PLAN_NOT_FOUND",
@@ -25,6 +26,7 @@ function publicPlanNotFound(): AppError {
   });
 }
 
+/** Tạo lỗi không tìm thấy bình luận. */
 function commentNotFound(): AppError {
   return new AppError({
     code: "COMMENT_NOT_FOUND",
@@ -34,6 +36,7 @@ function commentNotFound(): AppError {
 }
 
 /** One-way seed for the generated avatar; never the user id itself (plan 31 §4.12). */
+/** Tạo mã ảnh đại diện cho người bình luận mà không lộ id. */
 export function commentAvatarSeed(userId: string): string {
   return createHash("sha256").update(`comment-author:${userId}`).digest("hex").slice(0, 16);
 }
@@ -47,6 +50,7 @@ interface CommentRow {
   authorStatus: UserStatus;
 }
 
+/** Đổi dòng bình luận thành dữ liệu trả về. */
 function toDto(
   row: CommentRow,
   viewerUserId: string | null,
@@ -65,6 +69,7 @@ function toDto(
 }
 
 /** Locks the caller's `User` row for share and requires ACTIVE (lock order: User, then PublicPlan). */
+/** Khóa và kiểm tra người dùng đang hoạt động. */
 async function requireActiveUser(transaction: Prisma.TransactionClient, userId: string) {
   const users = await transaction.$queryRaw<Array<{ name: string | null; status: UserStatus }>>`
     SELECT "name", "status" FROM "User" WHERE "id" = ${userId} FOR SHARE
@@ -87,6 +92,7 @@ async function requireActiveUser(transaction: Prisma.TransactionClient, userId: 
   return user;
 }
 
+/** Khóa plan đã đăng trong transaction. */
 async function lockPublishedPlan(transaction: Prisma.TransactionClient, publicPlanId: string) {
   const plans = await transaction.$queryRaw<Array<{ authorId: string }>>`
     SELECT "authorId"
@@ -100,6 +106,7 @@ async function lockPublishedPlan(transaction: Prisma.TransactionClient, publicPl
 }
 
 /** Public read, newest first. Hides deleted comments and comments of BANNED authors (B-D5). */
+/** Lấy danh sách bình luận công khai, mới nhất trước. */
 export async function listPublicPlanComments(
   publicPlanId: string,
   input: PublicCommentListQueryInput,
@@ -153,6 +160,7 @@ export async function listPublicPlanComments(
   };
 }
 
+/** Thêm bình luận vào plan công khai. */
 export async function createPublicPlanComment(
   userId: string,
   publicPlanId: string,
@@ -185,6 +193,7 @@ export async function createPublicPlanComment(
  * Soft delete (plan 31 B-D10): sets `deletedAt`, never removes the row or edits `content`.
  * Allowed for the comment's author and for the plan's author; repeating it is a no-op.
  */
+/** Xóa mềm bình luận. */
 export async function deletePublicPlanComment(
   userId: string,
   publicPlanId: string,

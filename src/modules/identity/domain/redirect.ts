@@ -7,6 +7,7 @@ const ALLOWED_AUTH_PATHS = [
   "/plans",
 ] as const;
 
+/** Kiểm tra đường dẫn được phép chuyển tới sau đăng nhập. */
 function isAllowedPath(pathname: string): boolean {
   // The landing page, for sign-out (UI-02). Exactly "/": a "/" prefix would allow every path.
   if (pathname === "/") return true;
@@ -15,6 +16,7 @@ function isAllowedPath(pathname: string): boolean {
   );
 }
 
+/** Lấy đường dẫn quay lại an toàn, tránh chuyển ra trang ngoài. */
 export function getSafeAuthRedirect(value: string | null | undefined): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
     return DEFAULT_AUTH_REDIRECT;

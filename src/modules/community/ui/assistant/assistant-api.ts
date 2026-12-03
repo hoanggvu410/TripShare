@@ -12,6 +12,7 @@ export class AssistantApiError extends Error {
   }
 }
 
+/** Kiểm tra dữ liệu nhận về có đúng là sự kiện của trợ lý. */
 function isEvent(value: unknown): value is AssistantStreamEvent {
   if (!value || typeof value !== "object") return false;
   const event = value as Record<string, unknown>;
@@ -30,6 +31,7 @@ function isEvent(value: unknown): value is AssistantStreamEvent {
 }
 
 /** Splits NDJSON text into events; returns the events and the unfinished tail to keep. */
+/** Tách luồng chữ nhận về thành các sự kiện. */
 export function parseAssistantStream(buffer: string): {
   events: AssistantStreamEvent[];
   rest: string;
@@ -58,12 +60,14 @@ interface ErrorBody {
  * `AssistantApiError` for a non-2xx answer (before any event); network failures and aborts
  * propagate as the browser raises them.
  */
+/** Gọi API trợ lý và đọc câu trả lời theo từng phần. */
 export async function streamAssistantReply(
   messages: AssistantMessage[],
   onEvent: (event: AssistantStreamEvent) => void,
   signal: AbortSignal,
   tripId?: string | null,
 ): Promise<void> {
+  // Gọi API POST /api/v1/assistant/chat: hỏi trợ lý AI.
   const response = await fetch("/api/v1/assistant/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },

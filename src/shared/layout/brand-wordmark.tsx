@@ -45,6 +45,7 @@ const SHARE_GLYPHS = [
 ];
 
 /** Decorative wordmark; the surrounding link carries the accessible name. */
+/** Chữ logo TripShare. */
 export function BrandWordmark({ className }: { className?: string }) {
   return (
     <svg

@@ -36,6 +36,7 @@ interface TripCoverDto {
   currentUserRole?: "OWNER" | "MEMBER";
 }
 
+/** Đọc thông báo lỗi từ phản hồi API khi đổi ảnh bìa. */
 async function readErrorMessage(response: Response, fallback: string, locale: Locale) {
   const body = (await response.json().catch(() => null)) as {
     error?: { code?: string; message?: string };
@@ -44,23 +45,28 @@ async function readErrorMessage(response: Response, fallback: string, locale: Lo
 }
 
 /** The catalog name in the page language; the catalog itself is English. */
+/** Lấy tên ảnh bìa theo ngôn ngữ trang. */
 function coverLabel(locale: Locale, key: string, label: string) {
   return tripPagesMessages[locale].cover.labels[key] ?? label;
 }
 
+/** Tạo địa chỉ API của một chuyến đi. */
 function tripUrl(tripId: string) {
   return `/api/v1/trips/${encodeURIComponent(tripId)}`;
 }
 
 /** Loads the Trip's current cover and role when "Manage & share" opens. */
+/** Hook tải ảnh bìa hiện tại và vai trò của người dùng. */
 export function useTripCover(tripId: string) {
   const locale = useLocale();
   const t = tripPagesMessages[locale].cover;
   const [state, setState] = React.useState<TripCoverState>({ status: "loading" });
   const url = tripUrl(tripId);
 
+  /** Gọi API lấy ảnh bìa của chuyến đi. */
   const load = React.useCallback(async () => {
     try {
+      // Gọi API GET /api/v1/trips/{tripId}: lấy ảnh bìa hiện tại.
       const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) {
         throw new Error(
@@ -87,11 +93,13 @@ export function useTripCover(tripId: string) {
     void load();
   }, [load]);
 
+  /** Tải lại ảnh bìa sau khi lỗi. */
   const retry = React.useCallback(() => {
     setState({ status: "loading" });
     void load();
   }, [load]);
 
+  /** Cập nhật khóa ảnh bìa trong state. */
   const setCoverKey = React.useCallback((coverKey: string | null) => {
     setState((current) => (current.status === "ready" ? { ...current, coverKey } : current));
   }, []);
@@ -99,6 +107,7 @@ export function useTripCover(tripId: string) {
   return { state, retry, setCoverKey };
 }
 
+/** Một lựa chọn ảnh bìa (radio kèm hình). */
 function CoverOption({
   name,
   value,
@@ -127,6 +136,7 @@ function CoverOption({
         "has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
       )}
     >
+      {/* Nút chọn một ảnh bìa */}
       <input
         type="radio"
         name={name}
@@ -165,6 +175,7 @@ export interface TripCoverSettingsProps {
   onCoverChange: (coverKey: string | null) => void;
 }
 
+/** Phần cài đặt đổi ảnh bìa chuyến đi. */
 export function TripCoverSettings({
   id,
   tripId,
@@ -191,6 +202,7 @@ export function TripCoverSettings({
     : t.noCover;
   const unchanged = draft === currentKey;
 
+  /** Mở hoặc đóng hộp chọn ảnh bìa. */
   const openChange = (nextOpen: boolean) => {
     if (saving) return;
     if (nextOpen) {
@@ -202,6 +214,7 @@ export function TripCoverSettings({
     setPickerOpen(nextOpen);
   };
 
+  /** Lưu ảnh bìa đã chọn lên server. */
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (state.status !== "ready" || saving || unchanged) return;
@@ -213,6 +226,7 @@ export function TripCoverSettings({
     // Optimistic: the preview and the republish hint follow the choice while the request runs.
     onCoverChange(next);
     try {
+      // Gọi API PUT /api/v1/trips/{tripId}/cover: lưu ảnh bìa.
       const response = await fetch(`${tripUrl(tripId)}/cover`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
@@ -244,6 +258,7 @@ export function TripCoverSettings({
   };
 
   return (
+    /* Khối đổi ảnh bìa */
     <section
       id={id}
       aria-labelledby={headingId}
@@ -267,6 +282,7 @@ export function TripCoverSettings({
           <p className="min-w-0 flex-1 text-sm leading-6" role="alert">
             {state.message}
           </p>
+          {/* Nút Thử lại */}
           <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
             <RefreshCw aria-hidden="true" />
             {t.retry}
@@ -288,8 +304,10 @@ export function TripCoverSettings({
               <span className="font-semibold">{currentLabel}</span>
             </p>
             {state.canEdit ? (
+              /* Hộp thoại chọn ảnh bìa */
               <Dialog open={pickerOpen} onOpenChange={openChange}>
                 <DialogTrigger asChild>
+                  {/* Nút Đổi ảnh bìa */}
                   <Button type="button" variant="secondary">
                     <ImageIcon aria-hidden="true" />
                     {t.change}
@@ -312,6 +330,7 @@ export function TripCoverSettings({
                     <DialogTitle>{t.pickerTitle}</DialogTitle>
                     <DialogDescription>{t.pickerDescription}</DialogDescription>
                   </DialogHeader>
+                  {/* Form chọn ảnh bìa */}
                   <form
                     ref={formRef}
                     onSubmit={save}
@@ -367,10 +386,12 @@ export function TripCoverSettings({
 
                     <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-surface px-6 py-4">
                       <DialogClose asChild>
+                        {/* Nút Hủy */}
                         <Button type="button" variant="secondary" disabled={saving}>
                           {t.cancel}
                         </Button>
                       </DialogClose>
+                      {/* Nút Lưu ảnh bìa */}
                       <Button type="submit" disabled={saving || unchanged}>
                         {saving ? <RefreshCw className="animate-spin" aria-hidden="true" /> : null}
                         {saving ? t.saving : t.save}

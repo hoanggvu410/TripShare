@@ -58,6 +58,7 @@ export const geocodingEnvironmentSchema = z.object({
     .transform((value) => value ?? DEFAULT_GEOCODING_BASE_URL),
 });
 
+/** Đổi chuỗi rỗng thành không có giá trị. */
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 
 const optionalHttpUrl = z.preprocess(
@@ -151,26 +152,32 @@ export type LocationIqEnvironment = z.infer<typeof locationIqEnvironmentSchema>;
 export type AiEnvironment = z.infer<typeof aiEnvironmentSchema>;
 export type PhotoEnvironment = z.infer<typeof photoEnvironmentSchema>;
 
+/** Kiểm tra biến môi trường server. */
 export function parseServerEnvironment(input: unknown): ServerEnvironment {
   return parseEnvironment(serverEnvironmentSchema, input);
 }
 
+/** Kiểm tra biến môi trường đăng nhập và database. */
 export function parseAuthEnvironment(input: unknown): AuthEnvironment {
   return parseEnvironment(authEnvironmentSchema, input);
 }
 
+/** Kiểm tra biến môi trường tìm địa điểm. */
 export function parseGeocodingEnvironment(input: unknown): GeocodingEnvironment {
   return parseEnvironment(geocodingEnvironmentSchema, input);
 }
 
+/** Kiểm tra biến môi trường LocationIQ. */
 export function parseLocationIqEnvironment(input: unknown): LocationIqEnvironment {
   return parseEnvironment(locationIqEnvironmentSchema, input);
 }
 
+/** Kiểm tra biến môi trường AI. */
 export function parseAiEnvironment(input: unknown): AiEnvironment {
   return parseEnvironment(aiEnvironmentSchema, input);
 }
 
+/** Kiểm tra biến môi trường lưu ảnh. */
 export function parsePhotoEnvironment(input: unknown): PhotoEnvironment {
   return parseEnvironment(photoEnvironmentSchema, input);
 }

@@ -10,10 +10,12 @@ import { syncItineraryHint } from "@/modules/planning/server";
 // Vercel Hobby maximum with Fluid compute (also its default); a lower value would cut it short.
 export const maxDuration = 300;
 
+/** Trả 204 cho sự kiện webhook không cần xử lý. */
 function ignored() {
   return new NextResponse(null, { status: 204 });
 }
 
+/** API POST /api/v1/liveblocks/webhook: nhận webhook từ Liveblocks để đồng bộ lịch trình. */
 export async function POST(request: Request) {
   try {
     const secret = process.env.LIVEBLOCKS_WEBHOOK_SECRET;

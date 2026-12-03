@@ -12,6 +12,7 @@ export const maxDuration = 300;
 
 type Context = { params: Promise<{ tripId: string; placeId: string }> };
 
+/** API GET /api/v1/trips/[tripId]/places/[placeId]: lấy một địa điểm. */
 export async function GET(_request: Request, context: Context) {
   try {
     const [user, { tripId, placeId }] = await Promise.all([requireApiUser(), context.params]);
@@ -21,6 +22,7 @@ export async function GET(_request: Request, context: Context) {
   }
 }
 
+/** API PATCH /api/v1/trips/[tripId]/places/[placeId]: sửa một địa điểm. */
 export async function PATCH(request: Request, context: Context) {
   try {
     assertSameOrigin(request);
@@ -35,6 +37,7 @@ export async function PATCH(request: Request, context: Context) {
   }
 }
 
+/** API DELETE /api/v1/trips/[tripId]/places/[placeId]: xóa một địa điểm. */
 export async function DELETE(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

@@ -31,6 +31,7 @@ const CITY_PLACES = new Set(["city", "town", "municipality"]);
 const AREA_PLACES = new Set(["county", "island", "archipelago"]);
 
 /** Photon's OSM tags → suggestion class; `null` for villages, city parts, POIs and roads. */
+/** Phân loại kết quả Photon thành vùng, thành phố. */
 export function classifyPhotonTags(key?: string, value?: string): SuggestClass | null {
   if (key === "place" && value) {
     if (REGION_PLACES.has(value)) return { rank: 0, kind: "region" };
@@ -45,6 +46,7 @@ export function classifyPhotonTags(key?: string, value?: string): SuggestClass |
 }
 
 /** LocationIQ autocomplete answers carry only the mapped kind and the OSM type as `category`. */
+/** Phân loại kết quả LocationIQ. */
 export function classifyLocationIq(candidate: GeocodeCandidate): SuggestClass | null {
   if (candidate.kind === "region" || candidate.kind === "city") {
     return { rank: 0, kind: candidate.kind };
@@ -56,6 +58,7 @@ export function classifyLocationIq(candidate: GeocodeCandidate): SuggestClass | 
 }
 
 /** Lower case, no diacritics ("Đà Lạt" → "da lat"), punctuation as spaces. */
+/** Bỏ dấu và chuẩn hóa chữ để so sánh. */
 export function foldText(value: string): string {
   return value
     .normalize("NFD")
@@ -66,17 +69,20 @@ export function foldText(value: string): string {
     .trim();
 }
 
+/** Chuẩn hóa chữ và bỏ khoảng trắng. */
 function compact(value: string): string {
   return foldText(value).replace(/ /g, "");
 }
 
 /** G-D3: wards and communes ("Phường Sa Pả", "Ha Giang 1 Ward", "Xã Tân An Hội"). */
+/** Kiểm tra tên là phường, xã. */
 export function isWardName(name: string): boolean {
   const folded = foldText(name);
   return /^(phuong|xa|thi tran) /.test(folded) || /(^| )(ward|commune)( |$)/.test(folded);
 }
 
 /** OSM tags Haneda as an island; an airport is never a trip destination. */
+/** Kiểm tra tên là sân bay. */
 export function isAirportName(name: string): boolean {
   return /(^| )(airport|san bay)( |$)/.test(foldText(name));
 }
@@ -88,6 +94,7 @@ export const NAME_FILTER_MIN_LENGTH = 3;
  * G-D2: the candidate's name contains what was typed, or the other way round, ignoring case,
  * diacritics and spaces ("Hà Nội" matches "Hanoi"; "Huế" does not match "Hungary").
  */
+/** Kiểm tra tên gợi ý khớp chữ đang gõ. */
 export function matchesTyped(name: string, typed: string): boolean {
   const wanted = compact(typed);
   if (wanted.length < NAME_FILTER_MIN_LENGTH) return true;
@@ -107,6 +114,7 @@ const AFFIXES =
   /\b(province|city|district|municipality|prefecture|island|islands|bay|former|tinh|thanh pho|thi xa|huyen|dac khu)\b/g;
 
 /** The place's name without "Province", "City", "Island", "(former)", "Tỉnh", …: one key. */
+/** Lấy tên gốc của địa danh (bỏ chữ Tỉnh, Thành phố). */
 export function baseName(name: string): string {
   return foldText(name.replace(/\([^)]*\)/g, " "))
     .replace(AFFIXES, " ")
@@ -116,6 +124,7 @@ export function baseName(name: string): string {
 /** Two candidates this close (or one inside the other's box) with the same base name are one. */
 export const SAME_PLACE_KM = 80;
 
+/** Kiểm tra một điểm nằm trong khung vùng. */
 function contains(extent: GeocodeExtent, point: GeocodeCandidate): boolean {
   const inLongitude =
     extent.west <= extent.east
@@ -124,6 +133,7 @@ function contains(extent: GeocodeExtent, point: GeocodeCandidate): boolean {
   return inLongitude && point.latitude >= extent.south && point.latitude <= extent.north;
 }
 
+/** Kiểm tra hai kết quả là cùng một nơi. */
 function samePlace(a: GeocodeCandidate, b: GeocodeCandidate): boolean {
   if (baseName(a.name) !== baseName(b.name)) return false;
   if (a.countryCode && b.countryCode && a.countryCode !== b.countryCode) return false;
@@ -134,6 +144,7 @@ function samePlace(a: GeocodeCandidate, b: GeocodeCandidate): boolean {
   );
 }
 
+/** Tính diện tích khung vùng. */
 function extentArea(extent: GeocodeExtent): number {
   const width =
     extent.west <= extent.east ? extent.east - extent.west : 360 - extent.west + extent.east;
@@ -153,6 +164,7 @@ export interface PickedSuggestion {
  * wards and communes are kept only when nothing else is left; candidates naming the same place
  * become one, shown with the lowest-rank member's name and coordinates and the widest extent.
  */
+/** Chọn các gợi ý điểm đến tốt nhất, bỏ trùng. */
 export function pickSuggestions(
   entries: SuggestEntry[],
   typed: string,

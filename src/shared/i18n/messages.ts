@@ -26,6 +26,7 @@ export type Shape<T> = Widen<T>;
 export type Messages<T> = { readonly [L in Locale]: Shape<T> };
 
 /** `{ en, vi }` with `vi` checked against the keys of `en`. */
+/** Khai báo bộ chữ tiếng Anh và tiếng Việt. */
 export function defineMessages<T extends object>(en: T, vi: Shape<NoInfer<T>>): Messages<T> {
   return { en: en as Shape<T>, vi };
 }

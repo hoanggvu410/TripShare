@@ -10,6 +10,7 @@ import { useMessages } from "@/shared/i18n/locale-provider";
 const MAP_HEIGHT = "h-72 sm:h-80 xl:h-96";
 
 // Leaflet needs the browser; the placeholder keeps the same height so nothing shifts.
+/** Nạp bản đồ chỉ ở trình duyệt (không render ở server). */
 const PublicPlanLeafletMap = dynamic(
   () => import("@/modules/community/ui/detail/public-plan-leaflet-map"),
   {
@@ -18,6 +19,7 @@ const PublicPlanLeafletMap = dynamic(
   },
 );
 
+/** Khung chờ khi bản đồ đang tải. */
 function MapLoading() {
   const t = useMessages(detailMessages).map;
   return (
@@ -33,6 +35,7 @@ export interface PublicPlanMapProps {
   places: PublicPlanSnapshotPlaceV1[];
 }
 
+/** Tạo link OpenStreetMap cho một địa điểm. */
 function buildOpenStreetMapUrl(place: PublicPlanSnapshotPlaceV1): string {
   const parameters = new URLSearchParams({
     mlat: String(place.latitude),
@@ -42,6 +45,7 @@ function buildOpenStreetMapUrl(place: PublicPlanSnapshotPlaceV1): string {
   return `https://www.openstreetmap.org/?${parameters.toString()}`;
 }
 
+/** Phần bản đồ và danh sách địa điểm của plan. */
 export function PublicPlanMap({ places }: PublicPlanMapProps) {
   const t = useMessages(detailMessages).map;
   if (places.length === 0) {
@@ -56,6 +60,7 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface shadow-xs">
       <div className={MAP_HEIGHT}>
+        {/* Bản đồ Leaflet */}
         <PublicPlanLeafletMap places={places} />
       </div>
       <div className="border-t border-border p-4">
@@ -65,6 +70,7 @@ export function PublicPlanMap({ places }: PublicPlanMapProps) {
         <ul className="mt-3 space-y-2" aria-label={t.places}>
           {places.map((place, index) => (
             <li key={place.key}>
+              {/* Link mở địa điểm trên OpenStreetMap */}
               <a
                 href={buildOpenStreetMapUrl(place)}
                 target="_blank"

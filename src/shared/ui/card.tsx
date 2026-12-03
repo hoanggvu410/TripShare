@@ -30,20 +30,24 @@ const cardVariants = cva("rounded-card border p-5", {
 export interface CardProps
   extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof cardVariants> {}
 
+/** Khung thẻ. */
 export function Card({ className, variant, padding, ...props }: CardProps) {
   return <div className={cn(cardVariants({ variant, padding }), className)} {...props} />;
 }
 
+/** Phần đầu của thẻ. */
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("flex flex-col gap-1.5", className)} {...props} />;
 }
 
+/** Tiêu đề thẻ. */
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3 className={cn("font-display text-lg font-bold tracking-tight", className)} {...props} />
   );
 }
 
+/** Mô tả thẻ. */
 export function CardDescription({
   className,
   ...props
@@ -51,10 +55,12 @@ export function CardDescription({
   return <p className={cn("text-sm leading-5 text-muted-foreground", className)} {...props} />;
 }
 
+/** Nội dung thẻ. */
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("mt-4", className)} {...props} />;
 }
 
+/** Phần chân thẻ. */
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("mt-5 flex items-center gap-3", className)} {...props} />;
 }

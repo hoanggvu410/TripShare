@@ -18,11 +18,13 @@ import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server"
 
 type PlanPageParams = { params: Promise<{ lang: string; tripId: string }> };
 
+/** Tạo tiêu đề tab Kế hoạch. */
 export async function generateMetadata({ params }: PlanPageParams): Promise<Metadata> {
   const { lang } = await params;
   return { title: planningMessages[toLocale(lang)].page.metaTitle };
 }
 
+/** Trang tab Kế hoạch (lịch trình và bản đồ). */
 export default async function TripPlanPage({ params }: PlanPageParams) {
   const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const locale = toLocale(lang);
@@ -43,6 +45,7 @@ export default async function TripPlanPage({ params }: PlanPageParams) {
 
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar
         activeHref={routeBase}
         newTripHref="/trips/new"
@@ -63,6 +66,7 @@ export default async function TripPlanPage({ params }: PlanPageParams) {
             src: member.image ?? undefined,
           }))}
         />
+        {/* Thanh tab của chuyến đi */}
         <TripWorkspaceTabs tripId={tripId} counts={counts} active="plan" />
         <PlanPlaceWorkspace
           tripId={tripId}

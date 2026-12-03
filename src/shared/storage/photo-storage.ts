@@ -40,6 +40,7 @@ export type PhotoStorageDriver = "blob" | "local";
  * Which driver the environment asks for, or none (feature off, D-D14). `local` exists for dev and
  * E2E only: in production it is ignored and the Blob token decides.
  */
+/** Chọn nơi lưu ảnh theo cấu hình. */
 export function resolvePhotoStorageDriver(
   environment: PhotoEnvironment,
   nodeEnv: string,
@@ -64,6 +65,7 @@ export class PhotoStorageError extends Error {
 /** One year: a photo's URL never changes content (every upload gets a new random URL). */
 const BLOB_CACHE_SECONDS = 31_536_000;
 
+/** Lưu ảnh trên Vercel Blob. */
 function createBlobStorage(): PhotoStorage {
   return {
     async put(pathnameWithoutSuffix, bytes, contentType) {
@@ -109,11 +111,13 @@ const LOCAL_EXTENSIONS: Record<string, PhotoContentType> = {
   ".jpg": "image/jpeg",
 };
 
+/** Thư mục lưu ảnh cục bộ. */
 function localRoot(): string {
   return path.resolve(process.cwd(), ...LOCAL_ROOT_SEGMENTS);
 }
 
 /** The absolute path of a key inside the local root, or null when the key is not safe. */
+/** Đổi khóa ảnh thành đường dẫn file an toàn. */
 function localPath(storageKey: string): string | null {
   if (!LOCAL_KEY.test(storageKey) || storageKey.split("/").includes("..")) return null;
   const root = localRoot();
@@ -123,6 +127,7 @@ function localPath(storageKey: string): string | null {
 
 export const LOCAL_PHOTO_URL_PREFIX = "/api/v1/dev-photos/";
 
+/** Lưu ảnh trên đĩa (khi phát triển). */
 function createLocalStorage(): PhotoStorage {
   return {
     async put(pathnameWithoutSuffix, bytes) {
@@ -148,6 +153,7 @@ function createLocalStorage(): PhotoStorage {
     async list(prefix) {
       const root = localRoot();
       const found: string[] = [];
+      /** Duyệt thư mục ảnh. */
       async function walk(directory: string) {
         let entries;
         try {
@@ -168,6 +174,7 @@ function createLocalStorage(): PhotoStorage {
 }
 
 /** For the dev-photos route: a local file and its type, or null for an unsafe or missing key. */
+/** Đọc file ảnh cục bộ. */
 export async function readLocalPhoto(
   storageKey: string,
 ): Promise<{ bytes: Uint8Array; contentType: PhotoContentType } | null> {
@@ -182,6 +189,7 @@ export async function readLocalPhoto(
 }
 
 /** True when the environment selects the local driver (never in production). */
+/** Kiểm tra đang lưu ảnh cục bộ. */
 export function isLocalPhotoStorage(): boolean {
   try {
     return (
@@ -193,11 +201,13 @@ export function isLocalPhotoStorage(): boolean {
   }
 }
 
+/** Tạo bộ lưu ảnh theo loại. */
 function createDriver(driver: PhotoStorageDriver): PhotoStorage {
   return driver === "blob" ? createBlobStorage() : createLocalStorage();
 }
 
 /** null when the feature is off: the upload routes answer 503 and the UI hides the entry points. */
+/** Lấy bộ lưu ảnh đang cấu hình. */
 export function getPhotoStorage(): PhotoStorage | null {
   let environment: PhotoEnvironment;
   try {
@@ -215,6 +225,7 @@ export function getPhotoStorage(): PhotoStorage | null {
   return driver ? createDriver(driver) : null;
 }
 
+/** Kiểm tra tính năng ảnh có bật không. */
 export function isPhotoStorageEnabled(): boolean {
   try {
     const { driver } = resolvePhotoStorageDriver(getPhotoEnvironment(), process.env.NODE_ENV ?? "");
@@ -230,6 +241,7 @@ export interface MemoryPhotoStorage extends PhotoStorage {
 }
 
 /** In-memory store for tests: no network, no disk. */
+/** Bộ lưu ảnh trong bộ nhớ (cho test). */
 export function createMemoryPhotoStorage(): MemoryPhotoStorage {
   const files = new Map<string, { bytes: Uint8Array; contentType: PhotoContentType }>();
   let counter = 0;

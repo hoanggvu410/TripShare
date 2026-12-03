@@ -22,10 +22,12 @@ const placeProjection = {
 
 type ProjectedPlace = Prisma.PlaceGetPayload<{ select: typeof placeProjection }>;
 
+/** Đổi dòng địa điểm thành dữ liệu trả về. */
 function placeDto(place: ProjectedPlace): PlaceDto {
   return { ...place, createdAt: place.createdAt.toISOString() };
 }
 
+/** Tìm địa điểm, không có thì báo lỗi. */
 async function requirePlace(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -41,6 +43,7 @@ async function requirePlace(
   return place;
 }
 
+/** Lấy danh sách địa điểm của chuyến đi. */
 export async function listPlaces(userId: string, tripId: string): Promise<PlaceDto[]> {
   return prisma.$transaction(async (transaction) => {
     await requirePlanAccess(transaction, userId, tripId);
@@ -53,6 +56,7 @@ export async function listPlaces(userId: string, tripId: string): Promise<PlaceD
   });
 }
 
+/** Lấy một địa điểm. */
 export async function getPlace(userId: string, tripId: string, placeId: string): Promise<PlaceDto> {
   return prisma.$transaction(async (transaction) => {
     await requirePlanAccess(transaction, userId, tripId);
@@ -60,6 +64,7 @@ export async function getPlace(userId: string, tripId: string, placeId: string):
   });
 }
 
+/** Thêm địa điểm mới. */
 export async function createPlace(
   userId: string,
   tripId: string,
@@ -81,6 +86,7 @@ export async function createPlace(
   });
 }
 
+/** Sửa địa điểm. */
 export async function updatePlace(
   userId: string,
   tripId: string,
@@ -99,6 +105,7 @@ export async function updatePlace(
   });
 }
 
+/** Xóa (lưu trữ) địa điểm. */
 export async function deletePlace(userId: string, tripId: string, placeId: string): Promise<void> {
   await prisma.$transaction(
     async (transaction) => {

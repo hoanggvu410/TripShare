@@ -24,6 +24,7 @@ const paymentSelect = {
 } satisfies Prisma.SettlementPaymentSelect;
 type PaymentRow = Prisma.SettlementPaymentGetPayload<{ select: typeof paymentSelect }>;
 
+/** Đổi dòng thanh toán thành dữ liệu trả về. */
 export function toSettlementPaymentDto(
   payment: PaymentRow,
   currency: string,
@@ -45,6 +46,7 @@ export function toSettlementPaymentDto(
  * Reads members, Expenses and SettlementPayments of one Trip and computes the settlement DTO.
  * Callers own authorization, the transaction and its isolation/locking.
  */
+/** Đọc dữ liệu và tính quyết toán của chuyến đi. */
 export async function readTripSettlement(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -110,6 +112,7 @@ export interface MemberBalance {
  * `calculateSettlement`) for the departure warning (plan 37 H-D2). Plain reads, no row locks: the
  * warning informs, it is not an invariant. Unsupported Trip currency or a zero balance → null.
  */
+/** Lấy số dư của một thành viên. */
 export async function readMemberBalance(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -141,6 +144,7 @@ export async function readMemberBalance(
       select: { amount: true },
     }),
   ]);
+  /** Cộng tổng các số tiền. */
   const sum = (rows: Array<{ amount: Prisma.Decimal }>, allowZero = false) =>
     rows.reduce(
       (total, row) => total + decimalToMinorUnits(row.amount.toString(), currency, { allowZero }),
@@ -151,6 +155,7 @@ export async function readMemberBalance(
   return { balance: minorUnitsToDecimalString(balance, currency), currency };
 }
 
+/** Lấy bảng quyết toán của chuyến đi. */
 export async function getSettlement(userId: string, tripId: string): Promise<SettlementDto> {
   return prisma.$transaction(
     async (transaction) => {

@@ -7,6 +7,7 @@ export const DESTINATION_SUGGESTION_COUNT = 4;
  * Most-published destinations first, then the fallback list, without case-insensitive
  * duplicates, capped at `count`.
  */
+/** Gộp điểm đến phổ biến với danh sách dự phòng, bỏ trùng. */
 export function mergeDestinationSuggestions(
   popular: readonly string[],
   count = DESTINATION_SUGGESTION_COUNT,

@@ -14,6 +14,7 @@ import { generatePlanDraft, getAiProvider, streamPlanDraft } from "@/modules/com
 export const maxDuration = 300;
 
 // The only caller of the AI provider and, for drafts, of Photon: the browser contacts neither.
+/** API POST /api/v1/plan-drafts: tạo bản nháp lịch trình bằng AI. */
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);

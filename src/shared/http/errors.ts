@@ -37,6 +37,7 @@ export class AppError extends Error {
   }
 }
 
+/** Đổi lỗi thành mã trạng thái và nội dung trả về. */
 export function serializeHttpError(error: unknown): SerializedHttpError {
   if (error instanceof AppError) {
     return {

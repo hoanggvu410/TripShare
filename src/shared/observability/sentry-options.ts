@@ -19,10 +19,12 @@ interface ScrubbableEvent {
 
 const URL_FIELDS = ["url", "from", "to"] as const;
 
+/** Bỏ phần tham số khỏi URL. */
 export function stripQuery(url: string): string {
   return url.replace(/[?#].*$/, "");
 }
 
+/** Xóa dữ liệu riêng tư trước khi gửi lỗi lên Sentry. */
 export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   if (event.request) {
     delete event.request.query_string;
@@ -41,6 +43,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   return event;
 }
 
+/** Cấu hình Sentry. */
 export function sentryOptions(dsn: string | undefined) {
   const value = dsn?.trim();
   return {

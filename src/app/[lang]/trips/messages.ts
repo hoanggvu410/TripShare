@@ -4,6 +4,7 @@ import { defineMessages } from "@/shared/i18n/messages";
 // Overview, Members, the workspace shell and the management dialog). English values are the exact
 // strings rendered before Wave J. Vietnamese: sentence case, "bạn", verbs on buttons, glossary only.
 
+/** Ghép số với danh từ số ít hoặc số nhiều. */
 const plural = (count: number, one: string, other: string) =>
   `${count} ${count === 1 ? one : other}`;
 

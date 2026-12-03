@@ -26,6 +26,7 @@ import { toLocale, type Locale } from "@/shared/i18n/locales";
 
 type LangParams = { params: Promise<{ lang: string }> };
 
+/** Tạo tiêu đề trang Khám phá theo ngôn ngữ. */
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const t = exploreMessages[toLocale((await params).lang)];
   return { title: t.metaTitle, description: t.metaDescription };
@@ -33,10 +34,12 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
 
 type DiscoverSearchParams = Record<string, string | string[] | undefined>;
 
+/** Lấy giá trị chuỗi của một tham số để hiện lại trong bộ lọc. */
 function displayedValue(value: string | string[] | undefined) {
   return typeof value === "string" ? value : "";
 }
 
+/** Thông báo khi tham số lọc trên URL không hợp lệ. */
 function InvalidQueryState({ locale }: { locale: Locale }) {
   const t = exploreMessages[locale].filters;
   return (
@@ -48,6 +51,7 @@ function InvalidQueryState({ locale }: { locale: Locale }) {
       <AlertCircle className="size-9 text-coral" aria-hidden="true" />
       <h2 className="mt-4 font-display text-xl font-semibold">{t.invalidTitle}</h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">{t.invalidBody}</p>
+      {/* Nút Xóa bộ lọc */}
       <Button asChild variant="secondary" className="mt-5">
         <Link href="/discover">{t.clear}</Link>
       </Button>
@@ -56,6 +60,7 @@ function InvalidQueryState({ locale }: { locale: Locale }) {
 }
 
 // Typed by hand: CI runs `tsc` before `next build` generates PageProps.
+/** Trang Khám phá: đọc bộ lọc, lấy danh sách plan công khai và hiển thị. */
 export default async function DiscoverPage({
   params,
   searchParams,
@@ -122,6 +127,7 @@ export default async function DiscoverPage({
 
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar
         activeHref="/discover"
         profileHref="/profile"
@@ -154,8 +160,10 @@ export default async function DiscoverPage({
         ) : (
           <>
             {filterState ? (
+              /* Các bộ lọc đang áp dụng */
               <PublicPlanFilters {...filterState} sort={filters.sort} locale={locale} />
             ) : null}
+            {/* Danh sách plan công khai */}
             <LatestPlansSection
               plans={result.items}
               referenceDate={new Date().toISOString()}
@@ -168,6 +176,7 @@ export default async function DiscoverPage({
               sortHrefs={sortHrefs}
               filtersMenu={
                 filterState ? (
+                  /* Menu Bộ lọc */
                   <DiscoverFilterMenu {...filterState} sort={filters.sort} locale={locale} />
                 ) : undefined
               }
@@ -180,6 +189,7 @@ export default async function DiscoverPage({
       </PageContainer>
       {/* Wave C: the assistant is part of the AI features, so it follows the same switch. */}
       {isPlanDraftEnabled() ? (
+        /* Nút mở trợ lý AI */
         <AssistantLauncher
           signedIn={Boolean(user)}
           signInHref={`/login?callbackUrl=${encodeURIComponent("/discover")}`}

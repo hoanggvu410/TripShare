@@ -10,13 +10,17 @@ import { PageContainer } from "@/shared/layout/page-container";
 import { buttonVariants } from "@/shared/ui/button";
 
 // A Client Component so it reads the locale from the LocaleProvider: not-found files get no params.
+/** Trang báo plan công khai không tồn tại. */
 export default function PublicPlanNotFound() {
   const t = useMessages(detailMessages).notFound;
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar activeHref="/discover" />
       <PageContainer as="main">
+        {/* Khung báo không tìm thấy plan */}
         <OffTheMap title={t.title} description={t.body}>
+          {/* Link Khám phá */}
           <Link href="/discover" className={buttonVariants({ size: "lg" })}>
             {t.explore}
           </Link>

@@ -3,6 +3,7 @@ export type AuthNotification = "email-verified" | "password-reset" | "welcome-ba
 const STORAGE_KEY = "tripshare-auth-notification";
 const PENDING_EMAIL_KEY = "tripshare-pending-auth-email";
 
+/** Lấy sessionStorage nếu dùng được. */
 function storage(): Storage | null {
   if (typeof window === "undefined") return null;
   try {
@@ -12,6 +13,7 @@ function storage(): Storage | null {
   }
 }
 
+/** Xếp một thông báo để hiện ở trang sau. */
 export function queueAuthNotification(notification: AuthNotification): void {
   try {
     storage()?.setItem(STORAGE_KEY, notification);
@@ -20,6 +22,7 @@ export function queueAuthNotification(notification: AuthNotification): void {
   }
 }
 
+/** Lấy và xóa thông báo đang chờ. */
 export function consumeAuthNotification(): AuthNotification | null {
   let value: string | null = null;
   try {
@@ -34,6 +37,7 @@ export function consumeAuthNotification(): AuthNotification | null {
     : null;
 }
 
+/** Nhớ tạm email đang chờ xác minh. */
 export function setPendingAuthEmail(email: string): void {
   const normalized = email.trim();
   if (!normalized.includes("@") || normalized.length > 254) return;
@@ -44,6 +48,7 @@ export function setPendingAuthEmail(email: string): void {
   }
 }
 
+/** Đọc email đang chờ xác minh. */
 export function getPendingAuthEmail(): string {
   try {
     const value = storage()?.getItem(PENDING_EMAIL_KEY)?.trim() ?? "";
@@ -53,6 +58,7 @@ export function getPendingAuthEmail(): string {
   }
 }
 
+/** Xóa email đang chờ xác minh. */
 export function clearPendingAuthEmail(): void {
   try {
     storage()?.removeItem(PENDING_EMAIL_KEY);

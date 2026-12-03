@@ -4,6 +4,7 @@ import { isLocalPhotoStorage, readLocalPhoto } from "@/shared/storage/photo-stor
 // 404 whenever the environment does not select that driver, which is always the case in production.
 type Context = { params: Promise<{ key: string[] }> };
 
+/** API GET /api/v1/dev-photos/[...key]: trả file ảnh lưu cục bộ (chỉ khi phát triển). */
 export async function GET(_request: Request, context: Context) {
   if (!isLocalPhotoStorage()) return new Response(null, { status: 404 });
   const { key } = await context.params;

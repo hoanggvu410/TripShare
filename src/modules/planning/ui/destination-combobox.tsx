@@ -50,11 +50,13 @@ export interface DestinationComboboxProps {
   className?: string;
 }
 
+/** Kiểm tra lỗi do hủy yêu cầu. */
 function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
 /** The label with its leading place name in bold, e.g. **Hà Giang** · Tuyên Quang, Việt Nam. */
+/** Hiển thị một dòng gợi ý điểm đến. */
 function SuggestionLabel({ suggestion }: { suggestion: DestinationSuggestionDto }) {
   const { name, label } = suggestion;
   if (!label.startsWith(name) || label === name) {
@@ -68,6 +70,7 @@ function SuggestionLabel({ suggestion }: { suggestion: DestinationSuggestionDto 
   );
 }
 
+/** Ô nhập điểm đến có gợi ý tự động. */
 export function DestinationCombobox({
   id,
   name,
@@ -86,6 +89,7 @@ export function DestinationCombobox({
   const baseId = useId();
   const inputId = id ?? `${baseId}-input`;
   const listId = `${baseId}-list`;
+  /** Tạo id cho từng gợi ý. */
   const optionId = (index: number) => `${baseId}-option-${index}`;
 
   // `value` is what the input shows; `term` is what the user typed. Picking a suggestion changes
@@ -113,6 +117,7 @@ export function DestinationCombobox({
       setStatus("loading");
       void (async () => {
         try {
+          // Gọi API GET /api/v1/destinations/suggest: gợi ý điểm đến.
           const response = await fetch(
             `${DESTINATION_SUGGEST_PATH}?${new URLSearchParams({ q: query })}`,
             { signal: controller.signal },
@@ -151,11 +156,13 @@ export function DestinationCombobox({
   // Earlier suggestions stay visible while the next request runs, to avoid flicker.
   const expanded = open && results.length > 0 && (status === "done" || status === "loading");
 
+  /** Cập nhật chữ trong ô. */
   function setText(next: string, suggestion: DestinationSuggestionDto | null) {
     if (controlledValue === undefined) setOwnValue(next);
     onValueChange?.(next, suggestion);
   }
 
+  /** Chọn một gợi ý. */
   function select(suggestion: DestinationSuggestionDto) {
     setText(suggestion.name, suggestion);
     setOpen(false);
@@ -163,6 +170,7 @@ export function DestinationCombobox({
     setAnnouncement(t.selected(suggestion.label || suggestion.name));
   }
 
+  /** Điều khiển danh sách gợi ý bằng bàn phím. */
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     switch (event.key) {
       case "ArrowDown": {
@@ -222,6 +230,7 @@ export function DestinationCombobox({
   return (
     <div className={cn("relative", className)}>
       <div className="relative">
+        {/* Ô nhập điểm đến có gợi ý */}
         <Input
           id={inputId}
           name={name}

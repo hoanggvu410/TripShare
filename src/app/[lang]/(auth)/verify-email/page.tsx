@@ -9,11 +9,13 @@ import { toLocale } from "@/shared/i18n/locales";
 
 type LangParams = { params: Promise<{ lang: string }> };
 
+/** Tạo tiêu đề trang Xác minh email theo ngôn ngữ. */
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const { lang } = await params;
   return { title: identityMessages[toLocale(lang)].pages.verify.metaTitle };
 }
 
+/** Trang Xác minh email. */
 export default async function VerifyEmailPage({
   params: routeParams,
   searchParams,
@@ -34,12 +36,14 @@ export default async function VerifyEmailPage({
       description={token ? copy.tokenDescription : copy.description}
       footer={
         <p className="text-center text-sm">
+          {/* Link quay lại đăng nhập */}
           <Link className="font-semibold text-primary hover:underline" href="/login">
             {t.common.backToSignIn}
           </Link>
         </p>
       }
     >
+      {/* Form xác minh email */}
       <VerifyEmailForm
         token={token}
         redirectTo={safeCallback}

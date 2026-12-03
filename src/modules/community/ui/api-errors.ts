@@ -20,6 +20,7 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
 };
 
 /** The message to show for an API error: the server's in English, the table's in Vietnamese. */
+/** Chọn thông báo lỗi API theo ngôn ngữ. */
 export function apiErrorMessage(
   locale: Locale,
   code: string | null | undefined,

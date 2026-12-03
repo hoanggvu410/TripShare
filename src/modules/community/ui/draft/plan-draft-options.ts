@@ -12,6 +12,7 @@ import { currencyLabel } from "@/shared/money/format-money";
 
 // Wave J (plan 39): helpers take an optional trailing `locale` (default "en", output unchanged).
 // Callers may pass a helper straight to `Array.map`, where the index lands in `locale`.
+/** Lấy bộ chữ theo ngôn ngữ. */
 function messagesFor(locale: Locale) {
   return draftMessages[isLocale(locale) ? locale : "en"];
 }
@@ -21,6 +22,7 @@ export const INTEREST_LABELS: Record<PlanDraftInterest, string> = { ...draftMess
 
 export const PACE_LABELS: Record<PlanDraftPace, string> = { ...draftMessages.en.paces };
 
+/** Gợi ý số điểm dừng mỗi ngày theo nhịp độ. */
 export function paceHint(pace: PlanDraftPace, locale: Locale = "en"): string {
   const { min, max } = PLAN_DRAFT_STOPS_PER_DAY[pace];
   return messagesFor(locale).paceHint(`${min}–${max}`);
@@ -37,6 +39,7 @@ export const GROUP_LABELS: Record<PlanDraftRequest["group"], string> = {
 
 type BudgetRange = { min: number | null; max: number | null };
 
+/** Bộ định dạng tiền VND rút gọn. */
 function compactVnd(locale: Locale) {
   return new Intl.NumberFormat(isLocale(locale) ? INTL_LOCALE[locale] : "en-US", {
     notation: "compact",
@@ -44,10 +47,12 @@ function compactVnd(locale: Locale) {
   });
 }
 
+/** Bộ định dạng tiền VND đầy đủ. */
 function fullVnd(locale: Locale) {
   return new Intl.NumberFormat(isLocale(locale) ? INTL_LOCALE[locale] : "en-US");
 }
 
+/** Định dạng một khoảng tiền. */
 function formatRange(
   range: BudgetRange,
   format: (amount: number) => string,
@@ -61,6 +66,7 @@ function formatRange(
 }
 
 /** Short range for a budget segment, e.g. "500K–2M ₫" (VND per person per day). */
+/** Gợi ý ngắn cho mức ngân sách. */
 export function budgetHint(
   scope: PlanDraftBudgetScope,
   budget: PlanDraftRequest["budget"],
@@ -78,6 +84,7 @@ export function budgetHint(
  * The chosen level spelled out (plan 30 A-D2), e.g.
  * "In Vietnam: 500,000–2,000,000 ₫/person/day · estimate, flights excluded".
  */
+/** Diễn đạt đầy đủ khoảng ngân sách. */
 export function budgetRangeText(
   scope: PlanDraftBudgetScope,
   budget: PlanDraftRequest["budget"],
@@ -93,6 +100,7 @@ export function budgetRangeText(
 }
 
 /** Label for an interest key from `interestCoverage`, which is typed as a plain string. */
+/** Lấy tên sở thích theo ngôn ngữ. */
 export function interestLabel(key: string, locale: Locale = "en"): string {
   const labels = messagesFor(locale).interests;
   return key in labels ? labels[key as PlanDraftInterest] : key;
@@ -104,15 +112,18 @@ export const DRAFT_TRIP_CURRENCIES: Array<[string, string]> = Object.entries(
 );
 
 /** The currency options in `locale`: `[code, name]`. */
+/** Danh sách tiền tệ để chọn. */
 export function draftTripCurrencies(locale: Locale = "en"): Array<[string, string]> {
   return Object.entries(messagesFor(locale).currencies);
 }
 
+/** Ghép số với danh từ số ít hoặc số nhiều. */
 export function pluralize(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
 /** "Day 2", "Days 2 and 3", "Days 1, 2 and 4"; vi "Ngày 2", "Ngày 1, 2 và 4". */
+/** Ghép danh sách ngày thành chữ. */
 export function formatDayList(dayIndexes: number[], locale: Locale = "en"): string {
   const t = messagesFor(locale);
   const sorted = [...dayIndexes].sort((first, second) => first - second);

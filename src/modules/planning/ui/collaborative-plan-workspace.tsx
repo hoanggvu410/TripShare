@@ -54,6 +54,7 @@ interface EditorState {
   error: string | null;
 }
 
+/** Tìm điểm dừng và ngày của nó. */
 function locateItem(snapshot: PlanDocumentSnapshot, itemId: string) {
   for (const day of snapshot.days) {
     const index = day.items.findIndex((item) => item.id === itemId);
@@ -62,6 +63,7 @@ function locateItem(snapshot: PlanDocumentSnapshot, itemId: string) {
   return null;
 }
 
+/** Khu vực lập kế hoạch cộng tác theo ngày. */
 export function CollaborativePlanWorkspace({
   document,
   snapshot,
@@ -138,6 +140,7 @@ export function CollaborativePlanWorkspace({
     target?.focus();
   });
 
+  /** Mở form sửa một điểm dừng. */
   function openEditor(dayId: string, index: number, focus: PlanItemEditorFocus) {
     const item = snapshot.days.find((day) => day.id === dayId)?.items[index];
     if (!item) return;
@@ -164,11 +167,13 @@ export function CollaborativePlanWorkspace({
     });
   }
 
+  /** Đóng form sửa. */
   function closeEditor(itemId: string) {
     setEditor(null);
     focusAfterRender.current = planItemEditButtonId(itemId);
   }
 
+  /** Lưu thay đổi của điểm dừng. */
   function saveEditor(current: EditorState) {
     const time = parsePlanTime(current.draft.timeText);
     if (!time.ok || !current.draft.placeId) return;
@@ -204,12 +209,14 @@ export function CollaborativePlanWorkspace({
   }));
 
   return (
+    /* Khu vực lịch trình cộng tác */
     <section aria-label={t.section} className="mt-5 space-y-4">
       {canWrite ? (
         <div>
           <label className="block text-sm font-semibold" htmlFor="trip-notes">
             {t.tripNotes}
           </label>
+          {/* Ô ghi chú chung của chuyến đi */}
           <textarea
             key={snapshot.notes ?? ""}
             id="trip-notes"
@@ -222,6 +229,7 @@ export function CollaborativePlanWorkspace({
           />
         </div>
       ) : snapshot.notes ? (
+        /* Khối hiển thị ghi chú chuyến đi */
         <section aria-labelledby="trip-notes-heading">
           <h2 id="trip-notes-heading" className="text-sm font-semibold">
             {t.tripNotes}
@@ -242,6 +250,7 @@ export function CollaborativePlanWorkspace({
       {snapshot.days.length ? (
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t.chooseDay}>
           {snapshot.days.map((day) => (
+            /* Nút chọn ngày */
             <button
               key={day.id}
               type="button"
@@ -306,6 +315,7 @@ export function CollaborativePlanWorkspace({
               >
                 {t.dayNotes}
               </label>
+              {/* Ô ghi chú của ngày */}
               <textarea
                 key={`${day.id}-${day.notes ?? ""}`}
                 id={`day-notes-${day.id}`}
@@ -406,6 +416,7 @@ export function CollaborativePlanWorkspace({
                     {t.addPlaceToDay(day.dayIndex)}
                   </label>
                   <div className="mt-1.5">
+                    {/* Ô chọn địa điểm để thêm vào ngày */}
                     <SavedPlacePicker
                       id={`add-place-${day.id}`}
                       places={places}

@@ -6,6 +6,7 @@ type Context = {
   params: Promise<{ tripId: string; placeId: string; commentId: string }>;
 };
 
+/** API DELETE /api/v1/trips/[tripId]/places/[placeId]/comments/[commentId]: xóa bình luận của một địa điểm. */
 export async function DELETE(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

@@ -6,6 +6,7 @@ import { AppError } from "@/shared/http/errors";
 // Moved from trip-service.ts (Wave D) so trip-photo-service shares the same checks. Not exported
 // from the module barrel (server.ts): other modules have their own rules.
 
+/** Kiểm tra người thao tác đang hoạt động. */
 export async function requireActiveActor(transaction: Prisma.TransactionClient, userId: string) {
   const user = await transaction.user.findUnique({
     where: { id: userId },
@@ -26,6 +27,7 @@ export async function requireActiveActor(transaction: Prisma.TransactionClient, 
   }
 }
 
+/** Kiểm tra là thành viên (hoặc chủ) của chuyến đi. */
 export async function requireMembership(
   transaction: Prisma.TransactionClient,
   userId: string,

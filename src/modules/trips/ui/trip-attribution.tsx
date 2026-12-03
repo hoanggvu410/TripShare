@@ -16,11 +16,13 @@ export interface TripAttributionProps {
   locale?: Locale;
 }
 
+/** Dòng ghi công tác giả gốc của chuyến đi sao chép. */
 export function TripAttribution({ attribution, locale = "en" }: TripAttributionProps) {
   if (!attribution) return null;
   const t = tripsMessages[locale].attribution;
 
   return (
+    /* Dòng ghi công tác giả gốc */
     <aside className="mt-6" aria-label={t.label}>
       <Card
         padding="sm"
@@ -38,6 +40,7 @@ export function TripAttribution({ attribution, locale = "en" }: TripAttributionP
           </div>
         </div>
         {attribution.publicLinkAvailable ? (
+          /* Link xem plan gốc */
           <Link
             href={`/plans/${encodeURIComponent(attribution.publicPlanId)}`}
             className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-control text-sm font-semibold text-primary underline-offset-4 hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:self-auto"

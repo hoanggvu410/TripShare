@@ -10,6 +10,7 @@ import {
 // Plan 39 J-D2, J-D3. Every page lives under src/app/[lang]/ so each locale is its own static
 // page, but the address bar never shows the locale: this proxy rewrites /x to /{lang}/x.
 
+/** Chạy trước mọi trang: chọn ngôn ngữ và viết lại URL. */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 

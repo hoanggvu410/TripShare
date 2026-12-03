@@ -6,6 +6,7 @@ const MAX_STACK_LINES = 12;
  * One structured line for an unexpected server error (M9-B1). It carries the error's own name,
  * message and a short stack only: never request bodies, headers, cookies, tokens or user input.
  */
+/** Ghi log lỗi ngoài dự kiến. */
 export function logUnexpectedError(error: unknown, context?: { route?: string }): void {
   const details =
     error instanceof Error

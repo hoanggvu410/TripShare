@@ -16,26 +16,31 @@ interface CalendarParts {
   day: number;
 }
 
+/** Tách chuỗi ngày thành năm, tháng, ngày. */
 function calendarParts(value: string): CalendarParts {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
   return { year, month, day };
 }
 
+/** Tên tháng. */
 function monthName(month: number): string {
   return MONTHS[month - 1] ?? "";
 }
 
 /** `15 Nov` (en) or `15 thg 11` (vi). */
+/** Định dạng ngày và tháng theo ngôn ngữ. */
 function dayMonth({ day, month }: CalendarParts, locale: Locale): string {
   return locale === "vi" ? `${day} thg ${month}` : `${day} ${monthName(month)}`;
 }
 
 /** Appends the year: `15 Nov 2026` (en) or `15 thg 11, 2026` (vi). */
+/** Ghép thêm năm vào ngày. */
 function withYear(label: string, year: number, locale: Locale): string {
   return locale === "vi" ? `${label}, ${year}` : `${label} ${year}`;
 }
 
 /** `15 Nov 2026`, or `15 Nov` with `{ year: false }`. vi: `15 thg 11, 2026`, `15 thg 11`. */
+/** Định dạng một ngày. */
 export function formatCalendarDate(
   value: string,
   options: { year?: boolean } = {},
@@ -50,6 +55,7 @@ export function formatCalendarDate(
  * `12–16 Nov 2026`, `30 Oct – 2 Nov 2026`, `28 Dec 2026 – 3 Jan 2027`.
  * vi: `12–16 thg 11, 2026`, `30 thg 10 – 2 thg 11, 2026`, `28 thg 12, 2026 – 3 thg 1, 2027`.
  */
+/** Định dạng khoảng ngày. */
 export function formatCalendarRange(
   startDate: string,
   endDate: string,
@@ -67,6 +73,7 @@ export function formatCalendarRange(
   return withYear(`${start.day}–${dayMonth(end, locale)}`, end.year, locale);
 }
 
+/** Lấy ngày và giờ của một thời điểm theo múi giờ. */
 function instantParts(value: string | Date, timeZone?: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -77,6 +84,7 @@ function instantParts(value: string | Date, timeZone?: string) {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(typeof value === "string" ? new Date(value) : value);
+  /** Lấy một thành phần ngày giờ. */
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((entry) => entry.type === type)?.value ?? "";
   return {
@@ -86,6 +94,7 @@ function instantParts(value: string | Date, timeZone?: string) {
 }
 
 /** Calendar date (`YYYY-MM-DD`) of an instant in a time zone; the viewer's zone when omitted. */
+/** Lấy ngày lịch theo múi giờ. */
 export function calendarDateInZone(value: string | Date, timeZone?: string): string {
   return instantParts(value, timeZone).date;
 }
@@ -96,6 +105,7 @@ export type InstantFormat = "date" | "datetime";
  * `17 Oct 2026` or `17 Oct 2026, 19:15` for a timestamp, in a time zone (viewer's when omitted).
  * vi: `17 thg 10, 2026` or `19:15, 17 thg 10, 2026` (time first, as Intl `vi-VN` does).
  */
+/** Định dạng một thời điểm. */
 export function formatInstant(
   value: string | Date,
   format: InstantFormat = "date",

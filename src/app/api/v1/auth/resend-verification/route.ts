@@ -6,6 +6,7 @@ import { clientIp, enforceRateLimits, RATE_LIMITS } from "@/shared/http/rate-lim
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { resendVerification } from "@/modules/identity/server";
 
+/** API POST /api/v1/auth/resend-verification: gửi lại email xác minh. */
 export async function POST(request: Request) {
   try {
     await enforceRateLimits([

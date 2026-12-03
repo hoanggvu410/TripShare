@@ -6,6 +6,7 @@ import { clientIp, enforceRateLimits, RATE_LIMITS } from "@/shared/http/rate-lim
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import { resetPassword } from "@/modules/identity/server";
 
+/** API POST /api/v1/auth/reset-password: đặt lại mật khẩu bằng token. */
 export async function POST(request: Request) {
   try {
     await enforceRateLimits([{ rule: RATE_LIMITS.tokenUse, subject: clientIp(request.headers) }]);

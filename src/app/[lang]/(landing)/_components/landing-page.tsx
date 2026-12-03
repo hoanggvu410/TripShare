@@ -26,16 +26,20 @@ const navButton = "min-h-[2.875rem] px-5 text-[0.9375rem] font-extrabold";
 // static, so the browser picks the signed-in or signed-out buttons (ViewerSwitch) before paint.
 type Text = (typeof landingMessages)["en"];
 
+/** Thanh điều hướng của landing page. */
 function LandingNav({ t, locale }: { t: Text; locale: Locale }) {
   return (
+    /* Phần đầu landing page */
     <header className={cn(wrap, "flex items-center justify-between gap-4 py-[1.125rem]")}>
       <Brand href="/" locale={locale} />
+      {/* Menu điều hướng landing page */}
       <nav aria-label={t.nav.label} className="hidden items-center gap-1 md:flex">
         {[
           ["#board", t.nav.plan],
           ["#receipt", t.nav.expenses],
           ["#postcards", t.nav.community],
         ].map(([href, label]) => (
+          /* Link tới một phần trong trang */
           <a
             key={href}
             href={href}
@@ -48,18 +52,21 @@ function LandingNav({ t, locale }: { t: Text; locale: Locale }) {
       <div className="flex items-center gap-3">
         <ViewerSwitch
           signedIn={
+            /* Link Chuyến đi của tôi */
             <Link href="/trips" className={cn(buttonVariants(), navButton)}>
               {t.nav.myTrips}
             </Link>
           }
           signedOut={
             <>
+              {/* Link Đăng nhập */}
               <Link
                 href="/login"
                 className={cn(buttonVariants({ variant: "secondary" }), navButton)}
               >
                 {t.nav.signIn}
               </Link>
+              {/* Nút Bắt đầu (đăng ký) */}
               <Link href="/register" className={cn(buttonVariants(), navButton, "max-sm:hidden")}>
                 {t.nav.start}
               </Link>
@@ -71,6 +78,7 @@ function LandingNav({ t, locale }: { t: Text; locale: Locale }) {
   );
 }
 
+/** Các nút kêu gọi hành động (bắt đầu, đăng nhập). */
 function CallsToAction({ signInLabel, t }: { signInLabel: string; t: Text }) {
   const primary = cn(buttonVariants({ size: "lg" }), "max-sm:flex-1");
   const secondary = cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:flex-1");
@@ -78,9 +86,11 @@ function CallsToAction({ signInLabel, t }: { signInLabel: string; t: Text }) {
     <ViewerSwitch
       signedIn={
         <>
+          {/* Nút vào Chuyến đi của tôi */}
           <Link href="/trips" className={primary}>
             {t.cta.myTrips}
           </Link>
+          {/* Nút Khám phá */}
           <Link href="/discover" className={secondary}>
             {t.cta.explore}
           </Link>
@@ -88,9 +98,11 @@ function CallsToAction({ signInLabel, t }: { signInLabel: string; t: Text }) {
       }
       signedOut={
         <>
+          {/* Nút Bắt đầu (đăng ký) */}
           <Link href="/register" className={primary}>
             {t.cta.start}
           </Link>
+          {/* Nút Đăng nhập */}
           <Link href="/login" className={secondary}>
             {signInLabel}
           </Link>
@@ -100,6 +112,7 @@ function CallsToAction({ signInLabel, t }: { signInLabel: string; t: Text }) {
   );
 }
 
+/** Phần tiêu đề mở đầu landing page. */
 function HeroIntro({ t }: { t: Text }) {
   return (
     <div className="min-w-0">
@@ -114,6 +127,7 @@ function HeroIntro({ t }: { t: Text }) {
   );
 }
 
+/** Một dòng trong hóa đơn minh họa. */
 function ReceiptLine({ label, amount }: { label: React.ReactNode; amount: string }) {
   return (
     <div className="flex justify-between gap-4 border-t-2 border-dashed border-border py-3.5">
@@ -125,10 +139,12 @@ function ReceiptLine({ label, amount }: { label: React.ReactNode; amount: string
   );
 }
 
+/** Phần giới thiệu chia tiền (hóa đơn mẫu). */
 function ReceiptSection({ t }: { t: Text }) {
   const receipt = LANDING_RECEIPT;
   const counts = { transfers: receipt.transfers.length, direct: receipt.directCount };
   return (
+    /* Khối giới thiệu chia tiền */
     <section
       id="receipt"
       aria-labelledby="receipt-heading"
@@ -155,7 +171,7 @@ function ReceiptSection({ t }: { t: Text }) {
           </div>
           <p
             aria-label={t.receipt.stampLabel(counts)}
-            className="grid size-[5.5rem] shrink-0 -rotate-12 place-items-center rounded-full border-4 border-stamp p-3 text-center font-condensed text-[0.9375rem] font-extrabold leading-tight text-stamp motion-safe:animate-[stamp_.5s_.2s_both] sm:size-24 sm:text-base"
+            className="grid size-22 shrink-0 -rotate-12 place-items-center rounded-full border-4 border-stamp p-3 text-center font-condensed text-[0.9375rem] font-extrabold leading-tight text-stamp motion-safe:animate-[stamp_.5s_.2s_both] sm:size-24 sm:text-base"
           >
             {t.receipt.stamp(counts)}
           </p>
@@ -195,8 +211,10 @@ function ReceiptSection({ t }: { t: Text }) {
 
 const postcardTilt = ["lg:-rotate-2", "lg:mt-12 lg:rotate-[1.5deg]", "lg:mt-4 lg:-rotate-1"];
 
+/** Phần bưu thiếp giới thiệu các chuyến đi. */
 function PostcardsSection({ t }: { t: Text }) {
   return (
+    /* Khối giới thiệu các chuyến đi (bưu thiếp) */
     <section
       id="postcards"
       aria-labelledby="postcards-heading"
@@ -210,6 +228,7 @@ function PostcardsSection({ t }: { t: Text }) {
         <ul className="mt-14 grid items-start gap-7 md:grid-cols-[5fr_4fr_4fr] lg:gap-10">
           {LANDING_POSTCARDS.map((card, index) => (
             <li key={card.title}>
+              {/* Thẻ bưu thiếp dẫn tới trang Khám phá */}
               <Link
                 href="/discover"
                 className={cn(
@@ -240,8 +259,10 @@ function PostcardsSection({ t }: { t: Text }) {
   );
 }
 
+/** Phần kết landing page kèm nút hành động. */
 function EndSection({ t }: { t: Text }) {
   return (
+    /* Khối kết trang */
     <section aria-labelledby="end-heading" className={cn(wrap, "py-20 lg:pb-24 lg:pt-36")}>
       <h2
         id="end-heading"
@@ -261,6 +282,7 @@ const footerLink =
 
 type FooterLinks = Array<[string, string]>;
 
+/** Danh sách link sản phẩm ở chân trang cho khách và người đã đăng nhập. */
 function productLinks(t: Text["footer"]): Record<"signedIn" | "signedOut", FooterLinks> {
   return {
     signedIn: [
@@ -275,6 +297,7 @@ function productLinks(t: Text["footer"]): Record<"signedIn" | "signedOut", Foote
   };
 }
 
+/** Khai báo các cột link ở chân trang. */
 function footerColumns(
   t: Text["footer"],
 ): Array<{ title: string; links: FooterLinks | "product" }> {
@@ -293,15 +316,18 @@ function footerColumns(
   ];
 }
 
+/** Hiển thị một danh sách link ở chân trang. */
 function FooterLinkList({ links }: { links: FooterLinks }) {
   return (
     <>
       {links.map(([href, label]) =>
         href.startsWith("#") ? (
+          /* Link trong chân trang (cùng trang) */
           <a key={label} href={href} className={footerLink}>
             {label}
           </a>
         ) : (
+          /* Link trong chân trang */
           <Link key={label} href={href} className={footerLink}>
             {label}
           </Link>
@@ -311,15 +337,18 @@ function FooterLinkList({ links }: { links: FooterLinks }) {
   );
 }
 
+/** Chân trang của landing page. */
 function LandingFooter({ t, locale }: { t: Text; locale: Locale }) {
   const product = productLinks(t.footer);
   return (
+    /* Chân trang */
     <footer className="bg-surface-muted pb-7 pt-12 lg:pt-[4.5rem]">
       <div className={cn(wrap, "grid gap-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12")}>
         <div>
           <Brand href="/" locale={locale} />
           <p className="mt-3.5 max-w-[32ch] text-secondary-foreground">{t.footer.tagline}</p>
         </div>
+        {/* Menu link ở chân trang */}
         <nav
           aria-label={t.footer.label}
           className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3"
@@ -344,6 +373,7 @@ function LandingFooter({ t, locale }: { t: Text; locale: Locale }) {
       <div className={cn(wrap, "mt-9 lg:mt-14")}>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-strong pt-5 text-sm text-secondary-foreground">
           <p>{t.footer.copyright}</p>
+          {/* Link về đầu trang */}
           <a href="#top" className={footerLink}>
             {t.footer.backToTop}
           </a>
@@ -352,13 +382,14 @@ function LandingFooter({ t, locale }: { t: Text; locale: Locale }) {
           {t.footer.photos}{" "}
           {LANDING_CREDITS.map((credit, index) => (
             <span key={credit.source}>
+              {/* Link nguồn ảnh */}
               <a
                 className="underline underline-offset-2 hover:text-foreground"
                 href={credit.source}
               >
                 “{credit.title}”
               </a>
-              , {credit.author},{" "}
+              , {credit.author}, {/* Link giấy phép ảnh */}
               <a
                 className="underline underline-offset-2 hover:text-foreground"
                 href={credit.licenseUrl}
@@ -375,6 +406,7 @@ function LandingFooter({ t, locale }: { t: Text; locale: Locale }) {
 }
 
 /** Wave J: the page passes its `[lang]` (static per locale); English when omitted. */
+/** Trang landing (trang chủ) theo ngôn ngữ. */
 export function LandingPage({ locale = "en" }: { locale?: Locale }) {
   const t = landingMessages[locale];
   return (
@@ -384,8 +416,11 @@ export function LandingPage({ locale = "en" }: { locale?: Locale }) {
       <LandingNav t={t} locale={locale} />
       <main id="main-content">
         <TicketExperience intro={<HeroIntro t={t} />} />
+        {/* Khối chia tiền */}
         <ReceiptSection t={t} />
+        {/* Khối bưu thiếp */}
         <PostcardsSection t={t} />
+        {/* Khối kết trang */}
         <EndSection t={t} />
       </main>
       <LandingFooter t={t} locale={locale} />

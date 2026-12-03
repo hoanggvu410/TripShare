@@ -25,10 +25,12 @@ import { toLocale } from "@/shared/i18n/locales";
 
 type TripOverviewPageProps = { params: Promise<{ lang: string; tripId: string }> };
 
+/** Tạo tiêu đề trang tổng quan chuyến đi. */
 export async function generateMetadata({ params }: TripOverviewPageProps): Promise<Metadata> {
   return { title: tripPagesMessages[toLocale((await params).lang)].meta.overview };
 }
 
+/** Trang tổng quan chuyến đi: lấy thành viên, lịch trình, địa điểm, chi phí, ảnh. */
 export default async function TripOverviewPage({ params }: TripOverviewPageProps) {
   const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const locale = toLocale(lang);
@@ -50,6 +52,7 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
 
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar
         activeHref={routeBase}
         newTripHref="/trips/new"
@@ -74,6 +77,7 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
             src: member.image ?? undefined,
           }))}
         />
+        {/* Thanh tab của chuyến đi */}
         <TripWorkspaceTabs tripId={tripId} counts={counts} active="overview" />
         <TripOverviewBento
           trip={trip}
@@ -85,6 +89,7 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
           routeBase={routeBase}
           locale={locale}
           photos={
+            /* Khung ảnh chuyến đi */
             <TripPhotosPanel
               tripId={tripId}
               tripName={trip.name}

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PlaceMapLoader } from "@/modules/planning/ui/place-map-loader";
 import type { PlaceDto } from "@/modules/planning/domain/dto";
 
+/** Bản đồ trên trang tổng quan, chọn được địa điểm. */
 export function TripOverviewMap({
   places,
   routePlaceIds,

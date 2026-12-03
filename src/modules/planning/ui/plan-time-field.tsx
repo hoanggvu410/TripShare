@@ -20,6 +20,7 @@ export const boardFieldClass =
  * as digits are typed, so a phone number pad is enough. The error shows once the text looks
  * finished (four digits) or the field is left.
  */
+/** Ô nhập giờ cho điểm dừng. */
 export function PlanTimeField({
   id,
   value,
@@ -44,6 +45,7 @@ export function PlanTimeField({
       <label htmlFor={id} className="block text-sm font-semibold text-board-muted">
         {label ?? t.label}
       </label>
+      {/* Ô nhập giờ HH:MM */}
       <input
         ref={inputRef}
         id={id}

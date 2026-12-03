@@ -12,6 +12,7 @@ export const maxDuration = 300;
 
 type Context = { params: Promise<{ tripId: string }> };
 
+/** API GET /api/v1/trips/[tripId]/publication: lấy trạng thái xuất bản của chuyến đi. */
 export async function GET(_request: Request, context: Context) {
   try {
     const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
@@ -21,6 +22,7 @@ export async function GET(_request: Request, context: Context) {
   }
 }
 
+/** API POST /api/v1/trips/[tripId]/publication: xuất bản chuyến đi thành plan công khai. */
 export async function POST(request: Request, context: Context) {
   try {
     assertSameOrigin(request);
@@ -36,6 +38,7 @@ export async function POST(request: Request, context: Context) {
   }
 }
 
+/** API DELETE /api/v1/trips/[tripId]/publication: gỡ plan công khai của chuyến đi. */
 export async function DELETE(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

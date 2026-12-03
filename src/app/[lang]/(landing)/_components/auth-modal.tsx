@@ -23,6 +23,7 @@ interface AuthModalProps {
 let returnFocusTo: HTMLElement | null = null;
 
 /** Records the opener; ignores focus already inside a popup (the tab switch). */
+/** Ghi nhớ phần tử đã mở hộp thoại để trả focus về sau. */
 function rememberOpener() {
   const active = document.activeElement;
   if (
@@ -39,6 +40,7 @@ function rememberOpener() {
  * After it is gone, focus the opener, or on a direct /login the landing page's "Sign in".
  * Stops if another popup is open (tab switch, or React's development double mount).
  */
+/** Trả focus về nút cũ sau khi hộp thoại đóng. */
 function restoreFocusAfterClose(framesLeft = 60) {
   requestAnimationFrame(() => {
     if (document.querySelector('[role="dialog"]')) return;
@@ -60,6 +62,7 @@ function restoreFocusAfterClose(framesLeft = 60) {
  * closing it (X, Esc, or a click outside) goes back in history. Opened directly, there is no
  * landing entry behind it, so closing replaces the URL with `closeHref`.
  */
+/** Khung hộp thoại đăng nhập, đăng ký trên landing page. */
 export function AuthModal({
   title,
   description,
@@ -72,6 +75,7 @@ export function AuthModal({
   const router = useRouter();
   React.useEffect(() => () => restoreFocusAfterClose(), []);
   return (
+    /* Hộp thoại đăng nhập, đăng ký */
     <Dialog
       open
       onOpenChange={(open) => {

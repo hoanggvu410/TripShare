@@ -36,6 +36,7 @@ export interface DepartureOptions {
 }
 
 /** Runs last in `authorize`, so OUTSTANDING_BALANCE never hides an access or role error. */
+/** Yêu cầu xác nhận số dư trước khi rời hoặc xóa thành viên. */
 async function assertBalanceConfirmed(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -55,6 +56,7 @@ async function assertBalanceConfirmed(
   });
 }
 
+/** Kiểm tra người dùng là chủ chuyến đi. */
 async function requireOwner(userId: string, tripId: string) {
   await assertActiveUser(userId);
   const membership = await prisma.tripMember.findUnique({
@@ -78,6 +80,7 @@ async function requireOwner(userId: string, tripId: string) {
     });
 }
 
+/** Lấy danh sách thành viên. */
 export async function listTripMembers(userId: string, tripId: string) {
   await getTripForUser(userId, tripId);
   const members = await prisma.tripMember.findMany({
@@ -99,6 +102,7 @@ export async function listTripMembers(userId: string, tripId: string) {
   }));
 }
 
+/** Tạo link mời. */
 export async function issueTripInvite(userId: string, tripId: string, now = new Date()) {
   await requireOwner(userId, tripId);
   const environment = getAuthEnvironment();
@@ -112,6 +116,7 @@ export async function issueTripInvite(userId: string, tripId: string, now = new 
   };
 }
 
+/** Chấp nhận lời mời vào chuyến đi. */
 export async function acceptTripInvite(userId: string, token: string, now = new Date()) {
   await assertActiveUser(userId);
   let tripId: string;
@@ -166,6 +171,7 @@ export async function acceptTripInvite(userId: string, token: string, now = new 
   }
 }
 
+/** Chủ chuyến đi xóa một thành viên. */
 export async function removeTripMember(
   ownerId: string,
   tripId: string,
@@ -237,6 +243,7 @@ export async function removeTripMember(
   );
 }
 
+/** Thành viên rời chuyến đi. */
 export async function leaveTrip(
   userId: string,
   tripId: string,

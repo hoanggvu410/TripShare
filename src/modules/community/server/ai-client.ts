@@ -54,6 +54,7 @@ export class AiInvalidJsonError extends Error {
   }
 }
 
+/** Tạo lỗi AI không tạo được bản nháp. */
 export function aiDraftFailedError(): AppError {
   return new AppError({
     code: "AI_DRAFT_FAILED",
@@ -62,6 +63,7 @@ export function aiDraftFailedError(): AppError {
   });
 }
 
+/** Tạo lỗi dịch vụ AI tạm thời không dùng được. */
 export function aiUnavailableError(): AppError {
   return new AppError({
     code: "AI_UNAVAILABLE",
@@ -206,6 +208,7 @@ export interface AiProviderConfig {
 export const OPENROUTER_APP_TITLE = "TripShare";
 
 /** `null` without AI_API_KEY (feature disabled); otherwise the row defaults plus overrides. */
+/** Đọc cấu hình nhà cung cấp AI từ biến môi trường. */
 export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderConfig | null {
   if (!environment.AI_API_KEY) return null;
   const options = PROVIDER_OPTIONS[environment.AI_PROVIDER];
@@ -225,6 +228,7 @@ export function resolveAiProviderConfig(environment: AiEnvironment): AiProviderC
 }
 
 /** OpenRouter body field: the model list it walks through when one fails (plan 34 E-D5). */
+/** Tạo danh sách model dự phòng cho OpenRouter. */
 function modelList(config: AiProviderConfig): { models?: string[] } {
   return config.provider === "openrouter" && config.fallbackModels?.length
     ? { models: [config.model, ...config.fallbackModels] }
@@ -232,6 +236,7 @@ function modelList(config: AiProviderConfig): { models?: string[] } {
 }
 
 /** A 5xx answer from the provider; connection errors (status undefined) and 429 are not. */
+/** Kiểm tra lỗi 5xx từ phía nhà cung cấp AI. */
 function isServerError(error: unknown): boolean {
   return (
     error instanceof APIError &&
@@ -241,6 +246,7 @@ function isServerError(error: unknown): boolean {
   );
 }
 
+/** Kiểm tra lỗi có phải do dịch vụ AI không phục vụ được. */
 function isProviderUnavailable(error: unknown): boolean {
   // APIConnectionError includes APIConnectionTimeoutError.
   if (error instanceof RateLimitError || error instanceof APIConnectionError) return true;
@@ -250,16 +256,19 @@ function isProviderUnavailable(error: unknown): boolean {
 }
 
 /** Accepts a reply wrapped in one Markdown code fence, which some models add despite the rule. */
+/** Bỏ khung markdown bao quanh câu trả lời JSON. */
 function stripCodeFence(content: string): string {
   const fenced = content.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   return fenced ? fenced[1] : content;
 }
 
+/** Ghi log thông tin gọi AI, không chứa nội dung. */
 function logLine(level: "info" | "warn", fields: Record<string, unknown>): void {
   // Metadata only: never prompts, replies or anything the user typed.
   console[level](JSON.stringify({ level, ...fields }));
 }
 
+/** Tạo client gọi AI theo chuẩn OpenAI. */
 export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProvider {
   const options = PROVIDER_OPTIONS[config.provider];
   const client = new OpenAI({
@@ -289,6 +298,7 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
    * a fast 5xx. Anything else, or the last failure, throws 503 AI_UNAVAILABLE. An aborted call
    * (the user pressed Stop) is rethrown as is.
    */
+  /** Gọi model chính, lỗi thì chuyển sang model dự phòng. */
   async function withModelFallback<T>(
     call: (model: string) => Promise<T>,
     signal?: AbortSignal,
@@ -457,6 +467,7 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
 }
 
 /** APP_URL for OpenRouter's HTTP-Referer; the header is optional, so a broken auth env omits it. */
+/** Lấy địa chỉ ứng dụng nếu cấu hình hợp lệ. */
 function appUrlOrNull(): string | null {
   try {
     return getAuthEnvironment().APP_URL;
@@ -466,6 +477,7 @@ function appUrlOrNull(): string | null {
 }
 
 /** Provider from AI_* variables; `AppError` 503 `AI_UNAVAILABLE` when AI_API_KEY is missing. */
+/** Lấy nhà cung cấp AI đang được cấu hình. */
 export function getAiProvider(): AiProvider {
   const config = resolveAiProviderConfig(getAiEnvironment());
   if (!config) throw aiUnavailableError();

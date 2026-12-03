@@ -4,6 +4,7 @@ import { publicPlanListQuerySchema } from "@/modules/community/domain/validation
 import { errorResponse } from "@/shared/http/route";
 import { listPublicPlans } from "@/modules/community/server";
 
+/** API GET /api/v1/public-plans: lấy danh sách plan công khai theo bộ lọc. */
 export async function GET(request: Request) {
   try {
     const searchParams = new URL(request.url).searchParams;

@@ -11,6 +11,7 @@ import { createPublicPlanComment, listPublicPlanComments } from "@/modules/commu
 
 type Context = { params: Promise<{ publicPlanId: string }> };
 
+/** API GET /api/v1/public-plans/[publicPlanId]/comments: lấy danh sách bình luận của plan công khai. */
 export async function GET(request: Request, context: Context) {
   try {
     const { publicPlanId } = await context.params;
@@ -31,6 +32,7 @@ export async function GET(request: Request, context: Context) {
   }
 }
 
+/** API POST /api/v1/public-plans/[publicPlanId]/comments: thêm bình luận vào plan công khai. */
 export async function POST(request: Request, context: Context) {
   try {
     assertSameOrigin(request);

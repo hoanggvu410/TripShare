@@ -12,6 +12,7 @@ import { serializeCalendarDate } from "@/shared/calendar/calendar-date";
 import { AppError } from "@/shared/http/errors";
 import { canonicalRoomId, liveblocksServer } from "@/modules/collaboration/server";
 
+/** Báo lỗi trạng thái lịch không xác minh được. */
 function invalid(): never {
   throw new AppError({
     code: "UNAUTHORIZED_DATE_STATE",
@@ -20,6 +21,7 @@ function invalid(): never {
   });
 }
 
+/** Đọc và kiểm tra yêu cầu đổi ngày đang chờ. */
 export async function readValidatedDateIntent(
   transaction: Prisma.TransactionClient,
   tripId: string,
@@ -54,18 +56,21 @@ export async function readValidatedDateIntent(
   return intent;
 }
 
+/** Ghi yêu cầu đổi ngày vào phòng. */
 export async function writeDateIntent(tripId: string, intent: PendingDateChange): Promise<void> {
   await liveblocksServer().updateRoom(canonicalRoomId(tripId), {
     metadata: { pendingDateChange: encodeDateIntent(intent) },
   });
 }
 
+/** Xóa yêu cầu đổi ngày khỏi phòng. */
 export async function clearDateIntent(tripId: string): Promise<void> {
   await liveblocksServer().updateRoom(canonicalRoomId(tripId), {
     metadata: { pendingDateChange: null },
   });
 }
 
+/** Lấy ngày đầu và cuối của chuyến đi dạng chuỗi. */
 export function sqlDateBounds(trip: { startDate: Date; endDate: Date }) {
   return {
     startDate: serializeCalendarDate(trip.startDate),
@@ -73,6 +78,7 @@ export function sqlDateBounds(trip: { startDate: Date; endDate: Date }) {
   };
 }
 
+/** Đòi điều kiện đúng, sai thì báo lỗi trạng thái lịch. */
 export function assertDateState(condition: unknown): asserts condition {
   if (!condition) invalid();
 }

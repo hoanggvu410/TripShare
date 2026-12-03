@@ -48,6 +48,7 @@ const tripProjection = {
 
 type ProjectedTrip = Prisma.TripGetPayload<{ select: typeof tripProjection }>;
 
+/** Đổi dòng chuyến đi thành dữ liệu trả về. */
 function tripDto(trip: ProjectedTrip) {
   return {
     id: trip.id,
@@ -66,6 +67,7 @@ function tripDto(trip: ProjectedTrip) {
   };
 }
 
+/** Thông tin tác giả gốc khi chuyến đi được sao chép. */
 function tripAttribution(trip: ProjectedTrip) {
   if (!trip.sourcePublicPlanId || !trip.sourceAuthorNameSnapshot) return null;
   return {
@@ -75,6 +77,7 @@ function tripAttribution(trip: ProjectedTrip) {
   };
 }
 
+/** Tạo chuyến đi mới. */
 export async function createTrip(userId: string, input: ParsedCreateTripInput) {
   return prisma.$transaction(async (transaction) => {
     await requireActiveActor(transaction, userId);
@@ -101,6 +104,7 @@ export async function createTrip(userId: string, input: ParsedCreateTripInput) {
   });
 }
 
+/** Lấy danh sách chuyến đi của người dùng. */
 export async function listTripsForUser(userId: string) {
   const memberships = await prisma.tripMember.findMany({
     where: { userId, user: { status: UserStatus.ACTIVE } },
@@ -110,6 +114,7 @@ export async function listTripsForUser(userId: string) {
   return memberships.map(({ role, trip }) => ({ ...tripDto(trip), role }));
 }
 
+/** Lấy một chuyến đi. */
 export async function getTripForUser(userId: string, tripId: string) {
   return prisma.$transaction(async (transaction) => {
     const membership = await requireMembership(transaction, userId, tripId);
@@ -125,6 +130,7 @@ export async function getTripForUser(userId: string, tripId: string) {
   });
 }
 
+/** Sửa thông tin chuyến đi. */
 export async function updateTrip(userId: string, tripId: string, input: UpdateTripInput) {
   if (input.startDate !== undefined || input.endDate !== undefined) {
     const { changeTripDates } = await import("@/modules/planning/server/date-change-service");
@@ -169,6 +175,7 @@ export async function updateTrip(userId: string, tripId: string, input: UpdateTr
 
 // M9-F5: OWNER-only and independent of planMode. The Trip's PublicPlan keeps its own copy until
 // the next publish/republish (plan 26 §3.3), so this never touches PublicPlan.
+/** Đổi ảnh bìa. */
 export async function updateTripCover(userId: string, tripId: string, input: UpdateTripCoverInput) {
   return prisma.$transaction(async (transaction) => {
     await requireMembership(transaction, userId, tripId, true);
@@ -185,6 +192,7 @@ export async function updateTripCover(userId: string, tripId: string, input: Upd
   });
 }
 
+/** Đổi chế độ cho phép sửa lịch trình. */
 export async function updateTripPlanMode(userId: string, tripId: string, mode: PlanMode) {
   return withPermissionCutover(
     tripId,
@@ -202,6 +210,7 @@ export async function updateTripPlanMode(userId: string, tripId: string, mode: P
   );
 }
 
+/** Xóa chuyến đi. */
 export async function deleteTrip(userId: string, tripId: string): Promise<void> {
   let photoKeys: string[] = [];
   let publicPlanIds: string[] = [];

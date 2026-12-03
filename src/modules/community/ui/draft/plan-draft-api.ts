@@ -52,11 +52,13 @@ const planDraftDtoSchema = z.object({
 });
 
 /** True when `value` has the frozen `PlanDraftDto` shape (API answers and restored drafts). */
+/** Kiểm tra dữ liệu đúng cấu trúc bản nháp. */
 export function isPlanDraftDto(value: unknown): value is PlanDraftDto {
   return planDraftDtoSchema.safeParse(value).success;
 }
 
 /** Seconds from a `Retry-After` header (delta seconds or an HTTP date), or null. */
+/** Đọc thời gian cần chờ từ header Retry-After. */
 export function parseRetryAfter(header: string | null, now = Date.now()): number | null {
   const value = header?.trim();
   if (!value) return null;
@@ -66,6 +68,7 @@ export function parseRetryAfter(header: string | null, now = Date.now()): number
 }
 
 /** "in about 12 minutes", "in about 3 hours"; "later" when the wait is unknown. */
+/** Diễn đạt thời gian chờ thành chữ. */
 export function formatRetryAfter(seconds: number | null, locale: Locale = "en"): string {
   const t = draftMessages[locale].retry;
   if (seconds === null) return t.later;
@@ -76,9 +79,11 @@ export function formatRetryAfter(seconds: number | null, locale: Locale = "en"):
 
 const NETWORK_MESSAGE = "Couldn't reach TripShare. Check your connection and try again.";
 
+/** Gửi POST dạng JSON và xử lý lỗi. */
 async function postJson(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
   let response: Response;
   try {
+    // Gọi API POST chung dạng JSON.
     response = await fetch(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -104,11 +109,13 @@ async function postJson(path: string, body: unknown, signal?: AbortSignal): Prom
   return payload;
 }
 
+/** Tạo lỗi bản nháp trả về không đầy đủ. */
 function incompleteDraft(): PlanDraftApiError {
   return new PlanDraftApiError(502, "INVALID_RESPONSE", "The draft came back incomplete.", null);
 }
 
 /** Reads the NDJSON progress stream (plan 36 G4) up to its `done` or `error` event. */
+/** Đọc luồng tiến độ và bản nháp từ server. */
 async function readDraftStream(
   response: Response,
   onProgress: (event: PlanDraftProgress) => void,
@@ -118,6 +125,7 @@ async function readDraftStream(
   if (!reader) throw incompleteDraft();
   const decoder = new TextDecoder();
   let buffered = "";
+  /** Xử lý một dòng trong luồng. */
   const handle = (line: string): PlanDraftDto | null => {
     if (!line.trim()) return null;
     let event: PlanDraftStreamEvent;
@@ -164,18 +172,21 @@ async function readDraftStream(
  * With `onProgress`, asks for the NDJSON progress stream (plan 36 G4); errors raised before the
  * draft starts (sign-in, validation, rate limits) still come back as JSON answers.
  */
+/** Gọi API tạo bản nháp AI. */
 export async function requestPlanDraft(
   request: PlanDraftRequest,
   signal?: AbortSignal,
   onProgress?: (event: PlanDraftProgress) => void,
 ): Promise<PlanDraftDto> {
   if (!onProgress) {
+    // Gọi API POST /api/v1/plan-drafts: tạo bản nháp bằng AI.
     const payload = await postJson(PLAN_DRAFTS_PATH, request, signal);
     if (!isPlanDraftDto(payload)) throw incompleteDraft();
     return payload;
   }
   let response: Response;
   try {
+    // Gọi API POST /api/v1/plan-drafts: tạo bản nháp, nhận tiến độ theo luồng.
     response = await fetch(PLAN_DRAFTS_PATH, {
       method: "POST",
       headers: {
@@ -211,7 +222,9 @@ export async function requestPlanDraft(
 }
 
 /** POST /api/v1/plan-drafts/trips; resolves with the new Trip's id. */
+/** Gọi API tạo chuyến đi từ bản nháp. */
 export async function createTripFromDraft(body: CreateTripFromDraftRequest): Promise<string> {
+  // Gọi API POST /api/v1/plan-drafts/trips: tạo chuyến đi từ bản nháp.
   const payload = (await postJson(PLAN_DRAFT_TRIPS_PATH, body)) as { id?: unknown } | null;
   if (typeof payload?.id !== "string" || payload.id === "") {
     throw new PlanDraftApiError(500, "INVALID_RESPONSE", "The trip was not created.", null);
@@ -228,6 +241,7 @@ const DRAFT_PATH = "/trips/new/draft";
 export const PLAN_DRAFT_SIGN_IN_HREF = `/login?callbackUrl=${encodeURIComponent(DRAFT_PATH)}`;
 
 /** Where and how the draft page shows an error from `requestPlanDraft`. */
+/** Đổi lỗi tạo bản nháp thành thông báo. */
 export function describePlanDraftError(error: unknown, locale: Locale = "en"): PlanDraftErrorView {
   const t = draftMessages[locale].errors;
   if (!(error instanceof PlanDraftApiError)) {
@@ -259,6 +273,7 @@ export function describePlanDraftError(error: unknown, locale: Locale = "en"): P
 }
 
 /** Message for a failed `createTripFromDraft`, shown inside the dialog. */
+/** Đổi lỗi tạo chuyến đi thành thông báo. */
 export function describeCreateTripError(error: unknown, locale: Locale = "en"): string {
   const t = draftMessages[locale].errors;
   if (!(error instanceof PlanDraftApiError)) return t.createFailed;

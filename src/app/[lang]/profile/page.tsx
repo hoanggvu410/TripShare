@@ -13,6 +13,7 @@ import { toLocale } from "@/shared/i18n/locales";
 
 type LangParams = { params: Promise<{ lang: string }> };
 
+/** Tạo tiêu đề trang Hồ sơ theo ngôn ngữ. */
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const { lang } = await params;
   return { title: identityMessages[toLocale(lang)].pages.profile.metaTitle };
@@ -21,6 +22,7 @@ export async function generateMetadata({ params }: LangParams): Promise<Metadata
 const panel = "mt-5 rounded-card-lg bg-surface p-6 shadow-[inset_0_0_0_1px_var(--border)]";
 const panelHeading = "font-display text-2xl font-extrabold tracking-[-0.02em]";
 
+/** Trang Hồ sơ và cài đặt (giao diện, ngôn ngữ, tài khoản). */
 export default async function ProfilePage({ params }: LangParams) {
   const messages = identityMessages[toLocale((await params).lang)];
   const t = messages.pages.profile;
@@ -30,6 +32,7 @@ export default async function ProfilePage({ params }: LangParams) {
 
   return (
     <>
+      {/* Thanh điều hướng trên cùng */}
       <GlobalNavbar
         activeHref="/profile"
         profileHref="/profile"
@@ -42,6 +45,7 @@ export default async function ProfilePage({ params }: LangParams) {
           </h1>
 
           {/* The passenger card: who you are on the main part, your trips on the stub. */}
+          {/* Khối thông tin cá nhân */}
           <section
             aria-label={t.personalDetails}
             className="mt-7 grid rounded-card-lg bg-surface shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-[minmax(0,1fr)_13.75rem]"
@@ -78,6 +82,7 @@ export default async function ProfilePage({ params }: LangParams) {
                 {trips.length}
               </span>
               <span className="font-bold">{t.tripsPlanned(trips.length)}</span>
+              {/* Link mở Chuyến đi của tôi */}
               <Link
                 href="/trips"
                 className="mt-1.5 text-sm font-bold text-primary hover:underline hover:underline-offset-4"
@@ -87,6 +92,7 @@ export default async function ProfilePage({ params }: LangParams) {
             </div>
           </section>
 
+          {/* Khối cài đặt giao diện sáng tối */}
           <section className={panel} aria-labelledby="appearance-heading">
             <h2 id="appearance-heading" className={panelHeading}>
               {t.appearance}
@@ -95,14 +101,17 @@ export default async function ProfilePage({ params }: LangParams) {
             <ThemeControl />
           </section>
 
+          {/* Khối cài đặt ngôn ngữ */}
           <section className={panel} aria-labelledby="language-heading">
             <h2 id="language-heading" className={panelHeading}>
               {t.language}
             </h2>
             <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.languageNote}</p>
+            {/* Ô chọn ngôn ngữ */}
             <LocaleSelect />
           </section>
 
+          {/* Khối tài khoản */}
           <section className={panel} aria-labelledby="account-heading">
             <h2 id="account-heading" className={panelHeading}>
               {t.account}
@@ -112,6 +121,7 @@ export default async function ProfilePage({ params }: LangParams) {
                 <p className="font-bold">{t.signOutHere}</p>
                 <p className="text-sm text-muted-foreground">{t.tripsStaySaved}</p>
               </div>
+              {/* Nút Đăng xuất */}
               <SignOutButton />
             </div>
           </section>

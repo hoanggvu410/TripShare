@@ -5,6 +5,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { useMessages } from "@/shared/i18n/locale-provider";
 import { uiMessages } from "@/shared/ui/messages";
 
+/** Khung hiện thông báo nổi. */
 export function Toaster(props: ToasterProps) {
   const t = useMessages(uiMessages);
   return (

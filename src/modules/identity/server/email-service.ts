@@ -17,6 +17,7 @@ export interface EmailDelivery {
   send(message: AuthEmail): Promise<void>;
 }
 
+/** Lưu email ra file khi phát triển và test. */
 async function captureEmail(fileName: string, message: AuthEmail): Promise<void> {
   const absoluteFileName = path.join(process.cwd(), ".tripshare", path.basename(fileName));
   await mkdir(path.dirname(absoluteFileName), { recursive: true });

@@ -8,10 +8,12 @@ import { communityMessages } from "@/modules/community/ui/messages";
 import { INTL_LOCALE, isLocale, type Locale } from "@/shared/i18n/locales";
 
 // Callers may pass these helpers straight to `Array.map`, where the index lands in `locale`.
+/** Lấy bộ chữ theo ngôn ngữ. */
 function messagesFor(locale: Locale) {
   return communityMessages[isLocale(locale) ? locale : "en"];
 }
 
+/** Lấy mã ngôn ngữ cho bộ định dạng Intl. */
 function intlLocale(locale: Locale) {
   return INTL_LOCALE[isLocale(locale) ? locale : "en"];
 }
@@ -21,6 +23,7 @@ export const SPEND_TIER_LABELS: Readonly<Record<PublicPlanSpendTier, string>> =
   communityMessages.en.spend.tiers;
 
 /** A tier name in `locale`: "Budget" / "Tiết kiệm". */
+/** Tên mức chi tiêu theo ngôn ngữ. */
 export function spendTierLabel(tier: PublicPlanSpendTier, locale: Locale = "en"): string {
   return messagesFor(locale).spend.tiers[tier];
 }
@@ -39,6 +42,7 @@ const SPEND_FILTER_TIERS: Readonly<Record<SpendFilter, PublicPlanSpendTier>> = {
 };
 
 /** A Budget chip in `locale`: "Mid-range" / "Vừa phải". */
+/** Nhãn bộ lọc mức chi tiêu. */
 export function spendFilterLabel(filter: SpendFilter, locale: Locale = "en"): string {
   return spendTierLabel(SPEND_FILTER_TIERS[filter], locale);
 }
@@ -52,17 +56,20 @@ export const PEOPLE_FILTER_LABELS: Readonly<Record<PeopleFilter, string>> = {
 };
 
 /** A People chip in `locale`: "Solo" / "Một mình"; the numbers stay as they are. */
+/** Nhãn bộ lọc số người. */
 export function peopleFilterLabel(filter: PeopleFilter, locale: Locale = "en"): string {
   return filter === "1" ? messagesFor(locale).spend.solo : PEOPLE_FILTER_LABELS[filter];
 }
 
 /** Spelled out for the active-filter row and screen readers: "Solo", "3–5 people". */
+/** Mô tả đầy đủ của bộ lọc số người. */
 export function peopleFilterDescription(filter: PeopleFilter, locale: Locale = "en"): string {
   const t = messagesFor(locale).spend;
   return filter === "1" ? t.solo : t.people(PEOPLE_FILTER_LABELS[filter]);
 }
 
 /** "1 person" / "4 people"; vi "4 người". */
+/** Chữ số người trong nhóm. */
 export function groupSizeLabel(groupSize: number, locale: Locale = "en"): string {
   return messagesFor(locale).spend.groupSize(groupSize);
 }
@@ -72,6 +79,7 @@ export function groupSizeLabel(groupSize: number, locale: Locale = "en"): string
  * One fraction digit at most, so "₫18.4M" keeps its tenth (compact notation alone would round it
  * to "₫18M").
  */
+/** Định dạng tiền rút gọn. */
 export function formatCompactMoney(
   amount: string,
   currency: string,
@@ -97,6 +105,7 @@ export function formatCompactMoney(
 }
 
 /** A count in a short form: en "1.2K" (as `formatEngagementCount`), vi "1,2 N". */
+/** Định dạng số đếm rút gọn. */
 export function formatCompactCount(count: number, locale: Locale = "en"): string {
   return new Intl.NumberFormat(locale === "vi" ? intlLocale(locale) : "en", {
     notation: "compact",
@@ -105,6 +114,7 @@ export function formatCompactCount(count: number, locale: Locale = "en"): string
 }
 
 /** "~₫1.2M per person/day"; vi "~1,2 Tr ₫/người/ngày". */
+/** Chữ chi phí mỗi người mỗi ngày. */
 export function perPersonPerDayLabel(spend: PublicPlanSpendDto, locale: Locale = "en"): string {
   return messagesFor(locale).spend.perPersonPerDay(
     formatCompactMoney(spend.perPersonPerDay, spend.currency, locale),
@@ -112,6 +122,7 @@ export function perPersonPerDayLabel(spend: PublicPlanSpendDto, locale: Locale =
 }
 
 /** "Total ₫18.4M · ~₫1.2M per person/day"; vi "Tổng 18,4 Tr ₫ · ~1,2 Tr ₫/người/ngày". */
+/** Chữ tổng chi phí. */
 export function spendTotalLabel(spend: PublicPlanSpendDto, locale: Locale = "en"): string {
   const total = messagesFor(locale).spend.total(
     formatCompactMoney(spend.total, spend.currency, locale),

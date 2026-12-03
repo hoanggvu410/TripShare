@@ -35,6 +35,7 @@ const factClass =
 const UNPLACED_ID = "plan-draft-unplaced";
 
 /** Dropped stops by day, days in ascending order, stops in the order the AI proposed them. */
+/** Nhóm các địa điểm bị loại theo ngày. */
 function droppedByDay(dropped: PlanDraftDto["dropped"]): Array<[number, PlanDraftDto["dropped"]]> {
   const days = new Map<number, PlanDraftDto["dropped"]>();
   for (const place of dropped) {
@@ -47,6 +48,7 @@ function droppedByDay(dropped: PlanDraftDto["dropped"]): Array<[number, PlanDraf
  * The draft on day boards and a map, with what is missing. Stops the map could not place are
  * listed after the itinerary as suggestions to add by hand (plan 35 F-D6).
  */
+/** Xem trước bản nháp lịch trình. */
 export function PlanDraftPreview({
   draft,
   onRegenerate,
@@ -73,7 +75,9 @@ export function PlanDraftPreview({
   const hasWarnings = draft.dropped.length > 0 || emptyDays.length > 0 || uncovered.length > 0;
 
   return (
+    /* Khung xem trước bản nháp */
     <article className="pb-16" aria-labelledby="plan-draft-title">
+      {/* Phần đầu bản nháp */}
       <header className="pb-10 pt-2">
         <Badge variant="yellow" className="text-sm">
           {t.badge}
@@ -82,14 +86,14 @@ export function PlanDraftPreview({
           id="plan-draft-title"
           ref={headingRef}
           tabIndex={-1}
-          className="mt-4 break-words font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.04em] outline-none sm:text-[4rem]"
+          className="mt-4 wrap-break-word font-display text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.04em] outline-none sm:text-[4rem]"
         >
           {draft.title}
         </h1>
         <ul className="mt-5 flex flex-wrap gap-2" aria-label={t.facts}>
           <li className={factClass}>
             <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-stamp" />
-            <span className="min-w-0 break-words">{draft.destination}</span>
+            <span className="min-w-0 wrap-break-word">{draft.destination}</span>
           </li>
           <li className={factClass}>
             <CalendarDays aria-hidden="true" className="size-3.5" />
@@ -101,11 +105,14 @@ export function PlanDraftPreview({
           </li>
         </ul>
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          {/* Nút tạo chuyến đi từ bản nháp */}
           <CreateTripFromDraftDialog draft={draft} onCreated={onCreated} />
+          {/* Nút Tạo lại */}
           <Button type="button" variant="secondary" size="lg" onClick={onRegenerate}>
             <RefreshCw aria-hidden="true" />
             {t.regenerate}
           </Button>
+          {/* Nút Sửa yêu cầu */}
           <Button type="button" variant="ghost" size="lg" onClick={onEditRequest}>
             <PencilLine aria-hidden="true" />
             {t.edit}
@@ -114,6 +121,7 @@ export function PlanDraftPreview({
       </header>
 
       {hasWarnings ? (
+        /* Khối những điều nên kiểm tra lại */
         <section
           aria-labelledby="plan-draft-warnings-heading"
           className="mb-7 rounded-card-lg border border-yellow/35 bg-yellow-soft p-6 sm:p-7"
@@ -129,6 +137,7 @@ export function PlanDraftPreview({
             {draft.dropped.length > 0 ? (
               <p>
                 <span className="font-bold">{t.dropped(draft.dropped.length)}</span>{" "}
+                {/* Link xem các địa điểm bị loại */}
                 <a
                   href={`#${UNPLACED_ID}`}
                   className="underline underline-offset-2 hover:text-foreground"
@@ -158,6 +167,7 @@ export function PlanDraftPreview({
 
       <PlanSnapshotView snapshot={draft.snapshot} locale={locale} emptyDayMessage={t.emptyDay} />
       {unplaced.length > 0 ? (
+        /* Khối địa điểm chưa đặt được lên bản đồ */
         <section
           id={UNPLACED_ID}
           aria-labelledby="plan-draft-unplaced-heading"
@@ -178,7 +188,7 @@ export function PlanDraftPreview({
               <div key={dayIndex}>
                 <dt className="font-bold">{messages.day(dayIndex)}</dt>
                 {places.map((place, index) => (
-                  <dd key={index} className="break-words">
+                  <dd key={index} className="wrap-break-word">
                     {place.name}{" "}
                     <span className="text-muted-foreground">
                       — {place.reason === "TOO_FAR" ? t.tooFar(draft.destination) : t.notFound}
@@ -193,7 +203,7 @@ export function PlanDraftPreview({
       {draft.snapshot.places.length > 0 ? (
         // Wave E (plan 34 E-D9): LocationIQ's free plan requires a visible link.
         <p className="mt-8 text-xs text-muted-foreground">
-          {t.checkedWith}{" "}
+          {t.checkedWith} {/* Link ghi nguồn bản đồ */}
           <a
             href="https://locationiq.com"
             target="_blank"

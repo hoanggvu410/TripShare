@@ -9,6 +9,7 @@ import { formatCompactCount } from "@/modules/community/ui/spend-label";
 import { formatCount } from "@/shared/i18n/format";
 import { useLocale } from "@/shared/i18n/locale-provider";
 
+/** Một số liệu tương tác kèm biểu tượng. */
 function Stat({
   icon,
   count,
@@ -34,6 +35,7 @@ function Stat({
 }
 
 /** Views and clones; likes sit on the Like button and comments under their own heading. */
+/** Dãy số lượt xem và lượt dùng. */
 export function EngagementStats({ engagement }: { engagement: PublicPlanEngagementDto }) {
   const t = engagementMessages[useLocale()];
   return (

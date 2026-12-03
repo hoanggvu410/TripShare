@@ -3,6 +3,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { AppError } from "@/shared/http/errors";
 
+/** Chặn đổi tiền tệ khi đã có khoản chi. */
 export async function assertTripCurrencyChangeAllowed(
   transaction: Prisma.TransactionClient,
   tripId: string,

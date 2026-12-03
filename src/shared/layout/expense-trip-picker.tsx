@@ -25,6 +25,7 @@ interface PickerTrip {
 
 type LoadState = "idle" | "loading" | "ready" | "empty" | "unauthenticated" | "error";
 
+/** Kiểm tra dữ liệu là một chuyến đi để chọn. */
 function isPickerTrip(value: unknown): value is PickerTrip {
   if (typeof value !== "object" || value === null) return false;
   const trip = value as Record<string, unknown>;
@@ -37,6 +38,7 @@ function isPickerTrip(value: unknown): value is PickerTrip {
   );
 }
 
+/** Danh sách chuyến đi để chọn xem chi phí. */
 function ExpenseTripList({
   status,
   trips,
@@ -59,6 +61,7 @@ function ExpenseTripList({
     return (
       <div className="space-y-3 py-4 text-sm">
         <p>{t.signInPrompt}</p>
+        {/* Nút Đăng nhập */}
         <Button asChild size="sm">
           <Link href="/login">{t.signIn}</Link>
         </Button>
@@ -70,6 +73,7 @@ function ExpenseTripList({
     return (
       <div className="space-y-3 py-4 text-sm">
         <p role="alert">{t.error}</p>
+        {/* Nút Thử lại */}
         <Button type="button" variant="secondary" size="sm" onClick={retry}>
           <RefreshCw aria-hidden="true" /> {t.retry}
         </Button>
@@ -81,6 +85,7 @@ function ExpenseTripList({
     return (
       <div className="space-y-3 py-4 text-sm">
         <p>{t.empty}</p>
+        {/* Nút Tạo chuyến đi */}
         <Button asChild size="sm">
           <Link href="/trips/new">{t.newTrip}</Link>
         </Button>
@@ -92,13 +97,14 @@ function ExpenseTripList({
     <ul className="max-h-[min(45vh,24rem)] space-y-1 overflow-y-auto" aria-label={t.listLabel}>
       {trips.map((trip) => (
         <li key={trip.id}>
+          {/* Link mở chi phí của chuyến đi */}
           <Link
             href={`/trips/${encodeURIComponent(trip.id)}/expenses`}
             className="flex min-h-12 items-center gap-3 rounded-control px-3 py-2 outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ReceiptText className="size-4 shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <span className="block break-words text-sm font-semibold">{trip.name}</span>
+              <span className="block wrap-break-word text-sm font-semibold">{trip.name}</span>
               {trip.destination ? (
                 <span className="block truncate text-xs text-muted-foreground">
                   {trip.destination}
@@ -118,6 +124,7 @@ function ExpenseTripList({
  * tab (changed 2026-11-05 at the user's request, replacing UI-01 D4): the tab then looks current
  * like the other navbar items.
  */
+/** Chọn chuyến đi để mở phần Chi phí. */
 export function ExpenseTripPicker({
   variant = "dialog",
   current = false,
@@ -136,8 +143,10 @@ export function ExpenseTripPicker({
   React.useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
+    /** Tải danh sách chuyến đi. */
     async function load() {
       try {
+        // Gọi API GET /api/v1/trips: lấy chuyến đi để chọn.
         const response = await fetch("/api/v1/trips", {
           cache: "no-store",
           signal: controller.signal,
@@ -163,6 +172,7 @@ export function ExpenseTripPicker({
     return () => controller.abort();
   }, [open, requestVersion]);
 
+  /** Mở hoặc đóng hộp chọn. */
   const setPickerOpen = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (nextOpen) {
@@ -170,6 +180,7 @@ export function ExpenseTripPicker({
       setStatus("loading");
     }
   };
+  /** Thử tải lại. */
   const retry = () => {
     setStatus("loading");
     setRequestVersion((current) => current + 1);
@@ -190,6 +201,7 @@ export function ExpenseTripPicker({
   if (variant === "inline") {
     return (
       <div>
+        {/* Nút Chi phí (mở danh sách chuyến đi) */}
         <button
           type="button"
           aria-expanded={open}
@@ -215,8 +227,10 @@ export function ExpenseTripPicker({
   }
 
   return (
+    /* Hộp thoại chọn chuyến đi xem chi phí */
     <Dialog open={open} onOpenChange={setPickerOpen}>
       <DialogTrigger asChild>
+        {/* Nút Chi phí */}
         <button type="button" aria-current={current ? "page" : undefined} className={triggerClass}>
           {messages.nav.expenses}
         </button>
