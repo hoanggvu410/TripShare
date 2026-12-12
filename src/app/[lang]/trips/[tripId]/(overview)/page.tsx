@@ -17,7 +17,13 @@ import {
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listExpenses } from "@/modules/expenses/server";
 import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
-import { listTripMembers, listTripPhotos, getTripForUser } from "@/modules/trips/server";
+import {
+  getTripForUser,
+  listChecklist,
+  listTripMembers,
+  listTripPhotos,
+} from "@/modules/trips/server";
+import { TripChecklist } from "@/modules/trips/ui/checklist/trip-checklist";
 import { TripPhotosPanel } from "@/app/[lang]/trips/[tripId]/_components/overview/trip-photos-panel";
 import { isPhotoStorageEnabled } from "@/shared/storage/photo-storage";
 import { tripPagesMessages } from "@/app/[lang]/trips/messages";
@@ -35,12 +41,13 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
   const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const locale = toLocale(lang);
   const t = tripPagesMessages[locale];
-  const [trip, members, itinerary, places, photos] = await Promise.all([
+  const [trip, members, itinerary, places, photos, checklist] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
     getMaterializedItinerary(user.id, tripId),
     listPlaces(user.id, tripId),
     listTripPhotos(user.id, tripId),
+    listChecklist(user.id, tripId),
   ]);
   const expenses = tripSupportsExpenses(trip.currency) ? await listExpenses(user.id, tripId) : null;
   const routeBase: `/trips/${string}` = `/trips/${tripId}`;
@@ -99,6 +106,17 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
               uploadsEnabled={isPhotoStorageEnabled()}
             />
           }
+        />
+        {/* Danh sách việc cần chuẩn bị */}
+        <TripChecklist
+          tripId={tripId}
+          currentUserId={user.id}
+          isOwner={trip.currentUserRole === "OWNER"}
+          members={members.map((member) => ({
+            userId: member.userId,
+            name: member.nickname ?? member.name ?? t.fallbackName.member,
+          }))}
+          initialItems={checklist}
         />
         <TripAttribution attribution={trip.attribution} locale={locale} />
       </PageContainer>

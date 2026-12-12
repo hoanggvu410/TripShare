@@ -78,6 +78,8 @@ model User {
   publicPlanComments PublicPlanComment[] @relation("PublicPlanCommentAuthor")
   tripPhotos         TripPhoto[]         @relation("TripPhotoUploader")
   tripMemberRemovals TripMemberRemoval[]
+  checklistCreated   TripChecklistItem[] @relation("TripChecklistCreator")
+  checklistAssigned  TripChecklistItem[] @relation("TripChecklistAssignee")
 
   @@index([status])
 }
@@ -110,6 +112,7 @@ model Trip {
   settlementPayments       SettlementPayment[]
   photos                   TripPhoto[]
   memberRemovals           TripMemberRemoval[]
+  checklistItems           TripChecklistItem[]
 
   @@index([createdBy])
   @@index([updatedAt, id])
@@ -414,4 +417,21 @@ model TripMemberRemoval {
 
   @@id([tripId, userId])
   @@index([userId])
+}
+
+/// Things to prepare or bring for a Trip (2026-12-13), shared by all members.
+model TripChecklistItem {
+  id         String    @id @default(cuid())
+  tripId     String
+  text       String    @db.VarChar(200)
+  /// The member who takes care of it; shown as unassigned once they are no longer a member.
+  assigneeId String?
+  doneAt     DateTime? @db.Timestamptz(3)
+  createdBy  String
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  trip       Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  creator    User      @relation("TripChecklistCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  assignee   User?     @relation("TripChecklistAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([tripId, createdAt, id])
 }

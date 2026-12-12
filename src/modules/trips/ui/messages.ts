@@ -199,6 +199,24 @@ export const tripsMessages = defineMessages(
         too_big: "This photo is still too large after resizing. Try a smaller one.",
       },
     },
+    checklist: {
+      heading: "Checklist",
+      intro: "Things to prepare or bring. Everyone in the trip can add, tick and assign.",
+      progress: (done: number, total: number) => `${done} of ${total} done`,
+      newItem: "New item",
+      newItemPlaceholder: "For example: Raincoat, power bank",
+      add: "Add",
+      empty: "Nothing on the list yet.",
+      assignee: (text: string) => `Who takes care of “${text}”`,
+      nobody: "Anyone",
+      you: (name: string) => `${name} (you)`,
+      edit: (text: string) => `Edit “${text}”`,
+      editLabel: "Item",
+      save: "Save",
+      cancel: "Cancel",
+      remove: (text: string) => `Delete “${text}”`,
+      failed: "Could not save the change. Try again.",
+    },
     photoErrors: {
       addFailed: "Could not add this photo. Try again.",
       rateLimitedIn: (minutes: number) =>
@@ -409,6 +427,25 @@ export const tripsMessages = defineMessages(
         too_big: "Ảnh vẫn quá lớn sau khi thu nhỏ. Hãy thử ảnh nhỏ hơn.",
       },
     },
+    checklist: {
+      heading: "Việc cần chuẩn bị",
+      intro:
+        "Đồ cần mang và việc cần lo. Mọi người trong chuyến đi đều thêm, đánh dấu và giao việc được.",
+      progress: (done, total) => `Xong ${done}/${total}`,
+      newItem: "Việc mới",
+      newItemPlaceholder: "Ví dụ: Áo mưa, sạc dự phòng",
+      add: "Thêm",
+      empty: "Danh sách đang trống.",
+      assignee: (text) => `Ai lo “${text}”`,
+      nobody: "Chưa giao",
+      you: (name) => `${name} (bạn)`,
+      edit: (text) => `Sửa “${text}”`,
+      editLabel: "Nội dung",
+      save: "Lưu",
+      cancel: "Hủy",
+      remove: (text) => `Xóa “${text}”`,
+      failed: "Không lưu được thay đổi. Hãy thử lại.",
+    },
     photoErrors: {
       addFailed: "Không thêm được ảnh này. Hãy thử lại.",
       rateLimitedIn: (minutes) => `Bạn đã thêm khá nhiều ảnh. Hãy thử lại sau ${minutes} phút.`,
@@ -449,6 +486,10 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
   INVITE_EXPIRED: "Link mời đã hết hạn. Hãy xin chủ chuyến đi một link mới.",
   MEMBER_REMOVED: "Bạn đã bị xóa khỏi chuyến đi này. Hãy xin chủ chuyến đi một link mời mới.",
   ALREADY_MEMBER: "Bạn đã là thành viên của chuyến đi này.",
+  CHECKLIST_ITEM_NOT_FOUND: "Việc này không còn trong danh sách.",
+  CHECKLIST_FULL: "Danh sách đã đủ 100 việc.",
+  INVALID_ASSIGNEE: "Hãy giao việc cho một thành viên của chuyến đi.",
+  NOT_RESOURCE_OWNER: "Chỉ người thêm việc này hoặc chủ chuyến đi mới sửa hay xóa được.",
 };
 
 /**
