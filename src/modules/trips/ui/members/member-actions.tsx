@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Link2, LogOut, Trash2 } from "lucide-react";
 
+import { InviteQrCode } from "@/modules/trips/ui/members/invite-qr";
 import { tripApiErrorText, tripsMessages } from "@/modules/trips/ui/messages";
 import { formatMoney } from "@/shared/i18n/format";
 import { useLocale, useMessages } from "@/shared/i18n/locale-provider";
@@ -104,6 +105,9 @@ export function InviteLinkButton({ tripId }: { tripId: string }) {
             {copied ? t.copied : t.copy}
           </Button>
         </div>
+      ) : null}
+      {url ? (
+        <InviteQrCode url={url} label={t.qrLabel} hint={t.qrHint} downloadLabel={t.downloadQr} />
       ) : null}
       {error ? (
         <p role="alert" className="text-sm text-foreground">

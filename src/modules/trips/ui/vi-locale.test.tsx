@@ -210,6 +210,8 @@ describe("trips module UI in Vietnamese", () => {
       "https://x.test/i/abc",
     );
     expect(screen.getByRole("button", { name: "Sao chép" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Mã QR của link mời" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tải mã QR" })).toBeInTheDocument();
     expectNoEnglish();
   });
 
