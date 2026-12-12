@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { CalendarPlus } from "lucide-react";
 
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
+import { Button } from "@/shared/ui/button";
 import { PageContainer } from "@/shared/layout/page-container";
 import { planningMessages } from "@/modules/planning/ui/messages";
 import { PlanPlaceWorkspace } from "@/modules/planning/ui/plan-place-workspace";
@@ -68,6 +70,19 @@ export default async function TripPlanPage({ params }: PlanPageParams) {
         />
         {/* Thanh tab của chuyến đi */}
         <TripWorkspaceTabs tripId={tripId} counts={counts} active="plan" />
+        <div className="flex justify-end pt-3">
+          {/* Nút Thêm vào lịch: tải file .ics của lịch trình */}
+          <Button asChild variant="secondary" size="sm">
+            <a
+              href={`/api/v1/trips/${encodeURIComponent(tripId)}/calendar?lang=${locale}`}
+              download
+              title={planningMessages[locale].calendar.hint}
+            >
+              <CalendarPlus aria-hidden="true" />
+              {planningMessages[locale].calendar.addToCalendar}
+            </a>
+          </Button>
+        </div>
         <PlanPlaceWorkspace
           tripId={tripId}
           currentUserId={user.id}

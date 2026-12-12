@@ -17,6 +17,12 @@ export const planningMessages = defineMessages(
       loading: "Loading plan…",
       traveler: "Traveler",
     },
+    calendar: {
+      addToCalendar: "Add to calendar",
+      hint: "Download an .ics file for Google Calendar, Apple Calendar or Outlook.",
+      day: (dayIndex: number) => `Day ${dayIndex}`,
+      noTime: "Any time ·",
+    },
     workspace: {
       heading: "Where to, and when?",
       viewPlacesOnly: "View places only",
@@ -189,6 +195,12 @@ export const planningMessages = defineMessages(
       metaTitle: "Lịch trình · TripShare",
       loading: "Đang tải lịch trình…",
       traveler: "Du khách",
+    },
+    calendar: {
+      addToCalendar: "Thêm vào lịch",
+      hint: "Tải file .ics để mở bằng Google Calendar, Apple Calendar hoặc Outlook.",
+      day: (dayIndex) => `Ngày ${dayIndex}`,
+      noTime: "Cả ngày ·",
     },
     workspace: {
       heading: "Đi đâu, và khi nào?",
