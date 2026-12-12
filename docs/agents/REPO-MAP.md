@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 22c16bd -->
-Generated 2026-12-03 from `main` @ `22c16bd` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 1019326 -->
+Generated 2026-12-12 from `feat/invite-qr` @ `1019326` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -20,23 +20,23 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * liveblocks, * permission-cutover-service, * realtime-lock, * realtime-service
 
 ### identity
-- domain/: constants: AUTH_TOKEN_BYTES, EMAIL_VERIFICATION_TTL_MS, PASSWORD_RESET_TTL_MS, AUTH_TOKEN_ISSUE_COOLDOWN_MS, JWT_MAX_AGE_SECONDS, +1 | redirect: getSafeAuthRedirect | validation: registerSchema, emailOnlySchema, resendVerificationSchema, tokenOnlySchema, resetPasswordSchema, +2
-- server/: adapter: tripShareAdapter | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | password: hashPassword, verifyPassword, performDummyPasswordVerification | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken
-- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, messages, notifications, viewer}
-- server.ts: * adapter, * auth-service, * email-service, * password, * token
+- domain/: bank-account: VIETQR_BANKS, findVietQrBank, toAccountHolderName, bankAccountSchema | constants: AUTH_TOKEN_BYTES, EMAIL_VERIFICATION_TTL_MS, PASSWORD_RESET_TTL_MS, AUTH_TOKEN_ISSUE_COOLDOWN_MS, JWT_MAX_AGE_SECONDS, +1 | redirect: getSafeAuthRedirect | validation: registerSchema, emailOnlySchema, resendVerificationSchema, tokenOnlySchema, resetPasswordSchema, +2
+- server/: adapter: tripShareAdapter | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | bank-account-service: toBankAccountDto, getOwnBankAccount, saveOwnBankAccount | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | password: hashPassword, verifyPassword, performDummyPasswordVerification | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken
+- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, bank-account-form, messages, notifications, viewer}
+- server.ts: * adapter, * auth-service, * bank-account-service, * email-service, * password, * token
 - session.ts: * current-user, * request-auth
 
 ### trips
 - domain/: permissions: canPerformTripAction | photos: TRIP_PHOTO_MAX_COUNT, TRIP_PHOTO_MAX_BYTES, TRIP_PHOTO_MAX_EDGE, TRIP_PHOTO_MAX_DIMENSION, TRIP_PHOTO_CAPTION_MAX, +9 | validation: createTripSchema, updateTripSchema, updatePlanModeSchema, acceptInviteSchema, updateTripCoverSchema
 - server/: invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | trip-access: requireActiveActor, requireMembership | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-photo-service: listTripPhotos, uploadTripPhoto, updateTripPhoto, reorderTripPhotos, deleteStoredFiles, +1 | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
-- ui/: directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, member-actions} | {messages, summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs} | photos/{photos-api, prepare-photo, trip-photos-dialog}
+- ui/: directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, invite-qr, member-actions} | {messages, summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs} | photos/{photos-api, prepare-photo, trip-photos-dialog}
 - server.ts: * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service
 
 ### expenses
-- domain/: dto: 3 types | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema
-- server/: expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, readMemberBalance, getSettlement
-- ui/: {category-icon, expense-dashboard, expense-item, messages, settle-up}
-- server.ts: * expense-service, * settlement-payment-service, getSettlement, readMemberBalance
+- domain/: dto: 4 types | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema | vietqr: VIETQR_MEMO_MAX, crc16Ccitt, toVietQrMemo, buildVietQrPayload
+- server/: expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, readMemberBalance, getSettlement | transfer-payee-service: getTransferPayee
+- ui/: {category-icon, expense-dashboard, expense-item, messages, settle-up, vietqr-transfer}
+- server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, getSettlement, readMemberBalance
 
 ### planning
 - domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +8
@@ -63,7 +63,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - money/: format-money: formatAmount, currencyLabel, formatMoney, currencyFractionDigits
 - observability/: sentry-options: stripQuery, scrubEvent, sentryOptions
 - storage/: photo-storage: resolvePhotoStorageDriver, PhotoStorageError, LOCAL_PHOTO_URL_PREFIX, readLocalPhoto, isLocalPhotoStorage, +3
-- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES | messages: uiMessages | photo-stack: PhotoStack | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
+- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES | messages: uiMessages | photo-stack: PhotoStack | qr-code: encodeQr, qrPath, downloadQrPng, QrCode | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
 - utils: cn, getInitials
 
 ## API routes (src/app/api, `METHOD path → imported module services`)
@@ -81,6 +81,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - POST /api/v1/liveblocks/webhook → syncItineraryHint
 - POST /api/v1/plan-drafts → generatePlanDraft, getAiProvider, streamPlanDraft
 - POST /api/v1/plan-drafts/trips → createTripFromDraft
+- PUT/DELETE /api/v1/profile/bank-account → saveOwnBankAccount
 - POST /api/v1/public-plans/[publicPlanId]/clone → clonePublicPlan
 - DELETE /api/v1/public-plans/[publicPlanId]/comments/[commentId] → deletePublicPlanComment
 - GET/POST /api/v1/public-plans/[publicPlanId]/comments → createPublicPlanComment, listPublicPlanComments
@@ -109,6 +110,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - GET/POST/DELETE /api/v1/trips/[tripId]/publication → getTripPublication, publishPlan, unpublishPlan
 - POST /api/v1/trips/[tripId]/realtime-auth → authorizeRealtime
 - GET/PATCH/DELETE /api/v1/trips/[tripId] → deleteTrip, getTripForUser, updateTrip
+- GET /api/v1/trips/[tripId]/settlement/payee → getTransferPayee
 - DELETE /api/v1/trips/[tripId]/settlement/payments/[paymentId] → deleteSettlementPayment
 - POST /api/v1/trips/[tripId]/settlement/payments → createSettlementPayment
 - GET /api/v1/trips/[tripId]/settlement → getSettlement
@@ -120,11 +122,11 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ## Database (prisma/)
 - Models (20): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier
-- Migrations: 13, latest `20261201000000_public_plan_spend`
+- Migrations: 14, latest `20261212000000_user_bank_account`
 
 ## Tests
-- unit: 170 files colocated next to the code (`*.test.ts(x)`)
-- integration (src/test/integration): assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-photo-publication, trip-photo-schema, trip-photo, trip
+- unit: 176 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
 
@@ -152,7 +154,6 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 15-m4-m8-implementation-plan (21 KB)
 - 16-m4-detailed-implementation-plan (47 KB)
 - 17-m5-detailed-implementation-plan (25 KB)
-- 18-auth-ux-01-implementation-plan (9 KB)
 - 18-m6-detailed-implementation-plan (13 KB)
 - 19-m7-detailed-implementation-plan (9 KB)
 - 20-m8-detailed-implementation-plan (11 KB)
