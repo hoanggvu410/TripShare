@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 58de019 -->
-Generated 2026-12-12 from `feat/itinerary-text` @ `58de019` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: f159e0b -->
+Generated 2026-12-12 from `feat/settle-summary` @ `f159e0b` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -33,7 +33,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service
 
 ### expenses
-- domain/: dto: 4 types | expense-csv: csvCell, buildExpenseCsv | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | receipt-scan: EXPENSE_CATEGORY_PRESETS, RECEIPT_DESCRIPTION_MAX, RECEIPT_SCAN_ERRORS, knownCurrencyFractionDigits, normalizeReceiptAmount, +2 | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema | vietqr: VIETQR_MEMO_MAX, crc16Ccitt, toVietQrMemo, buildVietQrPayload
+- domain/: dto: 4 types | expense-csv: csvCell, buildExpenseCsv | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | receipt-scan: EXPENSE_CATEGORY_PRESETS, RECEIPT_DESCRIPTION_MAX, RECEIPT_SCAN_ERRORS, knownCurrencyFractionDigits, normalizeReceiptAmount, +2 | settle-summary: buildSettleSummary | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema | vietqr: VIETQR_MEMO_MAX, crc16Ccitt, toVietQrMemo, buildVietQrPayload
 - server/: expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, readMemberBalance, getSettlement | transfer-payee-service: getTransferPayee
 - ui/: {category-icon, expense-dashboard, expense-item, messages, receipt-scan-button, settle-up, vietqr-transfer}
 - server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, getSettlement, readMemberBalance
@@ -129,7 +129,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 14, latest `20261212000000_user_bank_account`
 
 ## Tests
-- unit: 188 files colocated next to the code (`*.test.ts(x)`)
+- unit: 189 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
