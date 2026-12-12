@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: f159e0b -->
-Generated 2026-12-12 from `feat/settle-summary` @ `f159e0b` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 5fb13b4 -->
+Generated 2026-12-12 from `HEAD` @ `5fb13b4` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -27,10 +27,10 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - session.ts: * current-user, * request-auth
 
 ### trips
-- domain/: permissions: canPerformTripAction | photos: TRIP_PHOTO_MAX_COUNT, TRIP_PHOTO_MAX_BYTES, TRIP_PHOTO_MAX_EDGE, TRIP_PHOTO_MAX_DIMENSION, TRIP_PHOTO_CAPTION_MAX, +9 | validation: createTripSchema, updateTripSchema, updatePlanModeSchema, acceptInviteSchema, updateTripCoverSchema
-- server/: invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | trip-access: requireActiveActor, requireMembership | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-photo-service: listTripPhotos, uploadTripPhoto, updateTripPhoto, reorderTripPhotos, deleteStoredFiles, +1 | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
-- ui/: directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, invite-qr, member-actions} | {messages, summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs} | photos/{photos-api, prepare-photo, trip-photos-dialog}
-- server.ts: * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service
+- domain/: checklist: CHECKLIST_TEXT_MAX, CHECKLIST_MAX_ITEMS, CHECKLIST_ERRORS, createChecklistItemSchema, updateChecklistItemSchema, +1 | permissions: canPerformTripAction | photos: TRIP_PHOTO_MAX_COUNT, TRIP_PHOTO_MAX_BYTES, TRIP_PHOTO_MAX_EDGE, TRIP_PHOTO_MAX_DIMENSION, TRIP_PHOTO_CAPTION_MAX, +9 | validation: createTripSchema, updateTripSchema, updatePlanModeSchema, acceptInviteSchema, updateTripCoverSchema
+- server/: checklist-service: listChecklist, createChecklistItem, updateChecklistItem, deleteChecklistItem | invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | trip-access: requireActiveActor, requireMembership | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-photo-service: listTripPhotos, uploadTripPhoto, updateTripPhoto, reorderTripPhotos, deleteStoredFiles, +1 | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
+- ui/: checklist/{trip-checklist} | directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, invite-qr, member-actions} | {messages, summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs} | photos/{photos-api, prepare-photo, trip-photos-dialog}
+- server.ts: * checklist-service, * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service
 
 ### expenses
 - domain/: dto: 4 types | expense-csv: csvCell, buildExpenseCsv | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | receipt-scan: EXPENSE_CATEGORY_PRESETS, RECEIPT_DESCRIPTION_MAX, RECEIPT_SCAN_ERRORS, knownCurrencyFractionDigits, normalizeReceiptAmount, +2 | settle-summary: buildSettleSummary | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema | vietqr: VIETQR_MEMO_MAX, crc16Ccitt, toVietQrMemo, buildVietQrPayload
@@ -91,6 +91,8 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - POST /api/v1/public-plans/[publicPlanId]/views → recordPublicPlanView
 - GET /api/v1/public-plans → listPublicPlans
 - GET /api/v1/trips/[tripId]/calendar → getTripCalendar
+- PATCH/DELETE /api/v1/trips/[tripId]/checklist/[itemId] → deleteChecklistItem, updateChecklistItem
+- GET/POST /api/v1/trips/[tripId]/checklist → createChecklistItem, listChecklist
 - PUT /api/v1/trips/[tripId]/cover → updateTripCover
 - GET/PATCH/DELETE /api/v1/trips/[tripId]/expenses/[expenseId] → deleteExpense, getExpense, updateExpense
 - POST /api/v1/trips/[tripId]/expenses/receipt-scan → getAiProvider, scanReceipt
@@ -124,13 +126,13 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 /[lang]/(auth)/forgot-password · /[lang]/(auth)/login · /[lang]/(auth)/register · /[lang]/(auth)/reset-password · /[lang]/(auth)/verify-email · /[lang]/(landing)/@modal/(.)login · /[lang]/(landing)/@modal/(.)register · /[lang]/(landing) · /[lang]/discover · /[lang]/invites/accept · /[lang]/plans/[publicPlanId] · /[lang]/profile · /[lang]/trips/[tripId]/(overview) · /[lang]/trips/[tripId]/expenses · /[lang]/trips/[tripId]/members · /[lang]/trips/[tripId]/plan · /[lang]/trips/new/draft · /[lang]/trips/new · /[lang]/trips · /[lang]/ui-kit
 
 ## Database (prisma/)
-- Models (20): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval
+- Models (21): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier
-- Migrations: 14, latest `20261212000000_user_bank_account`
+- Migrations: 15, latest `20261213000000_trip_checklist`
 
 ## Tests
-- unit: 189 files colocated next to the code (`*.test.ts(x)`)
-- integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
+- unit: 192 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
 
