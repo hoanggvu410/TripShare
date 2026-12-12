@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 4fc3fa8 -->
-Generated 2026-12-12 from `feat/expense-csv` @ `4fc3fa8` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 58de019 -->
+Generated 2026-12-12 from `feat/itinerary-text` @ `58de019` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -39,9 +39,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, getSettlement, readMemberBalance
 
 ### planning
-- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +8
-- server/: calendar-service: getTripCalendar | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | plan-access: requirePlanAccess | plan-materialization: materializePlan
-- ui/: {collaborative-plan-workspace, destination-combobox, itinerary-item, messages, place-map-loader, place-map, place-search, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, saved-place-picker, sync-hint-controller}
+- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +8
+- server/: calendar-service: getTripCalendar, getItineraryText | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | plan-access: requirePlanAccess | plan-materialization: materializePlan
+- ui/: {collaborative-plan-workspace, copy-itinerary-button, destination-combobox, itinerary-item, messages, place-map-loader, place-map, place-search, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, saved-place-picker, sync-hint-controller}
 - server.ts: * comment-service, * calendar-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service
 
 ### community
@@ -97,6 +97,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - GET/POST /api/v1/trips/[tripId]/expenses → createExpense, listExpenses
 - POST /api/v1/trips/[tripId]/invites → issueTripInvite
 - POST /api/v1/trips/[tripId]/itinerary-sync → syncItineraryHint
+- GET /api/v1/trips/[tripId]/itinerary-text → getItineraryText
 - GET /api/v1/trips/[tripId]/itinerary → getMaterializedItinerary
 - POST /api/v1/trips/[tripId]/leave → readMemberBalance, leaveTrip
 - DELETE /api/v1/trips/[tripId]/members/[userId] → readMemberBalance, removeTripMember
@@ -128,7 +129,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 14, latest `20261212000000_user_bank_account`
 
 ## Tests
-- unit: 186 files colocated next to the code (`*.test.ts(x)`)
+- unit: 188 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
