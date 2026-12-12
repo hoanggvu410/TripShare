@@ -1,15 +1,22 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { requireCurrentUser, listTripsForUser, getOwnBankAccount } = vi.hoisted(() => ({
-  requireCurrentUser: vi.fn(),
-  listTripsForUser: vi.fn(),
-  getOwnBankAccount: vi.fn(async () => null),
-}));
+const { requireCurrentUser, listTripsForUser, getOwnBankAccount, getAccountDeletionPreview } =
+  vi.hoisted(() => ({
+    requireCurrentUser: vi.fn(),
+    listTripsForUser: vi.fn(),
+    getOwnBankAccount: vi.fn(async () => null),
+    getAccountDeletionPreview: vi.fn(async () => ({
+      deletedTrips: [],
+      transferredTrips: [],
+      leftTripCount: 0,
+      publishedPlanCount: 0,
+    })),
+  }));
 
 vi.mock("@/modules/identity/session", () => ({ requireCurrentUser }));
 vi.mock("@/modules/trips/server", () => ({ listTripsForUser }));
-vi.mock("@/modules/identity/server", () => ({ getOwnBankAccount }));
+vi.mock("@/modules/identity/server", () => ({ getOwnBankAccount, getAccountDeletionPreview }));
 vi.mock("@/modules/identity/ui/account-controls", () => ({
   SignOutButton: () => null,
   ThemeControl: () => null,

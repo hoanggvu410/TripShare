@@ -1,6 +1,7 @@
 // Public API of the module. Only files imported from outside the module are re-exported.
 import "server-only";
 
+export * from "./server/account-deletion-service";
 export * from "./server/adapter";
 export * from "./server/auth-service";
 export * from "./server/bank-account-service";

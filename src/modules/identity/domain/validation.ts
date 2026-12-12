@@ -53,3 +53,8 @@ export function normalizeEmail(email: string): string {
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+/** DELETE /api/v1/profile: the account's email, typed again to confirm. */
+export const deleteAccountSchema = z
+  .object({ confirmEmail: z.string().trim().min(1).max(254) })
+  .strict();

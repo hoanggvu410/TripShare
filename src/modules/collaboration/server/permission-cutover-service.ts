@@ -7,6 +7,7 @@ import {
 } from "@/modules/collaboration/domain/yjs-document";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
+import { logUnexpectedError } from "@/shared/http/log";
 import {
   canonicalRoomId,
   getRoomOrNull,
@@ -94,9 +95,12 @@ export async function withPermissionCutover<T>(
 /** Thu hồi một tài khoản khỏi mọi phòng trước khi vô hiệu hóa. */
 export async function withAccountPermissionCutover(
   userId: string,
-  applyDatabaseChange: (transaction: Prisma.TransactionClient) => Promise<void>,
+  applyDatabaseChange: (
+    transaction: Prisma.TransactionClient,
+  ) => Promise<void | { deletedTripIds: readonly string[] }>,
 ): Promise<void> {
   const affected: string[] = [];
+  let deleted: ReadonlySet<string> = new Set();
   await prisma.$transaction(
     async (transaction) => {
       await transaction.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
@@ -132,12 +136,24 @@ export async function withAccountPermissionCutover(
         }
         affected.push(tripId);
       }
-      await applyDatabaseChange(transaction);
+      const change = await applyDatabaseChange(transaction);
+      deleted = new Set(change?.deletedTripIds ?? []);
     },
     { timeout: 120_000, maxWait: 10_000 },
   );
 
-  for (const tripId of affected) {
+  // Account deletion removes the trips it was the only member of: their rooms go too.
+  for (const tripId of deleted) {
+    for (const roomId of [canonicalRoomId(tripId), quarantineRoomId(tripId)]) {
+      try {
+        if (await getRoomOrNull(roomId)) await liveblocksServer().deleteRoom(roomId);
+      } catch (error) {
+        logUnexpectedError(error, { route: "account-deletion-room" });
+      }
+    }
+  }
+
+  for (const tripId of affected.filter((id) => !deleted.has(id))) {
     await prisma.$transaction(
       async (transaction) => {
         const client = liveblocksServer();

@@ -3,7 +3,8 @@ import Link from "next/link";
 
 import { SignOutButton, ThemeControl } from "@/modules/identity/ui/account-controls";
 import { BankAccountForm } from "@/modules/identity/ui/bank-account-form";
-import { getOwnBankAccount } from "@/modules/identity/server";
+import { DeleteAccount } from "@/modules/identity/ui/delete-account";
+import { getAccountDeletionPreview, getOwnBankAccount } from "@/modules/identity/server";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { LocaleSelect } from "@/shared/layout/locale-select";
 import { PageContainer } from "@/shared/layout/page-container";
@@ -30,9 +31,10 @@ export default async function ProfilePage({ params }: LangParams) {
   const t = messages.pages.profile;
   const user = await requireCurrentUser();
   const displayName = user.name ?? messages.traveler;
-  const [trips, bankAccount] = await Promise.all([
+  const [trips, bankAccount, deletionPreview] = await Promise.all([
     listTripsForUser(user.id),
     getOwnBankAccount(user.id),
+    getAccountDeletionPreview(user.id),
   ]);
 
   return (
@@ -138,6 +140,15 @@ export default async function ProfilePage({ params }: LangParams) {
               {/* Nút Đăng xuất */}
               <SignOutButton />
             </div>
+          </section>
+
+          {/* Khối xóa tài khoản */}
+          <section className={panel} aria-labelledby="delete-account-heading">
+            <h2 id="delete-account-heading" className={panelHeading}>
+              {t.deleteHeading}
+            </h2>
+            <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.deleteNote}</p>
+            <DeleteAccount email={user.email} preview={deletionPreview} />
           </section>
         </div>
       </PageContainer>
