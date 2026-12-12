@@ -108,3 +108,4 @@ Evidence in worktree `delete-account`: each feature typecheck, lint, format, uni
 Not verified: GitHub Actions and production for any of these (no `gh`); a real AI read of a real receipt; the new UI in a browser or on a phone.
 Added later the same night: Export CSV (browser-built, no route); unit 154/1406, integration 286/286, build PASS.
 Also: Copy as text (itinerary → clipboard), pushed; unit 156/1411, integration 287/287, build PASS. Trip checklist on unpushed branch `feat/trip-checklist` with migration `20261213000000_trip_checklist` (applied to the local test DB only); unit 156/1414, integration 25 files 290/290, build PASS. Orchestrator chose the checklist over place voting (smaller blast radius).
+Also: Settle-up summary copy (client only), pushed; unit 157/1414, build PASS, integration 286/287 with a `realtime-auth` timing flake that passed 10/10 alone.

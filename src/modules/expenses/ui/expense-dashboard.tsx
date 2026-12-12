@@ -531,6 +531,7 @@ export function ExpenseDashboard({
             tripId={tripId}
             currentUserId={currentUserId}
             currency={currency}
+            tripName={tripName}
             names={names}
             settlement={settlement}
             onChanged={refresh}

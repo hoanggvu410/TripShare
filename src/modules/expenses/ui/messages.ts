@@ -121,6 +121,12 @@ export const expenseMessages = defineMessages(
       simplified: (direct: number, simplified: number) =>
         `Simplified from ${plural(direct, "direct debt")} to ${plural(simplified, "transfer")}`,
       tickHint: "Tick a transfer once paid.",
+      copySummary: "Copy summary",
+      copySummaryHint: "Copy who pays whom as text for the group chat.",
+      summaryHeading: (trip: string) => `Who pays whom · ${trip}`,
+      summaryFooter: "Tick each transfer in TripShare once it is paid.",
+      summaryCopied: "Summary copied. Paste it into the group chat.",
+      summaryFailed: "Could not copy the summary.",
       stamp: (simplified: number, direct: number) => `${simplified} transfers, not ${direct}`,
       onlyParties: (from: string, to: string) => `Only ${from} or ${to} can mark this`,
       markPaid: (from: string, to: string, amount: string) =>
@@ -278,6 +284,12 @@ export const expenseMessages = defineMessages(
       simplified: (direct, simplified) =>
         `Rút gọn từ ${direct} khoản nợ trực tiếp còn ${simplified} lần chuyển tiền`,
       tickHint: "Đánh dấu một khoản khi đã trả.",
+      copySummary: "Sao chép tóm tắt",
+      copySummaryHint: "Sao chép ai trả cho ai dạng chữ để gửi vào nhóm chat.",
+      summaryHeading: (trip) => `Ai trả cho ai · ${trip}`,
+      summaryFooter: "Trả xong nhớ đánh dấu trên TripShare nhé.",
+      summaryCopied: "Đã sao chép tóm tắt. Dán vào nhóm chat nhé.",
+      summaryFailed: "Không sao chép được tóm tắt.",
       stamp: (simplified, direct) => `${simplified} lần chuyển, không phải ${direct}`,
       onlyParties: (from, to) => `Chỉ ${from} hoặc ${to} được đánh dấu khoản này`,
       markPaid: (from, to, amount) => `Đánh dấu ${from} đã trả ${to} ${amount}`,

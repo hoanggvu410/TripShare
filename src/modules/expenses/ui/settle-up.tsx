@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight, ClipboardCopy, LoaderCircle } from "lucide-react";
 
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import type { SettlementDto, SettlementPaymentDto } from "@/modules/expenses/domain/dto";
+import { buildSettleSummary } from "@/modules/expenses/domain/settle-summary";
 import { expenseApiErrorText, expenseMessages } from "@/modules/expenses/ui/messages";
 import { VietQrTransfer } from "@/modules/expenses/ui/vietqr-transfer";
 import { LocalTime } from "@/shared/format/local-time";
@@ -20,6 +21,8 @@ export interface SettleUpProps {
   tripId: string;
   currentUserId: string;
   currency: string;
+  /** Named in the copied summary; the summary is offered without it too. */
+  tripName?: string;
   names: Record<string, string>;
   settlement: SettlementDto;
   /** Reloads expenses and settlement; resolves once the new data is shown. */
@@ -53,6 +56,7 @@ export function SettleUp({
   tripId,
   currentUserId,
   currency,
+  tripName,
   names,
   settlement,
   onChanged,
@@ -147,6 +151,23 @@ export function SettleUp({
       setPendingUndos((current) => withKey(current, payment.id, false));
     }
   };
+
+  /** Sao chép tóm tắt ai trả cho ai vào bộ nhớ tạm. */
+  async function copySummary() {
+    const text = buildSettleSummary({
+      transfers,
+      nameOf,
+      formatAmount: (amount) => formatMoney(locale, amount, currency),
+      heading: tripName ? t.summaryHeading(tripName) : t.suggestedTransfers,
+      footer: t.summaryFooter,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice({ kind: "status", scope: "transfers", text: t.summaryCopied });
+    } catch {
+      setNotice({ kind: "alert", scope: "transfers", text: t.summaryFailed });
+    }
+  }
 
   // The status region stays mounted so screen readers announce changes; alerts appear in the
   // card where the action happened (the Paid card can disappear after a refresh).
@@ -288,7 +309,20 @@ export function SettleUp({
             ) : null}
           </ul>
           {transfers.length > 0 ? (
-            <p className="px-5 pb-6 pt-3 text-xs leading-5 text-muted-foreground">{t.tickHint}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-6 pt-3">
+              <p className="text-xs leading-5 text-muted-foreground">{t.tickHint}</p>
+              {/* Nút sao chép tóm tắt để gửi nhóm chat */}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                title={t.copySummaryHint}
+                onClick={() => void copySummary()}
+              >
+                <ClipboardCopy aria-hidden="true" className="size-4" />
+                {t.copySummary}
+              </Button>
+            </div>
           ) : (
             <div className="pb-6" />
           )}

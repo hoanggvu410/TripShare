@@ -262,3 +262,27 @@ describe("SettleUp", () => {
     expect(screen.getByText("Tick a transfer once paid.")).toBeVisible();
   });
 });
+
+describe("Settle up summary", () => {
+  it("copies who pays whom for the group chat", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderSettleUp({ tripName: "Đà Lạt" });
+
+    await user.click(screen.getByRole("button", { name: "Copy summary" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const text = writeText.mock.calls[0][0] as string;
+    expect(text.split("\n").slice(0, 3)).toEqual([
+      "Who pays whom · Đà Lạt",
+      expect.stringMatching(/^• Linh → Mai: 120,000\s₫$/),
+      expect.stringMatching(/^• An → Mai: 50,000\s₫$/),
+    ]);
+    expect(await screen.findByText("Summary copied. Paste it into the group chat.")).toBeVisible();
+  });
+
+  it("is not offered when nobody owes anything", () => {
+    renderSettleUp({ settlement: { ...settlement, transfers: [] } });
+    expect(screen.queryByRole("button", { name: "Copy summary" })).toBeNull();
+  });
+});
