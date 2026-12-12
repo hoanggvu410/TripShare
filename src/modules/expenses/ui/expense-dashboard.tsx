@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Plus, ReceiptText } from "lucide-react";
+import { Download, Plus, ReceiptText } from "lucide-react";
 
 import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { ExpenseItem } from "@/modules/expenses/ui/expense-item";
@@ -27,7 +27,9 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
+import { buildExpenseCsv } from "@/modules/expenses/domain/expense-csv";
 import type { ReceiptScanDto } from "@/modules/expenses/domain/receipt-scan";
+import { asciiFileName } from "@/shared/format/file-name";
 import { LocalTime } from "@/shared/format/local-time";
 import { formatAmount, formatMoney } from "@/shared/i18n/format";
 import { useLocale } from "@/shared/i18n/locale-provider";
@@ -57,6 +59,8 @@ export interface ExpenseDashboardProps extends React.HTMLAttributes<HTMLElement>
   /** Plan 37 H-D4: the OWNER may edit or delete an Expense whose creator has left. */
   isOwner: boolean;
   currency: string;
+  /** Names the exported CSV file; "expenses.csv" without it. */
+  tripName?: string;
   members: ExpenseMemberOption[];
   names: Record<string, string>;
   initialExpenses: ExpenseDto[];
@@ -200,6 +204,7 @@ export function ExpenseDashboard({
   currentUserId,
   isOwner,
   currency,
+  tripName,
   members,
   names,
   initialExpenses,
@@ -256,6 +261,33 @@ export function ExpenseDashboard({
   const formerMembers = formerMembersOf(editing, members, names, formerMember);
   const formerPayer = formerMembers.find((member) => member.userId === editing?.paidBy);
   const participantRows = [...members, ...formerMembers];
+  /** Tải danh sách khoản chi về dạng file CSV. */
+  const exportCsv = () => {
+    const csvNames = Object.fromEntries([
+      ...members.map((member) => [member.userId, member.name] as const),
+      ...Object.entries(names).filter(
+        ([userId]) => !members.some((member) => member.userId === userId),
+      ),
+    ]);
+    const csv = buildExpenseCsv({
+      expenses,
+      names: csvNames,
+      currency,
+      labels: { ...messages.csv, splitModes: f.splitModes },
+      formatDate: (iso) => localDateTime(new Date(iso)).replace("T", " "),
+      categoryLabel: (category) => categoryLabel(locale, category),
+      unknownName: formerMember,
+    });
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = asciiFileName(tripName ?? "", "csv", "expenses");
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  };
+
   /** Điền các ô của khoản chi từ kết quả quét hoá đơn. */
   const applyReceipt = (result: ReceiptScanDto) => {
     setDraft((current) => ({
@@ -604,9 +636,24 @@ export function ExpenseDashboard({
         </aside>
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className="mb-4">
-            <h3 className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]">
-              {t.expensesHeading}
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-[1.625rem] font-extrabold tracking-[-0.02em]">
+                {t.expensesHeading}
+              </h3>
+              {expenses.length > 0 ? (
+                /* Nút xuất danh sách khoản chi ra file CSV */
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  title={t.exportCsvHint}
+                  onClick={exportCsv}
+                >
+                  <Download aria-hidden="true" className="size-4" />
+                  {t.exportCsv}
+                </Button>
+              ) : null}
+            </div>
             <div
               role="group"
               aria-label={t.filterByCategory}

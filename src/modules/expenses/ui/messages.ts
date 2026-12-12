@@ -41,6 +41,8 @@ export const expenseMessages = defineMessages(
       spendingByCategory: "Spending by category",
       noCategories: "No categories yet",
       expensesHeading: "Expenses",
+      exportCsv: "Export CSV",
+      exportCsvHint: "Download every expense as a spreadsheet file (Excel, Google Sheets).",
       filterByCategory: "Filter by category",
       all: (count: number) => `All (${count})`,
       emptyInCategory: "No expenses in this category",
@@ -91,6 +93,16 @@ export const expenseMessages = defineMessages(
       scanOtherCurrency: (amount: string) =>
         `The receipt shows ${amount}. Enter the amount in the trip currency yourself.`,
       scanPhotoUnsupported: "This photo could not be opened. Try a JPEG or PNG photo.",
+    },
+    csv: {
+      date: "Date",
+      description: "Description",
+      category: "Category",
+      paidBy: "Paid by",
+      amount: "Amount",
+      currency: "Currency",
+      split: "Split",
+      share: (name: string) => `Share: ${name}`,
     },
     categories: {
       food: "Food",
@@ -187,6 +199,8 @@ export const expenseMessages = defineMessages(
       spendingByCategory: "Chi tiêu theo danh mục",
       noCategories: "Chưa có danh mục nào",
       expensesHeading: "Các khoản chi",
+      exportCsv: "Xuất CSV",
+      exportCsvHint: "Tải mọi khoản chi về dạng bảng tính (Excel, Google Sheets).",
       filterByCategory: "Lọc theo danh mục",
       all: (count) => `Tất cả (${count})`,
       emptyInCategory: "Không có khoản chi nào trong danh mục này",
@@ -236,6 +250,16 @@ export const expenseMessages = defineMessages(
       scanOtherCurrency: (amount) =>
         `Hoá đơn ghi ${amount}. Hãy tự nhập số tiền theo đơn vị của chuyến đi.`,
       scanPhotoUnsupported: "Không mở được ảnh này. Thử ảnh JPEG hoặc PNG.",
+    },
+    csv: {
+      date: "Ngày",
+      description: "Mô tả",
+      category: "Danh mục",
+      paidBy: "Người trả",
+      amount: "Số tiền",
+      currency: "Đơn vị tiền",
+      split: "Cách chia",
+      share: (name) => `Phần của ${name}`,
     },
     categories: {
       food: "Ăn uống",

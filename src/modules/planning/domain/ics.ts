@@ -2,6 +2,8 @@
 // Times are "floating" (no time zone): 09:30 on the plan reads 09:30 wherever the traveler is,
 // which is how itineraries are written. Stops without a time are listed on the day's all-day event.
 
+import { asciiFileName } from "@/shared/format/file-name";
+
 export interface CalendarStop {
   id: string;
   name: string;
@@ -171,13 +173,5 @@ export function buildTripCalendar(input: TripCalendarInput): string {
 
 /** Tên file an toàn cho header Content-Disposition (ASCII, không dấu). */
 export function calendarFileName(tripName: string): string {
-  const base = tripName
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[đĐ]/g, "d")
-    .replace(/[^0-9A-Za-z]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase()
-    .slice(0, 60);
-  return `${base || "trip"}.ics`;
+  return asciiFileName(tripName, "ics");
 }

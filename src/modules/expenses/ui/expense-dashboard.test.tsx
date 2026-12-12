@@ -107,6 +107,52 @@ describe("Expense dashboard", () => {
     );
   });
 
+  it("exports the expenses as a CSV file named after the trip", async () => {
+    const user = userEvent.setup();
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => "blob:csv");
+    // jsdom has no object URLs. They stay defined: the link revokes its URL a second later.
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(
+      <ExpenseDashboard
+        {...props}
+        tripName="Đà Lạt cuối tuần"
+        initialExpenses={[
+          {
+            id: "e1",
+            tripId: "trip-1",
+            paidBy: "user-1",
+            createdBy: "user-1",
+            amount: "120000",
+            description: "=Bánh căn",
+            category: "Food",
+            splitType: "EQUAL",
+            expenseDate: "2026-12-12T02:00:00.000Z",
+            createdAt: "2026-12-12T02:00:00.000Z",
+            splits: [{ userId: "user-1", amount: "120000", percentage: null }],
+          },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Export CSV" }));
+
+    expect(click).toHaveBeenCalledTimes(1);
+    const link = click.mock.contexts[0] as HTMLAnchorElement;
+    expect(link.download).toBe("da-lat-cuoi-tuan.csv");
+    const text = await createObjectURL.mock.calls[0][0].text();
+    const [header, row] = text.replace("\uFEFF", "").split("\r\n");
+    expect(header).toBe("Date,Description,Category,Paid by,Amount,Currency,Split,Share: Linh");
+    expect(row).toMatch(
+      /^2026-12-1\d \d\d:\d\d,'=Bánh căn,Food,Linh,120000,VND,Split equally,120000$/,
+    );
+    click.mockRestore();
+  });
+
+  it("offers no export without expenses", () => {
+    render(<ExpenseDashboard {...props} />);
+    expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
+  });
+
   it("shows a real empty state and category control", () => {
     render(<ExpenseDashboard {...props} />);
     expect(screen.getByText("No expenses yet")).toBeVisible();
