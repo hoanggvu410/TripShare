@@ -67,6 +67,7 @@ describe("LikeButton", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/public-plans/plan%2F1/like", {
       method: "PUT",
+      keepalive: true,
     });
   });
 
@@ -81,6 +82,7 @@ describe("LikeButton", () => {
     ).toBeVisible();
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/public-plans/plan%2F1/like", {
       method: "DELETE",
+      keepalive: true,
     });
   });
 

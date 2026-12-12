@@ -19,7 +19,7 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 
 1. No plan is open.
 2. Not verified for `1019326`: GitHub Actions result and whether production serves it (no `gh` CLI on this machine); a VietQR scan with a real banking app; the UI rendered in a browser (invite QR and VietQR were checked by tests only).
-3. **`engagement-flow` E2E fails on this machine** (like `PUT` never answered, like vanishes after reload). Cause unknown; production not checked.
+3. Like bug (2026-12-13): production like/unlike worked (PUT/DELETE 200, kept after reload, test account restored to Liked 17). Local cause: the E2E reloaded ~200 ms after an unawaited `PUT`, cancelling it when slow. Fix: `keepalive: true` on the like fetch + the spec waits for the `PUT` 200; `engagement-flow` PASS 30.1 s.
 4. Not done in Waves I–J: independent verifier V1, signed-in production smoke (incl. Vietnamese), a real phone.
 5. The user's report "sometimes sign-in fails": two causes fixed in code; the real cause on Vercel is not confirmed. Ask for the Sentry or Vercel log of the next failure.
 

@@ -137,7 +137,12 @@ test("a traveler likes and comments, the author deletes, and guests only read", 
   // A traveler likes and comments.
   await fanPage.goto(`/plans/${PLAN_ID}`);
   const likeButton = fanPage.getByRole("button", { name: /Like this itinerary, 0 likes/ });
+  // Wait for the server to store the like: the reload below must not cancel the request.
+  const likeSaved = fanPage.waitForResponse(
+    (response) => response.url().endsWith("/like") && response.request().method() === "PUT",
+  );
   await likeButton.click();
+  expect((await likeSaved).status()).toBe(200);
   await expect(
     fanPage.getByRole("button", { name: "Like this itinerary, 1 like" }),
   ).toHaveAttribute("aria-pressed", "true");

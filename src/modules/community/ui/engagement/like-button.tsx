@@ -69,6 +69,9 @@ export function LikeButton({
         `/api/v1/public-plans/${encodeURIComponent(publicPlanId)}/like`,
         {
           method: wasLiked ? "DELETE" : "PUT",
+          // The like is shown at once (optimistic); keepalive lets the request finish even if the
+          // visitor reloads or leaves the page right after the click.
+          keepalive: true,
         },
       );
       const body = (await response.json().catch(() => null)) as
