@@ -9,6 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import type { SettlementDto, SettlementPaymentDto } from "@/modules/expenses/domain/dto";
 import { expenseApiErrorText, expenseMessages } from "@/modules/expenses/ui/messages";
+import { VietQrTransfer } from "@/modules/expenses/ui/vietqr-transfer";
 import { LocalTime } from "@/shared/format/local-time";
 import { formatMoney } from "@/shared/i18n/format";
 import { useLocale } from "@/shared/i18n/locale-provider";
@@ -256,6 +257,17 @@ export function SettleUp({
                         {t.onlyParties(from, to)}
                       </p>
                     )}
+                    {/* VietQR: chỉ người đang nợ, chỉ chuyến đi tính bằng VND */}
+                    {transfer.fromUserId === currentUserId && currency === "VND" && !pending ? (
+                      <VietQrTransfer
+                        tripId={tripId}
+                        fromName={from}
+                        toUserId={transfer.toUserId}
+                        toName={to}
+                        amountLabel={amount}
+                        onPaid={() => void tick(transfer)}
+                      />
+                    ) : null}
                   </div>
                   <p className="flex items-center gap-1.5 font-condensed text-xl font-extrabold tabular-nums">
                     {pending ? (

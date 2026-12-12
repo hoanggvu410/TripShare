@@ -3,5 +3,6 @@ import "server-only";
 
 export * from "./server/expense-service";
 export * from "./server/settlement-payment-service";
+export * from "./server/transfer-payee-service";
 // Named: settlement-service also holds transaction-scoped helpers that stay module-internal.
 export { getSettlement, readMemberBalance } from "./server/settlement-service";

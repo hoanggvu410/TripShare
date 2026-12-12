@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SignOutButton, ThemeControl } from "@/modules/identity/ui/account-controls";
+import { BankAccountForm } from "@/modules/identity/ui/bank-account-form";
+import { getOwnBankAccount } from "@/modules/identity/server";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { LocaleSelect } from "@/shared/layout/locale-select";
 import { PageContainer } from "@/shared/layout/page-container";
@@ -28,7 +30,10 @@ export default async function ProfilePage({ params }: LangParams) {
   const t = messages.pages.profile;
   const user = await requireCurrentUser();
   const displayName = user.name ?? messages.traveler;
-  const trips = await listTripsForUser(user.id);
+  const [trips, bankAccount] = await Promise.all([
+    listTripsForUser(user.id),
+    getOwnBankAccount(user.id),
+  ]);
 
   return (
     <>
@@ -109,6 +114,15 @@ export default async function ProfilePage({ params }: LangParams) {
             <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.languageNote}</p>
             {/* Ô chọn ngôn ngữ */}
             <LocaleSelect />
+          </section>
+
+          {/* Khối tài khoản nhận tiền VietQR */}
+          <section className={panel} aria-labelledby="payee-heading">
+            <h2 id="payee-heading" className={panelHeading}>
+              {t.payee}
+            </h2>
+            <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.payeeNote}</p>
+            <BankAccountForm initial={bankAccount} />
           </section>
 
           {/* Khối tài khoản */}

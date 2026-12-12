@@ -30,3 +30,11 @@ export interface SettlementDto {
   /** directCount: baseline obligations; simplifiedCount: transfers from Expenses only (R1). */
   reduction: { directCount: number; simplifiedCount: number };
 }
+
+/** GET .../settlement/payee: what the viewer needs to pay one member they owe by VietQR. */
+export interface TransferPayeeDto {
+  /** The open transfer from the viewer to this member, whole VND. */
+  amount: string;
+  /** Null until the member saves a payee account in their profile. */
+  bankAccount: { bankBin: string; accountNumber: string; accountName: string } | null;
+}

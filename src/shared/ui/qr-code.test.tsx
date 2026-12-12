@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encode } from "uqr";
 
-import { InviteQrCode, qrPath } from "@/modules/trips/ui/members/invite-qr";
+import { InviteQrCode } from "@/modules/trips/ui/members/invite-qr";
+import { qrPath } from "@/shared/ui/qr-code";
 
 afterEach(() => {
   vi.restoreAllMocks();

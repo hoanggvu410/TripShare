@@ -1,13 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { requireCurrentUser, listTripsForUser } = vi.hoisted(() => ({
+const { requireCurrentUser, listTripsForUser, getOwnBankAccount } = vi.hoisted(() => ({
   requireCurrentUser: vi.fn(),
   listTripsForUser: vi.fn(),
+  getOwnBankAccount: vi.fn(async () => null),
 }));
 
 vi.mock("@/modules/identity/session", () => ({ requireCurrentUser }));
 vi.mock("@/modules/trips/server", () => ({ listTripsForUser }));
+vi.mock("@/modules/identity/server", () => ({ getOwnBankAccount }));
 vi.mock("@/modules/identity/ui/account-controls", () => ({
   SignOutButton: () => null,
   ThemeControl: () => null,
@@ -34,6 +36,8 @@ describe("ProfilePage", () => {
     expect(within(main).getByTitle("Linh")).toHaveAttribute("aria-hidden", "true");
     expect(listTripsForUser).toHaveBeenCalledWith("user-1");
     expect(within(main).getByText("trips planned")).toBeVisible();
+    expect(getOwnBankAccount).toHaveBeenCalledWith("user-1");
+    expect(within(main).getByRole("heading", { name: "Payee account" })).toBeVisible();
   });
 
   it("is Vietnamese under the vi locale (plan 39 §4.4, WJ-J2)", async () => {
