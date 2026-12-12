@@ -3,17 +3,21 @@ import "server-only";
 import {
   buildTripCalendar,
   calendarFileName,
+  type CalendarDay,
   type TripCalendarInput,
 } from "@/modules/planning/domain/ics";
+import {
+  buildItineraryText,
+  type ItineraryTextInput,
+} from "@/modules/planning/domain/itinerary-text";
 import { getMaterializedItinerary } from "@/modules/planning/server/itinerary-service";
 import { prisma } from "@/shared/db";
 
-/** Tạo file .ics của lịch trình; quyền xem do getMaterializedItinerary kiểm tra. */
-export async function getTripCalendar(
+/** Đọc tên chuyến đi và các ngày, điểm của lịch trình; quyền xem do getMaterializedItinerary kiểm tra. */
+async function loadItineraryDays(
   userId: string,
   tripId: string,
-  options: { url: string; labels: TripCalendarInput["labels"]; now?: Date },
-): Promise<{ fileName: string; body: string }> {
+): Promise<{ trip: { name: string; destination: string }; days: CalendarDay[] }> {
   const itinerary = await getMaterializedItinerary(userId, tripId);
   const placeIds = [
     ...new Set(itinerary.days.flatMap((day) => day.items.map((item) => item.placeId))),
@@ -30,12 +34,8 @@ export async function getTripCalendar(
     }),
   ]);
   const byId = new Map(places.map((place) => [place.id, place]));
-  const body = buildTripCalendar({
-    tripName: trip.name,
-    destination: trip.destination,
-    url: options.url,
-    labels: options.labels,
-    now: options.now ?? new Date(),
+  return {
+    trip,
     days: itinerary.days.map((day) => ({
       id: day.id,
       date: day.date,
@@ -57,6 +57,38 @@ export async function getTripCalendar(
         ];
       }),
     })),
+  };
+}
+
+/** Tạo file .ics của lịch trình. */
+export async function getTripCalendar(
+  userId: string,
+  tripId: string,
+  options: { url: string; labels: TripCalendarInput["labels"]; now?: Date },
+): Promise<{ fileName: string; body: string }> {
+  const { trip, days } = await loadItineraryDays(userId, tripId);
+  const body = buildTripCalendar({
+    tripName: trip.name,
+    destination: trip.destination,
+    url: options.url,
+    labels: options.labels,
+    now: options.now ?? new Date(),
+    days,
   });
   return { fileName: calendarFileName(trip.name), body };
+}
+
+/** Tạo lịch trình dạng chữ để dán vào tin nhắn. */
+export async function getItineraryText(
+  userId: string,
+  tripId: string,
+  options: Pick<ItineraryTextInput, "url" | "labels" | "formatDate">,
+): Promise<string> {
+  const { trip, days } = await loadItineraryDays(userId, tripId);
+  return buildItineraryText({
+    ...options,
+    tripName: trip.name,
+    destination: trip.destination,
+    days,
+  });
 }

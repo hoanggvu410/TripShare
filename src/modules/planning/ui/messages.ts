@@ -23,6 +23,15 @@ export const planningMessages = defineMessages(
       day: (dayIndex: number) => `Day ${dayIndex}`,
       noTime: "Any time ·",
     },
+    shareText: {
+      copy: "Copy as text",
+      hint: "Copy the itinerary as plain text to paste into Zalo, Messenger or notes.",
+      copied: "Itinerary copied. Paste it into a chat.",
+      failed: "Could not copy the itinerary. Try again.",
+      dayNotes: "Notes",
+      empty: "No stops planned yet.",
+      link: "See it on TripShare",
+    },
     workspace: {
       heading: "Where to, and when?",
       viewPlacesOnly: "View places only",
@@ -201,6 +210,15 @@ export const planningMessages = defineMessages(
       hint: "Tải file .ics để mở bằng Google Calendar, Apple Calendar hoặc Outlook.",
       day: (dayIndex) => `Ngày ${dayIndex}`,
       noTime: "Cả ngày ·",
+    },
+    shareText: {
+      copy: "Sao chép dạng chữ",
+      hint: "Sao chép lịch trình dạng chữ để dán vào Zalo, Messenger hoặc ghi chú.",
+      copied: "Đã sao chép lịch trình. Dán vào cuộc trò chuyện nhé.",
+      failed: "Không sao chép được lịch trình. Hãy thử lại.",
+      dayNotes: "Ghi chú",
+      empty: "Chưa có điểm nào trong lịch trình.",
+      link: "Xem trên TripShare",
     },
     workspace: {
       heading: "Đi đâu, và khi nào?",

@@ -12,6 +12,7 @@ vi.mock("@/modules/collaboration/server/liveblocks", () => ({
 }));
 
 import { GET as calendarRoute } from "@/app/api/v1/trips/[tripId]/calendar/route";
+import { GET as itineraryTextRoute } from "@/app/api/v1/trips/[tripId]/itinerary-text/route";
 import { TripRole } from "@/generated/prisma/client";
 import { encodePlanDocument } from "@/modules/collaboration/domain/yjs-document";
 import { prisma } from "@/shared/db";
@@ -123,6 +124,37 @@ describe("Trip calendar export", () => {
     expect(english).toContain("SUMMARY:Day 1 · Đà Lạt cuối tuần");
 
     const refused = await download(outsider.id, trip.id);
+    expect(refused.status).toBe(403);
+  });
+
+  it("gives the same itinerary as plain text to members only", async () => {
+    const { owner, outsider, trip } = await fixture();
+    authMock.mockResolvedValue({ user: { id: owner.id } });
+    const response = await itineraryTextRoute(
+      new Request(`http://localhost/api/v1/trips/${trip.id}/itinerary-text?lang=vi`),
+      { params: Promise.resolve({ tripId: trip.id }) },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const lines = (await response.text()).split("\n");
+    expect(lines[0]).toBe("Đà Lạt cuối tuần · Đà Lạt");
+    expect(lines).toContain("• 09:30 Hồ Xuân Hương (Trung tâm)");
+    expect(lines).toContain("• Quán cà phê");
+    expect(lines.some((line) => line.startsWith("Ngày 1 · 20"))).toBe(true);
+    expect(lines.some((line) => line.startsWith("Ngày 2"))).toBe(false);
+    expect(
+      lines.some(
+        (line) =>
+          line.startsWith("Xem trên TripShare: ") && line.endsWith(`/trips/${trip.id}/plan`),
+      ),
+    ).toBe(true);
+
+    authMock.mockResolvedValue({ user: { id: outsider.id } });
+    const refused = await itineraryTextRoute(
+      new Request(`http://localhost/api/v1/trips/${trip.id}/itinerary-text`),
+      { params: Promise.resolve({ tripId: trip.id }) },
+    );
     expect(refused.status).toBe(403);
   });
 });

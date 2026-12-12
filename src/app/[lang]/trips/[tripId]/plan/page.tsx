@@ -4,6 +4,7 @@ import { CalendarPlus } from "lucide-react";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { Button } from "@/shared/ui/button";
 import { PageContainer } from "@/shared/layout/page-container";
+import { CopyItineraryButton } from "@/modules/planning/ui/copy-itinerary-button";
 import { planningMessages } from "@/modules/planning/ui/messages";
 import { PlanPlaceWorkspace } from "@/modules/planning/ui/plan-place-workspace";
 import { TripHeader } from "@/modules/trips/ui/trip-header";
@@ -70,7 +71,9 @@ export default async function TripPlanPage({ params }: PlanPageParams) {
         />
         {/* Thanh tab của chuyến đi */}
         <TripWorkspaceTabs tripId={tripId} counts={counts} active="plan" />
-        <div className="flex justify-end pt-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
+          {/* Nút sao chép lịch trình dạng chữ */}
+          <CopyItineraryButton tripId={tripId} />
           {/* Nút Thêm vào lịch: tải file .ics của lịch trình */}
           <Button asChild variant="secondary" size="sm">
             <a
