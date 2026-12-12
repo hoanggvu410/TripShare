@@ -2,6 +2,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const { preparePhoto } = vi.hoisted(() => ({ preparePhoto: vi.fn() }));
+vi.mock("@/modules/trips/ui/photos/prepare-photo", () => ({ preparePhoto }));
+
 import { ExpenseDashboard, canEditExpense } from "@/modules/expenses/ui/expense-dashboard";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 
@@ -57,6 +60,51 @@ describe("Expense dashboard", () => {
     );
     await user.click(within(category).getByRole("button", { name: "Other" }));
     expect(screen.getByRole("textbox", { name: "Other category" })).toHaveValue("");
+  });
+
+  it("fills description, amount, date and category from a scanned receipt", async () => {
+    const user = userEvent.setup();
+    preparePhoto.mockResolvedValue({
+      blob: new Blob(["x"], { type: "image/webp" }),
+      contentType: "image/webp",
+      width: 1,
+      height: 1,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            amount: "85000",
+            receiptCurrency: "VND",
+            currencyMatches: true,
+            description: "Cộng Cà Phê",
+            date: "2026-12-12",
+            category: "Food",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    render(<ExpenseDashboard {...props} />);
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+    const dialog = screen.getByRole("dialog", { name: "Add expense" });
+    const time = (within(dialog).getByLabelText("Date and time") as HTMLInputElement).value.slice(
+      10,
+    );
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await user.upload(input, new File(["raw"], "receipt.jpg", { type: "image/jpeg" }));
+
+    await waitFor(() =>
+      expect(within(dialog).getByRole("textbox", { name: "Expense" })).toHaveValue("Cộng Cà Phê"),
+    );
+    expect(within(dialog).getByRole("textbox", { name: /Amount/ })).toHaveValue("85000");
+    expect(within(dialog).getByLabelText("Date and time")).toHaveValue(`2026-12-12${time}`);
+    const category = within(dialog).getByRole("group", { name: /Category/ });
+    expect(within(category).getByRole("button", { name: "Food" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("shows a real empty state and category control", () => {

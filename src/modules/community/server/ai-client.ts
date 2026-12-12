@@ -16,6 +16,12 @@ export interface AiJsonSchema {
   schema: Record<string, unknown>;
 }
 
+/** Extra inputs for one `generateJson` call. */
+export interface AiGenerateOptions {
+  /** Images sent with the user message, as `data:image/...;base64,...` URLs (receipt scan). */
+  images?: string[];
+}
+
 export interface AiProvider {
   /**
    * Returns the reply parsed as JSON, not yet checked with zod. Throws `AiInvalidJsonError` when
@@ -24,7 +30,12 @@ export interface AiProvider {
    * the provider is rate-limited, unreachable or failing. Other errors (e.g. 400/401 from a wrong
    * configuration) propagate unchanged and become a logged 500.
    */
-  generateJson(system: string, userJson: string, schema: AiJsonSchema): Promise<unknown>;
+  generateJson(
+    system: string,
+    userJson: string,
+    schema: AiJsonSchema,
+    options?: AiGenerateOptions,
+  ): Promise<unknown>;
   /**
    * Starts a streamed chat completion (Wave C, plan 32 §4.3). Resolves once the provider accepted
    * the request (HTTP headers received), so 429/5xx/connection failures reject here with AppError
@@ -344,13 +355,21 @@ export function createOpenAiCompatibleProvider(config: AiProviderConfig): AiProv
   }
 
   return {
-    async generateJson(system, userJson, schema) {
+    async generateJson(system, userJson, schema, generateOptions) {
       const startedAt = Date.now();
+      const images = generateOptions?.images ?? [];
+      const userContent: OpenAI.ChatCompletionUserMessageParam["content"] =
+        images.length === 0
+          ? userJson
+          : [
+              { type: "text", text: userJson },
+              ...images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+            ];
       const body: CompletionParams = {
         model: config.model,
         messages: [
           { role: "system", content: system },
-          { role: "user", content: userJson },
+          { role: "user", content: userContent },
         ],
         response_format:
           options.jsonMode === "json_schema"

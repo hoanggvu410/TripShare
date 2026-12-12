@@ -27,6 +27,14 @@ export const RATE_LIMITS = {
   /** Subject "global": keeps all users together under the provider's free-tier quota. */
   planDraftGlobalDay: { name: "plan-draft-global-day", limit: 100, windowSeconds: 24 * 60 * 60 },
   planDraftCreate: { name: "plan-draft-create-user", limit: 20, windowSeconds: 60 * 60 },
+  // Receipt scan (2026-12-13): one AI call (two at most) per request, on the same free quota.
+  receiptScanHour: { name: "receipt-scan-user-hour", limit: 10, windowSeconds: 60 * 60 },
+  receiptScanDay: { name: "receipt-scan-user-day", limit: 30, windowSeconds: 24 * 60 * 60 },
+  receiptScanGlobalDay: {
+    name: "receipt-scan-global-day",
+    limit: 150,
+    windowSeconds: 24 * 60 * 60,
+  },
   // Wave A (plan 30 A-D8): destination suggestions while typing, per signed-in user.
   destinationSuggest: { name: "destination-suggest-user", limit: 60, windowSeconds: 60 },
   // Wave B (plan 31 B-D6). Views: subject is the user id, or "ip:<address>" for guests.

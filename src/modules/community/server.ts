@@ -9,3 +9,4 @@ export * from "./server/plan-draft-trip-service";
 export * from "./server/public-plan-comment-service";
 export * from "./server/public-plan-engagement-service";
 export * from "./server/public-plan-service";
+export * from "./server/receipt-scan-service";

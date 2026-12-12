@@ -11,6 +11,7 @@ import {
   expenseApiErrorText,
   expenseMessages,
 } from "@/modules/expenses/ui/messages";
+import { ReceiptScanButton } from "@/modules/expenses/ui/receipt-scan-button";
 import { SettleUp } from "@/modules/expenses/ui/settle-up";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
@@ -26,6 +27,7 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
+import type { ReceiptScanDto } from "@/modules/expenses/domain/receipt-scan";
 import { LocalTime } from "@/shared/format/local-time";
 import { formatAmount, formatMoney } from "@/shared/i18n/format";
 import { useLocale } from "@/shared/i18n/locale-provider";
@@ -254,6 +256,17 @@ export function ExpenseDashboard({
   const formerMembers = formerMembersOf(editing, members, names, formerMember);
   const formerPayer = formerMembers.find((member) => member.userId === editing?.paidBy);
   const participantRows = [...members, ...formerMembers];
+  /** Điền các ô của khoản chi từ kết quả quét hoá đơn. */
+  const applyReceipt = (result: ReceiptScanDto) => {
+    setDraft((current) => ({
+      ...current,
+      ...(result.description ? { description: result.description } : {}),
+      ...(result.amount && result.currencyMatches ? { amount: result.amount } : {}),
+      ...(result.date ? { expenseDate: `${result.date}${current.expenseDate.slice(10)}` } : {}),
+      ...(result.category ? { category: result.category } : {}),
+    }));
+    if (result.category) setOtherCategory(false);
+  };
   /** Kiểm tra người dùng sửa được khoản chi này. */
   const canEdit = (expense: ExpenseDto) =>
     canEditExpense(expense.createdBy, currentUserId, isOwner, members);
@@ -711,6 +724,9 @@ export function ExpenseDashboard({
           </DialogHeader>
           {/* Form khoản chi */}
           <form id="expense-form" onSubmit={save} className="grid gap-4">
+            {editing ? null : (
+              <ReceiptScanButton tripId={tripId} disabled={busy} onResult={applyReceipt} />
+            )}
             <label className="grid gap-1.5 text-sm font-semibold">
               {f.expense}
               {/* Ô nhập mô tả khoản chi */}

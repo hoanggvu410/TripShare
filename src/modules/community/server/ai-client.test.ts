@@ -258,6 +258,22 @@ describe("PROVIDER_OPTIONS (plan 29 §6.2)", () => {
 });
 
 describe("reply handling", () => {
+  it("sends images as image_url parts after the text", async () => {
+    create.mockResolvedValueOnce(completion('{"ok":true}'));
+    const image = "data:image/webp;base64,AAAA";
+    await expect(provider().generateJson("s", "u", SCHEMA, { images: [image] })).resolves.toEqual({
+      ok: true,
+    });
+    const [body] = create.mock.calls.at(-1)!;
+    expect(body.messages[1]).toEqual({
+      role: "user",
+      content: [
+        { type: "text", text: "u" },
+        { type: "image_url", image_url: { url: image } },
+      ],
+    });
+  });
+
   it("parses the JSON reply, also inside one code fence", async () => {
     create.mockResolvedValueOnce(completion('  {"title":"x"}  '));
     create.mockResolvedValueOnce(completion('```json\n{"title":"y"}\n```'));

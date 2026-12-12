@@ -1,3 +1,4 @@
+import { EXPENSE_CATEGORY_PRESETS } from "@/modules/expenses/domain/receipt-scan";
 import { plural } from "@/shared/format/plural";
 import type { Locale } from "@/shared/i18n/locales";
 import { defineMessages, type Shape } from "@/shared/i18n/messages";
@@ -82,6 +83,14 @@ export const expenseMessages = defineMessages(
       saving: "Saving…",
       saveChanges: "Save changes",
       saveExpense: "Save expense",
+      scanReceipt: "Scan a receipt",
+      scanning: "Reading the receipt…",
+      scanHint: "The photo is sent to Google Gemini to read it. TripShare does not keep the photo.",
+      scanFilled: "Filled in from the receipt. Check every field before saving.",
+      scanNothing: "Nothing could be read from this receipt. Fill the fields in yourself.",
+      scanOtherCurrency: (amount: string) =>
+        `The receipt shows ${amount}. Enter the amount in the trip currency yourself.`,
+      scanPhotoUnsupported: "This photo could not be opened. Try a JPEG or PNG photo.",
     },
     categories: {
       food: "Food",
@@ -219,6 +228,14 @@ export const expenseMessages = defineMessages(
       saving: "Đang lưu…",
       saveChanges: "Lưu thay đổi",
       saveExpense: "Lưu khoản chi",
+      scanReceipt: "Quét hoá đơn",
+      scanning: "Đang đọc hoá đơn…",
+      scanHint: "Ảnh được gửi tới Google Gemini để đọc. TripShare không lưu ảnh.",
+      scanFilled: "Đã điền từ hoá đơn. Kiểm tra lại từng ô trước khi lưu.",
+      scanNothing: "Không đọc được gì từ hoá đơn này. Bạn hãy tự điền.",
+      scanOtherCurrency: (amount) =>
+        `Hoá đơn ghi ${amount}. Hãy tự nhập số tiền theo đơn vị của chuyến đi.`,
+      scanPhotoUnsupported: "Không mở được ảnh này. Thử ảnh JPEG hoặc PNG.",
     },
     categories: {
       food: "Ăn uống",
@@ -292,6 +309,9 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
   EXPENSE_NOT_FOUND: "Không tìm thấy khoản chi. Có thể khoản chi đã bị xóa.",
   NOT_RESOURCE_OWNER: "Chỉ người tạo khoản chi mới sửa hoặc xóa được.",
   FORBIDDEN: "Bạn không có quyền làm việc này.",
+  RECEIPT_IMAGE_INVALID: "Hãy dùng ảnh JPEG hoặc WebP chụp hoá đơn.",
+  RECEIPT_UNREADABLE: "Không đọc được hoá đơn. Thử chụp rõ hơn hoặc tự điền.",
+  AI_UNAVAILABLE: "Tính năng đọc hoá đơn đang tạm nghỉ. Thử lại sau.",
   TRIP_NOT_FOUND: "Không tìm thấy chuyến đi.",
   VIETQR_VND_ONLY: "Chỉ chuyến đi tính bằng VND mới chuyển khoản VietQR được.",
   TRANSFER_NOT_FOUND: "Bạn không còn nợ người này trong chuyến đi.",
@@ -317,7 +337,7 @@ const PRESET_KEYS = ["food", "stay", "transport", "activities", "shopping"] as c
 type PresetKey = (typeof PRESET_KEYS)[number];
 
 /** Stored category values the dialog offers as quick picks; these are never translated. */
-export const CATEGORY_PRESETS = ["Food", "Stay", "Transport", "Activities", "Shopping"];
+export const CATEGORY_PRESETS: readonly string[] = EXPENSE_CATEGORY_PRESETS;
 
 /** Tìm khóa của loại chi phí có sẵn. */
 function presetKey(category: string): PresetKey | undefined {
