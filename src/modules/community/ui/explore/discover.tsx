@@ -706,7 +706,8 @@ export function DiscoverCreatorCallout({
         <p className="mt-2 max-w-2xl text-secondary-foreground">{t.body}</p>
       </div>
       {/* Nút đi tới chuyến đi của tôi */}
-      <Button asChild size="lg">
+      {/* Dark: the blue fill is 1.78:1 against surface-raised; the ring is 4.1:1 (plan 40 K1.7). */}
+      <Button asChild size="lg" className="dark:ring-1 dark:ring-white/50">
         <Link href={tripsHref}>
           {t.action}
           <ArrowRight aria-hidden="true" />
