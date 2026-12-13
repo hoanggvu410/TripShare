@@ -35,6 +35,8 @@ export const RATE_LIMITS = {
     limit: 150,
     windowSeconds: 24 * 60 * 60,
   },
+  // Plan 40 K0.4: a wrong confirmation email is cheap to retry, the account cutover is not.
+  accountDelete: { name: "account-delete-user", limit: 5, windowSeconds: 60 * 60 },
   // Wave A (plan 30 A-D8): destination suggestions while typing, per signed-in user.
   destinationSuggest: { name: "destination-suggest-user", limit: 60, windowSeconds: 60 },
   // Wave B (plan 31 B-D6). Views: subject is the user id, or "ip:<address>" for guests.

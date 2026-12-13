@@ -17,6 +17,7 @@ import { encodePlanDocument } from "@/modules/collaboration/domain/yjs-document"
 import { createExpenseSchema } from "@/modules/expenses/domain/validation";
 import { createExpense, getExpenseDisplayNames } from "@/modules/expenses/server";
 import { deleteOwnAccount, getAccountDeletionPreview } from "@/modules/identity/server";
+import { getRoomOrNull } from "@/modules/collaboration/server/liveblocks";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 
@@ -227,12 +228,40 @@ describe("Account deletion", () => {
     expect(comment.deletedAt).toBeInstanceOf(Date);
   });
 
+  it("erases the name from copies of the person's plans and from their own plans", async () => {
+    const [linh, mai] = await Promise.all([person("Linh"), person("Mai")]);
+    const own = await publicPlan(linh);
+    const copy = await trip("Copy of Linh's plan", mai);
+    await prisma.trip.update({
+      where: { id: copy.id },
+      data: {
+        sourcePublicPlanId: own.id,
+        sourceAuthorId: linh.id,
+        sourceAuthorNameSnapshot: "Linh",
+      },
+    });
+
+    await deleteOwnAccount(linh.id, linh.email);
+
+    expect(await prisma.trip.findUniqueOrThrow({ where: { id: copy.id } })).toMatchObject({
+      sourcePublicPlanId: own.id,
+      sourceAuthorNameSnapshot: null,
+    });
+    expect(
+      (await prisma.publicPlan.findUniqueOrThrow({ where: { id: own.id } })).authorNameSnapshot,
+    ).toBe("[deleted]");
+  });
+
   it("refuses a wrong email, a cross-site request and a second deletion", async () => {
-    const linh = await person("Linh");
+    const [linh, mai] = await Promise.all([person("Linh"), person("Mai")]);
+    await trip("Shared", linh, [mai]);
+    vi.mocked(getRoomOrNull).mockClear();
 
     const mismatch = await callDelete(linh.id, "someone@example.com");
     expect(mismatch.status).toBe(422);
     expect((await mismatch.json()).error.code).toBe("CONFIRMATION_MISMATCH");
+    // Refused before the cutover looked at any room, so co-members stay connected.
+    expect(getRoomOrNull).not.toHaveBeenCalled();
     expect((await callDelete(linh.id, linh.email, "https://evil.example")).status).toBe(403);
     expect((await prisma.user.findUniqueOrThrow({ where: { id: linh.id } })).status).toBe(
       UserStatus.ACTIVE,

@@ -81,6 +81,36 @@ export async function getAccountDeletionPreview(userId: string): Promise<Account
   };
 }
 
+/** Kiểm tra tài khoản còn hoạt động và email gõ lại đúng trước khi xóa. */
+async function assertDeletable(
+  client: Prisma.TransactionClient | typeof prisma,
+  userId: string,
+  confirmEmail: string,
+): Promise<void> {
+  const user = await client.user.findUnique({
+    where: { id: userId },
+    select: { status: true, email: true },
+  });
+  if (!user)
+    throw new AppError({
+      code: "AUTH_REQUIRED",
+      message: "Authentication is required.",
+      status: 401,
+    });
+  if (user.status !== UserStatus.ACTIVE)
+    throw new AppError({
+      code: "ACCOUNT_DISABLED",
+      message: "This account is not active.",
+      status: 403,
+    });
+  if (normalizeEmail(confirmEmail) !== normalizeEmail(user.email))
+    throw new AppError({
+      code: "CONFIRMATION_MISMATCH",
+      message: "Type the email address of this account to confirm.",
+      status: 422,
+    });
+}
+
 /**
  * Deletes the caller's own account. The User row stays (expenses, payments, places and photos of
  * other members point at it) but becomes DELETED with every personal field cleared: name, email,
@@ -96,29 +126,11 @@ export async function deleteOwnAccount(
   const photoKeys: string[] = [];
   const publicPlanIds = new Set<string>();
 
+  // Checked before the cutover touches any room (a wrong email must not disconnect co-members),
+  // then again under the User lock in case a second deletion raced this one.
+  await assertDeletable(prisma, userId, confirmEmail);
   await withAccountPermissionCutover(userId, async (transaction) => {
-    const user = await transaction.user.findUnique({
-      where: { id: userId },
-      select: { status: true, email: true },
-    });
-    if (!user)
-      throw new AppError({
-        code: "AUTH_REQUIRED",
-        message: "Authentication is required.",
-        status: 401,
-      });
-    if (user.status !== UserStatus.ACTIVE)
-      throw new AppError({
-        code: "ACCOUNT_DISABLED",
-        message: "This account is not active.",
-        status: 403,
-      });
-    if (normalizeEmail(confirmEmail) !== normalizeEmail(user.email))
-      throw new AppError({
-        code: "CONFIRMATION_MISMATCH",
-        message: "Type the email address of this account to confirm.",
-        status: 422,
-      });
+    await assertDeletable(transaction, userId, confirmEmail);
 
     const deletedTripIds: string[] = [];
     for (const step of await planTrips(transaction, userId)) {
@@ -190,6 +202,17 @@ export async function deleteOwnAccount(
       WHERE "id" IN (SELECT "publicPlanId" FROM "PublicPlanLike" WHERE "userId" = ${userId})
     `;
     await transaction.publicPlanLike.deleteMany({ where: { userId } });
+
+    // Name snapshots: the attribution on trips copied from this person's plans disappears (the
+    // copy stays), and their unpublished plans no longer store the name.
+    await transaction.trip.updateMany({
+      where: { sourceAuthorId: userId },
+      data: { sourceAuthorNameSnapshot: null },
+    });
+    await transaction.publicPlan.updateMany({
+      where: { authorId: userId },
+      data: { authorNameSnapshot: "[deleted]" },
+    });
 
     await transaction.authToken.deleteMany({ where: { userId } });
     await transaction.account.deleteMany({ where: { userId } });
