@@ -332,9 +332,7 @@ describe("planning UI in Vietnamese (plan 39 §4.4)", () => {
     ).toBeVisible();
   });
 
-  // react-leaflet's MapContainer does not put `aria-label` on its element (pre-existing, both
-  // locales), so only the visible route note is checked here.
-  it("translates the map's route note", () => {
+  it("names the map region and translates its route note", () => {
     const { container } = inVietnamese(
       <PlaceMap
         places={[place("p1", "Chùa Cầu", 15.8771, 108.3261), place("p2", "Hội An", 15.88, 108.33)]}
@@ -346,6 +344,7 @@ describe("planning UI in Vietnamese (plan 39 §4.4)", () => {
       screen.getByText("Đường nối cho biết thứ tự điểm dừng, không phải lộ trình."),
     ).toBeVisible();
     expect(container.textContent).not.toMatch(/Lines show|Map tiles/);
+    expect(screen.getByRole("region", { name: "Bản đồ địa điểm của chuyến đi" })).toBeVisible();
   });
 
   it("translates ItineraryItem through its locale prop", () => {

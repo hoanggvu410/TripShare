@@ -83,3 +83,10 @@ export const MAP_THEME_STYLES = [
   '.tripshare-map[data-map-theme="dark"] .leaflet-control-attribution a { color: #c8dcff; text-decoration: underline; text-underline-offset: 2px; }',
   '.tripshare-map[data-map-theme="dark"] .leaflet-control-attribution a:focus-visible { outline: 2px solid #ffad86; outline-offset: 2px; border-radius: 2px; }',
 ].join(" ");
+
+/** Đặt tên cho khung bản đồ Leaflet để trình đọc màn hình đọc được. */
+export function nameMapContainer(container: HTMLElement | undefined, label: string): void {
+  if (!container) return;
+  container.setAttribute("role", "region");
+  container.setAttribute("aria-label", label);
+}

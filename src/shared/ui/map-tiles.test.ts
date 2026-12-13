@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { MAP_THEME_STYLES, mapTileLayerOptions, resolveMapTheme } from "@/shared/ui/map-tiles";
+import {
+  MAP_THEME_STYLES,
+  mapTileLayerOptions,
+  nameMapContainer,
+  resolveMapTheme,
+} from "@/shared/ui/map-tiles";
 
 function attributionLinks(html: string) {
   const element = document.createElement("div");
@@ -64,5 +69,18 @@ describe("resolveMapTheme", () => {
     expect(resolveMapTheme("light")).toBe("light");
     expect(resolveMapTheme(null)).toBe("light");
     expect(resolveMapTheme("unexpected")).toBe("light");
+  });
+});
+
+describe("nameMapContainer", () => {
+  it("gives the map container a region role and a name", () => {
+    const container = document.createElement("div");
+    nameMapContainer(container, "Trip places map");
+    expect(container).toHaveAttribute("role", "region");
+    expect(container).toHaveAttribute("aria-label", "Trip places map");
+  });
+
+  it("does nothing before the map exists", () => {
+    expect(() => nameMapContainer(undefined, "Map")).not.toThrow();
   });
 });

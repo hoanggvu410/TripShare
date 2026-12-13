@@ -7,7 +7,12 @@ import { MapContainer, Marker, TileLayer, Tooltip } from "react-leaflet";
 import type { PublicPlanSnapshotPlaceV1 } from "@/modules/community/domain/dto";
 import { detailMessages } from "@/modules/community/ui/detail/messages";
 import { useMessages } from "@/shared/i18n/locale-provider";
-import { MAP_THEME_STYLES, mapTileLayerOptions, useMapTheme } from "@/shared/ui/map-tiles";
+import {
+  MAP_THEME_STYLES,
+  mapTileLayerOptions,
+  nameMapContainer,
+  useMapTheme,
+} from "@/shared/ui/map-tiles";
 
 export interface PublicPlanLeafletMapProps {
   places: PublicPlanSnapshotPlaceV1[];
@@ -47,7 +52,7 @@ export default function PublicPlanLeafletMap({ places }: PublicPlanLeafletMapPro
       <style>{MAP_THEME_STYLES}</style>
       <MapContainer
         // MapContainer treats unknown props as map options, so name the focusable container here.
-        ref={(map) => map?.getContainer().setAttribute("aria-label", t.label)}
+        ref={(map) => nameMapContainer(map?.getContainer(), t.label)}
         bounds={bounds}
         boundsOptions={{ padding: [36, 36], maxZoom: 15 }}
         className="h-full w-full"

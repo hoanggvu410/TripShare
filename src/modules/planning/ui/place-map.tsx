@@ -15,7 +15,12 @@ import {
 import type { PlaceDto } from "@/modules/planning/domain/dto";
 import { planningMessages } from "@/modules/planning/ui/messages";
 import { useMessages } from "@/shared/i18n/locale-provider";
-import { MAP_THEME_STYLES, mapTileLayerOptions, useMapTheme } from "@/shared/ui/map-tiles";
+import {
+  MAP_THEME_STYLES,
+  mapTileLayerOptions,
+  nameMapContainer,
+  useMapTheme,
+} from "@/shared/ui/map-tiles";
 
 const DEFAULT_CENTER: LatLngExpression = [16.0544, 108.2022];
 
@@ -170,7 +175,8 @@ export default function PlaceMap({
         zoom={places.length ? 12 : 5}
         className="h-full w-full"
         scrollWheelZoom
-        aria-label={t.label}
+        // MapContainer treats unknown props as map options, so name the DOM container directly.
+        ref={(map) => nameMapContainer(map?.getContainer(), t.label)}
       >
         <TileLayer
           url={tiles.url}
