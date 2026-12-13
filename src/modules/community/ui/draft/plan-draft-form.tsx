@@ -580,7 +580,7 @@ export function PlanDraftForm({
         >
           <div className="min-w-0 p-5 sm:p-6">
             <p className="text-[0.8125rem] text-muted-foreground">{t.to}</p>
-            <p className="wrap-break-word font-condensed text-[2.75rem] font-extrabold leading-[0.95]">
+            <p className="wrap-break-word font-condensed text-[length:clamp(1.75rem,8.5vw,2.75rem)] font-extrabold leading-[0.95]">
               {destination.trim() || t.somewhere}
             </p>
             <p className="mt-3.5 text-sm text-secondary-foreground">
