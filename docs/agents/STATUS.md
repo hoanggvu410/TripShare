@@ -25,7 +25,7 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 
 ## Right now
 
-1. No plan is open. Nothing waits on a migration. In `D:/tripshare` run `corepack pnpm db:generate` once `test-code` takes in `main` (the client there lacks `TripChecklistItem`).
+1. **Plan 40 (Wave K, `docs/plans/40-wave-k-backlog-plan.md`) is DRAFT: the user must decide K-D1…K-D8 (§2) before work starts.** Nothing waits on a migration. In `D:/tripshare` run `corepack pnpm db:generate` once `test-code` takes in `main` (the client there lacks `TripChecklistItem`).
 2. Not verified for `1019326`: GitHub Actions result and whether production serves it (no `gh` CLI on this machine); a VietQR scan with a real banking app; the UI rendered in a browser (invite QR and VietQR were checked by tests only).
 3. Like bug (2026-12-13): production like/unlike worked (PUT/DELETE 200, kept after reload, test account restored to Liked 17). Local cause: the E2E reloaded ~200 ms after an unawaited `PUT`, cancelling it when slow. Fix: `keepalive: true` on the like fetch + the spec waits for the `PUT` 200; `engagement-flow` PASS 30.1 s.
 4. Not done in Waves I–J: independent verifier V1, signed-in production smoke (incl. Vietnamese), a real phone.
