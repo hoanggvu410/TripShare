@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: bac2537 -->
-Generated 2026-12-13 from `wave-k/k2` @ `bac2537` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 40cf394 -->
+Generated 2026-12-13 from `wave-k/k3` @ `40cf394` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -20,10 +20,10 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * liveblocks, * permission-cutover-service, * realtime-lock, * realtime-service
 
 ### identity
-- domain/: account-deletion: 1 types | bank-account: VIETQR_BANKS, findVietQrBank, toAccountHolderName, bankAccountSchema | constants: AUTH_TOKEN_BYTES, EMAIL_VERIFICATION_TTL_MS, PASSWORD_RESET_TTL_MS, AUTH_TOKEN_ISSUE_COOLDOWN_MS, JWT_MAX_AGE_SECONDS, +1 | redirect: getSafeAuthRedirect | validation: registerSchema, emailOnlySchema, resendVerificationSchema, tokenOnlySchema, resetPasswordSchema, +3
-- server/: account-deletion-service: getAccountDeletionPreview, deleteOwnAccount | adapter: tripShareAdapter | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | bank-account-service: toBankAccountDto, getOwnBankAccount, saveOwnBankAccount | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | password: hashPassword, verifyPassword, performDummyPasswordVerification | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken
-- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, bank-account-form, delete-account, email-verified-signal, messages, notifications, viewer}
-- server.ts: * account-deletion-service, * adapter, * auth-service, * bank-account-service, * email-service, * password, * token
+- domain/: account-deletion: 1 types | bank-account: VIETQR_BANKS, findVietQrBank, toAccountHolderName, bankAccountSchema | constants: AUTH_TOKEN_BYTES, EMAIL_VERIFICATION_TTL_MS, PASSWORD_RESET_TTL_MS, AUTH_TOKEN_ISSUE_COOLDOWN_MS, JWT_MAX_AGE_SECONDS, +1 | notification: NOTIFICATION_TYPES, NOTIFICATION_SNIPPET_MAX, NOTIFICATION_PAGE_SIZE, NOTIFICATION_RETENTION_DAYS, notificationSnippet, +3 | redirect: getSafeAuthRedirect | validation: registerSchema, emailOnlySchema, resendVerificationSchema, tokenOnlySchema, resetPasswordSchema, +3
+- server/: account-deletion-service: getAccountDeletionPreview, deleteOwnAccount | adapter: tripShareAdapter | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | bank-account-service: toBankAccountDto, getOwnBankAccount, saveOwnBankAccount | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | notification-service: notify, countUnreadNotifications, listNotifications, markNotificationsRead | password: hashPassword, verifyPassword, performDummyPasswordVerification | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken
+- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, bank-account-form, delete-account, email-verified-signal, messages, notification-bell, notification-messages, notification-text, notifications, viewer}
+- server.ts: * account-deletion-service, * adapter, * auth-service, * bank-account-service, * email-service, * notification-service, * password, * token
 - session.ts: * current-user, * request-auth
 
 ### trips
@@ -79,6 +79,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - GET /api/v1/dev-photos/[...key]
 - POST /api/v1/invites/accept → acceptTripInvite
 - POST /api/v1/liveblocks/webhook → syncItineraryHint
+- POST /api/v1/notifications/read → markNotificationsRead
+- GET /api/v1/notifications → listNotifications
+- GET /api/v1/notifications/unread-count → countUnreadNotifications
 - POST /api/v1/plan-drafts → generatePlanDraft, getAiProvider, streamPlanDraft
 - POST /api/v1/plan-drafts/trips → createTripFromDraft
 - PUT/DELETE /api/v1/profile/bank-account → saveOwnBankAccount
@@ -128,13 +131,13 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 /[lang]/(auth)/forgot-password · /[lang]/(auth)/login · /[lang]/(auth)/register · /[lang]/(auth)/reset-password · /[lang]/(auth)/verify-email · /[lang]/(landing)/@modal/(.)login · /[lang]/(landing)/@modal/(.)register · /[lang]/(landing) · /[lang]/discover · /[lang]/invites/accept · /[lang]/plans/[publicPlanId] · /[lang]/profile · /[lang]/trips/[tripId]/(overview) · /[lang]/trips/[tripId]/expenses · /[lang]/trips/[tripId]/members · /[lang]/trips/[tripId]/plan · /[lang]/trips/new/draft · /[lang]/trips/new · /[lang]/trips · /[lang]/ui-kit
 
 ## Database (prisma/)
-- Models (22): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem, PlaceVote
-- Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier
-- Migrations: 16, latest `20261214000000_place_vote`
+- Models (23): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem, PlaceVote, Notification
+- Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier, NotificationType
+- Migrations: 17, latest `20261215000000_notification`
 
 ## Tests
-- unit: 195 files colocated next to the code (`*.test.ts(x)`)
-- integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
+- unit: 200 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, notification, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
 
@@ -184,4 +187,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 37-wave-h-member-lifecycle-plan (23 KB)
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
-- 40-wave-k-backlog-plan (25 KB)
+- 40-wave-k-backlog-plan (28 KB)

@@ -12,7 +12,7 @@
 - User đã chốt **K-D1 → K-D8** theo khuyến nghị ngày 2026-12-13 (mục 2).
 - Thứ tự: K0 → K1 → K2 → K3 → K4; K5 chen vào lúc rảnh. K2 và K3 cần migration: user chạy `migrate deploy` trên production **trước** push tương ứng.
 - Ước lượng (ước tính): K0 0,5 ngày · K1 1,5 ngày · K2 1,5 ngày · K3 3 ngày · K4 2 ngày · K5 2 ngày. Tổng khoảng **10,5 ngày** làm tuần tự.
-- Trạng thái: **FROZEN 2026-12-13: user duyệt cả K-D1…K-D8 theo khuyến nghị.** K0.4 + K1 xong (mục 7, `b1995d1`..`811339b`); tiếp theo K0.2 rồi K2. `main` @ `cd16606` khi lập plan.
+- Trạng thái: **FROZEN 2026-12-13: user duyệt cả K-D1…K-D8 theo khuyến nghị.** K0.4 + K1 live (`b1995d1`..`811339b`); K2 live (`c6df68f`, 2026-12-13); K3 xong trên `wave-k/k3` (`40cf394`), **chờ user chạy migration `20261215000000_notification` trên production rồi mới push**. Tiếp theo: K0.2, K4. `main` @ `cd16606` khi lập plan.
 
 - Task family: WK. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `cd16606`), **[Đã xác minh trong docs]**, **[Khuyến nghị]**, **[Cần duyệt]**.
 
@@ -199,7 +199,7 @@ Photon tự host · LocationIQ cho `searchPlaces` · tên địa điểm nước
 - Production sau push `9400b3b..bec128c`: `/plans/does-not-exist-123` → **404**; một plan công khai thật → 200, lần đầu `MISS` rồi `HIT`; class viền mới có trong HTML `/discover`.
 - **Còn mở K0/K1:** K0.1 GitHub Actions, K0.3 hóa đơn thật, K0.5 điện thoại (user); K0.2 smoke production có đăng nhập (chưa làm); viền avatar/nút trợ lý 1,6:1 và chip (cần đăng nhập để đo, chưa làm).
 
-### K2 bình chọn địa điểm (2026-12-13, nhánh `wave-k/k2`, **chưa push: chờ migration production**)
+### K2 bình chọn địa điểm (2026-12-13, nhánh `wave-k/k2`; user chạy migration production, push `bec128c..c6df68f`, production trả 401 cho route mới khi chưa đăng nhập)
 
 | Phần | Kết quả | Commit |
 | --- | --- | --- |
@@ -210,3 +210,17 @@ Photon tự host · LocationIQ cho `searchPlaces` · tên địa điểm nước
 
 - Cổng trên `bac2537`: typecheck, lint, format PASS; client boundary 92 file 0 rò rỉ; unit 161 file / 1439 PASS; integration 295/296 (1 lỗi `realtime-auth` hết giờ 31 s, chạy riêng 10/10, chính là K5.2); build PASS. Test mới: domain 3, integration `place-vote` 3 + `account-deletion` 1, component 2.
 - Lệch so với §4.2: chưa sắp theo phiếu trong `saved-place-picker.tsx` (sẽ phải truyền phiếu vào vùng realtime); chưa có avatar người bầu (workspace không có danh sách thành viên). Chưa xem giao diện trong trình duyệt (cần đăng nhập và DB).
+
+### K3 thông báo trong ứng dụng (2026-12-14, nhánh `wave-k/k3`, **chưa push: chờ migration production**)
+
+| Phần | Kết quả | Commit |
+| --- | --- | --- |
+| Schema | Enum `NotificationType` (6 loại K-D5), bảng `Notification` (index `userId+createdAt desc`, `userId+readAt`, `tripId`, `actorId`); trip Cascade, actor SetNull, người nhận **Cascade** (lệch §4.3: user không bao giờ bị xóa cứng ở production, còn test dọn DB bằng `user.deleteMany`); CHECK `data` ≤ 1024 byte. Migration `20261215000000_notification` (đã áp vào DB test) | `40cf394` |
+| Service | `identity/server/notification-service.ts`: `notify(tx, inputs)` trong transaction của sự kiện, bỏ người tự làm và tài khoản không ACTIVE, dọn thông báo đã đọc > 90 ngày của người nhận; `listNotifications` (20/trang, con trỏ), `countUnreadNotifications`, `markNotificationsRead`. Thông báo của chuyến đi chỉ hiện khi người đọc còn là thành viên. Tên chuyến đi và người làm đọc lúc xem (đổi tên, xóa tài khoản đều đúng) | `40cf394` |
+| Nơi phát | vào chuyến đi bằng link mời → chủ; khoản chi mới → người có phần > 0 trừ người tạo; đánh dấu đã trả → **bên còn lại** (người trả hoặc người nhận, `by`); giao việc checklist (tạo hoặc đổi người) → người được giao; xóa tài khoản chuyển quyền → chủ mới; bình luận plan công khai → tác giả. Xóa tài khoản xóa thông báo của người đó | `40cf394` |
+| API | `GET /api/v1/notifications?cursor=`, `GET /api/v1/notifications/unread-count`, `POST /api/v1/notifications/read` (`{ids}` hoặc `{all:true}`, cùng nguồn, 60/phút); `no-store` | `40cf394` |
+| Giao diện | `identity/ui/notification-bell.tsx` trong navbar khi đã đăng nhập (cả trang tĩnh sau hydrate): chuông + số (99+), hộp thoại danh sách, chấm và chữ ẩn "Unread", bấm thì đánh dấu đã đọc và mở trang, "Mark all as read", "Show more". Chữ dựng ở trình duyệt theo en/vi. Bản máy tính và điện thoại dùng chung một store: **1 request `unread-count` mỗi lần tải trang**, thêm 1 khi quay lại tab, 1 khi mở chuông (K-D7) | `40cf394` |
+
+- Cổng trên `40cf394` (chạy trong `delete-account`): typecheck, lint, format PASS; client boundary 93 file 0 rò rỉ; import động 1/1; unit 165 file / 1455 PASS; integration 304/306 (`plan` "PLACE_IN_USE" lỗi kết nối mạng tới Liveblocks, `realtime-auth` hết giờ; chạy lại riêng 2 file 24/24); build PASS (2 cảnh báo cũ `photo-storage`). Test mới: domain 4, chữ en/vi 3, chuông 6, route 3, integration `notification` 9 + `account-deletion` 1.
+- Chưa làm: xem chuông trong trình duyệt khi đã đăng nhập; đo số request trên production (K-D7, §6).
+
