@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 5fb13b4 -->
-Generated 2026-12-12 from `HEAD` @ `5fb13b4` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 811339b -->
+Generated 2026-12-13 from `wave-k/k1` @ `811339b` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -22,7 +22,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ### identity
 - domain/: account-deletion: 1 types | bank-account: VIETQR_BANKS, findVietQrBank, toAccountHolderName, bankAccountSchema | constants: AUTH_TOKEN_BYTES, EMAIL_VERIFICATION_TTL_MS, PASSWORD_RESET_TTL_MS, AUTH_TOKEN_ISSUE_COOLDOWN_MS, JWT_MAX_AGE_SECONDS, +1 | redirect: getSafeAuthRedirect | validation: registerSchema, emailOnlySchema, resendVerificationSchema, tokenOnlySchema, resetPasswordSchema, +3
 - server/: account-deletion-service: getAccountDeletionPreview, deleteOwnAccount | adapter: tripShareAdapter | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | bank-account-service: toBankAccountDto, getOwnBankAccount, saveOwnBankAccount | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | password: hashPassword, verifyPassword, performDummyPasswordVerification | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken
-- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, bank-account-form, delete-account, messages, notifications, viewer}
+- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, bank-account-form, delete-account, email-verified-signal, messages, notifications, viewer}
 - server.ts: * account-deletion-service, * adapter, * auth-service, * bank-account-service, * email-service, * password, * token
 - session.ts: * current-user, * request-auth
 
@@ -60,10 +60,10 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - http/: errors: AppError, serializeHttpError | log: logUnexpectedError | origin: isAllowedMutationOrigin | rate-limit: RATE_LIMITS, rateLimitingEnabled, clientIp, rateLimitKey, consumeRateLimit, +2 | route: DEFAULT_MAX_JSON_BODY_BYTES, readLimitedBytes, parseJsonBody, errorResponse
 - i18n/: format: formatDate, formatDateRange, formatTimestamp, formatAmount, formatMoney, +2 | locale-cookie: writeLocaleCookie, reloadPage | locale-provider: LocaleProvider, useLocale, useMessages | locales: LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, INTL_LOCALE, +6 | messages: defineMessages
 - layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar, StaticPageNavbar | locale-select: LocaleSelect | messages: layoutMessages | page-container: PageContainer
-- money/: format-money: formatAmount, currencyLabel, formatMoney, currencyFractionDigits
+- money/: format-money: formatAmount, currencyLabel, formatMoney, currencyFractionDigits, compactVietnameseNumber
 - observability/: sentry-options: stripQuery, scrubEvent, sentryOptions
 - storage/: photo-storage: resolvePhotoStorageDriver, PhotoStorageError, LOCAL_PHOTO_URL_PREFIX, readLocalPhoto, isLocalPhotoStorage, +3
-- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES | messages: uiMessages | photo-stack: PhotoStack | qr-code: encodeQr, qrPath, downloadQrPng, QrCode | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
+- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES, nameMapContainer | messages: uiMessages | photo-stack: PhotoStack | qr-code: encodeQr, qrPath, downloadQrPng, QrCode | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
 - utils: cn, getInitials
 
 ## API routes (src/app/api, `METHOD path → imported module services`)
@@ -131,7 +131,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 15, latest `20261213000000_trip_checklist`
 
 ## Tests
-- unit: 192 files colocated next to the code (`*.test.ts(x)`)
+- unit: 193 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
@@ -182,3 +182,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 37-wave-h-member-lifecycle-plan (23 KB)
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
+- 40-wave-k-backlog-plan (23 KB)

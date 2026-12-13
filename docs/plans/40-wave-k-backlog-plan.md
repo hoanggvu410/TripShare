@@ -12,7 +12,7 @@
 - User đã chốt **K-D1 → K-D8** theo khuyến nghị ngày 2026-12-13 (mục 2).
 - Thứ tự: K0 → K1 → K2 → K3 → K4; K5 chen vào lúc rảnh. K2 và K3 cần migration: user chạy `migrate deploy` trên production **trước** push tương ứng.
 - Ước lượng (ước tính): K0 0,5 ngày · K1 1,5 ngày · K2 1,5 ngày · K3 3 ngày · K4 2 ngày · K5 2 ngày. Tổng khoảng **10,5 ngày** làm tuần tự.
-- Trạng thái: **FROZEN 2026-12-13: user duyệt cả K-D1…K-D8 theo khuyến nghị.** Bắt đầu từ K0 và K1. `main` @ `cd16606` khi lập plan.
+- Trạng thái: **FROZEN 2026-12-13: user duyệt cả K-D1…K-D8 theo khuyến nghị.** K0.4 + K1 xong (mục 7, `b1995d1`..`811339b`); tiếp theo K0.2 rồi K2. `main` @ `cd16606` khi lập plan.
 
 - Task family: WK. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `cd16606`), **[Đã xác minh trong docs]**, **[Khuyến nghị]**, **[Cần duyệt]**.
 
@@ -181,4 +181,19 @@ Photon tự host · LocationIQ cho `searchPlaces` · tên địa điểm nước
 
 ## 7. Kết quả
 
-Chưa bắt đầu.
+### K0.4 + K1 (2026-12-13, nhánh `wave-k/k1`)
+
+| Việc | Kết quả | Bằng chứng |
+| --- | --- | --- |
+| K0.4 verifier V1 (`244e767^..cd16606`) | FAIL: 0 blocker, 2 major, 2 minor; đã sửa cả 4 | Major 1: sai email vẫn chạy cutover phòng Liveblocks và không có giới hạn → kiểm trước cutover + `accountDelete` 5/giờ (`98028b4`). Major 2: tên người xóa còn trong `sourceAuthorNameSnapshot` / `authorNameSnapshot` → xóa cả ba trường nguồn gốc (ràng buộc `Trip_source_lineage_check`), plan lưu `[deleted]` (`98028b4`, `bdf56e7`). Minor 3: hạn mức AI chung bị trừ trước khi kiểm thành viên/ảnh → `beforeAiCall` (`9fbcdc5`). Minor 4: thiếu comment tiếng Việt (`9fbcdc5`) |
+| Thêm, ngoài plan | Nút "View original" có `bg-red-500` lạc từ `801444b` → trả lại class cũ | `fe387c8` |
+| K1.1 tab chờ xác minh | `BroadcastChannel` + sự kiện `storage`; link "Verified on another device?"; không có API hỏi trạng thái | `b1995d1` |
+| K1.2 soft 404 | Bỏ `loading.tsx` (K-D1). Dev server: `/plans/does-not-exist-123` → **404**. Build: trang vẫn ● (ISR) | `721fd69` |
+| K1.3 tên bản đồ | `aria-label` trên `MapContainer` không tới DOM (react-leaflet coi là option) → `nameMapContainer` đặt `role=region` + nhãn cho cả hai bản đồ | `9ae4b82` |
+| K1.4 tiền rút gọn vi | "1,2 triệu ₫", "850 nghìn", "3,5 tỷ" (K-D2), có NBSP | `a3b10d7` |
+| K1.5 câu hỏi gợi ý | Không cần sửa: `assistantMessages` đã có bộ en và vi riêng | đọc `community/ui/assistant/messages.ts` |
+| K1.6 vé 390 px | Đo: "Somewhere" 203 px ở 2,75rem trong cột 174 px → ngắt giữa từ. Sau `clamp(1.75rem,8.5vw,2.75rem)`: không ngắt ở 360/390/640 px, en và vi | `029fb5d` |
+| K1.7 tương phản | "Go to your trips": chữ 6,88:1 sáng / 6,28:1 tối; nền nút so với khối 5,43:1 sáng nhưng **1,78:1 tối** → viền trắng 50% chỉ ở chế độ tối (4,1:1), đo lại thấy đúng | `66158d0`, `811339b` |
+
+- Cổng trên `811339b` (worktree `delete-account`, detached): typecheck, lint, format:check PASS; client boundary 90 file 0 rò rỉ; import ngược 1/1; unit 160 file / 1434 PASS; integration 25 file / 292 PASS; build PASS (2 cảnh báo photo-storage cũ).
+- **Còn mở K0/K1:** K0.1 GitHub Actions, K0.3 hóa đơn thật, K0.5 điện thoại (user); K0.2 smoke production có đăng nhập (chưa làm); đo 404 trên production sau deploy; viền avatar/nút trợ lý 1,6:1 và chip (cần đăng nhập để đo, chưa làm).
