@@ -12,7 +12,10 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { placeVoteSummary, sortPlacesByVotes } from "@/modules/planning/domain/place-vote";
 import { PlaceMapLoader } from "@/modules/planning/ui/place-map-loader";
+import { PlaceVoteButton } from "@/modules/planning/ui/place-vote-button";
+import { usePlaceVotes } from "@/modules/planning/ui/use-place-votes";
 import { PlaceSearch } from "@/modules/planning/ui/place-search";
 import { RealtimePlanBoundary } from "@/modules/planning/ui/realtime-plan-boundary";
 import type { PendingPlaceAddition } from "@/modules/planning/ui/collaborative-plan-workspace";
@@ -169,6 +172,16 @@ export function PlanPlaceWorkspace({
   const [pendingAddition, setPendingAddition] = useState<PendingPlaceAddition | null>(null);
   /** Xóa yêu cầu thêm điểm đã xử lý xong. */
   const onPendingAdditionHandled = useCallback(() => setPendingAddition(null), []);
+  // Plan 40 K2: likes on saved places and an optional "most liked first" order.
+  const [sortByLikes, setSortByLikes] = useState(false);
+  const [voteError, setVoteError] = useState<string>();
+  /** Báo lỗi khi không lưu được lượt thích. */
+  const onVoteError = useCallback(() => setVoteError(t.voteFailed), [t.voteFailed]);
+  const { votes, toggle: toggleVote } = usePlaceVotes(tripId, currentUserId, onVoteError);
+  const shownPlaces = useMemo(
+    () => (sortByLikes ? sortPlacesByVotes(places, votes) : places),
+    [places, sortByLikes, votes],
+  );
 
   const selected = places.find((place) => place.id === selectedId);
   const canWrite = access.currentUserRole === "OWNER" || access.planMode === "EDIT";
@@ -469,10 +482,31 @@ export function PlanPlaceWorkspace({
                   {t.placesCount(places.length)}
                 </span>
               </div>
+              {places.length > 1 ? (
+                /* Nút sắp theo lượt thích */
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="mt-2"
+                  aria-pressed={sortByLikes}
+                  onClick={() => setSortByLikes((value) => !value)}
+                >
+                  {t.sortByLikes}
+                </Button>
+              ) : null}
+              {voteError ? (
+                <p
+                  role="status"
+                  className="mt-2 rounded-control bg-coral-soft px-3 py-2 text-sm text-foreground"
+                >
+                  {voteError}
+                </p>
+              ) : null}
               {places.length ? (
                 <ul className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
-                  {places.map((place, index) => (
-                    <li key={place.id}>
+                  {shownPlaces.map((place) => (
+                    <li key={place.id} className="flex items-stretch gap-1.5">
                       {/* Nút mở chi tiết địa điểm */}
                       <button
                         type="button"
@@ -484,8 +518,9 @@ export function PlanPlaceWorkspace({
                             : "bg-surface-muted hover:shadow-[inset_0_0_0_1px_var(--border-strong)]",
                         )}
                       >
+                        {/* The number matches the map marker, so it keeps the order added. */}
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground font-condensed text-sm font-extrabold text-background">
-                          {index + 1}
+                          {places.indexOf(place) + 1}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-bold">{place.name}</span>
@@ -494,6 +529,16 @@ export function PlanPlaceWorkspace({
                           </span>
                         </span>
                       </button>
+                      <PlaceVoteButton
+                        placeName={place.name}
+                        count={placeVoteSummary(votes, place.id).count}
+                        mine={placeVoteSummary(votes, place.id).mine}
+                        labels={{ like: t.likePlace, likes: t.likesCount }}
+                        onToggle={(vote) => {
+                          setVoteError(undefined);
+                          void toggleVote(place.id, vote);
+                        }}
+                      />
                     </li>
                   ))}
                 </ul>

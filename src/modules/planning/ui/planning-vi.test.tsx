@@ -267,7 +267,7 @@ describe("planning UI in Vietnamese (plan 39 §4.4)", () => {
     );
     await user.click(
       within(screen.getByRole("region", { name: "Địa điểm đã lưu" })).getByRole("button", {
-        name: /Hồ Hoàn Kiếm/,
+        name: /^1\s*Hồ Hoàn Kiếm/,
       }),
     );
     const sheet = screen.getByRole("dialog", { name: "Hồ Hoàn Kiếm" });

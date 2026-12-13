@@ -355,7 +355,7 @@ describe("PlanPlaceWorkspace place search", () => {
 
     await user.click(
       within(screen.getByRole("region", { name: "Saved places" })).getByRole("button", {
-        name: /Chùa Cầu/,
+        name: /^1\s*Chùa Cầu/,
       }),
     );
     const dialog = await screen.findByRole("dialog");
