@@ -262,6 +262,45 @@ describe("auth forms", () => {
     expect(replace).toHaveBeenCalledWith("/login?verified=1&callbackUrl=%2Ftrips%2Fkyoto");
   });
 
+  it("announces a confirmed email so a waiting tab can move on", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockImplementation(() => jsonResponse({ message: "Verified." }));
+    window.localStorage.clear();
+    render(<VerifyEmailForm token={"a".repeat(43)} redirectTo="/trips" />);
+
+    await user.click(screen.getByRole("button", { name: "Confirm email" }));
+
+    await waitFor(() =>
+      expect(window.localStorage.getItem("tripshare-email-verified-at")).not.toBeNull(),
+    );
+  });
+
+  it("turns the waiting tab into a sign-in step when another tab verifies", async () => {
+    render(<VerifyEmailForm redirectTo="/trips/kyoto" initialCooldown />);
+    expect(screen.getByRole("button", { name: /Resend in/ })).toBeDisabled();
+
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "tripshare-email-verified-at", newValue: "1" }),
+    );
+
+    expect(await screen.findByText("Email verified. Sign in to continue.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login?verified=1&callbackUrl=%2Ftrips%2Fkyoto",
+    );
+    expect(screen.queryByRole("button", { name: /Resend/ })).not.toBeInTheDocument();
+  });
+
+  it("ignores unrelated storage changes and offers a sign-in link for another device", () => {
+    render(<VerifyEmailForm redirectTo="/trips" />);
+    window.dispatchEvent(new StorageEvent("storage", { key: "other", newValue: "1" }));
+
+    expect(screen.getByText("Check your email")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Verified on another device? Sign in" }),
+    ).toHaveAttribute("href", "/login?verified=1&callbackUrl=%2Ftrips");
+  });
+
   it("lays both forms out one field per row; Forgot password? shares the Password label line", () => {
     const { unmount } = render(<LoginForm redirectTo="/trips" googleEnabled />);
     const forgot = screen.getByRole("link", { name: "Forgot password?" });

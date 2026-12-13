@@ -77,6 +77,8 @@ export const identityMessages = defineMessages(
       deliveryWarning:
         "Your account was created, but the first email could not be delivered. You can resend when the timer ends.",
       resendIn: (seconds: number) => `Resend in ${seconds}s`,
+      signIn: "Sign in",
+      verifiedOnAnotherDevice: "Verified on another device? Sign in",
     },
     forgot: {
       sent: "If an eligible account exists, a password reset email will be sent.",
@@ -274,6 +276,8 @@ export const identityMessages = defineMessages(
       deliveryWarning:
         "Đã tạo tài khoản, nhưng email đầu tiên chưa gửi được. Bạn có thể gửi lại khi hết thời gian chờ.",
       resendIn: (seconds) => `Gửi lại sau ${seconds} giây`,
+      signIn: "Đăng nhập",
+      verifiedOnAnotherDevice: "Đã xác minh trên máy khác? Đăng nhập",
     },
     forgot: {
       sent: "Nếu có tài khoản đủ điều kiện, email đặt lại mật khẩu sẽ được gửi đến bạn.",

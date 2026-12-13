@@ -25,6 +25,10 @@ import {
   setPendingAuthEmail,
 } from "@/modules/identity/ui/notifications";
 import { writeSignedInHint } from "@/modules/identity/ui/viewer";
+import {
+  announceEmailVerified,
+  onEmailVerified,
+} from "@/modules/identity/ui/email-verified-signal";
 
 interface ApiErrorBody {
   error?: { code?: string };
@@ -625,10 +629,18 @@ export function VerifyEmailForm({
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
   const [seconds, setSeconds] = useState(initialCooldown ? 60 : 0);
+  const [verifiedElsewhere, setVerifiedElsewhere] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setEmail(getPendingAuthEmail()), 0);
     return () => window.clearTimeout(timer);
   }, []);
+  useEffect(() => {
+    if (token) return;
+    return onEmailVerified(() => {
+      setVerifiedElsewhere(true);
+      setSeconds(0);
+    });
+  }, [token]);
   useEffect(() => {
     if (seconds <= 0) return;
     const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1_000);
@@ -643,6 +655,7 @@ export function VerifyEmailForm({
       // Gọi API POST /api/v1/auth/verify-email: xác minh email.
       await submitJson("/api/v1/auth/verify-email", { token });
       queueAuthNotification("email-verified");
+      announceEmailVerified();
       clearPendingAuthEmail();
       router.replace(`/login?verified=1&callbackUrl=${encodeURIComponent(redirectTo)}`);
     } catch (caught) {
@@ -694,6 +707,22 @@ export function VerifyEmailForm({
         ) : null}
       </div>
     );
+  const signInHref = `/login?verified=1&callbackUrl=${encodeURIComponent(redirectTo)}`;
+  if (verifiedElsewhere)
+    return (
+      <div className="grid gap-6 text-center" role="status">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <MailCheck className="size-6" aria-hidden />
+        </span>
+        <p className="font-display text-xl font-bold">{messages.login.noticeEmailVerified}</p>
+        {/* Nút Đăng nhập sau khi đã xác minh */}
+        <Button asChild size="lg">
+          <Link href={signInHref} onClick={clearPendingAuthEmail}>
+            {t.signIn}
+          </Link>
+        </Button>
+      </div>
+    );
   return (
     <div className="grid gap-6">
       <div className="text-center">
@@ -738,6 +767,13 @@ export function VerifyEmailForm({
           )}
         </Button>
       </form>
+      {/* Link đăng nhập khi đã xác minh trên máy khác */}
+      <Link
+        className="text-center text-sm font-semibold text-primary hover:underline"
+        href={signInHref}
+      >
+        {t.verifiedOnAnotherDevice}
+      </Link>
       {/* Link tạo tài khoản */}
       <Link
         className="text-center text-sm font-semibold text-primary hover:underline"
