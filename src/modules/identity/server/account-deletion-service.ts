@@ -203,11 +203,12 @@ export async function deleteOwnAccount(
     `;
     await transaction.publicPlanLike.deleteMany({ where: { userId } });
 
-    // Name snapshots: the attribution on trips copied from this person's plans disappears (the
-    // copy stays), and their unpublished plans no longer store the name.
+    // Name snapshots: trips copied from this person's plans lose their attribution (the copy
+    // stays; Trip_source_lineage_check needs all three lineage fields null together), and their
+    // unpublished plans no longer store the name.
     await transaction.trip.updateMany({
       where: { sourceAuthorId: userId },
-      data: { sourceAuthorNameSnapshot: null },
+      data: { sourcePublicPlanId: null, sourceAuthorId: null, sourceAuthorNameSnapshot: null },
     });
     await transaction.publicPlan.updateMany({
       where: { authorId: userId },

@@ -244,7 +244,9 @@ describe("Account deletion", () => {
     await deleteOwnAccount(linh.id, linh.email);
 
     expect(await prisma.trip.findUniqueOrThrow({ where: { id: copy.id } })).toMatchObject({
-      sourcePublicPlanId: own.id,
+      name: "Copy of Linh's plan",
+      sourcePublicPlanId: null,
+      sourceAuthorId: null,
       sourceAuthorNameSnapshot: null,
     });
     expect(
