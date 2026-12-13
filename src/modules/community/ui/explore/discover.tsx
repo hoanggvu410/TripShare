@@ -707,7 +707,11 @@ export function DiscoverCreatorCallout({
       </div>
       {/* Nút đi tới chuyến đi của tôi */}
       {/* Dark: the blue fill is 1.78:1 against surface-raised; the ring is 4.1:1 (plan 40 K1.7). */}
-      <Button asChild size="lg" className="dark:ring-1 dark:ring-white/50">
+      <Button
+        asChild
+        size="lg"
+        className="ring-1 ring-[color:light-dark(transparent,rgb(255_255_255/0.5))]"
+      >
         <Link href={tripsHref}>
           {t.action}
           <ArrowRight aria-hidden="true" />
