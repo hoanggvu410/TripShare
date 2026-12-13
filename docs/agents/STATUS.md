@@ -25,7 +25,7 @@ Rewritten, not appended, by the `plan-closeout` skill at the end of every plan o
 
 ## Right now
 
-1. **Plan 40 (Wave K, `docs/plans/40-wave-k-backlog-plan.md`) is OPEN** (user approved K-D1…K-D8, 2026-12-13). Done: K0.4 verifier (FAIL → all 4 findings fixed) and K1.1–K1.7 (`b1995d1`..`811339b`, results in plan §7). K1 is live (production: missing plan 404, real plan 200 MISS→HIT). **K2 place votes is committed on `wave-k/k2`, NOT pushed: waiting on the user's production migration `20261214000000_place_vote`.** Commands (PowerShell): `cd D:\tripshare-worktrees\delete-account` (detached at the K2 docs commit, env files present); `$env:DATABASE_URL_UNPOOLED = "<production unpooled URL>"`; `corepack pnpm exec prisma migrate status` (must list only `20261214000000_place_vote`); `corepack pnpm exec prisma migrate deploy`; close the shell. Then the Orchestrator fast-forwards `main` to `wave-k/k2` and pushes. Next after that: K0.2 signed-in production smoke, K3 notifications. Nothing waits on a migration. In `D:/tripshare` run `corepack pnpm db:generate` once `test-code` takes in `main` (the client there lacks `TripChecklistItem`).
+1. **Plan 40 (Wave K, `docs/plans/40-wave-k-backlog-plan.md`) is OPEN** (user approved K-D1…K-D8, 2026-12-13). Done: K0.4 verifier (FAIL → all 4 findings fixed) and K1.1–K1.7 (`b1995d1`..`811339b`, results in plan §7). K1 is live (production: missing plan 404, real plan 200 MISS→HIT). **K2 place votes pushed to `main` (`bec128c..c6df68f`, 2026-12-13) after the user applied migration `20261214000000_place_vote` to production.** Next: K0.2 signed-in production smoke, K3 notifications. Nothing waits on a migration. In `D:/tripshare` run `corepack pnpm db:generate` once `test-code` takes in `main` (the client there lacks `TripChecklistItem`).
 2. Not verified for `1019326`: GitHub Actions result and whether production serves it (no `gh` CLI on this machine); a VietQR scan with a real banking app; the UI rendered in a browser (invite QR and VietQR were checked by tests only).
 3. Like bug (2026-12-13): production like/unlike worked (PUT/DELETE 200, kept after reload, test account restored to Liked 17). Local cause: the E2E reloaded ~200 ms after an unawaited `PUT`, cancelling it when slow. Fix: `keepalive: true` on the like fetch + the spec waits for the `PUT` 200; `engagement-flow` PASS 30.1 s.
 4. Not done in Waves I–J: independent verifier V1, signed-in production smoke (incl. Vietnamese), a real phone.
@@ -54,8 +54,8 @@ Suggested next (2026-12-13): notifications · place voting · offline itinerary 
 | Worktree       | Branch                    | State                                                     |
 | -------------- | ------------------------- | --------------------------------------------------------- |
 | `D:/tripshare` | `test-code` (checked out) | the user's UI experiments; **never merge**                |
-| `D:/tripshare-worktrees/delete-account` | detached at the K2 docs commit | env files present; used for integration, build and the K2 migration |
-| `D:/tripshare-worktrees/wave-k` | `wave-k/k2` | K2 place votes, **not pushed** (migration first); no env files |
+| `D:/tripshare-worktrees/delete-account` | detached at `c6df68f` | env files present; used for integration, build and migrations |
+| `D:/tripshare-worktrees/wave-k` | `wave-k/k2` | K2 merged into `main`; no env files; next branch `wave-k/k3` from `main` |
 | (none)         | `main`                    | overnight features + this STATUS; no worktree has it checked out |
 | (none)         | `feat/invite-qr`, `fix/like`, `feat/delete-account`, `feat/ics`, `feat/receipt-scan`, `feat/expense-csv`, `docs/overnight-status`, `feat/trip-checklist`, `docs/wave-k-plan`, `wave-k/k1` | merged into `main` |
 | (none)         | `wave-i/*`, `wave-j/*`    | merged; branches kept                                     |
