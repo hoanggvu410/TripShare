@@ -80,6 +80,7 @@ model User {
   tripMemberRemovals TripMemberRemoval[]
   checklistCreated   TripChecklistItem[] @relation("TripChecklistCreator")
   checklistAssigned  TripChecklistItem[] @relation("TripChecklistAssignee")
+  placeVotes         PlaceVote[]
 
   @@index([status])
 }
@@ -157,6 +158,7 @@ model Place {
   author         User            @relation("PlaceAuthor", fields: [addedBy], references: [id], onDelete: Restrict)
   comments       Comment[]
   itineraryItems ItineraryItem[]
+  votes          PlaceVote[]
 
   @@index([tripId])
 }
@@ -434,4 +436,17 @@ model TripChecklistItem {
   assignee   User?     @relation("TripChecklistAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 
   @@index([tripId, createdAt, id])
+}
+
+/// Plan 40 K2: one "like" per member per saved place. Votes of people who are no longer members
+/// stay stored but are not counted.
+model PlaceVote {
+  placeId   String
+  userId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([placeId, userId])
+  @@index([userId])
 }

@@ -254,6 +254,32 @@ describe("Account deletion", () => {
     ).toBe("[deleted]");
   });
 
+  it("withdraws the person's likes on saved places", async () => {
+    const [linh, mai] = await Promise.all([person("Linh"), person("Mai")]);
+    const shared = await trip("Shared", mai, [linh]);
+    const place = await prisma.place.create({
+      data: {
+        tripId: shared.id,
+        name: "Chùa Cầu",
+        latitude: 15.88,
+        longitude: 108.33,
+        addedBy: mai.id,
+      },
+    });
+    await prisma.placeVote.createMany({
+      data: [
+        { placeId: place.id, userId: linh.id },
+        { placeId: place.id, userId: mai.id },
+      ],
+    });
+
+    await deleteOwnAccount(linh.id, linh.email);
+
+    expect(await prisma.placeVote.findMany({ select: { userId: true } })).toEqual([
+      { userId: mai.id },
+    ]);
+  });
+
   it("refuses a wrong email, a cross-site request and a second deletion", async () => {
     const [linh, mai] = await Promise.all([person("Linh"), person("Mai")]);
     await trip("Shared", linh, [mai]);

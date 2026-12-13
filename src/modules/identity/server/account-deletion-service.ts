@@ -202,6 +202,8 @@ export async function deleteOwnAccount(
       WHERE "id" IN (SELECT "publicPlanId" FROM "PublicPlanLike" WHERE "userId" = ${userId})
     `;
     await transaction.publicPlanLike.deleteMany({ where: { userId } });
+    // Plan 40 K2: likes on saved places go too (the User row stays, so no cascade).
+    await transaction.placeVote.deleteMany({ where: { userId } });
 
     // Name snapshots: trips copied from this person's plans lose their attribution (the copy
     // stays; Trip_source_lineage_check needs all three lineage fields null together), and their
