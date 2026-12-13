@@ -24,6 +24,8 @@ export async function generateMetadata({ params }: PublicPlanParams): Promise<Me
 // CDN. It is refreshed at most an hour later, and at once when the plan is published again,
 // unpublished or its photos change (revalidatePublicPlanPage). The HTML is what a signed-out
 // visitor sees: no session is read here, and the browser loads the viewer's own state.
+// No loading.tsx here (plan 40 K1.2): a missing or unpublished plan then answers HTTP 404, not a
+// streamed 200 (soft 404). Only the first, uncached visit waits without a skeleton.
 export const revalidate = 3600;
 
 /** Không dựng sẵn plan nào lúc build, dựng khi có người truy cập. */

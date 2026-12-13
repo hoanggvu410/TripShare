@@ -52,7 +52,6 @@ export const detailMessages = defineMessages(
       creating: "Creating trip…",
       create: "Create private trip",
     },
-    loading: { label: "Loading itinerary", text: "Loading itinerary…" },
     error: {
       title: "Couldn't load this itinerary",
       body: "Please try again.",
@@ -113,7 +112,6 @@ export const detailMessages = defineMessages(
       creating: "Đang tạo chuyến đi…",
       create: "Tạo chuyến đi riêng",
     },
-    loading: { label: "Đang tải lịch trình", text: "Đang tải lịch trình…" },
     error: {
       title: "Không tải được lịch trình này",
       body: "Hãy thử lại.",
