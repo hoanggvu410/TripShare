@@ -9,10 +9,10 @@
 - **K3 Thông báo trong ứng dụng** (migration `Notification`): chuông trên navbar với số chưa đọc; 6 loại sự kiện. Không email, không web push ở bản đầu.
 - **K4 Lịch trình offline** (không migration): web app cài được (manifest) + "Lưu để xem offline" cho từng chuyến, đọc được khi mất mạng; xóa khi đăng xuất.
 - **K5 Nợ kỹ thuật**: hai test hay chập chờn, cảnh báo build, hai `import()` ngược chiều, chuyển cấu hình NextAuth vào `identity`.
-- Trước khi mở: user chốt **K-D1 → K-D8** (mục 2). Mỗi quyết định có một khuyến nghị.
+- User đã chốt **K-D1 → K-D8** theo khuyến nghị ngày 2026-12-13 (mục 2).
 - Thứ tự: K0 → K1 → K2 → K3 → K4; K5 chen vào lúc rảnh. K2 và K3 cần migration: user chạy `migrate deploy` trên production **trước** push tương ứng.
 - Ước lượng (ước tính): K0 0,5 ngày · K1 1,5 ngày · K2 1,5 ngày · K3 3 ngày · K4 2 ngày · K5 2 ngày. Tổng khoảng **10,5 ngày** làm tuần tự.
-- Trạng thái: **DRAFT 2026-12-13, chờ user duyệt mục 2.** Chưa có code. `main` @ `cd16606`.
+- Trạng thái: **FROZEN 2026-12-13: user duyệt cả K-D1…K-D8 theo khuyến nghị.** Bắt đầu từ K0 và K1. `main` @ `cd16606` khi lập plan.
 
 - Task family: WK. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `cd16606`), **[Đã xác minh trong docs]**, **[Khuyến nghị]**, **[Cần duyệt]**.
 
@@ -69,7 +69,7 @@ Photon tự host · LocationIQ cho `searchPlaces` · tên địa điểm nước
 - Xóa các thư mục còn sót mà Orchestrator bị chặn xóa (danh sách trong STATUS).
 - Chạy migration production cho K2 và K3, theo lệnh Orchestrator ghi vào STATUS.
 
-## 2. Quyết định cần duyệt
+## 2. Quyết định [User đã chốt 2026-12-13: cả 8 theo khuyến nghị]
 
 | # | Câu hỏi | Khuyến nghị | Lý do |
 | --- | --- | --- | --- |
