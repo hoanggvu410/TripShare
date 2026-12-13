@@ -22,6 +22,7 @@ import { AppError } from "@/shared/http/errors";
 /** First call plus at most one retry after a reply that is not JSON or not the right shape. */
 const MAX_PROVIDER_CALLS = 2;
 
+/** Cho phép một trường JSON schema nhận thêm giá trị null. */
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
 
 export const receiptJsonSchema: AiJsonSchema = {
@@ -65,17 +66,25 @@ function toDataUrl(bytes: Uint8Array, contentType: string): string {
   return `data:${contentType};base64,${Buffer.from(bytes).toString("base64")}`;
 }
 
+export interface ScanReceiptOptions {
+  /** Runs after the membership and image checks, once, right before the first AI call. */
+  beforeAiCall?: () => Promise<void>;
+}
+
 /** Đọc ảnh hoá đơn bằng AI và gợi ý các ô của khoản chi. */
 export async function scanReceipt(
   userId: string,
   tripId: string,
   bytes: Uint8Array,
   provider: AiProvider,
+  options: ScanReceiptOptions = {},
 ): Promise<ReceiptScanDto> {
   // 404 for a non-member, before the photo leaves the server.
   const trip = await getTripForUser(userId, tripId);
   const contentType = sniffImageType(bytes);
   if (!contentType) throw new AppError(RECEIPT_SCAN_ERRORS.RECEIPT_IMAGE_INVALID);
+  // The route counts the shared day quota here, so a non-member or a bad photo never uses it.
+  await options.beforeAiCall?.();
 
   const image = toDataUrl(bytes, contentType);
   let issue: string | null = null;

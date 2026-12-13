@@ -100,6 +100,41 @@ describe("scanReceipt", () => {
     expect(provider.generateJson).not.toHaveBeenCalled();
   });
 
+  it("runs beforeAiCall once, only after the membership and image checks pass", async () => {
+    getTripForUser.mockResolvedValue({ currency: "VND" });
+    const beforeAiCall = vi.fn(async () => undefined);
+    await scanReceipt("u1", "t1", JPEG, fakeProvider(new AiInvalidJsonError("x"), REPLY), {
+      beforeAiCall,
+    });
+    expect(beforeAiCall).toHaveBeenCalledTimes(1);
+
+    beforeAiCall.mockClear();
+    await expect(
+      scanReceipt("u1", "t1", TEXT, fakeProvider(REPLY), { beforeAiCall }),
+    ).rejects.toMatchObject({
+      code: "RECEIPT_IMAGE_INVALID",
+    });
+    getTripForUser.mockRejectedValueOnce(
+      new AppError({ code: "TRIP_NOT_FOUND", message: "Trip not found.", status: 404 }),
+    );
+    await expect(
+      scanReceipt("u1", "t1", JPEG, fakeProvider(REPLY), { beforeAiCall }),
+    ).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(beforeAiCall).not.toHaveBeenCalled();
+  });
+
+  it("does not call the AI when beforeAiCall refuses (quota used up)", async () => {
+    getTripForUser.mockResolvedValue({ currency: "VND" });
+    const provider = fakeProvider(REPLY);
+    const limited = new AppError({ code: "RATE_LIMITED", message: "x", status: 429 });
+    await expect(
+      scanReceipt("u1", "t1", JPEG, provider, { beforeAiCall: () => Promise.reject(limited) }),
+    ).rejects.toBe(limited);
+    expect(provider.generateJson).not.toHaveBeenCalled();
+  });
+
   it("passes provider outages through", async () => {
     getTripForUser.mockResolvedValue({ currency: "VND" });
     const outage = new AppError({ code: "AI_UNAVAILABLE", message: "x", status: 503 });

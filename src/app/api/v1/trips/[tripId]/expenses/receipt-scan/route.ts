@@ -19,16 +19,18 @@ export async function POST(request: Request, context: Context) {
     const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
     // 503 AI_UNAVAILABLE without AI_API_KEY, before any limit is counted.
     const provider = getAiProvider();
-    // The global day limit is counted only after the user's own limits pass.
+    // 413 for an oversized body before any limit is counted.
+    const bytes = await readLimitedBytes(request, TRIP_PHOTO_MAX_BYTES);
     await enforceRateLimits([
       { rule: RATE_LIMITS.receiptScanHour, subject: user.id },
       { rule: RATE_LIMITS.receiptScanDay, subject: user.id },
     ]);
-    await enforceRateLimits([{ rule: RATE_LIMITS.receiptScanGlobalDay, subject: "global" }]);
-    const bytes = await readLimitedBytes(request, TRIP_PHOTO_MAX_BYTES);
-    return NextResponse.json(await scanReceipt(user.id, tripId, bytes, provider), {
-      headers: { "cache-control": "no-store" },
+    const result = await scanReceipt(user.id, tripId, bytes, provider, {
+      // The shared day quota is counted only for a member's valid photo, right before the AI.
+      beforeAiCall: () =>
+        enforceRateLimits([{ rule: RATE_LIMITS.receiptScanGlobalDay, subject: "global" }]),
     });
+    return NextResponse.json(result, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     return errorResponse(error);
   }

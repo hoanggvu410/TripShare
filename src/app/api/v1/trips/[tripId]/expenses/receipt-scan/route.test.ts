@@ -57,7 +57,19 @@ beforeEach(() => {
   prisma.user.findUnique.mockResolvedValue({ id: "user-1", status: "ACTIVE" });
   prisma.$queryRaw.mockResolvedValue([{ count: 1 }]);
   getAiProvider.mockReturnValue(PROVIDER);
-  scanReceipt.mockResolvedValue(RESULT);
+  // Like the real service: the hook runs once the membership and image checks pass.
+  scanReceipt.mockImplementation(
+    async (
+      _u: string,
+      _t: string,
+      _b: Uint8Array,
+      _p: unknown,
+      options?: { beforeAiCall?: () => Promise<void> },
+    ) => {
+      await options?.beforeAiCall?.();
+      return RESULT;
+    },
+  );
 });
 
 afterEach(() => {
@@ -87,7 +99,20 @@ describe("POST /api/v1/trips/[tripId]/expenses/receipt-scan", () => {
       "trip-1",
       new Uint8Array([0xff, 0xd8, 0xff]),
       PROVIDER,
+      { beforeAiCall: expect.any(Function) },
     );
+  });
+
+  it("does not count the shared day quota when the service rejects before the AI", async () => {
+    scanReceipt.mockRejectedValueOnce(
+      new AppError({ code: "TRIP_NOT_FOUND", message: "Trip not found.", status: 404 }),
+    );
+    const response = await POST(post(), context);
+    expect(response.status).toBe(404);
+    expect(prisma.$queryRaw.mock.calls.map((call) => String(call[1]))).toEqual([
+      rateLimitKey(RATE_LIMITS.receiptScanHour, "user-1"),
+      rateLimitKey(RATE_LIMITS.receiptScanDay, "user-1"),
+    ]);
   });
 
   it("403 INVALID_ORIGIN before auth", async () => {
@@ -117,5 +142,6 @@ describe("POST /api/v1/trips/[tripId]/expenses/receipt-scan", () => {
     const response = await POST(post(new Uint8Array(TRIP_PHOTO_MAX_BYTES + 1)), context);
     expect(response.status).toBe(413);
     expect(scanReceipt).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 });

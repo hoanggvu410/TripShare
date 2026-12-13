@@ -53,6 +53,7 @@ export function buildExpenseCsv(input: ExpenseCsvInput): string {
     ...Object.keys(names).filter((id) => referenced.has(id)),
     ...[...referenced].filter((id) => !(id in names)),
   ];
+  /** Tên hiển thị của một người, hoặc chữ "không rõ" khi đã rời chuyến. */
   const nameOf = (id: string) => names[id] ?? input.unknownName;
 
   const header = [
