@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 811339b -->
-Generated 2026-12-13 from `wave-k/k1` @ `811339b` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: bac2537 -->
+Generated 2026-12-13 from `wave-k/k2` @ `bac2537` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -39,10 +39,10 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, getSettlement, readMemberBalance
 
 ### planning
-- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +8
-- server/: calendar-service: getTripCalendar, getItineraryText | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | plan-access: requirePlanAccess | plan-materialization: materializePlan
-- ui/: {collaborative-plan-workspace, copy-itinerary-button, destination-combobox, itinerary-item, messages, place-map-loader, place-map, place-search, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, saved-place-picker, sync-hint-controller}
-- server.ts: * comment-service, * calendar-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service
+- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | place-vote: summarizePlaceVotes, placeVoteSummary, sortPlacesByVotes, togglePlaceVote | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +8
+- server/: calendar-service: getTripCalendar, getItineraryText | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | place-vote-service: listPlaceVotes, setPlaceVote | plan-access: requirePlanAccess | plan-materialization: materializePlan
+- ui/: {collaborative-plan-workspace, copy-itinerary-button, destination-combobox, itinerary-item, messages, place-map-loader, place-map, place-search, place-vote-button, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, saved-place-picker, sync-hint-controller, use-place-votes}
+- server.ts: * comment-service, * calendar-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service, * place-vote-service
 
 ### community
 - domain/: assistant: ASSISTANT_MESSAGE_MAX_LENGTH, ASSISTANT_HISTORY_MAX_MESSAGES, ASSISTANT_MAX_PLACES, assistantMessageSchema, assistantChatRequestSchema, +12 | cursor: encodePublicPlanCursor, decodePublicPlanCursor, encodePublicPlanLikesCursor, decodePublicPlanLikesCursor, encodePublicCommentCursor, +1 | destinations: FALLBACK_DESTINATIONS, DESTINATION_SUGGESTION_COUNT, mergeDestinationSuggestions | dto: 18 types | engagement: PUBLIC_COMMENT_MAX_LENGTH, PUBLIC_COMMENT_PAGE_SIZE, PUBLIC_COMMENT_PAGE_MAX, DELETED_USER_NAME, FALLBACK_USER_NAME, +5 | plan-draft: PLAN_DRAFT_MAX_DAYS, PLAN_DRAFT_MAX_ITEMS_PER_DAY, PLAN_DRAFT_NOTE_MAX, PLAN_DRAFT_MAX_PLACES, PLAN_DRAFT_INTERESTS, +22 | projector: referencedPlaceIds, projectPublicPlanSnapshot | spend: SPEND_TIER_THRESHOLDS_VND, SPEND_RATES_TO_VND, PEOPLE_FILTERS, SPEND_FILTERS, perPersonPerDayMinor, +1 | validation: publishPlanSchema, publicPlanListQuerySchema, createPublicCommentSchema, publicCommentListQuerySchema, publicPlanSnapshotV1Schema, +1
@@ -111,7 +111,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - DELETE /api/v1/trips/[tripId]/places/[placeId]/comments/[commentId] → deleteComment
 - GET/POST /api/v1/trips/[tripId]/places/[placeId]/comments → createComment, listComments
 - GET/PATCH/DELETE /api/v1/trips/[tripId]/places/[placeId] → deletePlace, getPlace, updatePlace
+- PUT/DELETE /api/v1/trips/[tripId]/places/[placeId]/vote → setPlaceVote
 - GET/POST /api/v1/trips/[tripId]/places → createPlace, listPlaces
+- GET /api/v1/trips/[tripId]/places/votes → listPlaceVotes
 - PATCH /api/v1/trips/[tripId]/plan-mode → updateTripPlanMode
 - GET/POST/DELETE /api/v1/trips/[tripId]/publication → getTripPublication, publishPlan, unpublishPlan
 - POST /api/v1/trips/[tripId]/realtime-auth → authorizeRealtime
@@ -126,13 +128,13 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 /[lang]/(auth)/forgot-password · /[lang]/(auth)/login · /[lang]/(auth)/register · /[lang]/(auth)/reset-password · /[lang]/(auth)/verify-email · /[lang]/(landing)/@modal/(.)login · /[lang]/(landing)/@modal/(.)register · /[lang]/(landing) · /[lang]/discover · /[lang]/invites/accept · /[lang]/plans/[publicPlanId] · /[lang]/profile · /[lang]/trips/[tripId]/(overview) · /[lang]/trips/[tripId]/expenses · /[lang]/trips/[tripId]/members · /[lang]/trips/[tripId]/plan · /[lang]/trips/new/draft · /[lang]/trips/new · /[lang]/trips · /[lang]/ui-kit
 
 ## Database (prisma/)
-- Models (21): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem
+- Models (22): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem, PlaceVote
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier
-- Migrations: 15, latest `20261213000000_trip_checklist`
+- Migrations: 16, latest `20261214000000_place_vote`
 
 ## Tests
-- unit: 193 files colocated next to the code (`*.test.ts(x)`)
-- integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
+- unit: 195 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
 
@@ -182,4 +184,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 37-wave-h-member-lifecycle-plan (23 KB)
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
-- 40-wave-k-backlog-plan (23 KB)
+- 40-wave-k-backlog-plan (25 KB)

@@ -196,4 +196,17 @@ Photon tự host · LocationIQ cho `searchPlaces` · tên địa điểm nước
 | K1.7 tương phản | "Go to your trips": chữ 6,88:1 sáng / 6,28:1 tối; nền nút so với khối 5,43:1 sáng nhưng **1,78:1 tối** → viền trắng 50% chỉ ở chế độ tối (4,1:1), đo lại thấy đúng | `66158d0`, `811339b` |
 
 - Cổng trên `811339b` (worktree `delete-account`, detached): typecheck, lint, format:check PASS; client boundary 90 file 0 rò rỉ; import ngược 1/1; unit 160 file / 1434 PASS; integration 25 file / 292 PASS; build PASS (2 cảnh báo photo-storage cũ).
-- **Còn mở K0/K1:** K0.1 GitHub Actions, K0.3 hóa đơn thật, K0.5 điện thoại (user); K0.2 smoke production có đăng nhập (chưa làm); đo 404 trên production sau deploy; viền avatar/nút trợ lý 1,6:1 và chip (cần đăng nhập để đo, chưa làm).
+- Production sau push `9400b3b..bec128c`: `/plans/does-not-exist-123` → **404**; một plan công khai thật → 200, lần đầu `MISS` rồi `HIT`; class viền mới có trong HTML `/discover`.
+- **Còn mở K0/K1:** K0.1 GitHub Actions, K0.3 hóa đơn thật, K0.5 điện thoại (user); K0.2 smoke production có đăng nhập (chưa làm); viền avatar/nút trợ lý 1,6:1 và chip (cần đăng nhập để đo, chưa làm).
+
+### K2 bình chọn địa điểm (2026-12-13, nhánh `wave-k/k2`, **chưa push: chờ migration production**)
+
+| Phần | Kết quả | Commit |
+| --- | --- | --- |
+| Schema | `PlaceVote(placeId, userId, createdAt)`, khóa chính đôi, index `userId`; place Cascade, user Restrict. Migration `20261214000000_place_vote` (đã áp vào DB test) | `235d6d0` |
+| API | `GET /api/v1/trips/[tripId]/places/votes`; `PUT`/`DELETE /api/v1/trips/[tripId]/places/[placeId]/vote` (cùng nguồn, 60/phút). Mọi thành viên bầu được, kể cả plan chỉ xem; chỉ tính phiếu của thành viên hiện tại, địa điểm chưa lưu trữ. `PlaceDto` không đổi | `235d6d0` |
+| Xóa tài khoản | Xóa phiếu của người đó | `235d6d0` |
+| Giao diện | Nút trái tim + số trên mỗi địa điểm đã lưu (`aria-pressed`, lạc quan, lỗi thì trả lại và báo); nút "Most liked first" / "Nhiều lượt thích trước"; số thứ tự giữ theo marker bản đồ. Tải lại khi mở trang và khi quay lại tab (K-D4) | `bac2537` |
+
+- Cổng trên `bac2537`: typecheck, lint, format PASS; client boundary 92 file 0 rò rỉ; unit 161 file / 1439 PASS; integration 295/296 (1 lỗi `realtime-auth` hết giờ 31 s, chạy riêng 10/10, chính là K5.2); build PASS. Test mới: domain 3, integration `place-vote` 3 + `account-deletion` 1, component 2.
+- Lệch so với §4.2: chưa sắp theo phiếu trong `saved-place-picker.tsx` (sẽ phải truyền phiếu vào vùng realtime); chưa có avatar người bầu (workspace không có danh sách thành viên). Chưa xem giao diện trong trình duyệt (cần đăng nhập và DB).
