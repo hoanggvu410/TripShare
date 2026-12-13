@@ -102,9 +102,9 @@ describe("spend labels in Vietnamese (Wave J)", () => {
   });
 
   it("formats amounts and counts with the vi-VN compact form", () => {
-    expect(formatCompactMoney("1234567", "VND", "vi")).toBe("1,2 Tr ₫");
-    expect(perPersonPerDayLabel(vndSpend, "vi")).toBe("~1,2 Tr ₫/người/ngày");
-    expect(spendTotalLabel(vndSpend, "vi")).toBe("Tổng 18,4 Tr ₫ · ~1,2 Tr ₫/người/ngày");
+    expect(formatCompactMoney("1234567", "VND", "vi")).toBe("1,2 triệu ₫");
+    expect(perPersonPerDayLabel(vndSpend, "vi")).toBe("~1,2 triệu ₫/người/ngày");
+    expect(spendTotalLabel(vndSpend, "vi")).toBe("Tổng 18,4 triệu ₫ · ~1,2 triệu ₫/người/ngày");
     expect(formatCompactCount(1200, "vi")).toBe("1,2 N");
     expect(formatCompactCount(1200)).toBe("1.2K");
   });

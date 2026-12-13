@@ -1,11 +1,12 @@
 // Wave I (plan 38 §4.3): labels for the group size and the spend of a public plan. Pure display
 // helpers, safe in Server and Client Components. Amounts are rounded estimates ("~₫1.2M"); the
-// exact figures stay in Expenses, which is why `shared/money` is not used here.
+// exact figures stay in Expenses. Only the vi short form comes from `shared/money` (plan 40 K1.4).
 // Wave J (plan 39): every helper takes an optional trailing `locale` (default "en", output unchanged).
 import type { PublicPlanSpendDto, PublicPlanSpendTier } from "@/modules/community/domain/dto";
 import type { PeopleFilter, SpendFilter } from "@/modules/community/domain/spend";
 import { communityMessages } from "@/modules/community/ui/messages";
 import { INTL_LOCALE, isLocale, type Locale } from "@/shared/i18n/locales";
+import { compactVietnameseNumber, currencyLabel } from "@/shared/money/format-money";
 
 // Callers may pass these helpers straight to `Array.map`, where the index lands in `locale`.
 /** Lấy bộ chữ theo ngôn ngữ. */
@@ -75,7 +76,7 @@ export function groupSizeLabel(groupSize: number, locale: Locale = "en"): string
 }
 
 /**
- * A decimal amount in a short form with its currency: "₫1.2M", "₫850K", "$62.6" (vi "1,2 Tr ₫").
+ * A decimal amount in a short form with its currency: "₫1.2M", "₫850K", "$62.6" (vi "1,2 triệu ₫").
  * One fraction digit at most, so "₫18.4M" keeps its tenth (compact notation alone would round it
  * to "₫18M").
  */
@@ -87,6 +88,7 @@ export function formatCompactMoney(
 ): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return `${amount} ${currency}`;
+  if (locale === "vi") return `${compactVietnameseNumber(value)}\u00a0${currencyLabel(currency)}`;
   try {
     return new Intl.NumberFormat(intlLocale(locale), {
       style: "currency",
@@ -113,7 +115,7 @@ export function formatCompactCount(count: number, locale: Locale = "en"): string
   }).format(count);
 }
 
-/** "~₫1.2M per person/day"; vi "~1,2 Tr ₫/người/ngày". */
+/** "~₫1.2M per person/day"; vi "~1,2 triệu ₫/người/ngày". */
 /** Chữ chi phí mỗi người mỗi ngày. */
 export function perPersonPerDayLabel(spend: PublicPlanSpendDto, locale: Locale = "en"): string {
   return messagesFor(locale).spend.perPersonPerDay(
@@ -121,7 +123,7 @@ export function perPersonPerDayLabel(spend: PublicPlanSpendDto, locale: Locale =
   );
 }
 
-/** "Total ₫18.4M · ~₫1.2M per person/day"; vi "Tổng 18,4 Tr ₫ · ~1,2 Tr ₫/người/ngày". */
+/** "Total ₫18.4M · ~₫1.2M per person/day"; vi "Tổng 18,4 triệu ₫ · ~1,2 triệu ₫/người/ngày". */
 /** Chữ tổng chi phí. */
 export function spendTotalLabel(spend: PublicPlanSpendDto, locale: Locale = "en"): string {
   const total = messagesFor(locale).spend.total(

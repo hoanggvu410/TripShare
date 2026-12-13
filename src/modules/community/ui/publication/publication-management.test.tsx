@@ -475,7 +475,7 @@ describe("PublicationManagement in Vietnamese (Wave J)", () => {
     expect(screen.getByRole("checkbox", { name: "Hiện chi phí" })).toBeChecked();
     expect(
       screen.getByText(
-        /^Lần công khai gần nhất: Tổng 18,4\sTr\s₫ · ~1,2\sTr\s₫\/người\/ngày · Cao cấp$/,
+        /^Lần công khai gần nhất: Tổng 18,4\striệu\s₫ · ~1,2\striệu\s₫\/người\/ngày · Cao cấp$/,
       ),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Cập nhật bản công khai" })).toBeVisible();

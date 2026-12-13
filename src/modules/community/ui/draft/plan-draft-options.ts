@@ -8,7 +8,7 @@ import {
 } from "@/modules/community/domain/plan-draft";
 import { draftMessages } from "@/modules/community/ui/draft/messages";
 import { INTL_LOCALE, isLocale, type Locale } from "@/shared/i18n/locales";
-import { currencyLabel } from "@/shared/money/format-money";
+import { compactVietnameseNumber, currencyLabel } from "@/shared/money/format-money";
 
 // Wave J (plan 39): helpers take an optional trailing `locale` (default "en", output unchanged).
 // Callers may pass a helper straight to `Array.map`, where the index lands in `locale`.
@@ -75,7 +75,7 @@ export function budgetHint(
   const format = compactVnd(locale);
   return formatRange(
     PLAN_DRAFT_BUDGET_RANGES_VND[scope][budget],
-    (amount) => format.format(amount),
+    (amount) => (locale === "vi" ? compactVietnameseNumber(amount) : format.format(amount)),
     locale,
   );
 }

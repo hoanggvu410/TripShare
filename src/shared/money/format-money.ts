@@ -33,3 +33,29 @@ export function currencyFractionDigits(currency: string): number {
     return 2;
   }
 }
+
+const VI_COMPACT_UNITS: ReadonlyArray<{ size: number; word: string }> = [
+  { size: 1e9, word: "tỷ" },
+  { size: 1e6, word: "triệu" },
+  { size: 1e3, word: "nghìn" },
+];
+
+// Plan 40 K1.4 (K-D2): Intl's vi compact form ("1,2 Tr", "500 N") is not how people write money
+// in Vietnamese, so spell the unit out: "1,2 triệu", "850 nghìn", "3,5 tỷ". A no-break space
+// joins number and unit, as Intl does, so the pair never wraps.
+/** Số rút gọn kiểu Việt: nghìn, triệu, tỷ, một chữ số thập phân. */
+export function compactVietnameseNumber(value: number): string {
+  const sign = value < 0 ? "-" : "";
+  const absolute = Math.abs(value);
+  const decimal = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+  for (let index = 0; index < VI_COMPACT_UNITS.length; index += 1) {
+    const unit = VI_COMPACT_UNITS[index];
+    if (absolute < unit.size) continue;
+    const rounded = Math.round((absolute / unit.size) * 10) / 10;
+    // 999.960 rounds to "1.000 nghìn": show the next unit up instead.
+    const bigger = VI_COMPACT_UNITS[index - 1];
+    if (bigger && rounded * unit.size >= bigger.size) return `${sign}1\u00a0${bigger.word}`;
+    return `${sign}${decimal.format(rounded)}\u00a0${unit.word}`;
+  }
+  return `${sign}${decimal.format(Math.round(absolute * 10) / 10)}`;
+}
