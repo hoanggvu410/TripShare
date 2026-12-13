@@ -11,6 +11,8 @@ import {
   type UpdateChecklistItemInput,
 } from "@/modules/trips/domain/checklist";
 import { requireMembership } from "@/modules/trips/server/trip-access";
+import { notificationSnippet } from "@/modules/identity/domain/notification";
+import { notify } from "@/modules/identity/server";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -51,6 +53,25 @@ function assertAssignee(assigneeId: string | null | undefined, memberIds: Readon
   if (assigneeId && !memberIds.has(assigneeId)) {
     throw new AppError(CHECKLIST_ERRORS.INVALID_ASSIGNEE);
   }
+}
+
+/** Báo cho người vừa được giao việc (không báo khi tự giao cho mình). */
+async function notifyAssignee(
+  transaction: Prisma.TransactionClient,
+  actorId: string,
+  tripId: string,
+  row: ItemRow,
+) {
+  if (!row.assigneeId) return;
+  await notify(transaction, [
+    {
+      userId: row.assigneeId,
+      type: "CHECKLIST_ASSIGNED",
+      tripId,
+      actorId,
+      data: { itemId: row.id, text: notificationSnippet(row.text) },
+    },
+  ]);
 }
 
 /** Lấy danh sách chuẩn bị của chuyến đi, cũ nhất trước. */
@@ -94,6 +115,7 @@ export async function createChecklistItem(
       },
       select: itemSelect,
     });
+    await notifyAssignee(transaction, userId, tripId, row);
     return toDto(row, memberIds);
   });
 }
@@ -141,6 +163,9 @@ export async function updateChecklistItem(
       },
       select: itemSelect,
     });
+    // Only a new assignee hears about it; ticking or renaming the item says nothing.
+    if (input.assigneeId && input.assigneeId !== current.assigneeId)
+      await notifyAssignee(transaction, userId, tripId, row);
     return toDto(row, memberIds);
   });
 }

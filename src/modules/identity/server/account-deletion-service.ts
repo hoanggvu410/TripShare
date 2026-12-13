@@ -6,6 +6,7 @@ import { type Prisma, PublicPlanStatus, TripRole, UserStatus } from "@/generated
 import { withAccountPermissionCutover } from "@/modules/collaboration/server";
 import type { AccountDeletionPreview } from "@/modules/identity/domain/account-deletion";
 import { normalizeEmail } from "@/modules/identity/domain/validation";
+import { notify } from "@/modules/identity/server/notification-service";
 import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
@@ -155,11 +156,22 @@ export async function deleteOwnAccount(
         deletedTripIds.push(step.tripId);
         continue;
       }
-      if (step.action === "transfer")
+      if (step.action === "transfer") {
         await transaction.tripMember.update({
           where: { tripId_userId: { tripId: step.tripId, userId: step.newOwnerId } },
           data: { role: TripRole.OWNER },
         });
+        // Plan 40 K3: the new owner learns the trip is now theirs.
+        await notify(transaction, [
+          {
+            userId: step.newOwnerId,
+            type: "OWNERSHIP_TRANSFERRED",
+            tripId: step.tripId,
+            actorId: userId,
+            data: {},
+          },
+        ]);
+      }
       await transaction.tripMember.delete({
         where: { tripId_userId: { tripId: step.tripId, userId } },
       });
@@ -204,6 +216,8 @@ export async function deleteOwnAccount(
     await transaction.publicPlanLike.deleteMany({ where: { userId } });
     // Plan 40 K2: likes on saved places go too (the User row stays, so no cascade).
     await transaction.placeVote.deleteMany({ where: { userId } });
+    // Plan 40 K3: their own notifications go (the User row stays, so no cascade).
+    await transaction.notification.deleteMany({ where: { userId } });
 
     // Name snapshots: trips copied from this person's plans lose their attribution (the copy
     // stays; Trip_source_lineage_check needs all three lineage fields null together), and their

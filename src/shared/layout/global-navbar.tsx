@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { NotificationBell } from "@/modules/identity/ui/notification-bell";
 import { useViewer } from "@/modules/identity/ui/viewer";
 import { Menu, Plus, UserRound } from "lucide-react";
 
@@ -134,6 +135,8 @@ export function GlobalNavbar({
 
   // Language lives in Settings (profile) for signed-in people; a visitor has no profile page.
   const showLanguage = !user && !viewer.signedIn;
+  // Plan 40 K3: the bell only for someone signed in (static pages learn it after hydration).
+  const showBell = Boolean(user) || viewer.signedIn;
 
   /** Kiểm tra mục menu đang được chọn. */
   const isActive = ({ href, activeMatch = "prefix" }: GlobalNavItem) => {
@@ -213,10 +216,12 @@ export function GlobalNavbar({
 
           <div className="hidden items-center gap-3 justify-self-end lg:flex">
             {showLanguage ? <LocaleSelect size="compact" /> : null}
+            {showBell ? <NotificationBell /> : null}
             {account()}
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
+            {showBell ? <NotificationBell /> : null}
             {account(true)}
             {/* Menu trượt trên điện thoại */}
             <Sheet>

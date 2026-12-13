@@ -41,6 +41,8 @@ export const RATE_LIMITS = {
   destinationSuggest: { name: "destination-suggest-user", limit: 60, windowSeconds: 60 },
   // Plan 40 K2: liking a saved place, per signed-in user.
   placeVote: { name: "place-vote-user", limit: 60, windowSeconds: 60 },
+  // Plan 40 K3: marking notifications read, per signed-in user.
+  notificationRead: { name: "notification-read-user", limit: 60, windowSeconds: 60 },
   // Wave B (plan 31 B-D6). Views: subject is the user id, or "ip:<address>" for guests.
   publicPlanLike: { name: "public-plan-like-user", limit: 60, windowSeconds: 60 },
   publicPlanComment: { name: "public-plan-comment-user", limit: 10, windowSeconds: 60 * 60 },

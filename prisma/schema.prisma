@@ -46,6 +46,16 @@ enum PublicPlanSpendTier {
   HIGH
 }
 
+/// Plan 40 K3 (K-D5): events that concern the person who receives them.
+enum NotificationType {
+  MEMBER_JOINED
+  EXPENSE_SPLIT_ADDED
+  SETTLEMENT_MARKED_PAID
+  CHECKLIST_ASSIGNED
+  OWNERSHIP_TRANSFERRED
+  PUBLIC_PLAN_COMMENTED
+}
+
 model User {
   id                 String              @id @default(cuid())
   name               String?             @db.VarChar(80)
@@ -81,6 +91,8 @@ model User {
   checklistCreated   TripChecklistItem[] @relation("TripChecklistCreator")
   checklistAssigned  TripChecklistItem[] @relation("TripChecklistAssignee")
   placeVotes         PlaceVote[]
+  notifications      Notification[]      @relation("NotificationRecipient")
+  notificationsSent  Notification[]      @relation("NotificationActor")
 
   @@index([status])
 }
@@ -114,6 +126,7 @@ model Trip {
   photos                   TripPhoto[]
   memberRemovals           TripMemberRemoval[]
   checklistItems           TripChecklistItem[]
+  notifications            Notification[]
 
   @@index([createdBy])
   @@index([updatedAt, id])
@@ -449,4 +462,26 @@ model PlaceVote {
 
   @@id([placeId, userId])
   @@index([userId])
+}
+
+/// Plan 40 K3: an in-app notification. The text is built in the browser from `type` and `data`
+/// (ids and short snapshots only, at most 1 KB), so it follows the reader's language. Trip and
+/// actor names are read live, so a renamed trip or a deleted account shows its current name.
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  tripId    String?
+  actorId   String?
+  data      Json
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  user      User             @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor     User?            @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  trip      Trip?            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@index([tripId])
+  @@index([actorId])
 }

@@ -6,6 +6,7 @@ import {
   currencyPrecision,
   decimalToMinorUnits,
   minorUnitsToDecimal,
+  minorUnitsToDecimalString,
 } from "@/modules/expenses/domain/money";
 import type { CreateSettlementPaymentInput } from "@/modules/expenses/domain/validation";
 import { lockActiveActor, lockTrip } from "@/modules/expenses/server/expense-locks";
@@ -13,6 +14,7 @@ import {
   readTripSettlement,
   toSettlementPaymentDto,
 } from "@/modules/expenses/server/settlement-service";
+import { notify } from "@/modules/identity/server";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -99,6 +101,21 @@ export async function createSettlementPayment(
         createdBy: actorId,
       },
     });
+    // Plan 40 K3: the other side of the transfer hears that it was marked.
+    const byPayer = actorId === input.fromUserId;
+    await notify(transaction, [
+      {
+        userId: byPayer ? input.toUserId : input.fromUserId,
+        type: "SETTLEMENT_MARKED_PAID",
+        tripId,
+        actorId,
+        data: {
+          amount: minorUnitsToDecimalString(amount, currency),
+          currency,
+          by: byPayer ? "payer" : "receiver",
+        },
+      },
+    ]);
     return toSettlementPaymentDto(payment, currency);
   });
 }

@@ -11,6 +11,8 @@ import {
 import { normalizeSplits, type SplitInput } from "@/modules/expenses/domain/splits";
 import type { CreateExpenseInput, UpdateExpenseInput } from "@/modules/expenses/domain/validation";
 import { lockActiveActor, lockTrip } from "@/modules/expenses/server/expense-locks";
+import { notificationSnippet } from "@/modules/identity/domain/notification";
+import { notify } from "@/modules/identity/server";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -218,6 +220,24 @@ export async function createExpense(
       },
       include: expenseInclude,
     });
+    // Plan 40 K3: everyone with a share, except the person who added it.
+    await notify(
+      transaction,
+      split.normalized
+        .filter((item) => item.amountMinor > 0n)
+        .map((item) => ({
+          userId: item.userId,
+          type: "EXPENSE_SPLIT_ADDED" as const,
+          tripId,
+          actorId: userId,
+          data: {
+            expenseId: expense.id,
+            description: notificationSnippet(input.description),
+            amount: minorUnitsToDecimalString(item.amountMinor, currency),
+            currency,
+          },
+        })),
+    );
     return toDto(expense, currency);
   });
 }

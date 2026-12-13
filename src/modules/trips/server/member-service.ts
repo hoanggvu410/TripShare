@@ -9,7 +9,7 @@ import {
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
-import { assertActiveUser } from "@/modules/identity/server";
+import { assertActiveUser, notify } from "@/modules/identity/server";
 import { withPermissionCutover } from "@/modules/collaboration/server";
 import { getTripForUser } from "@/modules/trips/server/trip-service";
 
@@ -151,13 +151,29 @@ export async function acceptTripInvite(userId: string, token: string, now = new 
       status: 403,
     });
   try {
-    const [member] = await prisma.$transaction([
-      prisma.tripMember.create({
+    const member = await prisma.$transaction(async (transaction) => {
+      const created = await transaction.tripMember.create({
         data: { tripId, userId, role: TripRole.MEMBER },
         select: { tripId: true, userId: true, role: true, joinedAt: true },
-      }),
-      prisma.tripMemberRemoval.deleteMany({ where: { tripId, userId } }),
-    ]);
+      });
+      await transaction.tripMemberRemoval.deleteMany({ where: { tripId, userId } });
+      // Plan 40 K3: the owner hears that someone joined.
+      const owners = await transaction.tripMember.findMany({
+        where: { tripId, role: TripRole.OWNER },
+        select: { userId: true },
+      });
+      await notify(
+        transaction,
+        owners.map((owner) => ({
+          userId: owner.userId,
+          type: "MEMBER_JOINED" as const,
+          tripId,
+          actorId: userId,
+          data: {},
+        })),
+      );
+      return created;
+    });
     return { ...member, joinedAt: member.joinedAt.toISOString() };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

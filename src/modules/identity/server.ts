@@ -6,5 +6,6 @@ export * from "./server/adapter";
 export * from "./server/auth-service";
 export * from "./server/bank-account-service";
 export * from "./server/email-service";
+export * from "./server/notification-service";
 export * from "./server/password";
 export * from "./server/token";

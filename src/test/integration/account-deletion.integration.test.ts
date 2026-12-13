@@ -280,6 +280,30 @@ describe("Account deletion", () => {
     ]);
   });
 
+  it("tells the new owner and removes the deleted person's own notifications (K3)", async () => {
+    const [linh, mai] = await Promise.all([person("Linh"), person("Mai")]);
+    const shared = await trip("Shared", linh, [mai]);
+    await prisma.notification.create({
+      data: {
+        userId: linh.id,
+        type: "MEMBER_JOINED",
+        tripId: shared.id,
+        actorId: mai.id,
+        data: {},
+      },
+    });
+
+    await deleteOwnAccount(linh.id, linh.email);
+
+    expect(
+      await prisma.notification.findMany({
+        select: { userId: true, type: true, tripId: true, actorId: true },
+      }),
+    ).toEqual([
+      { userId: mai.id, type: "OWNERSHIP_TRANSFERRED", tripId: shared.id, actorId: linh.id },
+    ]);
+  });
+
   it("refuses a wrong email, a cross-site request and a second deletion", async () => {
     const [linh, mai] = await Promise.all([person("Linh"), person("Mai")]);
     await trip("Shared", linh, [mai]);

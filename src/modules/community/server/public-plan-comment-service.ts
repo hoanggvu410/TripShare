@@ -13,6 +13,8 @@ import type {
   CreatePublicCommentInput,
   PublicCommentListQueryInput,
 } from "@/modules/community/domain/validation";
+import { notificationSnippet } from "@/modules/identity/domain/notification";
+import { notify } from "@/modules/identity/server";
 import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
@@ -94,8 +96,8 @@ async function requireActiveUser(transaction: Prisma.TransactionClient, userId: 
 
 /** Khóa plan đã đăng trong transaction. */
 async function lockPublishedPlan(transaction: Prisma.TransactionClient, publicPlanId: string) {
-  const plans = await transaction.$queryRaw<Array<{ authorId: string }>>`
-    SELECT "authorId"
+  const plans = await transaction.$queryRaw<Array<{ authorId: string; title: string }>>`
+    SELECT "authorId", "title"
     FROM "PublicPlan"
     WHERE "id" = ${publicPlanId}
       AND "status" = 'PUBLISHED'::"PublicPlanStatus"
@@ -173,6 +175,15 @@ export async function createPublicPlanComment(
       data: { publicPlanId, authorId: userId, content: input.content },
       select: { id: true, content: true, createdAt: true },
     });
+    // Plan 40 K3: the plan's author hears about comments from other people.
+    await notify(transaction, [
+      {
+        userId: plan.authorId,
+        type: "PUBLIC_PLAN_COMMENTED",
+        actorId: userId,
+        data: { publicPlanId, planTitle: notificationSnippet(plan.title) },
+      },
+    ]);
     return toDto(
       {
         ...created,
