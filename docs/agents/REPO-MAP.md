@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 40cf394 -->
-Generated 2026-12-13 from `wave-k/k3` @ `40cf394` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 2f7b2ae -->
+Generated 2026-12-15 from `wave-k/k4` @ `2f7b2ae` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -39,9 +39,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, getSettlement, readMemberBalance
 
 ### planning
-- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | permissions: canWritePlan, canCreateComment, canDeleteComment | place-vote: summarizePlaceVotes, placeVoteSummary, sortPlacesByVotes, togglePlaceVote | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +8
-- server/: calendar-service: getTripCalendar, getItineraryText | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | place-vote-service: listPlaceVotes, setPlaceVote | plan-access: requirePlanAccess | plan-materialization: materializePlan
-- ui/: {collaborative-plan-workspace, copy-itinerary-button, destination-combobox, itinerary-item, messages, place-map-loader, place-map, place-search, place-vote-button, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, saved-place-picker, sync-hint-controller, use-place-votes}
+- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | offline-itinerary: offlineItinerarySchema, parseOfflineItinerary, offlineItineraryKey | permissions: canWritePlan, canCreateComment, canDeleteComment | place-vote: summarizePlaceVotes, placeVoteSummary, sortPlacesByVotes, togglePlaceVote | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +8
+- server/: calendar-service: getTripCalendar, getItineraryText, getOfflineItinerary | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | place-vote-service: listPlaceVotes, setPlaceVote | plan-access: requirePlanAccess | plan-materialization: materializePlan
+- ui/: {collaborative-plan-workspace, copy-itinerary-button, destination-combobox, itinerary-item, messages, offline-trips, place-map-loader, place-map, place-search, place-vote-button, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, save-offline-button, saved-place-picker, sync-hint-controller, use-place-votes}
 - server.ts: * comment-service, * calendar-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service, * place-vote-service
 
 ### community
@@ -62,6 +62,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - layout/: brand-mark: BrandMark | brand-wordmark: BrandWordmark | brand: Brand | expense-trip-picker: ExpenseTripPicker | global-navbar: GlobalNavbar, StaticPageNavbar | locale-select: LocaleSelect | messages: layoutMessages | page-container: PageContainer
 - money/: format-money: formatAmount, currencyLabel, formatMoney, currencyFractionDigits, compactVietnameseNumber
 - observability/: sentry-options: stripQuery, scrubEvent, sentryOptions
+- offline/: clear-offline-data: clearOfflineData | offline-store: OFFLINE_DB_NAME, offlineStoreSupported, putOfflineRecord, getOfflineRecord, listOfflineRecords, +2 | offline-worker: SERVICE_WORKER_URL, SHELL_CACHE_PREFIX, serviceWorkerSupported, prepareOfflineShell, removeOfflineShell | testing/fake-indexeddb: createFakeIndexedDb
 - storage/: photo-storage: resolvePhotoStorageDriver, PhotoStorageError, LOCAL_PHOTO_URL_PREFIX, readLocalPhoto, isLocalPhotoStorage, +3
 - ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES, nameMapContainer | messages: uiMessages | photo-stack: PhotoStack | qr-code: encodeQr, qrPath, downloadQrPng, QrCode | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
 - utils: cn, getInitials
@@ -107,6 +108,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - POST /api/v1/trips/[tripId]/leave → readMemberBalance, leaveTrip
 - DELETE /api/v1/trips/[tripId]/members/[userId] → readMemberBalance, removeTripMember
 - GET /api/v1/trips/[tripId]/members → listTripMembers
+- GET /api/v1/trips/[tripId]/offline → getOfflineItinerary
 - PATCH/DELETE /api/v1/trips/[tripId]/photos/[photoId] → deleteTripPhoto, updateTripPhoto
 - PUT /api/v1/trips/[tripId]/photos/order → reorderTripPhotos
 - GET/POST /api/v1/trips/[tripId]/photos → listTripPhotos, uploadTripPhoto
@@ -128,7 +130,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - GET/POST /api/v1/trips → createTrip, listTripsForUser
 
 ## Pages (src/app, page.tsx)
-/[lang]/(auth)/forgot-password · /[lang]/(auth)/login · /[lang]/(auth)/register · /[lang]/(auth)/reset-password · /[lang]/(auth)/verify-email · /[lang]/(landing)/@modal/(.)login · /[lang]/(landing)/@modal/(.)register · /[lang]/(landing) · /[lang]/discover · /[lang]/invites/accept · /[lang]/plans/[publicPlanId] · /[lang]/profile · /[lang]/trips/[tripId]/(overview) · /[lang]/trips/[tripId]/expenses · /[lang]/trips/[tripId]/members · /[lang]/trips/[tripId]/plan · /[lang]/trips/new/draft · /[lang]/trips/new · /[lang]/trips · /[lang]/ui-kit
+/[lang]/(auth)/forgot-password · /[lang]/(auth)/login · /[lang]/(auth)/register · /[lang]/(auth)/reset-password · /[lang]/(auth)/verify-email · /[lang]/(landing)/@modal/(.)login · /[lang]/(landing)/@modal/(.)register · /[lang]/(landing) · /[lang]/discover · /[lang]/invites/accept · /[lang]/offline · /[lang]/plans/[publicPlanId] · /[lang]/profile · /[lang]/trips/[tripId]/(overview) · /[lang]/trips/[tripId]/expenses · /[lang]/trips/[tripId]/members · /[lang]/trips/[tripId]/plan · /[lang]/trips/new/draft · /[lang]/trips/new · /[lang]/trips · /[lang]/ui-kit
 
 ## Database (prisma/)
 - Models (23): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem, PlaceVote, Notification
@@ -136,9 +138,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 17, latest `20261215000000_notification`
 
 ## Tests
-- unit: 200 files colocated next to the code (`*.test.ts(x)`)
+- unit: 209 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, engagement-seed, expense, itinerary-hint, notification, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip, vietqr-payee
-- e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
+- e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, offline-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
 
 ## Docs (source of truth; read a section, not the file: `rg -n "^#{1,2} " docs/<file>`)
@@ -187,4 +189,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 37-wave-h-member-lifecycle-plan (23 KB)
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
-- 40-wave-k-backlog-plan (28 KB)
+- 40-wave-k-backlog-plan (31 KB)

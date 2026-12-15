@@ -12,7 +12,7 @@
 - User đã chốt **K-D1 → K-D8** theo khuyến nghị ngày 2026-12-13 (mục 2).
 - Thứ tự: K0 → K1 → K2 → K3 → K4; K5 chen vào lúc rảnh. K2 và K3 cần migration: user chạy `migrate deploy` trên production **trước** push tương ứng.
 - Ước lượng (ước tính): K0 0,5 ngày · K1 1,5 ngày · K2 1,5 ngày · K3 3 ngày · K4 2 ngày · K5 2 ngày. Tổng khoảng **10,5 ngày** làm tuần tự.
-- Trạng thái: **FROZEN 2026-12-13: user duyệt cả K-D1…K-D8 theo khuyến nghị.** K0.4 + K1 live (`b1995d1`..`811339b`); K2 live (`c6df68f`, 2026-12-13); K3 xong trên `wave-k/k3` (`40cf394`), **chờ user chạy migration `20261215000000_notification` trên production rồi mới push**. Tiếp theo: K0.2, K4. `main` @ `cd16606` khi lập plan.
+- Trạng thái: **FROZEN 2026-12-13: user duyệt cả K-D1…K-D8 theo khuyến nghị.** K0.4 + K1 live (`b1995d1`..`811339b`); K2 live (`c6df68f`, 2026-12-13); K3 live (`64eea1c`, sửa E2E `d9698d6`, 2026-12-15); K4 xong trên `wave-k/k4` (`3859020`, `2f7b2ae`), **chưa push**: integration và E2E của K4 chưa chạy (Docker tắt). Tiếp theo: push K4 (không migration), K0.2, K5. `main` @ `cd16606` khi lập plan.
 
 - Task family: WK. Owner: Orchestrator. Nhãn: **[Đã xác minh trong repo]** (`main` @ `cd16606`), **[Đã xác minh trong docs]**, **[Khuyến nghị]**, **[Cần duyệt]**.
 
@@ -224,3 +224,17 @@ Photon tự host · LocationIQ cho `searchPlaces` · tên địa điểm nước
 - Cổng trên `40cf394` (chạy trong `delete-account`): typecheck, lint, format PASS; client boundary 93 file 0 rò rỉ; import động 1/1; unit 165 file / 1455 PASS; integration 304/306 (`plan` "PLACE_IN_USE" lỗi kết nối mạng tới Liveblocks, `realtime-auth` hết giờ; chạy lại riêng 2 file 24/24); build PASS (2 cảnh báo cũ `photo-storage`). Test mới: domain 4, chữ en/vi 3, chuông 6, route 3, integration `notification` 9 + `account-deletion` 1.
 - Chưa làm: xem chuông trong trình duyệt khi đã đăng nhập; đo số request trên production (K-D7, §6).
 
+
+### K4 lịch trình offline (2026-12-16, nhánh `wave-k/k4`, **chưa push**, không migration)
+
+| Phần | Kết quả | Commit |
+| --- | --- | --- |
+| Manifest | `src/app/manifest.ts` → `/manifest.webmanifest` (tĩnh): TripShare, `start_url` `/trips`, `display` standalone, nền/theme `#fff9f6`, 3 icon PNG (192, 512, 512 maskable) sinh từ `icon.svg` | `3859020` |
+| Service worker | `public/sw.js` (JS thuần, cache `tripshare-offline-shell-v1`): khi cài đặt tải `/offline` và các file `/_next/static/` có trong HTML (tối đa 120, file lỗi thì bỏ qua); điều hướng mất mạng → `/offline` đã lưu; `/_next/static/` cache-first. Header `/sw.js`: `no-cache, no-store, must-revalidate` (`next.config.js`) | `3859020`, `2f7b2ae` |
+| Dữ liệu | `GET /api/v1/trips/[tripId]/offline` (thành viên; `private, no-store`): tên, điểm đến, ngày, ghi chú, điểm dừng (tên, địa chỉ, tọa độ, giờ, ghi chú), không có id người dùng. Dùng lại `loadItineraryDays`. Lưu vào IndexedDB `tripshare-offline` (`shared/offline/offline-store.ts`) | `3859020` |
+| Giao diện | Nút "Save for offline" / "Update offline copy" / "Remove offline copy" cạnh "Copy as text" ở tab plan; trang tĩnh `/[lang]/offline` liệt kê chuyến đã lưu, mở bằng `#<tripId>`, báo đang offline. Chuyến cũ kèm giờ lưu | `3859020` |
+| Đăng xuất / xóa tài khoản | `clearOfflineData()` xóa cache, IndexedDB và hủy service worker trước `signOut` | `3859020` |
+
+- Cổng trên `2f7b2ae` (worktree `delete-account`, detached): typecheck, lint, format PASS; client boundary 95 file 0 rò rỉ; import động 1/1; unit 174 file / 1499 PASS; build PASS (`/en/offline`, `/vi/offline`, `/manifest.webmanifest` tĩnh; 2 cảnh báo `photo-storage` cũ). Test mới: store 5, worker 5, clear 3, `sw.js` 9, domain, route 3, nút 6, danh sách 7, đăng xuất, xóa tài khoản.
+- Đo trên bản build thật (`next start -p 3100`, trình duyệt Playwright, chưa đăng nhập, bản ghi tự gieo vào IndexedDB): `/sw.js` có đúng header; worker cache 27 mục; `setOffline(true)` rồi `/trips` → 200 "Saved trips"; mở chuyến thấy điểm dừng và giờ; tải lại khi offline vẫn được; cookie `vi` → "Chuyến đi đã lưu"; 0 lỗi console. Xem ảnh chụp 390 px: bố cục đúng.
+- **Chưa làm:** bấm "Save for offline" khi đã đăng nhập (chỉ test component); integration `trip-calendar` (test route offline mới) và E2E `offline-flow.spec.ts` chưa chạy ở đâu (Docker tắt); CI; Lighthouse "installable" trên production; iOS Safari / điện thoại thật. Giới hạn đã biết: chỉ lưu dạng chữ (không bản đồ, không ảnh), phải mở trang "Save" một lần khi có mạng.
