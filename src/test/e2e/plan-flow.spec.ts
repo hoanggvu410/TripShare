@@ -164,7 +164,7 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   await expect(savedPlaceDetail).toHaveCount(0);
   await expect(
     ownerPage.getByRole("region", { name: "Saved places" }).getByRole("button", {
-      name: /My Khe Beach/,
+      name: /^1\s*My Khe Beach/,
     }),
   ).toBeVisible();
   await expect(ownerPage.locator(".leaflet-marker-icon")).toHaveCount(1);
@@ -229,7 +229,7 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   // Map markers are named "N. Place name" too, so open the place from the Saved places list.
   await memberPage
     .getByRole("region", { name: "Saved places" })
-    .getByRole("button", { name: /My Khe Beach/ })
+    .getByRole("button", { name: /^1\s*My Khe Beach/ })
     .click();
   await expect(memberPage.getByRole("dialog")).toBeVisible();
   await expect(memberPage.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
