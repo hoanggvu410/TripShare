@@ -43,7 +43,7 @@ async function cacheAsset(cache, url) {
     await cache.put(url, response.clone());
     const type = response.headers.get("content-type") || "";
     return type.includes("text/css") ? await response.text() : null;
-  } catch (error) {
+  } catch {
     return null;
   }
 }
