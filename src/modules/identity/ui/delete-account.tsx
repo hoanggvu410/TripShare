@@ -8,6 +8,7 @@ import type { AccountDeletionPreview } from "@/modules/identity/domain/account-d
 import { identityMessages } from "@/modules/identity/ui/messages";
 import { writeSignedInHint } from "@/modules/identity/ui/viewer";
 import { useMessages } from "@/shared/i18n/locale-provider";
+import { clearOfflineData } from "@/shared/offline/clear-offline-data";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -66,6 +67,8 @@ export function DeleteAccount({
         return;
       }
       writeSignedInHint(false);
+      // Plan 40 K4: trips saved for offline reading leave this device with the account.
+      await clearOfflineData();
       await signOut({ redirectTo: "/" });
     } catch {
       setError(t.deleteFailed);

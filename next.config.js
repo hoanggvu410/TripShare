@@ -27,7 +27,17 @@ const nextConfig = {
   // Keep one Node resolution across Server Components and Route Handlers.
   serverExternalPackages: ["yjs"],
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Plan 40 K4: the browser must always ask for a new worker, never reuse a cached one.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
   },
 };
 

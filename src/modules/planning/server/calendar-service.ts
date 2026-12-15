@@ -6,6 +6,7 @@ import {
   type CalendarDay,
   type TripCalendarInput,
 } from "@/modules/planning/domain/ics";
+import type { OfflineItinerary } from "@/modules/planning/domain/offline-itinerary";
 import {
   buildItineraryText,
   type ItineraryTextInput,
@@ -91,4 +92,30 @@ export async function getItineraryText(
     destination: trip.destination,
     days,
   });
+}
+
+/** Lấy bản lịch trình để lưu trên thiết bị và đọc khi không có mạng (không chứa id người khác). */
+export async function getOfflineItinerary(
+  userId: string,
+  tripId: string,
+): Promise<OfflineItinerary> {
+  const { trip, days } = await loadItineraryDays(userId, tripId);
+  return {
+    tripId,
+    name: trip.name,
+    destination: trip.destination,
+    days: days.map((day) => ({
+      dayIndex: day.dayIndex,
+      date: day.date,
+      notes: day.notes,
+      stops: day.stops.map((stop) => ({
+        name: stop.name,
+        address: stop.address,
+        latitude: stop.latitude,
+        longitude: stop.longitude,
+        startTime: stop.startTime,
+        notes: stop.notes,
+      })),
+    })),
+  };
 }

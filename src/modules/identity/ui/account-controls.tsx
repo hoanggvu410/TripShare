@@ -6,6 +6,7 @@ import { signOut } from "next-auth/react";
 import { identityMessages } from "@/modules/identity/ui/messages";
 import { writeSignedInHint } from "@/modules/identity/ui/viewer";
 import { useMessages } from "@/shared/i18n/locale-provider";
+import { clearOfflineData } from "@/shared/offline/clear-offline-data";
 
 import { Button } from "@/shared/ui/button";
 
@@ -87,6 +88,8 @@ export function SignOutButton() {
       onClick={async () => {
         setPending(true);
         writeSignedInHint(false);
+        // Plan 40 K4: trips saved for offline reading leave this device with the session.
+        await clearOfflineData();
         await signOut({ redirectTo: "/" });
       }}
     >

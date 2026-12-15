@@ -13,8 +13,10 @@ vi.mock("@/modules/collaboration/server/liveblocks", () => ({
 
 import { GET as calendarRoute } from "@/app/api/v1/trips/[tripId]/calendar/route";
 import { GET as itineraryTextRoute } from "@/app/api/v1/trips/[tripId]/itinerary-text/route";
+import { GET as offlineRoute } from "@/app/api/v1/trips/[tripId]/offline/route";
 import { TripRole } from "@/generated/prisma/client";
 import { encodePlanDocument } from "@/modules/collaboration/domain/yjs-document";
+import { parseOfflineItinerary } from "@/modules/planning/domain/offline-itinerary";
 import { prisma } from "@/shared/db";
 
 /** Xóa dữ liệu giữa các test. */
@@ -156,5 +158,53 @@ describe("Trip calendar export", () => {
       { params: Promise.resolve({ tripId: trip.id }) },
     );
     expect(refused.status).toBe(403);
+  });
+
+  // Plan 40 K4: the copy a person keeps on their device to read without a network.
+  it("gives members an offline copy of the itinerary with no ids of other people", async () => {
+    const { owner, outsider, trip } = await fixture();
+    authMock.mockResolvedValue({ user: { id: owner.id } });
+    const response = await offlineRoute(
+      new Request(`http://localhost/api/v1/trips/${trip.id}/offline`),
+      { params: Promise.resolve({ tripId: trip.id }) },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const body = await response.json();
+    expect(parseOfflineItinerary(body)).toEqual(body);
+    expect(body).toMatchObject({
+      tripId: trip.id,
+      name: "Đà Lạt cuối tuần",
+      destination: "Đà Lạt",
+    });
+    expect(
+      body.days.map((day: { dayIndex: number; date: string }) => [day.dayIndex, day.date]),
+    ).toEqual([
+      [1, "2026-12-20"],
+      [2, "2026-12-21"],
+    ]);
+    expect(
+      body.days[0].stops.map((stop: { name: string; startTime: string | null }) => [
+        stop.name,
+        stop.startTime,
+      ]),
+    ).toEqual([
+      ["Hồ Xuân Hương", "09:30"],
+      ["Quán cà phê", null],
+    ]);
+    expect(JSON.stringify(body)).not.toContain(owner.id);
+
+    authMock.mockResolvedValue({ user: { id: outsider.id } });
+    const refused = await offlineRoute(
+      new Request(`http://localhost/api/v1/trips/${trip.id}/offline`),
+      { params: Promise.resolve({ tripId: trip.id }) },
+    );
+    expect(refused.status).toBe(403);
+    authMock.mockResolvedValue(null);
+    const anonymous = await offlineRoute(
+      new Request(`http://localhost/api/v1/trips/${trip.id}/offline`),
+      { params: Promise.resolve({ tripId: trip.id }) },
+    );
+    expect(anonymous.status).toBe(401);
   });
 });

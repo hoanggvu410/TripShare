@@ -2,8 +2,12 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { signOut } = vi.hoisted(() => ({ signOut: vi.fn(async () => undefined) }));
+const { signOut, clearOfflineData } = vi.hoisted(() => ({
+  signOut: vi.fn(async () => undefined),
+  clearOfflineData: vi.fn(async () => undefined),
+}));
 vi.mock("next-auth/react", () => ({ signOut }));
+vi.mock("@/shared/offline/clear-offline-data", () => ({ clearOfflineData }));
 
 import { DeleteAccount } from "@/modules/identity/ui/delete-account";
 
@@ -17,6 +21,7 @@ const preview = {
 afterEach(() => {
   vi.unstubAllGlobals();
   signOut.mockClear();
+  clearOfflineData.mockClear();
 });
 
 /** Mở hộp thoại xóa tài khoản. */
@@ -47,6 +52,11 @@ describe("DeleteAccount", () => {
     await user.click(confirm);
 
     await waitFor(() => expect(signOut).toHaveBeenCalledWith({ redirectTo: "/" }));
+    // Plan 40 K4: the trips saved for offline reading are wiped before the session ends.
+    expect(clearOfflineData).toHaveBeenCalledTimes(1);
+    expect(clearOfflineData.mock.invocationCallOrder[0]).toBeLessThan(
+      signOut.mock.invocationCallOrder[0],
+    );
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/profile", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
@@ -69,5 +79,6 @@ describe("DeleteAccount", () => {
       "The email does not match this account.",
     );
     expect(signOut).not.toHaveBeenCalled();
+    expect(clearOfflineData).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  offlineItineraryKey,
+  parseOfflineItinerary,
+} from "@/modules/planning/domain/offline-itinerary";
+
+const valid = {
+  tripId: "t1",
+  name: "Hà Giang",
+  destination: "Hà Giang",
+  days: [
+    {
+      dayIndex: 1,
+      date: "2026-12-20",
+      notes: null,
+      stops: [
+        {
+          name: "Cột cờ Lũng Cú",
+          address: null,
+          latitude: 23.36,
+          longitude: 105.31,
+          startTime: "08:30",
+          notes: "Mang áo ấm",
+        },
+      ],
+    },
+  ],
+};
+
+describe("offline itinerary", () => {
+  it("accepts a well-formed itinerary", () => {
+    expect(parseOfflineItinerary(valid)).toEqual(valid);
+  });
+
+  it("drops fields it does not know", () => {
+    expect(parseOfflineItinerary({ ...valid, ownerId: "secret" })).toEqual(valid);
+  });
+
+  it("rejects data that was damaged or tampered with in the browser", () => {
+    expect(parseOfflineItinerary(null)).toBeNull();
+    expect(parseOfflineItinerary({ ...valid, days: "x" })).toBeNull();
+    expect(
+      parseOfflineItinerary({ ...valid, days: [{ ...valid.days[0], date: "20/12/2026" }] }),
+    ).toBeNull();
+    expect(
+      parseOfflineItinerary({
+        ...valid,
+        days: [{ ...valid.days[0], stops: [{ ...valid.days[0].stops[0], latitude: 99 }] }],
+      }),
+    ).toBeNull();
+  });
+
+  it("keys a trip by its id", () => {
+    expect(offlineItineraryKey("t1")).toBe("itinerary:t1");
+  });
+});
