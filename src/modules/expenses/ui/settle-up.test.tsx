@@ -74,6 +74,34 @@ afterEach(() => {
 });
 
 describe("SettleUp", () => {
+  it("lets the receiver remind each member who owes them, and shows refusals", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        errorResponse(429, "REMINDER_TOO_SOON", "You already reminded this member today."),
+      );
+    renderSettleUp({ currentUserId: "user-2" });
+
+    expect(screen.getAllByRole("button", { name: /^Remind / })).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: /^Remind Linh to pay 120,000/ }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/trips/trip%201/settlement/reminders",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ fromUserId: "user-1" }) }),
+    );
+    expect(await screen.findByText("Reminder sent to Linh.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Remind An to pay/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You already reminded this member today.",
+    );
+  });
+
+  it("shows no reminder to the member who owes", () => {
+    renderSettleUp();
+    expect(screen.queryByRole("button", { name: /^Remind / })).not.toBeInTheDocument();
+  });
+
   it("enables the tick only for the payer or the receiver of each transfer", () => {
     renderSettleUp();
 

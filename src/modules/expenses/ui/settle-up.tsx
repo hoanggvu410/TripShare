@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, ClipboardCopy, LoaderCircle } from "lucide-react";
+import { ArrowRight, BellRing, ClipboardCopy, LoaderCircle } from "lucide-react";
 
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
@@ -63,6 +63,7 @@ export function SettleUp({
 }: SettleUpProps) {
   const [pendingTicks, setPendingTicks] = React.useState<ReadonlySet<string>>(() => new Set());
   const [pendingUndos, setPendingUndos] = React.useState<ReadonlySet<string>>(() => new Set());
+  const [reminding, setReminding] = React.useState<ReadonlySet<string>>(() => new Set());
   const [notice, setNotice] = React.useState<Notice | null>(null);
   const locale = useLocale();
   const t = expenseMessages[locale].settle;
@@ -121,6 +122,39 @@ export function SettleUp({
       });
     } finally {
       setPendingTicks((current) => withKey(current, key, false));
+    }
+  };
+
+  /** Nhắc người đang nợ mình trả khoản chuyển này. */
+  const remind = async (transfer: Transfer) => {
+    const key = transferKey(transfer);
+    if (transfer.toUserId !== currentUserId || reminding.has(key)) return;
+    setNotice(null);
+    setReminding((current) => withKey(current, key, true));
+    try {
+      // Gọi API POST /api/v1/trips/{tripId}/settlement/reminders: nhắc người nợ trả tiền.
+      const response = await fetch(
+        `/api/v1/trips/${encodeURIComponent(tripId)}/settlement/reminders`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ fromUserId: transfer.fromUserId }),
+        },
+      );
+      if (response.ok) {
+        setNotice({
+          kind: "status",
+          scope: "transfers",
+          text: t.reminded(nameOf(transfer.fromUserId)),
+        });
+      } else {
+        const error = await readApiError(response, locale);
+        setNotice({ kind: "alert", scope: "transfers", text: error.message });
+      }
+    } catch {
+      setNotice({ kind: "alert", scope: "transfers", text: t.remindFailed });
+    } finally {
+      setReminding((current) => withKey(current, key, false));
     }
   };
 
@@ -288,6 +322,20 @@ export function SettleUp({
                         amountLabel={amount}
                         onPaid={() => void tick(transfer)}
                       />
+                    ) : null}
+                    {/* Nút nhắc người đang nợ mình */}
+                    {transfer.toUserId === currentUserId && !pending ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-1 -ml-2"
+                        aria-label={t.remindLabel(from, amount)}
+                        disabled={reminding.has(key)}
+                        onClick={() => void remind(transfer)}
+                      >
+                        <BellRing aria-hidden="true" />
+                        {t.remind}
+                      </Button>
                     ) : null}
                   </div>
                   <p className="flex items-center gap-1.5 font-condensed text-xl font-extrabold tabular-nums">
