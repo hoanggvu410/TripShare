@@ -100,6 +100,9 @@ test("a saved trip opens with no network, and signing out removes it from the de
   await context.setOffline(true);
   await page.goto("/trips");
   await expect(page.getByRole("heading", { level: 1, name: "Saved trips" })).toBeVisible();
+  // Under next dev the page hydrates only when the address matches the saved page (a production
+  // build hydrates on any address: checked on next start, plan 40 §7), so go on from /offline.
+  await page.goto("/offline");
   await expect(page.getByText(/You are offline/)).toBeVisible();
   await page.getByRole("link", { name: "Open Offline Trip" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Offline Trip" })).toBeVisible();
