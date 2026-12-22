@@ -159,13 +159,13 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
   // FEAT-01 S9: the payer ticks, the receiver sees it Paid and unticks it.
   const settleTick = /^Mark Expense Member pays Expense Owner 101\s₫ as paid$/;
   await memberPage.getByRole("checkbox", { name: settleTick }).click();
-  const memberPaid = memberPage.getByRole("region", { name: "Paid" });
+  const memberPaid = memberPage.getByRole("region", { name: "Paid", exact: true });
   await expect(memberPaid).toContainText("Expense Member paid Expense Owner");
   await expect(memberPage.getByText("All paid up")).toBeVisible();
   await expect(memberPage.getByRole("checkbox", { name: settleTick })).toHaveCount(0);
 
   await ownerPage.reload();
-  const ownerPaid = ownerPage.getByRole("region", { name: "Paid" });
+  const ownerPaid = ownerPage.getByRole("region", { name: "Paid", exact: true });
   await expect(ownerPaid).toContainText("Expense Member paid Expense Owner");
   await expect(ownerPaid).toContainText("Marked by Expense Member");
   await expect(ownerPage.getByText("All paid up")).toBeVisible();
@@ -173,7 +173,7 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
     .getByRole("button", { name: /^Undo Expense Member paid Expense Owner 101\s₫$/ })
     .click();
   await expect(ownerPage.getByRole("checkbox", { name: settleTick })).toBeEnabled();
-  await expect(ownerPage.getByRole("region", { name: "Paid" })).toHaveCount(0);
+  await expect(ownerPage.getByRole("region", { name: "Paid", exact: true })).toHaveCount(0);
   await expect(ownerPage.getByText(/-101\s*₫/).first()).toBeVisible();
 
   await memberPage.getByRole("link", { name: /^Members/ }).click();
