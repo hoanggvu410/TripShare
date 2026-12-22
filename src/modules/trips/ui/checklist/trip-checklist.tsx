@@ -21,6 +21,9 @@ export interface TripChecklistProps {
   initialItems: ChecklistItemDto[];
 }
 
+const TEMPLATE_KEYS = ["beach", "mountain", "abroad", "camping"] as const;
+type TemplateKey = (typeof TEMPLATE_KEYS)[number];
+
 const panel = "rounded-card-lg bg-surface p-5 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6";
 
 // Trip checklist (2026-12-13) on the Overview. Changes are sent one at a time; the list shows what
@@ -40,6 +43,7 @@ export function TripChecklist({
   const [busy, setBusy] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<{ id: string; text: string } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
   const headingId = React.useId();
   const inputId = React.useId();
   const base = `/api/v1/trips/${encodeURIComponent(tripId)}/checklist`;
@@ -85,6 +89,19 @@ export function TripChecklist({
     if (item) {
       setItems((current) => [...current, item]);
       setText("");
+    }
+  }
+
+  /** Thêm cả một danh sách mẫu; máy chủ bỏ qua các mục đã có. */
+  async function addTemplate(key: TemplateKey) {
+    setNotice(null);
+    const added = (await send(`template-${key}`, `${base}/bulk`, {
+      method: "POST",
+      body: JSON.stringify({ texts: t.templates[key].items }),
+    })) as ChecklistItemDto[] | null;
+    if (added) {
+      setItems((current) => [...current, ...added]);
+      setNotice(t.added(added.length));
     }
   }
 
@@ -139,6 +156,33 @@ export function TripChecklist({
           {t.add}
         </Button>
       </form>
+
+      {/* Các danh sách mẫu: thêm nhiều mục một lần */}
+      <div
+        className="mt-3 flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label={t.templatesLabel}
+      >
+        <span className="text-sm font-semibold text-muted-foreground">{t.templatesLabel}:</span>
+        {TEMPLATE_KEYS.map((key) => (
+          /* Nút thêm một danh sách mẫu */
+          <Button
+            key={key}
+            type="button"
+            variant="outline"
+            size="sm"
+            title={t.templatesHint}
+            aria-label={t.useTemplate(t.templates[key].name)}
+            disabled={busy !== null}
+            onClick={() => void addTemplate(key)}
+          >
+            {t.templates[key].name}
+          </Button>
+        ))}
+      </div>
+      <p role="status" className={notice ? "mt-2 text-sm text-muted-foreground" : "sr-only"}>
+        {notice}
+      </p>
 
       {error ? (
         <p role="alert" className="mt-3 text-sm font-semibold text-foreground">

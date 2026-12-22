@@ -8,6 +8,7 @@ import {
   type PlanDocumentSnapshot,
 } from "@/modules/collaboration/domain/yjs-document";
 import type { PublicPlanSnapshotV1 } from "@/modules/community/domain/dto";
+import { recordTripActivity } from "@/modules/trips/server";
 import { parseCalendarDate, serializeCalendarDate } from "@/shared/calendar/calendar-date";
 
 /** Where a cloned Trip came from; `null` for a Trip that has no public source (AI-01 draft). */
@@ -136,6 +137,12 @@ export async function createTripFromSnapshot(
   }
   await transaction.yjsDocument.create({
     data: { tripId: trip.id, docState: Buffer.from(encodePlanDocument(plan)) },
+  });
+  await recordTripActivity(transaction, {
+    tripId: trip.id,
+    actorId: userId,
+    type: "TRIP_CREATED",
+    data: {},
   });
 
   return { id: trip.id, startDate, endDate };

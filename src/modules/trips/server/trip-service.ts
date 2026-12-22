@@ -19,6 +19,7 @@ import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { assertTripCurrencyChangeAllowed } from "@/modules/trips/server/trip-currency-guard";
 import { requireActiveActor, requireMembership } from "@/modules/trips/server/trip-access";
+import { recordTripActivity } from "@/modules/trips/server/activity-service";
 import { deleteStoredFiles } from "@/modules/trips/server/trip-photo-service";
 import { withPermissionCutover, withTripDeletionCutover } from "@/modules/collaboration/server";
 
@@ -99,6 +100,12 @@ export async function createTrip(userId: string, input: ParsedCreateTripInput) {
     });
     await transaction.yjsDocument.create({
       data: { tripId: trip.id, docState: Buffer.from(createEmptyPlanDocument()) },
+    });
+    await recordTripActivity(transaction, {
+      tripId: trip.id,
+      actorId: userId,
+      type: "TRIP_CREATED",
+      data: {},
     });
     return { ...tripDto(trip), currentUserRole: TripRole.OWNER, attribution: null };
   });

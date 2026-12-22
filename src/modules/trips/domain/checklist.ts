@@ -58,7 +58,28 @@ export const updateChecklistItemSchema = z
     "Change at least one field.",
   );
 
+/** Plan 41 L9: add several items at once (a template). */
+export const CHECKLIST_BULK_MAX = 30;
+export const createChecklistItemsSchema = z.strictObject({
+  texts: z.array(text).min(1).max(CHECKLIST_BULK_MAX),
+});
+
 export type CreateChecklistItemInput = z.output<typeof createChecklistItemSchema>;
+export type CreateChecklistItemsInput = z.output<typeof createChecklistItemsSchema>;
+
+/** Bỏ các mục trùng nhau và trùng với danh sách sẵn có (không phân biệt hoa thường, khoảng trắng). */
+export function newChecklistTexts(existing: readonly string[], texts: readonly string[]): string[] {
+  const key = (value: string) => value.replace(/\s+/g, " ").trim().toLocaleLowerCase();
+  const seen = new Set(existing.map(key));
+  const result: string[] = [];
+  for (const value of texts) {
+    const k = key(value);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    result.push(value.trim());
+  }
+  return result;
+}
 export type UpdateChecklistItemInput = z.output<typeof updateChecklistItemSchema>;
 
 /** Đếm số việc đã xong trong danh sách. */

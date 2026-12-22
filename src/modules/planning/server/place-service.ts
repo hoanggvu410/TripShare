@@ -3,6 +3,8 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import type { PlaceDto } from "@/modules/planning/domain/dto";
 import type { CreatePlaceInput, UpdatePlaceInput } from "@/modules/planning/domain/validation";
+import { activitySnippet } from "@/modules/trips/domain/activity";
+import { recordTripActivity } from "@/modules/trips/server";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 import { requirePlanAccess } from "@/modules/planning/server/plan-access";
@@ -81,6 +83,12 @@ export async function createPlace(
         addedBy: userId,
       },
       select: placeProjection,
+    });
+    await recordTripActivity(transaction, {
+      tripId,
+      actorId: userId,
+      type: "PLACE_ADDED",
+      data: { placeId: place.id, name: activitySnippet(place.name) },
     });
     return placeDto(place);
   });

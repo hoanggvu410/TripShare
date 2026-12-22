@@ -8,6 +8,8 @@ import {
   CHECKLIST_MAX_ITEMS,
   type ChecklistItemDto,
   type CreateChecklistItemInput,
+  type CreateChecklistItemsInput,
+  newChecklistTexts,
   type UpdateChecklistItemInput,
 } from "@/modules/trips/domain/checklist";
 import { requireMembership } from "@/modules/trips/server/trip-access";
@@ -117,6 +119,41 @@ export async function createChecklistItem(
     });
     await notifyAssignee(transaction, userId, tripId, row);
     return toDto(row, memberIds);
+  });
+}
+
+/** Thêm nhiều việc một lần (mẫu danh sách); bỏ qua việc đã có. Trả về các việc vừa thêm. */
+export async function createChecklistItems(
+  userId: string,
+  tripId: string,
+  input: CreateChecklistItemsInput,
+): Promise<ChecklistItemDto[]> {
+  return prisma.$transaction(async (transaction) => {
+    await requireMembership(transaction, userId, tripId);
+    await transaction.$queryRaw`SELECT "id" FROM "Trip" WHERE "id" = ${tripId} FOR UPDATE`;
+    const [existing, memberIds] = await Promise.all([
+      transaction.tripChecklistItem.findMany({ where: { tripId }, select: { text: true } }),
+      memberIdsOf(transaction, tripId),
+    ]);
+    const texts = newChecklistTexts(
+      existing.map((row) => row.text),
+      input.texts,
+    );
+    if (existing.length + texts.length > CHECKLIST_MAX_ITEMS) {
+      throw new AppError(CHECKLIST_ERRORS.CHECKLIST_FULL);
+    }
+    // The list is ordered by createdAt; a database default would give every row the same time.
+    const base = Date.now();
+    const rows = [];
+    for (const [index, value] of texts.entries()) {
+      rows.push(
+        await transaction.tripChecklistItem.create({
+          data: { tripId, text: value, createdBy: userId, createdAt: new Date(base + index) },
+          select: itemSelect,
+        }),
+      );
+    }
+    return rows.map((row) => toDto(row, memberIds));
   });
 }
 

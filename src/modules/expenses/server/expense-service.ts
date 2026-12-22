@@ -13,6 +13,8 @@ import type { CreateExpenseInput, UpdateExpenseInput } from "@/modules/expenses/
 import { lockActiveActor, lockTrip } from "@/modules/expenses/server/expense-locks";
 import { notificationSnippet } from "@/modules/identity/domain/notification";
 import { notify } from "@/modules/identity/server";
+import { activitySnippet } from "@/modules/trips/domain/activity";
+import { recordTripActivity } from "@/modules/trips/server";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -238,7 +240,19 @@ export async function createExpense(
           },
         })),
     );
-    return toDto(expense, currency);
+    const dto = toDto(expense, currency);
+    await recordTripActivity(transaction, {
+      tripId,
+      actorId: userId,
+      type: "EXPENSE_ADDED",
+      data: {
+        expenseId: expense.id,
+        description: activitySnippet(input.description),
+        amount: dto.amount,
+        currency,
+      },
+    });
+    return dto;
   });
 }
 
@@ -303,7 +317,7 @@ export async function deleteExpense(
 ): Promise<void> {
   await prisma.$transaction(async (transaction) => {
     await lockActiveActor(transaction, userId);
-    await lockTrip(transaction, tripId);
+    const currency = await lockTrip(transaction, tripId);
     const role = await requireMember(transaction, userId, tripId);
     const current = await findExpense(transaction, tripId, expenseId);
     await requireExpenseEditor(
@@ -315,6 +329,16 @@ export async function deleteExpense(
       "Only the Expense creator may delete it.",
     );
     await transaction.expense.delete({ where: { id: current.id } });
+    await recordTripActivity(transaction, {
+      tripId,
+      actorId: userId,
+      type: "EXPENSE_DELETED",
+      data: {
+        description: activitySnippet(current.description),
+        amount: toDto(current, currency).amount,
+        currency,
+      },
+    });
   });
 }
 

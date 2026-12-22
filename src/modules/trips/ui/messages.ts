@@ -199,6 +199,32 @@ export const tripsMessages = defineMessages(
         too_big: "This photo is still too large after resizing. Try a smaller one.",
       },
     },
+    activity: {
+      heading: "Activity",
+      intro: "What the group did in this trip, newest first.",
+      empty: "Nothing has happened yet.",
+      more: "Show older",
+      loading: "Loading…",
+      failed: "Could not load the activity. Try again.",
+      someone: "Someone",
+      aFormerMember: "a former member",
+      text: {
+        TRIP_CREATED: (actor: string) => `${actor} created the trip`,
+        MEMBER_JOINED: (actor: string) => `${actor} joined the trip`,
+        MEMBER_LEFT: (actor: string) => `${actor} left the trip`,
+        MEMBER_REMOVED: (actor: string, name: string) => `${actor} removed ${name} from the trip`,
+        EXPENSE_ADDED: (actor: string, description: string, money: string) =>
+          `${actor} added the expense “${description}” (${money})`,
+        EXPENSE_DELETED: (actor: string, description: string, money: string) =>
+          `${actor} deleted the expense “${description}” (${money})`,
+        PAYMENT_MARKED: (actor: string, from: string, to: string, money: string) =>
+          `${actor} marked ${from} → ${to} as paid (${money})`,
+        POLL_CREATED: (actor: string, question: string) =>
+          `${actor} started the poll “${question}”`,
+        BOOKING_ADDED: (actor: string, title: string) => `${actor} added the booking “${title}”`,
+        PLACE_ADDED: (actor: string, name: string) => `${actor} saved the place “${name}”`,
+      },
+    },
     bookings: {
       heading: "Bookings",
       intro: "Tickets, stays and confirmation codes, in one place for everyone.",
@@ -274,6 +300,67 @@ export const tripsMessages = defineMessages(
       cancel: "Cancel",
       remove: (text: string) => `Delete “${text}”`,
       failed: "Could not save the change. Try again.",
+      templatesLabel: "Start from a list",
+      templatesHint: "Adds the items you don't have yet.",
+      useTemplate: (name: string) => `Add the ${name} list`,
+      added: (count: number) =>
+        count === 0
+          ? "You already have everything on that list."
+          : `Added ${count} ${plural(count, "item", "items")}.`,
+      templates: {
+        beach: {
+          name: "Beach",
+          items: [
+            "Swimsuit",
+            "Sunscreen",
+            "Sunglasses",
+            "Hat",
+            "Flip-flops",
+            "Beach towel",
+            "Waterproof phone pouch",
+            "After-sun lotion",
+          ],
+        },
+        mountain: {
+          name: "Mountains",
+          items: [
+            "Warm jacket",
+            "Raincoat",
+            "Hiking shoes",
+            "Gloves and scarf",
+            "Power bank",
+            "Torch",
+            "Motion sickness pills",
+            "Thermos",
+          ],
+        },
+        abroad: {
+          name: "Abroad",
+          items: [
+            "Passport",
+            "Visa",
+            "Travel insurance",
+            "Foreign currency or card",
+            "Plug adapter",
+            "Roaming or local SIM",
+            "Copies of documents",
+            "Hotel address in the local language",
+          ],
+        },
+        camping: {
+          name: "Camping",
+          items: [
+            "Tent",
+            "Sleeping bag",
+            "Camping mat",
+            "Headlamp",
+            "Gas stove and lighter",
+            "Insect repellent",
+            "Rubbish bags",
+            "First-aid kit",
+          ],
+        },
+      },
     },
     photoErrors: {
       addFailed: "Could not add this photo. Try again.",
@@ -485,6 +572,31 @@ export const tripsMessages = defineMessages(
         too_big: "Ảnh vẫn quá lớn sau khi thu nhỏ. Hãy thử ảnh nhỏ hơn.",
       },
     },
+    activity: {
+      heading: "Hoạt động",
+      intro: "Những gì cả nhóm đã làm trong chuyến đi, mới nhất trước.",
+      empty: "Chưa có hoạt động nào.",
+      more: "Xem cũ hơn",
+      loading: "Đang tải…",
+      failed: "Không tải được hoạt động. Thử lại nhé.",
+      someone: "Ai đó",
+      aFormerMember: "một thành viên cũ",
+      text: {
+        TRIP_CREATED: (actor) => `${actor} đã tạo chuyến đi`,
+        MEMBER_JOINED: (actor) => `${actor} đã vào nhóm`,
+        MEMBER_LEFT: (actor) => `${actor} đã rời nhóm`,
+        MEMBER_REMOVED: (actor, name) => `${actor} đã mời ${name} ra khỏi nhóm`,
+        EXPENSE_ADDED: (actor, description, money) =>
+          `${actor} đã thêm khoản chi “${description}” (${money})`,
+        EXPENSE_DELETED: (actor, description, money) =>
+          `${actor} đã xóa khoản chi “${description}” (${money})`,
+        PAYMENT_MARKED: (actor, from, to, money) =>
+          `${actor} đã đánh dấu ${from} → ${to} đã trả (${money})`,
+        POLL_CREATED: (actor, question) => `${actor} đã tạo bình chọn “${question}”`,
+        BOOKING_ADDED: (actor, title) => `${actor} đã thêm đặt chỗ “${title}”`,
+        PLACE_ADDED: (actor, name) => `${actor} đã lưu địa điểm “${name}”`,
+      },
+    },
     bookings: {
       heading: "Đặt chỗ",
       intro: "Vé, chỗ ở và mã đặt chỗ, gom một chỗ cho cả nhóm.",
@@ -561,6 +673,64 @@ export const tripsMessages = defineMessages(
       cancel: "Hủy",
       remove: (text) => `Xóa “${text}”`,
       failed: "Không lưu được thay đổi. Hãy thử lại.",
+      templatesLabel: "Bắt đầu từ danh sách mẫu",
+      templatesHint: "Chỉ thêm những mục bạn chưa có.",
+      useTemplate: (name) => `Thêm danh sách ${name}`,
+      added: (count) => (count === 0 ? "Danh sách đã có đủ các mục này." : `Đã thêm ${count} mục.`),
+      templates: {
+        beach: {
+          name: "Đi biển",
+          items: [
+            "Đồ bơi",
+            "Kem chống nắng",
+            "Kính râm",
+            "Mũ rộng vành",
+            "Dép tông",
+            "Khăn tắm biển",
+            "Túi chống nước cho điện thoại",
+            "Kem dưỡng sau nắng",
+          ],
+        },
+        mountain: {
+          name: "Đi núi",
+          items: [
+            "Áo ấm",
+            "Áo mưa",
+            "Giày leo núi",
+            "Găng tay và khăn quàng",
+            "Sạc dự phòng",
+            "Đèn pin",
+            "Thuốc chống say xe",
+            "Bình giữ nhiệt",
+          ],
+        },
+        abroad: {
+          name: "Đi nước ngoài",
+          items: [
+            "Hộ chiếu",
+            "Visa",
+            "Bảo hiểm du lịch",
+            "Ngoại tệ hoặc thẻ quốc tế",
+            "Ổ cắm chuyển đổi",
+            "SIM du lịch hoặc chuyển vùng",
+            "Bản sao giấy tờ",
+            "Địa chỉ khách sạn bằng tiếng địa phương",
+          ],
+        },
+        camping: {
+          name: "Cắm trại",
+          items: [
+            "Lều",
+            "Túi ngủ",
+            "Tấm trải",
+            "Đèn đội đầu",
+            "Bếp ga mini và bật lửa",
+            "Thuốc chống muỗi",
+            "Túi rác",
+            "Hộp sơ cứu",
+          ],
+        },
+      },
     },
     photoErrors: {
       addFailed: "Không thêm được ảnh này. Hãy thử lại.",

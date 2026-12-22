@@ -12,6 +12,7 @@ import { AppError } from "@/shared/http/errors";
 import { assertActiveUser, notify } from "@/modules/identity/server";
 import { withPermissionCutover } from "@/modules/collaboration/server";
 import { getTripForUser } from "@/modules/trips/server/trip-service";
+import { recordTripActivity } from "@/modules/trips/server/activity-service";
 
 /** Plan 37 H-D1/H-D2. Signed decimal, never zero: > 0 = is owed, < 0 = owes. */
 export interface MemberBalance {
@@ -157,6 +158,12 @@ export async function acceptTripInvite(userId: string, token: string, now = new 
         select: { tripId: true, userId: true, role: true, joinedAt: true },
       });
       await transaction.tripMemberRemoval.deleteMany({ where: { tripId, userId } });
+      await recordTripActivity(transaction, {
+        tripId,
+        actorId: userId,
+        type: "MEMBER_JOINED",
+        data: {},
+      });
       // Plan 40 K3: the owner hears that someone joined.
       const owners = await transaction.tripMember.findMany({
         where: { tripId, role: TripRole.OWNER },
@@ -248,6 +255,12 @@ export async function removeTripMember(
       await transaction.tripMember.delete({
         where: { tripId_userId: { tripId, userId: targetUserId } },
       });
+      await recordTripActivity(transaction, {
+        tripId,
+        actorId: ownerId,
+        type: "MEMBER_REMOVED",
+        data: { userId: targetUserId },
+      });
       // Plan 37 H-D6/H-D8: same clock as the invite `iat`; a second removal moves `removedAt`.
       const removedAt = new Date();
       await transaction.tripMemberRemoval.upsert({
@@ -303,6 +316,12 @@ export async function leaveTrip(
     async (transaction) => {
       // Leaving never writes a TripMemberRemoval row (plan 37 H-D6): the old link still works.
       await transaction.tripMember.delete({ where: { tripId_userId: { tripId, userId } } });
+      await recordTripActivity(transaction, {
+        tripId,
+        actorId: userId,
+        type: "MEMBER_LEFT",
+        data: {},
+      });
     },
   );
 }

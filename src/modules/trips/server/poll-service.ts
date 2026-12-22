@@ -4,6 +4,7 @@ import "server-only";
 
 import { Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
 import { notificationSnippet } from "@/modules/identity/domain/notification";
+import { activitySnippet } from "@/modules/trips/domain/activity";
 import { notify } from "@/modules/identity/server";
 import {
   POLL_ERRORS,
@@ -13,6 +14,7 @@ import {
   validPollChoice,
 } from "@/modules/trips/domain/poll";
 import { requireMembership } from "@/modules/trips/server/trip-access";
+import { recordTripActivity } from "@/modules/trips/server/activity-service";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -126,6 +128,12 @@ export async function createPoll(
         data: { pollId: created.id, question: notificationSnippet(created.question) },
       })),
     );
+    await recordTripActivity(transaction, {
+      tripId,
+      actorId: userId,
+      type: "POLL_CREATED",
+      data: { pollId: created.id, question: activitySnippet(created.question) },
+    });
     return toDto(created, userId, await memberIdsOf(transaction, tripId));
   });
 }

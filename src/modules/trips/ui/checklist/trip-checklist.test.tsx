@@ -47,6 +47,25 @@ function renderChecklist(initialItems: ChecklistItemDto[], isOwner = false) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("TripChecklist", () => {
+  it("adds a whole template list and says how many items were new", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(json([item({ id: "i2", text: "Swimsuit", createdBy: "u1" })], 201));
+    vi.stubGlobal("fetch", fetchMock);
+    renderChecklist([item({})]);
+
+    await user.click(screen.getByRole("button", { name: "Add the Beach list" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/trips/trip%201/checklist/bulk",
+      expect.objectContaining({ method: "POST" }),
+    );
+    const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string);
+    expect(body.texts).toContain("Sunscreen");
+    expect(await screen.findByText("Added 1 item.")).toBeVisible();
+    expect(screen.getByText("Swimsuit")).toBeVisible();
+  });
+
   it("adds an item and shows the progress", async () => {
     const user = userEvent.setup();
     const fetchMock = vi

@@ -15,6 +15,7 @@ import {
   toSettlementPaymentDto,
 } from "@/modules/expenses/server/settlement-service";
 import { notify } from "@/modules/identity/server";
+import { recordTripActivity } from "@/modules/trips/server";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -116,6 +117,17 @@ export async function createSettlementPayment(
         },
       },
     ]);
+    await recordTripActivity(transaction, {
+      tripId,
+      actorId,
+      type: "PAYMENT_MARKED",
+      data: {
+        fromUserId: input.fromUserId,
+        toUserId: input.toUserId,
+        amount: minorUnitsToDecimalString(amount, currency),
+        currency,
+      },
+    });
     return toSettlementPaymentDto(payment, currency);
   });
 }

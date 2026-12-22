@@ -20,11 +20,13 @@ import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server"
 import {
   getTripForUser,
   listBookings,
+  listTripActivity,
   listChecklist,
   listPolls,
   listTripMembers,
   listTripPhotos,
 } from "@/modules/trips/server";
+import { TripActivity } from "@/modules/trips/ui/activity/trip-activity";
 import { TripBookings } from "@/modules/trips/ui/bookings/trip-bookings";
 import { TripChecklist } from "@/modules/trips/ui/checklist/trip-checklist";
 import { TripPolls } from "@/modules/trips/ui/polls/trip-polls";
@@ -46,16 +48,18 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
   const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const locale = toLocale(lang);
   const t = tripPagesMessages[locale];
-  const [trip, members, itinerary, places, photos, checklist, polls, bookings] = await Promise.all([
-    getTripForUser(user.id, tripId),
-    listTripMembers(user.id, tripId),
-    getMaterializedItinerary(user.id, tripId),
-    listPlaces(user.id, tripId),
-    listTripPhotos(user.id, tripId),
-    listChecklist(user.id, tripId),
-    listPolls(user.id, tripId),
-    listBookings(user.id, tripId),
-  ]);
+  const [trip, members, itinerary, places, photos, checklist, polls, bookings, activity] =
+    await Promise.all([
+      getTripForUser(user.id, tripId),
+      listTripMembers(user.id, tripId),
+      getMaterializedItinerary(user.id, tripId),
+      listPlaces(user.id, tripId),
+      listTripPhotos(user.id, tripId),
+      listChecklist(user.id, tripId),
+      listPolls(user.id, tripId),
+      listBookings(user.id, tripId),
+      listTripActivity(user.id, tripId),
+    ]);
   const expenses = tripSupportsExpenses(trip.currency) ? await listExpenses(user.id, tripId) : null;
   const routeBase: `/trips/${string}` = `/trips/${tripId}`;
   const counts = await loadTripWorkspaceCounts(
@@ -145,6 +149,8 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
           }))}
           initialItems={checklist}
         />
+        {/* Nhật ký hoạt động của nhóm */}
+        <TripActivity tripId={tripId} initialPage={activity} />
         <TripAttribution attribution={trip.attribution} locale={locale} />
       </PageContainer>
     </>

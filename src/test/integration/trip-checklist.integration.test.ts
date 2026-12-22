@@ -8,6 +8,7 @@ import {
   DELETE as deleteRoute,
   PATCH as updateRoute,
 } from "@/app/api/v1/trips/[tripId]/checklist/[itemId]/route";
+import { POST as bulkRoute } from "@/app/api/v1/trips/[tripId]/checklist/bulk/route";
 import { TripRole } from "@/generated/prisma/client";
 import { CHECKLIST_MAX_ITEMS } from "@/modules/trips/domain/checklist";
 import { prisma } from "@/shared/db";
@@ -187,5 +188,28 @@ describe("Trip checklist", () => {
     const full = await add(owner.id, trip.id, { text: "One more" });
     expect(full.status).toBe(422);
     expect((await full.json()).error.code).toBe("CHECKLIST_FULL");
+  });
+
+  it("adds a template list once, skipping items already there (plan 41 L9)", async () => {
+    const { owner, member, outsider, trip } = await fixture();
+    await add(owner.id, trip.id, { text: "Áo mưa" });
+    /** Gọi route thêm nhiều việc. */
+    const bulk = (userId: string, texts: string[]) => {
+      as(userId);
+      return bulkRoute(json("POST", `/api/v1/trips/${trip.id}/checklist/bulk`, { texts }), {
+        params: Promise.resolve({ tripId: trip.id }),
+      });
+    };
+    const first = await bulk(member.id, ["Áo ấm", "áo mưa", "Đèn pin", "Áo ấm"]);
+    expect(first.status).toBe(201);
+    expect(((await first.json()) as Array<{ text: string }>).map((row) => row.text)).toEqual([
+      "Áo ấm",
+      "Đèn pin",
+    ]);
+    const again = await bulk(member.id, ["Áo ấm", "Đèn pin"]);
+    expect(await again.json()).toEqual([]);
+    const listed = (await (await list(owner.id, trip.id)).json()) as Array<{ text: string }>;
+    expect(listed.map((row) => row.text)).toEqual(["Áo mưa", "Áo ấm", "Đèn pin"]);
+    expect((await bulk(outsider.id, ["x"])).status).toBe(403);
   });
 });

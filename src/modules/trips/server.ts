@@ -9,3 +9,4 @@ export * from "./server/trip-photo-service";
 export * from "./server/trip-service";
 export * from "./server/poll-service";
 export * from "./server/booking-service";
+export * from "./server/activity-service";

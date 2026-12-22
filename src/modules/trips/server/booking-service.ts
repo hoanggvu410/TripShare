@@ -13,6 +13,8 @@ import {
   type UpdateBookingInput,
 } from "@/modules/trips/domain/booking";
 import { requireMembership } from "@/modules/trips/server/trip-access";
+import { recordTripActivity } from "@/modules/trips/server/activity-service";
+import { activitySnippet } from "@/modules/trips/domain/activity";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
 
@@ -102,6 +104,12 @@ export async function createBooking(
         createdBy: userId,
       },
       select: bookingSelect,
+    });
+    await recordTripActivity(transaction, {
+      tripId,
+      actorId: userId,
+      type: "BOOKING_ADDED",
+      data: { bookingId: row.id, title: activitySnippet(row.title), kind: input.kind },
     });
     return toDto(row);
   });
