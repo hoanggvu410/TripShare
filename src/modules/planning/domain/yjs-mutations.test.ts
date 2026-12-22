@@ -7,6 +7,7 @@ import {
   type PlanDocumentSnapshot,
 } from "@/modules/collaboration/domain/yjs-document";
 import {
+  orderPlanDay,
   removePlanItem,
   setPlanItemPlace,
   updatePlanItem,
@@ -136,5 +137,19 @@ describe("updatePlanItem", () => {
     expect(() => updatePlanItem(document, "a", { startTime: "7:30" })).toThrow();
     expect(() => updatePlanItem(document, "a", { placeId: "" })).toThrow();
     expect(read(document)).toEqual(read(documentFor()));
+  });
+});
+
+describe("orderPlanDay", () => {
+  it("sets the whole order of a day in one update and keeps times and notes", () => {
+    const document = documentFor();
+    let updates = 0;
+    document.on("update", () => updates++);
+    orderPlanDay(document, "day-1", ["c", "a", "b"]);
+    expect(updates).toBe(1);
+    const items = read(document).days[0].items;
+    expect(items.map((item) => item.id)).toEqual(["c", "a", "b"]);
+    expect(items[1]).toMatchObject({ startTime: "08:00", notes: "Early" });
+    expect(() => orderPlanDay(document, "day-1", ["d"])).toThrow();
   });
 });

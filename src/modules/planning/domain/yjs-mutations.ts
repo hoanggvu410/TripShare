@@ -296,3 +296,10 @@ export function applyCalendarTransformation(document: Y.Doc, target: PlanDocumen
     });
   });
 }
+
+/** Plan 41 L3: đặt lại toàn bộ thứ tự điểm dừng của một ngày trong một lần cập nhật. */
+export function orderPlanDay(document: Y.Doc, dayId: string, itemIds: string[]): void {
+  document.transact(() => {
+    itemIds.forEach((itemId, index) => reorderPlanItem(document, dayId, itemId, index));
+  });
+}

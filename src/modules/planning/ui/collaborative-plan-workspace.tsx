@@ -12,6 +12,7 @@ import { parsePlanTime } from "@/modules/planning/domain/plan-time";
 import {
   addPlanItem,
   movePlanItem,
+  orderPlanDay,
   removePlanItem,
   PLAN_NOTES_MAX_LENGTH,
   setPlanDayNotes,
@@ -25,6 +26,7 @@ import {
   type PlanItemEditorFocus,
 } from "@/modules/planning/ui/plan-item-editor";
 import { PlanItemRow, planItemEditButtonId } from "@/modules/planning/ui/plan-item-row";
+import { DayRouteSummary, TravelLeg } from "@/modules/planning/ui/day-route";
 import { SavedPlacePicker } from "@/modules/planning/ui/saved-place-picker";
 import { planningMessages } from "@/modules/planning/ui/messages";
 
@@ -92,6 +94,7 @@ export function CollaborativePlanWorkspace({
   const [selectedDayId, setSelectedDayId] = useState<string>();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [sortedDayId, setSortedDayId] = useState<string | null>(null);
   const [seenAddition, setSeenAddition] = useState<PendingPlaceAddition | null>(null);
   const focusAfterRender = useRef<string | null>(null);
   const handledAddition = useRef<PendingPlaceAddition | null>(null);
@@ -305,10 +308,22 @@ export function CollaborativePlanWorkspace({
                   </h3>
                   <p className="text-sm text-board-muted">{formatDate(locale, day.date)}</p>
                 </div>
-                <span className="text-sm text-board-muted">
-                  {placeText.placesCount(day.items.length)}
-                </span>
+                <DayRouteSummary
+                  day={day}
+                  placeById={placeById}
+                  canWrite={canWrite && !editor}
+                  countText={placeText.placesCount(day.items.length)}
+                  onSort={(itemIds) => {
+                    orderPlanDay(document, day.id, itemIds);
+                    setSortedDayId(day.id);
+                  }}
+                />
               </div>
+              {sortedDayId === day.id ? (
+                <p role="status" className="mt-2 text-sm text-board-muted">
+                  {t.sorted}
+                </p>
+              ) : null}
               <label
                 className="mt-4 block text-sm font-semibold text-board-muted"
                 htmlFor={`day-notes-${day.id}`}
@@ -364,6 +379,12 @@ export function CollaborativePlanWorkspace({
                         }
                         className="py-3.5 shadow-[0_1px_0_rgb(255_255_255/0.12)] last:shadow-none"
                       >
+                        {itemIndex > 0 ? (
+                          <TravelLeg
+                            from={placeById.get(day.items[itemIndex - 1].placeId)}
+                            to={place}
+                          />
+                        ) : null}
                         {isEditing && editor ? (
                           <PlanItemEditor
                             itemId={item.id}

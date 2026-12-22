@@ -141,6 +141,13 @@ export const planningMessages = defineMessages(
       deleteComment: "Could not delete the comment.",
     },
     board: {
+      walkTo: (km: string, minutes: number) => `About ${km} km · ${minutes} min on foot`,
+      rideTo: (km: string, minutes: number) => `About ${km} km · ${minutes} min by road`,
+      dayDistance: (km: string) => `About ${km} km between stops`,
+      sortByDistance: "Sort by distance",
+      sortHint:
+        "Keeps the first stop and visits the nearest next. Available when no stop has a time.",
+      sorted: "Stops sorted: nearest next.",
       stopRemoved: "This stop was removed by someone else.",
       dayRemoved: "That day is no longer in the trip. Choose another day.",
       section: "Collaborative plan",
@@ -384,6 +391,12 @@ export const planningMessages = defineMessages(
       deleteComment: "Không xóa được bình luận.",
     },
     board: {
+      walkTo: (km, minutes) => `Khoảng ${km} km · đi bộ ${minutes} phút`,
+      rideTo: (km, minutes) => `Khoảng ${km} km · đi xe ${minutes} phút`,
+      dayDistance: (km) => `Khoảng ${km} km giữa các điểm`,
+      sortByDistance: "Sắp theo quãng đường",
+      sortHint: "Giữ điểm đầu, rồi đi tới điểm gần nhất. Dùng được khi chưa điểm nào có giờ.",
+      sorted: "Đã sắp xếp: điểm gần nhất đi trước.",
       stopRemoved: "Điểm dừng này đã bị người khác xóa.",
       dayRemoved: "Ngày đó không còn trong chuyến đi. Hãy chọn ngày khác.",
       section: "Lịch trình cùng chỉnh sửa",
