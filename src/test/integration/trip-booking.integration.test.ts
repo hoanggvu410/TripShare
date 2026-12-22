@@ -17,6 +17,8 @@ const origin = new URL(getAuthEnvironment().APP_URL).origin;
 
 /** Xóa dữ liệu giữa các test. */
 async function clean() {
+  // Itinerary items hold places with a restrictive key: remove them before the trips.
+  await prisma.itinerary.deleteMany();
   await prisma.trip.deleteMany();
   await prisma.rateLimitBucket.deleteMany();
   await prisma.user.deleteMany();
