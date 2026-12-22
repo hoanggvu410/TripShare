@@ -190,6 +190,21 @@ describe("service worker", () => {
     await expect(offline.response!).rejects.toThrow("network down");
   });
 
+  it("keeps the newest /offline page each time it opens with a network", async () => {
+    const worker = loadWorker(routes);
+    await dispatch(worker, "message", { data: { type: "warm-shell" }, ports: [] });
+    routes["/offline"] = html("<html>rebuilt page</html>");
+    const online = await dispatch(worker, "fetch", {
+      request: { method: "GET", url: `${ORIGIN}/offline`, mode: "navigate" },
+    });
+    expect(await (await online.response!).text()).toBe("<html>rebuilt page</html>");
+    delete routes["/offline"];
+    const offline = await dispatch(worker, "fetch", {
+      request: { method: "GET", url: `${ORIGIN}/trips`, mode: "navigate" },
+    });
+    expect(await (await offline.response!).text()).toBe("<html>rebuilt page</html>");
+  });
+
   it("serves /_next/static files from the cache and stores them on first use", async () => {
     const worker = loadWorker(routes);
     const request = {

@@ -70,10 +70,18 @@ async function warmShell() {
   }
 }
 
-/** Mở trang; mất mạng thì trả trang /offline đã lưu. */
+/**
+ * Mở trang; mất mạng thì trả trang /offline đã lưu. Mở /offline khi có mạng thì lưu lại bản mới,
+ * để trang đã lưu luôn khớp với các file tĩnh mà chính lần mở đó vừa tải (và cache) về.
+ */
 async function navigate(request) {
   try {
-    return await fetch(request);
+    const response = await fetch(request);
+    if (response.ok && new URL(request.url).pathname === SHELL_URL) {
+      const cache = await shellCache();
+      await cache.put(SHELL_URL, response.clone());
+    }
+    return response;
   } catch (error) {
     const cache = await shellCache();
     const shell = await cache.match(SHELL_URL, { ignoreSearch: true, ignoreVary: true });
@@ -104,7 +112,9 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const names = await caches.keys();
       await Promise.all(
-        names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE).map((name) => caches.delete(name)),
+        names
+          .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE)
+          .map((name) => caches.delete(name)),
       );
       await self.clients.claim();
     })(),
