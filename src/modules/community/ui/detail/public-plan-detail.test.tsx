@@ -81,6 +81,25 @@ function Detail(
 }
 
 describe("PublicPlanDetail", () => {
+  it("lists the other plans of the author, and nothing when there are none (plan 41 L11)", () => {
+    const { unmount } = render(
+      <Detail
+        plan={plan}
+        isAuthenticated={false}
+        moreByAuthor={[{ id: "p 2", title: "Hai ngày Huế", destination: "Huế", durationDays: 2 }]}
+      />,
+    );
+    const section = screen.getByRole("region", { name: `More from ${plan.author.name}` });
+    expect(within(section).getByRole("link", { name: /Hai ngày Huế/ })).toHaveAttribute(
+      "href",
+      "/plans/p%202",
+    );
+    expect(section).toHaveTextContent("Huế · 2 days");
+    unmount();
+    render(<Detail plan={plan} isAuthenticated={false} />);
+    expect(screen.queryByRole("region", { name: /More from/ })).not.toBeInTheDocument();
+  });
+
   it("shows a 1600 banner with the catalog alt text on top of the header", () => {
     render(<Detail plan={{ ...plan, coverKey: "mountain-temple" }} isAuthenticated={false} />);
 

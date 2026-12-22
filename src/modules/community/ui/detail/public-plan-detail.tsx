@@ -10,6 +10,7 @@ import { TripCover } from "@/shared/ui/trip-cover";
 import { getCover } from "@/shared/covers/catalog";
 import { PhotoStack } from "@/shared/ui/photo-stack";
 import type { PublicCommentListDto, PublicPlanDetailDto } from "@/modules/community/domain/dto";
+import type { AuthorPlanDto } from "@/modules/community/server";
 import { ViewTracker } from "@/modules/community/ui/engagement/view-tracker";
 import { SpendSummary } from "@/modules/community/ui/detail/spend-summary";
 import {
@@ -38,6 +39,8 @@ export interface PublicPlanDetailProps {
   resolveViewerInBrowser?: boolean;
   /** Wave J: the page passes its `[lang]`; English when omitted. */
   locale?: Locale;
+  /** Plan 41 L11: other public plans of the same author. */
+  moreByAuthor?: AuthorPlanDto[];
 }
 
 /** Khối thông tin tác giả đã đăng plan. */
@@ -65,6 +68,7 @@ export function PublicPlanDetail({
   viewer,
   resolveViewerInBrowser = false,
   locale = "en",
+  moreByAuthor = [],
 }: PublicPlanDetailProps) {
   const t = detailMessages[locale];
   const cover = getCover(plan.coverKey);
@@ -181,6 +185,34 @@ export function PublicPlanDetail({
       </header>
 
       <PlanSnapshotView snapshot={plan.snapshot} locale={locale} />
+
+      {moreByAuthor.length > 0 ? (
+        /* Các plan khác của cùng tác giả */
+        <section aria-labelledby="more-by-author-heading" className="mt-12">
+          <h2
+            id="more-by-author-heading"
+            className="font-display text-2xl font-extrabold tracking-[-0.02em]"
+          >
+            {t.moreByAuthor(plan.author.name)}
+          </h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {moreByAuthor.map((other) => (
+              <li key={other.id}>
+                {/* Link sang một plan khác của tác giả */}
+                <Link
+                  href={`/plans/${encodeURIComponent(other.id)}`}
+                  className="block h-full rounded-card bg-surface p-4 shadow-[inset_0_0_0_1px_var(--border)] outline-none hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="block font-bold">{other.title}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">
+                    {other.destination} · {t.days(other.durationDays)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* Khối bình luận */}
       <ViewerCommentsSection

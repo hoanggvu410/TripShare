@@ -3,9 +3,10 @@
 // session or load anything for a particular viewer.
 import { describe, expect, it, vi } from "vitest";
 
-const { getPublicPlan, listPublicPlanComments } = vi.hoisted(() => ({
+const { getPublicPlan, listPublicPlanComments, listMorePlansByAuthor } = vi.hoisted(() => ({
   getPublicPlan: vi.fn(async () => ({ id: "p1" })),
   listPublicPlanComments: vi.fn(async () => ({ items: [], nextCursor: null })),
+  listMorePlansByAuthor: vi.fn(async () => []),
 }));
 vi.mock("@/auth", () => {
   throw new Error("The static public plan page must not import the session.");
@@ -13,7 +14,11 @@ vi.mock("@/auth", () => {
 vi.mock("@/modules/identity/session", () => {
   throw new Error("The static public plan page must not import the session.");
 });
-vi.mock("@/modules/community/server", () => ({ getPublicPlan, listPublicPlanComments }));
+vi.mock("@/modules/community/server", () => ({
+  getPublicPlan,
+  listPublicPlanComments,
+  listMorePlansByAuthor,
+}));
 
 import PublicPlanPage, {
   generateMetadata,
@@ -31,6 +36,7 @@ describe("/plans/[publicPlanId] (plan 36 G2, G-D6)", () => {
     await PublicPlanPage({ params: Promise.resolve({ publicPlanId: "p1" }) });
     expect(getPublicPlan).toHaveBeenCalledWith("p1", null);
     expect(listPublicPlanComments).toHaveBeenCalledWith("p1", expect.any(Object), null);
+    expect(listMorePlansByAuthor).toHaveBeenCalledWith("p1");
   });
 });
 

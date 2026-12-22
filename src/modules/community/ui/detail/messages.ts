@@ -18,6 +18,7 @@ export const detailMessages = defineMessages(
       price: (amount: string) => `${amount}/person/day`,
     },
     published: "Published",
+    moreByAuthor: (name: string) => `More from ${name}`,
     photosOf: (title: string) => `Photos of ${title}`,
     snapshot: {
       tripNotes: "Trip notes",
@@ -78,6 +79,7 @@ export const detailMessages = defineMessages(
       price: (amount) => `${amount}/ng`,
     },
     published: "Công khai",
+    moreByAuthor: (name) => `Lịch trình khác của ${name}`,
     photosOf: (title) => `Ảnh của ${title}`,
     snapshot: {
       tripNotes: "Ghi chú chuyến đi",

@@ -9,7 +9,7 @@ import {
   PUT as saveRoute,
 } from "@/app/api/v1/public-plans/[publicPlanId]/save/route";
 import { PublicPlanStatus, TripRole } from "@/generated/prisma/client";
-import { listSavedPublicPlans } from "@/modules/community/server";
+import { listMorePlansByAuthor, listSavedPublicPlans } from "@/modules/community/server";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 
@@ -121,5 +121,20 @@ describe("saved public plans (plan 41 L12)", () => {
     expect(await (await call(stateRoute, "GET", reader.id, first.id)).json()).toEqual({
       saved: false,
     });
+  });
+});
+
+describe("more from the author (plan 41 L11)", () => {
+  it("lists the other published plans of the same author only", async () => {
+    const [author, other] = await Promise.all([person("Author"), person("Other")]);
+    const current = await publicPlan(author.id, "Phố cổ", PublicPlanStatus.PUBLISHED);
+    await publicPlan(author.id, "Rừng dừa", PublicPlanStatus.PUBLISHED);
+    await publicPlan(author.id, "Ẩn", PublicPlanStatus.UNPUBLISHED);
+    await publicPlan(other.id, "Của người khác", PublicPlanStatus.PUBLISHED);
+
+    const more = await listMorePlansByAuthor(current.id);
+    expect(more.map((plan) => plan.title)).toEqual(["Rừng dừa"]);
+    expect(Object.keys(more[0]).sort()).toEqual(["destination", "durationDays", "id", "title"]);
+    expect(await listMorePlansByAuthor("missing")).toEqual([]);
   });
 });

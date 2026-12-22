@@ -7,7 +7,11 @@ import { PublicPlanDetail } from "@/modules/community/ui/detail/public-plan-deta
 import { StaticPageNavbar } from "@/shared/layout/global-navbar";
 import { PageContainer } from "@/shared/layout/page-container";
 import { AppError } from "@/shared/http/errors";
-import { getPublicPlan, listPublicPlanComments } from "@/modules/community/server";
+import {
+  getPublicPlan,
+  listMorePlansByAuthor,
+  listPublicPlanComments,
+} from "@/modules/community/server";
 import { toLocale } from "@/shared/i18n/locales";
 
 // Typed by hand: CI runs `tsc` before `next build` generates PageProps. `lang` comes from the
@@ -42,12 +46,13 @@ export default async function PublicPlanPage({ params }: PublicPlanParams) {
     loaded = await Promise.all([
       getPublicPlan(publicPlanId, null),
       listPublicPlanComments(publicPlanId, { limit: PUBLIC_COMMENT_PAGE_SIZE }, null),
+      listMorePlansByAuthor(publicPlanId),
     ]);
   } catch (error) {
     if (error instanceof AppError && error.code === "PUBLIC_PLAN_NOT_FOUND") notFound();
     throw error;
   }
-  const [plan, comments] = loaded;
+  const [plan, comments, moreByAuthor] = loaded;
 
   return (
     <>
@@ -61,6 +66,7 @@ export default async function PublicPlanPage({ params }: PublicPlanParams) {
           viewer={null}
           resolveViewerInBrowser
           locale={locale}
+          moreByAuthor={moreByAuthor}
         />
       </PageContainer>
     </>

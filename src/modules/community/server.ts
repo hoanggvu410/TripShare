@@ -12,3 +12,4 @@ export * from "./server/public-plan-service";
 export * from "./server/receipt-scan-service";
 export * from "./server/duplicate-trip-service";
 export * from "./server/public-plan-save-service";
+export * from "./server/author-plans-service";
