@@ -24,6 +24,7 @@ import {
   listTripPhotos,
 } from "@/modules/trips/server";
 import { TripChecklist } from "@/modules/trips/ui/checklist/trip-checklist";
+import { TripWeather } from "@/modules/planning/ui/trip-weather";
 import { TripPhotosPanel } from "@/app/[lang]/trips/[tripId]/_components/overview/trip-photos-panel";
 import { isPhotoStorageEnabled } from "@/shared/storage/photo-storage";
 import { tripPagesMessages } from "@/app/[lang]/trips/messages";
@@ -107,6 +108,8 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
             />
           }
         />
+        {/* Dự báo thời tiết các ngày của chuyến đi */}
+        <TripWeather tripId={tripId} />
         {/* Danh sách việc cần chuẩn bị */}
         <TripChecklist
           tripId={tripId}

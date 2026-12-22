@@ -8,3 +8,4 @@ export * from "./server/itinerary-sync-service";
 export * from "./server/place-search-service";
 export * from "./server/place-service";
 export * from "./server/place-vote-service";
+export * from "./server/weather-service";
