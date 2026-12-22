@@ -34,6 +34,10 @@ export const notificationMessages = defineMessages(
         `You are now the owner of ${trip}: the previous owner deleted their account.`,
       PUBLIC_PLAN_COMMENTED: (actor: string, title: string) =>
         `${actor} commented on your plan “${title}”.`,
+      POLL_CREATED: (actor: string, trip: string, question: string) =>
+        `${actor} started a poll in ${trip}: “${question}”.`,
+      PAYMENT_REMINDER: (actor: string, trip: string, amount: string) =>
+        `${actor} reminds you to pay them ${amount} in ${trip}.`,
     },
   },
   {
@@ -63,6 +67,9 @@ export const notificationMessages = defineMessages(
       OWNERSHIP_TRANSFERRED: (trip) => `Bạn giờ là chủ chuyến đi ${trip}: chủ cũ đã xóa tài khoản.`,
       PUBLIC_PLAN_COMMENTED: (actor, title) =>
         `${actor} đã bình luận về lịch trình “${title}” của bạn.`,
+      POLL_CREATED: (actor, trip, question) =>
+        `${actor} đã tạo bình chọn trong ${trip}: “${question}”.`,
+      PAYMENT_REMINDER: (actor, trip, amount) => `${actor} nhắc bạn trả ${amount} trong ${trip}.`,
     },
   },
 );

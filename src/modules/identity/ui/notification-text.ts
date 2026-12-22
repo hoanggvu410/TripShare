@@ -38,5 +38,11 @@ export function describeNotification(
       return t.text.OWNERSHIP_TRANSFERRED(trip);
     case "PUBLIC_PLAN_COMMENTED":
       return t.text.PUBLIC_PLAN_COMMENTED(actor, notification.data.planTitle);
+    case "POLL_CREATED":
+      return t.text.POLL_CREATED(actor, trip, notification.data.question);
+    case "PAYMENT_REMINDER": {
+      const { amount, currency } = notification.data;
+      return t.text.PAYMENT_REMINDER(actor, trip, formatMoney(locale, amount, currency));
+    }
   }
 }
