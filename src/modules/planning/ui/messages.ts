@@ -83,6 +83,8 @@ export const planningMessages = defineMessages(
       notes: "Notes",
       noStops: "No stops planned.",
       stale: "This is the plan as it was when you saved it.",
+      bookings: "Bookings",
+      code: "Code",
     },
     workspace: {
       heading: "Where to, and when?",
@@ -333,6 +335,8 @@ export const planningMessages = defineMessages(
       notes: "Ghi chú",
       noStops: "Chưa có điểm nào trong lịch trình.",
       stale: "Đây là lịch trình tại thời điểm bạn lưu.",
+      bookings: "Đặt chỗ",
+      code: "Mã",
     },
     workspace: {
       heading: "Đi đâu, và khi nào?",

@@ -52,6 +52,23 @@ describe("offline itinerary", () => {
     ).toBeNull();
   });
 
+  it("keeps bookings, and reads copies saved before bookings existed", () => {
+    const booking = {
+      kind: "flight",
+      title: "VN 213",
+      confirmationCode: "ABC123",
+      startsAt: "2026-12-20T07:30",
+      endsAt: null,
+      address: null,
+      notes: null,
+    };
+    expect(parseOfflineItinerary({ ...valid, bookings: [booking] })?.bookings).toEqual([booking]);
+    expect(parseOfflineItinerary(valid)?.bookings).toBeUndefined();
+    expect(
+      parseOfflineItinerary({ ...valid, bookings: [{ ...booking, kind: "rocket" }] }),
+    ).toBeNull();
+  });
+
   it("keys a trip by its id", () => {
     expect(offlineItineraryKey("t1")).toBe("itinerary:t1");
   });

@@ -94,6 +94,7 @@ model User {
   checklistAssigned  TripChecklistItem[] @relation("TripChecklistAssignee")
   placeVotes         PlaceVote[]
   pollsCreated       TripPoll[]          @relation("TripPollCreator")
+  bookingsCreated    TripBooking[]       @relation("TripBookingCreator")
   pollVotes          TripPollVote[]
   notifications      Notification[]      @relation("NotificationRecipient")
   notificationsSent  Notification[]      @relation("NotificationActor")
@@ -132,6 +133,7 @@ model Trip {
   memberRemovals           TripMemberRemoval[]
   checklistItems           TripChecklistItem[]
   polls                    TripPoll[]
+  bookings                 TripBooking[]
   notifications            Notification[]
 
   @@index([createdBy])
@@ -534,4 +536,27 @@ model TripPollVote {
   @@id([optionId, userId])
   @@index([pollId, userId])
   @@index([userId])
+}
+
+/// Plan 41 L5: a booking of the trip (flight, stay, ticket…). Times are local to the place, stored
+/// as "YYYY-MM-DDTHH:mm" text so no time zone is guessed.
+model TripBooking {
+  id               String   @id @default(cuid())
+  tripId           String
+  kind             String   @db.VarChar(16)
+  title            String   @db.VarChar(160)
+  confirmationCode String?  @db.VarChar(80)
+  startsAt         String?  @db.VarChar(16)
+  endsAt           String?  @db.VarChar(16)
+  address          String?  @db.VarChar(500)
+  url              String?  @db.VarChar(500)
+  notes            String?  @db.VarChar(1000)
+  createdBy        String
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+  trip             Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  creator          User     @relation("TripBookingCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([tripId, startsAt])
+  @@index([createdBy])
 }

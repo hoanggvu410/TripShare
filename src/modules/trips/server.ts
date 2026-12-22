@@ -8,3 +8,4 @@ export * from "./server/trip-currency-guard";
 export * from "./server/trip-photo-service";
 export * from "./server/trip-service";
 export * from "./server/poll-service";
+export * from "./server/booking-service";

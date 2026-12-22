@@ -9,6 +9,7 @@ import {
   parseOfflineItinerary,
 } from "@/modules/planning/domain/offline-itinerary";
 import { planningMessages } from "@/modules/planning/ui/messages";
+import { formatLocalDateTime } from "@/modules/trips/ui/bookings/booking-format";
 import { formatDate, formatTimestamp } from "@/shared/i18n/format";
 import { useLocale } from "@/shared/i18n/locale-provider";
 import { type Locale, localeFromCookieHeader } from "@/shared/i18n/locales";
@@ -99,6 +100,39 @@ function SavedItinerary({ trip, locale }: { trip: SavedTrip; locale: Locale }) {
           {t.savedAt(formatTimestamp(locale, trip.savedAt, "datetime"))} · {t.stale}
         </p>
       </header>
+      {itinerary.bookings && itinerary.bookings.length > 0 ? (
+        /* Các đặt chỗ đã lưu: vé, chỗ ở, mã đặt chỗ */
+        <section aria-labelledby="offline-bookings" className="space-y-2">
+          <h3 id="offline-bookings" className="text-lg font-bold">
+            {t.bookings}
+          </h3>
+          <ul className="space-y-2">
+            {itinerary.bookings.map((booking, index) => (
+              <li key={index} className="rounded-control border border-border bg-surface p-3">
+                <p className="font-semibold">{booking.title}</p>
+                {booking.startsAt ? (
+                  <p className="text-sm text-secondary-foreground">
+                    {formatLocalDateTime(locale, booking.startsAt)}
+                    {booking.endsAt ? ` – ${formatLocalDateTime(locale, booking.endsAt)}` : ""}
+                  </p>
+                ) : null}
+                {booking.confirmationCode ? (
+                  <p className="text-sm">
+                    {t.code}:{" "}
+                    <code className="font-mono font-bold tracking-wider">
+                      {booking.confirmationCode}
+                    </code>
+                  </p>
+                ) : null}
+                {booking.address ? (
+                  <p className="text-sm text-muted-foreground">{booking.address}</p>
+                ) : null}
+                {booking.notes ? <p className="mt-1 text-sm">{booking.notes}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {itinerary.days.length === 0 ? <p>{t.noStops}</p> : null}
       {itinerary.days.map((day) => (
         <section key={day.dayIndex} aria-labelledby={`day-${day.dayIndex}`} className="space-y-2">

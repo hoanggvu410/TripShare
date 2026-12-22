@@ -3,6 +3,8 @@
 // back from IndexedDB, because that store is not under our control.
 import { z } from "zod";
 
+import { BOOKING_KINDS, LOCAL_DATE_TIME } from "@/modules/trips/domain/booking";
+
 const text = (max: number) => z.string().max(max);
 
 const stopSchema = z.object({
@@ -26,15 +28,29 @@ const daySchema = z.object({
   stops: z.array(stopSchema).max(300),
 });
 
+const bookingSchema = z.object({
+  kind: z.enum(BOOKING_KINDS),
+  title: text(160),
+  confirmationCode: text(80).nullable(),
+  /** "YYYY-MM-DDTHH:mm" or null. */
+  startsAt: z.string().regex(LOCAL_DATE_TIME).nullable(),
+  endsAt: z.string().regex(LOCAL_DATE_TIME).nullable(),
+  address: text(500).nullable(),
+  notes: text(1000).nullable(),
+});
+
 export const offlineItinerarySchema = z.object({
   tripId: z.string().min(1).max(64),
   name: text(300),
   destination: text(300),
   days: z.array(daySchema).max(400),
+  /** Plan 41 L5. Copies saved before bookings existed have no such field. */
+  bookings: z.array(bookingSchema).max(100).optional(),
 });
 
 export type OfflineStop = z.infer<typeof stopSchema>;
 export type OfflineDay = z.infer<typeof daySchema>;
+export type OfflineBooking = z.infer<typeof bookingSchema>;
 export type OfflineItinerary = z.infer<typeof offlineItinerarySchema>;
 
 /** Kiểm tra dữ liệu là một lịch trình offline hợp lệ; sai thì trả null. */

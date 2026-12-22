@@ -16,6 +16,7 @@ import {
   type ItineraryTextInput,
 } from "@/modules/planning/domain/itinerary-text";
 import { getMaterializedItinerary } from "@/modules/planning/server/itinerary-service";
+import { listBookings } from "@/modules/trips/server";
 import { prisma } from "@/shared/db";
 
 /** Đọc tên chuyến đi và các ngày, điểm của lịch trình; quyền xem do getMaterializedItinerary kiểm tra. */
@@ -107,6 +108,7 @@ export async function getOfflineItinerary(
   tripId: string,
 ): Promise<OfflineItinerary> {
   const { trip, days } = await loadItineraryDays(userId, tripId);
+  const bookings = await listBookings(userId, tripId);
   return {
     tripId,
     name: trip.name,
@@ -128,5 +130,14 @@ export async function getOfflineItinerary(
       serializeCalendarDate(trip.startDate),
       serializeCalendarDate(trip.endDate),
     ),
+    bookings: bookings.map((booking) => ({
+      kind: booking.kind,
+      title: booking.title,
+      confirmationCode: booking.confirmationCode,
+      startsAt: booking.startsAt,
+      endsAt: booking.endsAt,
+      address: booking.address,
+      notes: booking.notes,
+    })),
   };
 }

@@ -19,11 +19,13 @@ import { listExpenses } from "@/modules/expenses/server";
 import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server";
 import {
   getTripForUser,
+  listBookings,
   listChecklist,
   listPolls,
   listTripMembers,
   listTripPhotos,
 } from "@/modules/trips/server";
+import { TripBookings } from "@/modules/trips/ui/bookings/trip-bookings";
 import { TripChecklist } from "@/modules/trips/ui/checklist/trip-checklist";
 import { TripPolls } from "@/modules/trips/ui/polls/trip-polls";
 import { TripWeather } from "@/modules/planning/ui/trip-weather";
@@ -44,7 +46,7 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
   const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const locale = toLocale(lang);
   const t = tripPagesMessages[locale];
-  const [trip, members, itinerary, places, photos, checklist, polls] = await Promise.all([
+  const [trip, members, itinerary, places, photos, checklist, polls, bookings] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
     getMaterializedItinerary(user.id, tripId),
@@ -52,6 +54,7 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
     listTripPhotos(user.id, tripId),
     listChecklist(user.id, tripId),
     listPolls(user.id, tripId),
+    listBookings(user.id, tripId),
   ]);
   const expenses = tripSupportsExpenses(trip.currency) ? await listExpenses(user.id, tripId) : null;
   const routeBase: `/trips/${string}` = `/trips/${tripId}`;
@@ -113,6 +116,13 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
         />
         {/* Dự báo thời tiết các ngày của chuyến đi */}
         <TripWeather tripId={tripId} />
+        {/* Vé, chỗ ở và mã đặt chỗ của chuyến đi */}
+        <TripBookings
+          tripId={tripId}
+          currentUserId={user.id}
+          isOwner={trip.currentUserRole === "OWNER"}
+          initialBookings={bookings}
+        />
         {/* Các bình chọn của chuyến đi */}
         <TripPolls
           tripId={tripId}
