@@ -38,7 +38,31 @@
 - **L-D3** Biểu đồ vẽ bằng SVG trong component, không thêm thư viện.
 - **L-D4** Thời tiết: Open-Meteo gọi từ server (route `GET /api/v1/trips/[tripId]/weather`), cache `revalidate` 1 giờ, tọa độ lấy từ địa điểm đầu tiên đã lưu hoặc geocode điểm đến; lỗi thì ẩn khối, không báo lỗi to.
 - **L-D5** Poll, đặt chỗ, nhật ký thuộc module `trips` (dữ liệu của chuyến đi, không phụ thuộc planning/expenses). Nhật ký do các module cao hơn gọi `recordTripActivity(tx, …)` qua `@/modules/trips/server`.
+- **L-D6** L10, L13, L15 đã có từ các đợt trước (thẻ "đang diễn ra" + đếm ngược trên /trips; ô tìm `q` ở /discover; chọn sáng/tối trong hồ sơ). Không làm lại.
+- **L-D7** L11 làm thành mục "Lịch trình khác của tác giả" trên trang plan, **không** có trang /authors/[id]: thiết kế hiện tại không đưa id người dùng ra công khai (bình luận dùng hash), nên tác giả được tìm qua plan.
+- **L-D8** Nhật ký (L6) lưu người bằng id và tra tên lúc đọc; tài khoản đã xóa hiện "Ai đó"/"một thành viên cũ", không để lại tên trong dữ liệu. Mô tả chi tiêu, câu hỏi poll, tên đặt chỗ/địa điểm là bản chụp ≤ 80 ký tự.
+- **L-D9** Nhắc trả tiền (L8): chỉ người được nợ nhắc người nợ, theo khoản chuyển gợi ý hiện tại; 1 lần/24 giờ/cặp/chuyến, đếm trên bảng `Notification` (không thêm bảng). Mã `REMINDER_TOO_SOON` 429.
+- **L-D10** Lưu plan (L12) là riêng tư, không đếm, không đổi DTO chung (route riêng `/save`). Báo cáo (L14) chưa có trang admin: đọc trong database (`ContentReport`); mỗi người một báo cáo cho mỗi nội dung; không báo cáo nội dung của mình.
+- **L-D11** Nhân bản (L7) chỉ chủ chuyến; giữ địa điểm (kể cả chưa xếp lịch, bỏ địa điểm đã lưu trữ), lịch trình, checklist (bỏ dấu xong và người lo), ảnh bìa, ngân sách, nguồn plan công khai; bỏ thành viên, chi tiêu, ảnh, poll, đặt chỗ, nhật ký.
 
 ## 3. Kết quả
 
-(Cập nhật khi từng phần xong.)
+Nhánh `wave-l` (từ `main` = `4320c23`). Migration mới (đều chỉ thêm): `20261222000000_trip_budget`, `20261222010000_notification_types`, `20261222020000_trip_poll`, `20261222030000_trip_booking`, `20261222040000_trip_activity`, `20261222050000_public_plan_save`, `20261222060000_content_report`.
+
+| # | Kết quả | Commit |
+| --- | --- | --- |
+| L0 | SW luôn lưu bản `/offline` mới nhất khi mở có mạng; bản offline có đủ ngày của chuyến; spec `offline-flow` chỉ kiểm trang được phục vụ khi offline (next dev cần HMR để hydrate). `offline-flow` 1 passed trên máy | `5c6a563`, `5a5ded0`, `b0914d8`, `55f1614` |
+| L1 | `Trip.budgetAmount`, GET/PUT `/budget` (chủ chuyến sửa), thẻ ngân sách + biểu đồ theo ngày và theo người (SVG/CSS) | `5f1d95a` |
+| L2 | Thời tiết Open-Meteo 16 ngày, route `/weather`, ẩn khi chuyến đã qua | `074a836` |
+| L3 | Khoảng cách/thời gian giữa điểm dừng, tổng km của ngày, nút sắp xếp gần nhất trước | `1feea42` |
+| L4 | Poll trong chuyến + thông báo `POLL_CREATED` | `c08d152`, `dc29e46` |
+| L5 | Đặt chỗ (mã, giờ địa phương, địa chỉ, link), sao chép mã, có trong bản offline | `fa43335`, `3a48444` |
+| L6 | Nhật ký hoạt động (tạo chuyến, vào/rời/bị mời ra, thêm/xóa chi tiêu, đánh dấu đã trả, poll, đặt chỗ, địa điểm) trên Tổng quan | `9c3f729` |
+| L7 | Nhân bản chuyến trong hộp thoại Quản lý | `3544379` |
+| L8 | Nút "Nhắc" trong Settle up + thông báo `PAYMENT_REMINDER` | `7205ef6` |
+| L9 | 4 danh sách mẫu (biển, núi, nước ngoài, cắm trại), thêm một lần, bỏ mục trùng | `9c3f729` |
+| L11 | "Lịch trình khác của tác giả" trên trang plan | `67ed80e` |
+| L12 | Lưu plan công khai, danh sách trong trang hồ sơ | `1896ba4` |
+| L14 | Báo cáo plan/bình luận | `834f09e` |
+
+Còn mở: L16 (email/web push), L17 (nhiều tiền tệ); trang admin xem báo cáo; smoke test production của user.
