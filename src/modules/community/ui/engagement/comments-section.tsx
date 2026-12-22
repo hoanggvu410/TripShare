@@ -9,6 +9,7 @@ import type { PublicCommentDto, PublicCommentListDto } from "@/modules/community
 import { PUBLIC_COMMENT_MAX_LENGTH } from "@/modules/community/domain/engagement";
 import { apiErrorMessage } from "@/modules/community/ui/api-errors";
 import { engagementMessages } from "@/modules/community/ui/engagement/messages";
+import { ReportDialog } from "@/modules/community/ui/engagement/report-dialog";
 import { LocalTime } from "@/shared/format/local-time";
 import { useLocale } from "@/shared/i18n/locale-provider";
 import { Avatar } from "@/shared/ui/avatar";
@@ -264,6 +265,10 @@ export function CommentsSection({
                 >
                   <Trash2 aria-hidden="true" />
                 </Button>
+              ) : null}
+              {/* Báo cáo bình luận của người khác */}
+              {viewer && !comment.isMine ? (
+                <ReportDialog publicPlanId={publicPlanId} commentId={comment.id} compact />
               ) : null}
             </li>
           ))}

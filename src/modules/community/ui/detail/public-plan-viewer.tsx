@@ -12,6 +12,7 @@ import { detailMessages } from "@/modules/community/ui/detail/messages";
 import { CommentsSection } from "@/modules/community/ui/engagement/comments-section";
 import { EngagementStats } from "@/modules/community/ui/engagement/engagement-stats";
 import { LikeButton } from "@/modules/community/ui/engagement/like-button";
+import { ReportDialog } from "@/modules/community/ui/engagement/report-dialog";
 import { SaveButton } from "@/modules/community/ui/engagement/save-button";
 import { useViewer } from "@/modules/identity/ui/viewer";
 import { useMessages } from "@/shared/i18n/locale-provider";
@@ -184,4 +185,17 @@ type SaveProps = Omit<React.ComponentProps<typeof SaveButton>, "signedIn"> & {
 export function ViewerSaveButton({ isAuthenticated, ...props }: SaveProps) {
   const state = React.useContext(PublicPlanViewerContext);
   return <SaveButton {...props} signedIn={state?.signedIn ?? isAuthenticated} />;
+}
+
+/** Nút báo cáo plan, chỉ hiện cho người đã đăng nhập. */
+export function ViewerReportPlan({
+  publicPlanId,
+  isAuthenticated,
+}: {
+  publicPlanId: string;
+  isAuthenticated: boolean;
+}) {
+  const state = React.useContext(PublicPlanViewerContext);
+  if (!(state?.signedIn ?? isAuthenticated)) return null;
+  return <ReportDialog publicPlanId={publicPlanId} />;
 }

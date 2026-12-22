@@ -49,6 +49,8 @@ export const RATE_LIMITS = {
   publicPlanLike: { name: "public-plan-like-user", limit: 60, windowSeconds: 60 },
   publicPlanComment: { name: "public-plan-comment-user", limit: 10, windowSeconds: 60 * 60 },
   publicPlanView: { name: "public-plan-view", limit: 120, windowSeconds: 60 * 60 },
+  // Plan 41 L14: reports of plans and comments, per signed-in user.
+  contentReport: { name: "content-report-user", limit: 20, windowSeconds: 60 * 60 },
   // Wave C (plan 32 C-D5). Day windows start at 00:00 UTC.
   assistantHour: { name: "assistant-user-hour", limit: 15, windowSeconds: 60 * 60 },
   assistantDay: { name: "assistant-user-day", limit: 50, windowSeconds: 24 * 60 * 60 },

@@ -8,6 +8,7 @@ import {
   GET as stateRoute,
   PUT as saveRoute,
 } from "@/app/api/v1/public-plans/[publicPlanId]/save/route";
+import { POST as reportRoute } from "@/app/api/v1/public-plans/[publicPlanId]/reports/route";
 import { PublicPlanStatus, TripRole } from "@/generated/prisma/client";
 import { listMorePlansByAuthor, listSavedPublicPlans } from "@/modules/community/server";
 import { prisma } from "@/shared/db";
@@ -17,6 +18,8 @@ const origin = new URL(getAuthEnvironment().APP_URL).origin;
 
 /** Xóa dữ liệu giữa các test. */
 async function clean() {
+  // Itinerary items hold places with a restrictive key: remove them before the trips.
+  await prisma.itinerary.deleteMany();
   await prisma.publicPlan.deleteMany();
   await prisma.trip.deleteMany();
   await prisma.rateLimitBucket.deleteMany();
@@ -136,5 +139,45 @@ describe("more from the author (plan 41 L11)", () => {
     expect(more.map((plan) => plan.title)).toEqual(["Rừng dừa"]);
     expect(Object.keys(more[0]).sort()).toEqual(["destination", "durationDays", "id", "title"]);
     expect(await listMorePlansByAuthor("missing")).toEqual([]);
+  });
+});
+
+describe("content reports (plan 41 L14)", () => {
+  it("records one report per person and target, never for their own content", async () => {
+    const [author, reader] = await Promise.all([person("Author"), person("Reader")]);
+    const plan = await publicPlan(author.id, "Phố cổ", PublicPlanStatus.PUBLISHED);
+    const comment = await prisma.publicPlanComment.create({
+      data: { publicPlanId: plan.id, authorId: author.id, content: "Mua vé ở đây" },
+    });
+    /** Gọi route báo cáo với tư cách một người. */
+    const report = (userId: string, body: unknown) => {
+      authMock.mockResolvedValue({ user: { id: userId } });
+      return reportRoute(
+        new Request(`${origin}/api/v1/public-plans/${plan.id}/reports`, {
+          method: "POST",
+          headers: { origin, "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+        { params: Promise.resolve({ publicPlanId: plan.id }) },
+      );
+    };
+
+    expect((await report(reader.id, { reason: "spam" })).status).toBe(201);
+    expect((await report(reader.id, { reason: "other", note: "again" })).status).toBe(201);
+    expect((await report(reader.id, { commentId: comment.id, reason: "offensive" })).status).toBe(
+      201,
+    );
+    expect((await report(author.id, { reason: "spam" })).status).toBe(409);
+    expect((await report(reader.id, { commentId: "missing", reason: "spam" })).status).toBe(404);
+    expect((await report(reader.id, { reason: "boring" })).status).toBe(400);
+
+    const rows = await prisma.contentReport.findMany({
+      orderBy: { createdAt: "asc" },
+      select: { reporterId: true, commentId: true, reason: true, note: true },
+    });
+    expect(rows).toEqual([
+      { reporterId: reader.id, commentId: null, reason: "spam", note: null },
+      { reporterId: reader.id, commentId: comment.id, reason: "offensive", note: null },
+    ]);
   });
 });

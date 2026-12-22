@@ -19,6 +19,7 @@ import {
   ViewerCommentsSection,
   ViewerEngagementStats,
   ViewerLikeButton,
+  ViewerReportPlan,
   ViewerSaveButton,
 } from "@/modules/community/ui/detail/public-plan-viewer";
 
@@ -146,8 +147,10 @@ export function PublicPlanDetail({
               isAuthenticated={isAuthenticated}
             />
           </div>
-          <div className="mt-5">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <ViewerEngagementStats engagement={plan.engagement} />
+            {/* Nút báo cáo plan */}
+            <ViewerReportPlan publicPlanId={plan.id} isAuthenticated={isAuthenticated} />
           </div>
           <div className="mt-7 border-t border-border pt-5">
             <PublishedBy plan={plan} locale={locale} />

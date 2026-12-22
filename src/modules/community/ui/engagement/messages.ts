@@ -13,6 +13,25 @@ export const engagementMessages = defineMessages(
       tooFast: "You're doing that too fast. Try again in a minute.",
       failed: "Couldn't update your like. Try again.",
     },
+    report: {
+      reportPlan: "Report this plan",
+      reportComment: "Report this comment",
+      description:
+        "Tell us what is wrong. Reports are private; the author is not told who sent them.",
+      reason: "Reason",
+      reasons: {
+        spam: "Spam or advertising",
+        offensive: "Offensive or hateful",
+        misleading: "False or misleading",
+        other: "Something else",
+      },
+      note: "Details (optional)",
+      cancel: "Cancel",
+      send: "Send report",
+      sending: "Sending…",
+      thanks: "Thanks. We received your report.",
+      failed: "Couldn't send the report. Try again.",
+    },
     save: {
       save: "Save",
       saved: "Saved",
@@ -56,6 +75,25 @@ export const engagementMessages = defineMessages(
       label: (count) => `Thích lịch trình này, ${count}`,
       tooFast: "Bạn thao tác quá nhanh. Thử lại sau một phút.",
       failed: "Không cập nhật được lượt thích. Hãy thử lại.",
+    },
+    report: {
+      reportPlan: "Báo cáo plan này",
+      reportComment: "Báo cáo bình luận này",
+      description:
+        "Cho chúng tôi biết có gì không ổn. Báo cáo là riêng tư; tác giả không biết ai gửi.",
+      reason: "Lý do",
+      reasons: {
+        spam: "Spam hoặc quảng cáo",
+        offensive: "Xúc phạm hoặc thù ghét",
+        misleading: "Sai sự thật hoặc gây hiểu lầm",
+        other: "Lý do khác",
+      },
+      note: "Chi tiết (không bắt buộc)",
+      cancel: "Hủy",
+      send: "Gửi báo cáo",
+      sending: "Đang gửi…",
+      thanks: "Cảm ơn bạn. Chúng tôi đã nhận báo cáo.",
+      failed: "Không gửi được báo cáo. Hãy thử lại.",
     },
     save: {
       save: "Lưu",

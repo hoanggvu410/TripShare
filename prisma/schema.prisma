@@ -88,6 +88,7 @@ model User {
   paymentsCreated    SettlementPayment[] @relation("SettlementPaymentCreator")
   publicPlanLikes    PublicPlanLike[]
   publicPlanSaves    PublicPlanSave[]
+  contentReports     ContentReport[]
   publicPlanComments PublicPlanComment[] @relation("PublicPlanCommentAuthor")
   tripPhotos         TripPhoto[]         @relation("TripPhotoUploader")
   tripMemberRemovals TripMemberRemoval[]
@@ -310,6 +311,7 @@ model PublicPlan {
   derivedTrips           Trip[]               @relation("TripSourcePublicPlan")
   likes                  PublicPlanLike[]
   saves                  PublicPlanSave[]
+  reports                ContentReport[]
   views                  PublicPlanView[]
   comments               PublicPlanComment[]
 
@@ -593,4 +595,24 @@ model TripActivity {
 
   @@index([tripId, createdAt(sort: Desc)])
   @@index([actorId])
+}
+
+/// Plan 41 L14: a signed-in person flags a public plan or one of its comments. One report per
+/// person and target; there is no admin page yet, so reports are read in the database.
+model ContentReport {
+  id           String     @id @default(cuid())
+  reporterId   String
+  publicPlanId String
+  /// null: the report is about the plan itself.
+  commentId    String?    @db.VarChar(64)
+  /// "PLAN" or the comment id, so one unique index covers both kinds (NULLs never collide).
+  targetKey    String     @db.VarChar(64)
+  reason       String     @db.VarChar(16)
+  note         String?    @db.VarChar(500)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  reporter     User       @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  publicPlan   PublicPlan @relation(fields: [publicPlanId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, publicPlanId, targetKey])
+  @@index([publicPlanId, createdAt])
 }
