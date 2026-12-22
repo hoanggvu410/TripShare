@@ -121,8 +121,8 @@ describe("SpendingCharts", () => {
     expect(screen.getByText("Bình", { selector: "p" })).toBeInTheDocument();
   });
 
-  it("says so when there is nothing to chart", () => {
-    render(
+  it("draws nothing without expenses, and says so when none fall on trip days", () => {
+    const { container, unmount } = render(
       <SpendingCharts
         currency="VND"
         expenses={[]}
@@ -132,7 +132,18 @@ describe("SpendingCharts", () => {
         formerMember="Former member"
       />,
     );
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+    render(
+      <SpendingCharts
+        currency="VND"
+        expenses={[expense("100000", "2099-04-20T05:00:00Z")]}
+        startDate="2099-05-01"
+        endDate="2099-05-02"
+        names={{ a: "An" }}
+        formerMember="Former member"
+      />,
+    );
     expect(screen.getByText("No spending on trip days yet.")).toBeInTheDocument();
-    expect(screen.getByText("No expenses yet.")).toBeInTheDocument();
   });
 });

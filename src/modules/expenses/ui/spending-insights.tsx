@@ -273,6 +273,8 @@ export function SpendingCharts({
   const locale = useLocale();
   const t = expenseMessages[locale].insights;
   const calendar = useBrowserCalendar();
+  // Nothing to chart yet: the expense list already says so once.
+  if (expenses.length === 0) return null;
   const daily = calendar
     ? dailySpending(expenses, startDate, endDate, currency, calendar.timeZone)
     : null;
