@@ -374,7 +374,7 @@ async function requireActiveOwner(
 }
 
 /** Đọc lịch trình chuẩn từ database để xuất bản. */
-async function authoritativeSnapshot(
+export async function authoritativeSnapshot(
   transaction: Prisma.TransactionClient,
   tripId: string,
 ): Promise<PublicPlanSnapshotV1> {

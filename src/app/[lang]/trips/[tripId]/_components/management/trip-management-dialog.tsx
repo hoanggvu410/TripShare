@@ -8,6 +8,7 @@ import {
   useTripCover,
 } from "@/app/[lang]/trips/[tripId]/_components/management/trip-cover-settings";
 import { tripPagesMessages } from "@/app/[lang]/trips/messages";
+import { DuplicateTripSection } from "@/app/[lang]/trips/[tripId]/_components/management/duplicate-trip-section";
 import { PublicationManagement } from "@/modules/community/ui/publication/publication-management";
 import { DeleteTripSection, PlanModeSettings } from "@/modules/trips/ui/management/trip-actions";
 import { fetchPhotos } from "@/modules/trips/ui/photos/photos-api";
@@ -35,6 +36,7 @@ const SECTIONS = [
   { id: "manage-cover" },
   { id: "manage-plan" },
   { id: "manage-share" },
+  { id: "manage-copy" },
   { id: "manage-delete" },
 ] as const;
 
@@ -152,6 +154,8 @@ function TripManagementPanels({
           tripCoverKey={cover.state.status === "ready" ? cover.state.coverKey : undefined}
           tripPhotoIds={photoIds}
         />
+        {/* Khối nhân bản chuyến đi */}
+        <DuplicateTripSection id="manage-copy" tripId={tripId} tripName={tripName} />
         {/* Khối xóa chuyến đi */}
         <DeleteTripSection id="manage-delete" tripId={tripId} />
       </div>
