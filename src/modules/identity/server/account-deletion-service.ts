@@ -216,6 +216,8 @@ export async function deleteOwnAccount(
     await transaction.publicPlanLike.deleteMany({ where: { userId } });
     // Plan 40 K2: likes on saved places go too (the User row stays, so no cascade).
     await transaction.placeVote.deleteMany({ where: { userId } });
+    // Plan 41 L4: their poll votes go too (polls they started stay, shown as a former member).
+    await transaction.tripPollVote.deleteMany({ where: { userId } });
     // Plan 40 K3: their own notifications go (the User row stays, so no cascade).
     await transaction.notification.deleteMany({ where: { userId } });
 

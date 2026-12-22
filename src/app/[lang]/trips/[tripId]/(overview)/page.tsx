@@ -20,10 +20,12 @@ import { getMaterializedItinerary, listPlaces } from "@/modules/planning/server"
 import {
   getTripForUser,
   listChecklist,
+  listPolls,
   listTripMembers,
   listTripPhotos,
 } from "@/modules/trips/server";
 import { TripChecklist } from "@/modules/trips/ui/checklist/trip-checklist";
+import { TripPolls } from "@/modules/trips/ui/polls/trip-polls";
 import { TripWeather } from "@/modules/planning/ui/trip-weather";
 import { TripPhotosPanel } from "@/app/[lang]/trips/[tripId]/_components/overview/trip-photos-panel";
 import { isPhotoStorageEnabled } from "@/shared/storage/photo-storage";
@@ -42,13 +44,14 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
   const [{ lang, tripId }, user] = await Promise.all([params, requireCurrentUser()]);
   const locale = toLocale(lang);
   const t = tripPagesMessages[locale];
-  const [trip, members, itinerary, places, photos, checklist] = await Promise.all([
+  const [trip, members, itinerary, places, photos, checklist, polls] = await Promise.all([
     getTripForUser(user.id, tripId),
     listTripMembers(user.id, tripId),
     getMaterializedItinerary(user.id, tripId),
     listPlaces(user.id, tripId),
     listTripPhotos(user.id, tripId),
     listChecklist(user.id, tripId),
+    listPolls(user.id, tripId),
   ]);
   const expenses = tripSupportsExpenses(trip.currency) ? await listExpenses(user.id, tripId) : null;
   const routeBase: `/trips/${string}` = `/trips/${tripId}`;
@@ -110,6 +113,17 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
         />
         {/* Dự báo thời tiết các ngày của chuyến đi */}
         <TripWeather tripId={tripId} />
+        {/* Các bình chọn của chuyến đi */}
+        <TripPolls
+          tripId={tripId}
+          currentUserId={user.id}
+          isOwner={trip.currentUserRole === "OWNER"}
+          members={members.map((member) => ({
+            userId: member.userId,
+            name: member.nickname ?? member.name ?? t.fallbackName.member,
+          }))}
+          initialPolls={polls}
+        />
         {/* Danh sách việc cần chuẩn bị */}
         <TripChecklist
           tripId={tripId}

@@ -93,6 +93,8 @@ model User {
   checklistCreated   TripChecklistItem[] @relation("TripChecklistCreator")
   checklistAssigned  TripChecklistItem[] @relation("TripChecklistAssignee")
   placeVotes         PlaceVote[]
+  pollsCreated       TripPoll[]          @relation("TripPollCreator")
+  pollVotes          TripPollVote[]
   notifications      Notification[]      @relation("NotificationRecipient")
   notificationsSent  Notification[]      @relation("NotificationActor")
 
@@ -129,6 +131,7 @@ model Trip {
   photos                   TripPhoto[]
   memberRemovals           TripMemberRemoval[]
   checklistItems           TripChecklistItem[]
+  polls                    TripPoll[]
   notifications            Notification[]
 
   @@index([createdBy])
@@ -487,4 +490,48 @@ model Notification {
   @@index([userId, readAt])
   @@index([tripId])
   @@index([actorId])
+}
+
+/// Plan 41 L4: a poll inside a trip. Votes of people who are no longer members stay stored but are
+/// not counted.
+model TripPoll {
+  id        String           @id @default(cuid())
+  tripId    String
+  question  String           @db.VarChar(200)
+  multiple  Boolean          @default(false)
+  closedAt  DateTime?        @db.Timestamptz(3)
+  createdBy String
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  creator   User             @relation("TripPollCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  options   TripPollOption[]
+  votes     TripPollVote[]
+
+  @@index([tripId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([createdBy])
+}
+
+model TripPollOption {
+  id       String         @id @default(cuid())
+  pollId   String
+  label    String         @db.VarChar(120)
+  position Int
+  poll     TripPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes    TripPollVote[]
+
+  @@unique([pollId, position])
+}
+
+model TripPollVote {
+  optionId  String
+  userId    String
+  pollId    String
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  option    TripPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  poll      TripPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([optionId, userId])
+  @@index([pollId, userId])
+  @@index([userId])
 }
