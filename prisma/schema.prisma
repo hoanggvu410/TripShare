@@ -111,6 +111,7 @@ model Trip {
   sourceAuthorId           String?
   sourceAuthorNameSnapshot String?             @db.Text
   coverKey                 String?             @db.VarChar(64)
+  budgetAmount             Decimal?            @db.Decimal(20, 4)
   createdAt                DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime            @updatedAt @db.Timestamptz(3)
   creator                  User                @relation("TripCreator", fields: [createdBy], references: [id], onDelete: Restrict)

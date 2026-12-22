@@ -139,7 +139,11 @@ export async function updateTrip(userId: string, tripId: string, input: UpdateTr
   }
   return prisma.$transaction(async (transaction) => {
     await requireMembership(transaction, userId, tripId, true);
-    await assertTripCurrencyChangeAllowed(transaction, tripId, input.currency);
+    const currentCurrency = await assertTripCurrencyChangeAllowed(
+      transaction,
+      tripId,
+      input.currency,
+    );
     const current = await transaction.trip.findUniqueOrThrow({
       where: { id: tripId },
       select: { startDate: true, endDate: true },
@@ -162,6 +166,10 @@ export async function updateTrip(userId: string, tripId: string, input: UpdateTr
         ...(input.startDate !== undefined ? { startDate } : {}),
         ...(input.endDate !== undefined ? { endDate } : {}),
         ...(input.currency !== undefined ? { currency: input.currency } : {}),
+        // Plan 41 L1: a budget is an amount in the old currency, so a currency change clears it.
+        ...(input.currency !== undefined && input.currency !== currentCurrency
+          ? { budgetAmount: null }
+          : {}),
       },
       select: tripProjection,
     });

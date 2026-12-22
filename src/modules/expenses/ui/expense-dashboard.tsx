@@ -13,6 +13,8 @@ import {
 } from "@/modules/expenses/ui/messages";
 import { ReceiptScanButton } from "@/modules/expenses/ui/receipt-scan-button";
 import { SettleUp } from "@/modules/expenses/ui/settle-up";
+import { BudgetCard, SpendingCharts } from "@/modules/expenses/ui/spending-insights";
+import type { TripBudgetDto } from "@/modules/expenses/domain/spending-insights";
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -65,6 +67,10 @@ export interface ExpenseDashboardProps extends React.HTMLAttributes<HTMLElement>
   names: Record<string, string>;
   initialExpenses: ExpenseDto[];
   initialSettlement: SettlementDto;
+  /** Plan 41 L1: the trip budget and dates for the budget card and the daily chart. */
+  initialBudget?: TripBudgetDto;
+  startDate?: string;
+  endDate?: string;
 }
 
 type SplitMode = ExpenseDto["splitType"];
@@ -209,6 +215,9 @@ export function ExpenseDashboard({
   names,
   initialExpenses,
   initialSettlement,
+  initialBudget,
+  startDate,
+  endDate,
   className,
   ...props
 }: ExpenseDashboardProps) {
@@ -527,6 +536,18 @@ export function ExpenseDashboard({
           className="grid content-start gap-6 lg:col-start-2 lg:row-start-1"
           aria-label={t.balancesAside}
         >
+          {initialBudget && startDate && endDate ? (
+            <BudgetCard
+              tripId={tripId}
+              currency={currency}
+              isOwner={isOwner}
+              expenses={expenses}
+              initialBudget={initialBudget}
+              startDate={startDate}
+              endDate={endDate}
+              memberCount={members.length}
+            />
+          ) : null}
           <SettleUp
             tripId={tripId}
             currentUserId={currentUserId}
@@ -634,6 +655,16 @@ export function ExpenseDashboard({
               )}
             </section>
           </Card>
+          {startDate && endDate ? (
+            <SpendingCharts
+              currency={currency}
+              expenses={expenses}
+              startDate={startDate}
+              endDate={endDate}
+              names={names}
+              formerMember={formerMember}
+            />
+          ) : null}
         </aside>
         <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className="mb-4">

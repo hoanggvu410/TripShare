@@ -15,7 +15,12 @@ import { formatDateRange } from "@/shared/i18n/format";
 import { toLocale } from "@/shared/i18n/locales";
 import { currencyPrecision } from "@/modules/expenses/domain/money";
 import { requireCurrentUser } from "@/modules/identity/session";
-import { getExpenseDisplayNames, listExpenses, getSettlement } from "@/modules/expenses/server";
+import {
+  getExpenseDisplayNames,
+  getSettlement,
+  getTripBudget,
+  listExpenses,
+} from "@/modules/expenses/server";
 import { listTripMembers, getTripForUser } from "@/modules/trips/server";
 
 type ExpensesPageParams = { params: Promise<{ lang: string; tripId: string }> };
@@ -42,9 +47,13 @@ export default async function TripExpensesPage({ params }: ExpensesPageParams) {
   } catch {
     supported = false;
   }
-  const [expenses, settlement] = supported
-    ? await Promise.all([listExpenses(user.id, tripId), getSettlement(user.id, tripId)])
-    : [null, null];
+  const [expenses, settlement, budget] = supported
+    ? await Promise.all([
+        listExpenses(user.id, tripId),
+        getSettlement(user.id, tripId),
+        getTripBudget(user.id, tripId),
+      ])
+    : [null, null, null];
   const referencedIds =
     expenses && settlement
       ? [
@@ -117,6 +126,9 @@ export default async function TripExpensesPage({ params }: ExpensesPageParams) {
             names={names}
             initialExpenses={expenses}
             initialSettlement={settlement}
+            initialBudget={budget ?? { amount: null }}
+            startDate={trip.startDate}
+            endDate={trip.endDate}
           />
         ) : (
           <Card className="mt-7" role="status">
