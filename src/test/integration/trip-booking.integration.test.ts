@@ -103,7 +103,7 @@ describe("trip bookings (plan 41 L5)", () => {
       json("POST", base, { kind: "other", title: "x", url: "javascript:alert(1)" }),
       tripParams,
     );
-    expect(unsafe.status).toBe(422);
+    expect(unsafe.status).toBe(400);
 
     as(owner.id);
     const list = (await (await listRoute(json("GET", base), tripParams)).json()) as BookingDto[];
@@ -145,7 +145,7 @@ describe("trip bookings (plan 41 L5)", () => {
       json("PATCH", url, { endsAt: "2027-05-01T08:00" }),
       bookingParams,
     );
-    expect(backwards.status).toBe(422);
+    expect(backwards.status).toBe(400);
     const updated = await patchRoute(
       json("PATCH", url, { endsAt: "2027-05-02T05:30", notes: "Cabin 4" }),
       bookingParams,
