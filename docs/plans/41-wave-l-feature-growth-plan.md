@@ -6,7 +6,7 @@
 - Feature freeze trong AGENTS.md không áp dụng cho đợt này (user mở rõ ràng).
 - Nguyên tắc chọn: (1) giá trị cho một nhóm đi chơi cùng nhau, (2) không thêm dependency nếu tránh được, (3) không đổi DTO dùng chung đã đóng băng trừ khi cần, (4) mỗi tính năng một commit, có test, đi qua đủ cổng trước khi push.
 - Thứ tự: L0 sửa `main` đỏ (E2E K4) → L1 ngân sách + biểu đồ chi tiêu → L2 thời tiết → L3 khoảng cách/thời gian di chuyển + sắp xếp ngày gọn → L4 bình chọn (poll) → L5 đặt chỗ (vé, khách sạn) → L6 nhật ký hoạt động chuyến đi → L7 nhân bản chuyến của mình → L8 nhắc trả tiền → L9 mẫu checklist → L10 trang /trips: đếm ngược + thống kê. Phần sau (L11+) xem §1.
-- Trạng thái: **ĐANG LÀM** từ 2026-12-22.
+- Trạng thái: **ĐÃ PUSH** 2026-12-22 (`main` `4320c23..9334ec2`): L0–L9, L11, L12, L14 xong (L10, L13, L15 có sẵn); 7 migration đã chạy trên production trước khi push. Cổng trên `834f09e`: unit 191/1571, integration 34/322, build PASS; E2E chạy từng spec trên máy. CI 5/5 xanh, production đã chạy (§3). Còn mở: L16, L17, trang admin báo cáo, smoke test của user.
 
 ## 1. Danh sách đề xuất (đã xếp hạng)
 
@@ -64,5 +64,7 @@ Nhánh `wave-l` (từ `main` = `4320c23`). Migration mới (đều chỉ thêm):
 | L11 | "Lịch trình khác của tác giả" trên trang plan | `67ed80e` |
 | L12 | Lưu plan công khai, danh sách trong trang hồ sơ | `1896ba4` |
 | L14 | Báo cáo plan/bình luận | `834f09e` |
+
+CI GitHub 5/5 thành công trên `9334ec2`; production trả 401 (chưa đăng nhập) cho các route mới `activity`, `bookings`, `polls`, `budget`, `weather`, `public-plans/x/save`; `/sw.js` 200 (2026-12-23). Chưa kiểm khi đăng nhập.
 
 Còn mở: L16 (email/web push), L17 (nhiều tiền tệ); trang admin xem báo cáo; smoke test production của user.
