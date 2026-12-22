@@ -12,6 +12,7 @@ import { detailMessages } from "@/modules/community/ui/detail/messages";
 import { CommentsSection } from "@/modules/community/ui/engagement/comments-section";
 import { EngagementStats } from "@/modules/community/ui/engagement/engagement-stats";
 import { LikeButton } from "@/modules/community/ui/engagement/like-button";
+import { SaveButton } from "@/modules/community/ui/engagement/save-button";
 import { useViewer } from "@/modules/identity/ui/viewer";
 import { useMessages } from "@/shared/i18n/locale-provider";
 
@@ -173,4 +174,14 @@ export function ViewerCommentsSection(props: CommentsProps) {
       viewer={viewer}
     />
   );
+}
+
+type SaveProps = Omit<React.ComponentProps<typeof SaveButton>, "signedIn"> & {
+  isAuthenticated: boolean;
+};
+
+/** Nút Lưu dùng trạng thái đăng nhập của người xem (từ provider nếu có). */
+export function ViewerSaveButton({ isAuthenticated, ...props }: SaveProps) {
+  const state = React.useContext(PublicPlanViewerContext);
+  return <SaveButton {...props} signedIn={state?.signedIn ?? isAuthenticated} />;
 }

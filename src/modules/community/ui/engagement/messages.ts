@@ -13,6 +13,14 @@ export const engagementMessages = defineMessages(
       tooFast: "You're doing that too fast. Try again in a minute.",
       failed: "Couldn't update your like. Try again.",
     },
+    save: {
+      save: "Save",
+      saved: "Saved",
+      signInLabel: "Sign in to save this itinerary for later",
+      savedToast: "Saved. Find it in your profile.",
+      removedToast: "Removed from your saved plans.",
+      failed: "Couldn't update your saved plans. Try again.",
+    },
     comments: {
       heading: "Comments",
       add: "Add a comment",
@@ -48,6 +56,14 @@ export const engagementMessages = defineMessages(
       label: (count) => `Thích lịch trình này, ${count}`,
       tooFast: "Bạn thao tác quá nhanh. Thử lại sau một phút.",
       failed: "Không cập nhật được lượt thích. Hãy thử lại.",
+    },
+    save: {
+      save: "Lưu",
+      saved: "Đã lưu",
+      signInLabel: "Đăng nhập để lưu lịch trình này dùng sau",
+      savedToast: "Đã lưu. Xem lại trong trang hồ sơ.",
+      removedToast: "Đã bỏ khỏi danh sách đã lưu.",
+      failed: "Không cập nhật được danh sách đã lưu. Hãy thử lại.",
     },
     comments: {
       heading: "Bình luận",

@@ -87,6 +87,7 @@ model User {
   paymentsReceived   SettlementPayment[] @relation("SettlementPaymentTo")
   paymentsCreated    SettlementPayment[] @relation("SettlementPaymentCreator")
   publicPlanLikes    PublicPlanLike[]
+  publicPlanSaves    PublicPlanSave[]
   publicPlanComments PublicPlanComment[] @relation("PublicPlanCommentAuthor")
   tripPhotos         TripPhoto[]         @relation("TripPhotoUploader")
   tripMemberRemovals TripMemberRemoval[]
@@ -308,6 +309,7 @@ model PublicPlan {
   author                 User                 @relation("PublicPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   derivedTrips           Trip[]               @relation("TripSourcePublicPlan")
   likes                  PublicPlanLike[]
+  saves                  PublicPlanSave[]
   views                  PublicPlanView[]
   comments               PublicPlanComment[]
 
@@ -317,6 +319,19 @@ model PublicPlan {
   @@index([status, spendTier, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([status, groupSize, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([authorId, status])
+}
+
+/// Plan 41 L12: a public plan a person keeps to use later. Private to them: no counter, no list
+/// for others.
+model PublicPlanSave {
+  publicPlanId String
+  userId       String
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  publicPlan   PublicPlan @relation(fields: [publicPlanId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([publicPlanId, userId])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 model PublicPlanLike {

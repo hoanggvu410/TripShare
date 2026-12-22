@@ -18,6 +18,7 @@ import {
   ViewerCommentsSection,
   ViewerEngagementStats,
   ViewerLikeButton,
+  ViewerSaveButton,
 } from "@/modules/community/ui/detail/public-plan-viewer";
 
 // Kept here for existing callers and tests; the component lives with the shared snapshot view.
@@ -133,6 +134,12 @@ export function PublicPlanDetail({
               initialLiked={plan.likedByMe}
               initialCount={plan.engagement.likeCount}
               signInHref={signInHref}
+            />
+            {/* Nút Lưu plan để dùng sau */}
+            <ViewerSaveButton
+              publicPlanId={plan.id}
+              signInHref={signInHref}
+              isAuthenticated={isAuthenticated}
             />
           </div>
           <div className="mt-5">

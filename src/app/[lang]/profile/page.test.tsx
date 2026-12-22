@@ -16,6 +16,19 @@ const { requireCurrentUser, listTripsForUser, getOwnBankAccount, getAccountDelet
 
 vi.mock("@/modules/identity/session", () => ({ requireCurrentUser }));
 vi.mock("@/modules/trips/server", () => ({ listTripsForUser }));
+vi.mock("@/modules/community/server", () => ({
+  listSavedPublicPlans: async () => [
+    {
+      id: "pp1",
+      title: "Ba ngày ở Hội An",
+      destination: "Hội An",
+      durationDays: 3,
+      coverKey: null,
+      authorName: "Lan",
+      savedAt: "2026-12-20T00:00:00.000Z",
+    },
+  ],
+}));
 vi.mock("@/modules/identity/server", () => ({ getOwnBankAccount, getAccountDeletionPreview }));
 vi.mock("@/modules/identity/ui/account-controls", () => ({
   SignOutButton: () => null,
@@ -45,6 +58,9 @@ describe("ProfilePage", () => {
     expect(within(main).getByText("trips planned")).toBeVisible();
     expect(getOwnBankAccount).toHaveBeenCalledWith("user-1");
     expect(within(main).getByRole("heading", { name: "Payee account" })).toBeVisible();
+    const saved = within(main).getByRole("link", { name: /Ba ngày ở Hội An/ });
+    expect(saved).toHaveAttribute("href", "/plans/pp1");
+    expect(saved).toHaveTextContent("Hội An · 3 days · by Lan");
   });
 
   it("is Vietnamese under the vi locale (plan 39 §4.4, WJ-J2)", async () => {

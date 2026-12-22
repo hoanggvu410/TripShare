@@ -11,6 +11,8 @@ import { PageContainer } from "@/shared/layout/page-container";
 import { Avatar } from "@/shared/ui/avatar";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripsForUser } from "@/modules/trips/server";
+import { listSavedPublicPlans } from "@/modules/community/server";
+import { SavedPlans } from "@/app/[lang]/profile/_components/saved-plans";
 import { identityMessages } from "@/modules/identity/ui/messages";
 import { toLocale } from "@/shared/i18n/locales";
 
@@ -27,14 +29,16 @@ const panelHeading = "font-display text-2xl font-extrabold tracking-[-0.02em]";
 
 /** Trang Hồ sơ và cài đặt (giao diện, ngôn ngữ, tài khoản). */
 export default async function ProfilePage({ params }: LangParams) {
-  const messages = identityMessages[toLocale((await params).lang)];
+  const locale = toLocale((await params).lang);
+  const messages = identityMessages[locale];
   const t = messages.pages.profile;
   const user = await requireCurrentUser();
   const displayName = user.name ?? messages.traveler;
-  const [trips, bankAccount, deletionPreview] = await Promise.all([
+  const [trips, bankAccount, deletionPreview, savedPlans] = await Promise.all([
     listTripsForUser(user.id),
     getOwnBankAccount(user.id),
     getAccountDeletionPreview(user.id),
+    listSavedPublicPlans(user.id),
   ]);
 
   return (
@@ -98,6 +102,9 @@ export default async function ProfilePage({ params }: LangParams) {
               </Link>
             </div>
           </section>
+
+          {/* Các plan công khai đã lưu */}
+          <SavedPlans plans={savedPlans} locale={locale} className={panel} />
 
           {/* Khối cài đặt giao diện sáng tối */}
           <section className={panel} aria-labelledby="appearance-heading">
