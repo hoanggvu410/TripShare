@@ -6,7 +6,11 @@ import {
   type CalendarDay,
   type TripCalendarInput,
 } from "@/modules/planning/domain/ics";
-import type { OfflineItinerary } from "@/modules/planning/domain/offline-itinerary";
+import {
+  completeTripDays,
+  type OfflineItinerary,
+} from "@/modules/planning/domain/offline-itinerary";
+import { serializeCalendarDate } from "@/shared/calendar/calendar-date";
 import {
   buildItineraryText,
   type ItineraryTextInput,
@@ -18,7 +22,10 @@ import { prisma } from "@/shared/db";
 async function loadItineraryDays(
   userId: string,
   tripId: string,
-): Promise<{ trip: { name: string; destination: string }; days: CalendarDay[] }> {
+): Promise<{
+  trip: { name: string; destination: string; startDate: Date; endDate: Date };
+  days: CalendarDay[];
+}> {
   const itinerary = await getMaterializedItinerary(userId, tripId);
   const placeIds = [
     ...new Set(itinerary.days.flatMap((day) => day.items.map((item) => item.placeId))),
@@ -26,7 +33,7 @@ async function loadItineraryDays(
   const [trip, places] = await Promise.all([
     prisma.trip.findUniqueOrThrow({
       where: { id: tripId },
-      select: { name: true, destination: true },
+      select: { name: true, destination: true, startDate: true, endDate: true },
     }),
     // Archived places still have a name; the plan keeps showing them as removed stops.
     prisma.place.findMany({
@@ -104,18 +111,22 @@ export async function getOfflineItinerary(
     tripId,
     name: trip.name,
     destination: trip.destination,
-    days: days.map((day) => ({
-      dayIndex: day.dayIndex,
-      date: day.date,
-      notes: day.notes,
-      stops: day.stops.map((stop) => ({
-        name: stop.name,
-        address: stop.address,
-        latitude: stop.latitude,
-        longitude: stop.longitude,
-        startTime: stop.startTime,
-        notes: stop.notes,
+    days: completeTripDays(
+      days.map((day) => ({
+        dayIndex: day.dayIndex,
+        date: day.date,
+        notes: day.notes,
+        stops: day.stops.map((stop) => ({
+          name: stop.name,
+          address: stop.address,
+          latitude: stop.latitude,
+          longitude: stop.longitude,
+          startTime: stop.startTime,
+          notes: stop.notes,
+        })),
       })),
-    })),
+      serializeCalendarDate(trip.startDate),
+      serializeCalendarDate(trip.endDate),
+    ),
   };
 }

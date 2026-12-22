@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  completeTripDays,
   offlineItineraryKey,
   parseOfflineItinerary,
 } from "@/modules/planning/domain/offline-itinerary";
@@ -53,5 +54,14 @@ describe("offline itinerary", () => {
 
   it("keys a trip by its id", () => {
     expect(offlineItineraryKey("t1")).toBe("itinerary:t1");
+  });
+
+  it("fills every trip day, keeping the saved ones", () => {
+    const saved = { dayIndex: 2, date: "2027-05-02", notes: "Market", stops: [] };
+    expect(completeTripDays([saved], "2027-05-01", "2027-05-03")).toEqual([
+      { dayIndex: 1, date: "2027-05-01", notes: null, stops: [] },
+      saved,
+      { dayIndex: 3, date: "2027-05-03", notes: null, stops: [] },
+    ]);
   });
 });

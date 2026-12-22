@@ -47,3 +47,24 @@ export function parseOfflineItinerary(value: unknown): OfflineItinerary | null {
 export function offlineItineraryKey(tripId: string): string {
   return `itinerary:${tripId}`;
 }
+
+/**
+ * Plan 41 L0: một chuyến chưa ai mở màn hình lịch trình thì chưa có ngày nào được lưu; bản offline
+ * vẫn phải có đủ các ngày từ ngày đi tới ngày về (ngày trống thì không có điểm dừng).
+ */
+export function completeTripDays(
+  days: OfflineDay[],
+  startDate: string,
+  endDate: string,
+): OfflineDay[] {
+  const byDate = new Map(days.map((day) => [day.date, day]));
+  const result: OfflineDay[] = [];
+  const cursor = new Date(`${startDate}T00:00:00Z`);
+  const end = new Date(`${endDate}T00:00:00Z`);
+  while (cursor <= end && result.length < 400) {
+    const date = cursor.toISOString().slice(0, 10);
+    result.push(byDate.get(date) ?? { dayIndex: result.length + 1, date, notes: null, stops: [] });
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return result;
+}
