@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 9334ec2 -->
-Generated 2026-12-22 from `wave-l` @ `9334ec2` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: c80b52a -->
+Generated 2026-12-23 from `wave-l` @ `c80b52a` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -33,10 +33,10 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * checklist-service, * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service, * poll-service, * booking-service, * activity-service
 
 ### expenses
-- domain/: dto: 4 types | expense-csv: csvCell, buildExpenseCsv | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | receipt-scan: EXPENSE_CATEGORY_PRESETS, RECEIPT_DESCRIPTION_MAX, RECEIPT_SCAN_ERRORS, knownCurrencyFractionDigits, normalizeReceiptAmount, +2 | settle-summary: buildSettleSummary | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | spending-insights: tripBudgetSchema, fractionDigitsOf, toMinor, fromMinor, summarizeBudget, +5 | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema | vietqr: VIETQR_MEMO_MAX, crc16Ccitt, toVietQrMemo, buildVietQrPayload
-- server/: budget-service: getTripBudget, setTripBudget | expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | payment-reminder-service: PAYMENT_REMINDER_COOLDOWN_MS, remindPayment | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, readMemberBalance, getSettlement | transfer-payee-service: getTransferPayee
-- ui/: {category-icon, expense-dashboard, expense-item, messages, receipt-scan-button, settle-up, spending-insights, vietqr-transfer}
-- server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, * budget-service, * payment-reminder-service, getSettlement, readMemberBalance
+- domain/: dto: 4 types | expense-csv: csvCell, buildExpenseCsv | foreign-amount: FOREIGN_CURRENCIES, RATE_MAX_FRACTION_DIGITS, foreignCurrencyDigits, foreignAmountSchema, foreignAmountFits, +5 | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | receipt-scan: EXPENSE_CATEGORY_PRESETS, RECEIPT_DESCRIPTION_MAX, RECEIPT_SCAN_ERRORS, knownCurrencyFractionDigits, normalizeReceiptAmount, +2 | settle-summary: buildSettleSummary | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | spending-insights: tripBudgetSchema, fractionDigitsOf, toMinor, fromMinor, summarizeBudget, +5 | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema | vietqr: VIETQR_MEMO_MAX, crc16Ccitt, toVietQrMemo, buildVietQrPayload
+- server/: budget-service: getTripBudget, setTripBudget | exchange-rate-service: getExchangeRate | expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | payment-reminder-service: PAYMENT_REMINDER_COOLDOWN_MS, remindPayment | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, readMemberBalance, getSettlement | transfer-payee-service: getTransferPayee
+- ui/: {category-icon, expense-dashboard, expense-item, foreign-amount-fields, messages, receipt-scan-button, settle-up, spending-insights, vietqr-transfer}
+- server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, * budget-service, * payment-reminder-service, * exchange-rate-service, getSettlement, readMemberBalance
 
 ### planning
 - domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | offline-itinerary: offlineItinerarySchema, parseOfflineItinerary, offlineItineraryKey, completeTripDays | permissions: canWritePlan, canCreateComment, canDeleteComment | place-vote: summarizePlaceVotes, placeVoteSummary, sortPlacesByVotes, togglePlaceVote | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | travel: WALK_LIMIT_KM, haversineKm, estimateTravel, routeKm, nearestNeighbourOrder, +1 | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | weather: WEATHER_FORECAST_DAYS, WEATHER_KINDS, weatherKindOf, addCalendarDays, forecastWindow, +1 | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +9
@@ -106,6 +106,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - GET/POST /api/v1/trips/[tripId]/checklist → createChecklistItem, listChecklist
 - PUT /api/v1/trips/[tripId]/cover → updateTripCover
 - POST /api/v1/trips/[tripId]/duplicate → duplicateTrip
+- GET /api/v1/trips/[tripId]/exchange-rate → getExchangeRate
 - GET/PATCH/DELETE /api/v1/trips/[tripId]/expenses/[expenseId] → deleteExpense, getExpense, updateExpense
 - POST /api/v1/trips/[tripId]/expenses/receipt-scan → getAiProvider, scanReceipt
 - GET/POST /api/v1/trips/[tripId]/expenses → createExpense, listExpenses
@@ -148,11 +149,11 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ## Database (prisma/)
 - Models (30): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanSave, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem, PlaceVote, Notification, TripPoll, TripPollOption, TripPollVote, TripBooking, TripActivity, ContentReport
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier, NotificationType
-- Migrations: 24, latest `20261222060000_content_report`
+- Migrations: 25, latest `20261223000000_expense_original_currency`
 
 ## Tests
-- unit: 233 files colocated next to the code (`*.test.ts(x)`)
-- integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, duplicate-trip, engagement-seed, expense, itinerary-hint, notification, payment-reminder, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan-save, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-activity, trip-booking, trip-budget, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip-poll, trip, vietqr-payee
+- unit: 236 files colocated next to the code (`*.test.ts(x)`)
+- integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, duplicate-trip, engagement-seed, expense-currency, expense, itinerary-hint, notification, payment-reminder, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan-save, public-plan, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-activity, trip-booking, trip-budget, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip-poll, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, offline-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
 
@@ -203,4 +204,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
 - 40-wave-k-backlog-plan (31 KB)
-- 41-wave-l-feature-growth-plan (10 KB)
+- 41-wave-l-feature-growth-plan (11 KB)
