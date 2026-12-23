@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { NotificationDto } from "@/modules/identity/domain/notification";
-import { notificationMessages } from "@/modules/identity/ui/notification-messages";
-import { describeNotification } from "@/modules/identity/ui/notification-text";
+import { notificationMessages } from "@/modules/identity/domain/notification-messages";
+import { describeNotification } from "@/modules/identity/domain/notification-text";
 
 const base = {
   id: "n1",

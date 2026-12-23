@@ -236,6 +236,8 @@ export async function deleteOwnAccount(
 
     await transaction.authToken.deleteMany({ where: { userId } });
     await transaction.account.deleteMany({ where: { userId } });
+    // Plan 41 L16: no more pushes to the devices of a deleted account.
+    await transaction.pushSubscription.deleteMany({ where: { userId } });
     await transaction.user.update({
       where: { id: userId },
       data: {

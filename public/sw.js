@@ -143,3 +143,50 @@ self.addEventListener("message", (event) => {
     ),
   );
 });
+
+// Plan 41 L16: web push. The server sends { title, body, url, tag } (the same sentence as the bell);
+// a push without a readable payload still shows a short notice, as browsers require.
+/** Đọc nội dung push; lỗi thì dùng thông báo chung. */
+function pushPayload(event) {
+  try {
+    const data = event.data ? event.data.json() : null;
+    if (data && typeof data.title === "string" && typeof data.body === "string") return data;
+  } catch {
+    // fall through
+  }
+  return { title: "TripShare", body: "", url: "/trips", tag: "tripshare" };
+}
+
+self.addEventListener("push", (event) => {
+  const data = pushPayload(event);
+  // Only same-origin paths are opened on click.
+  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/trips";
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      tag: typeof data.tag === "string" ? data.tag : undefined,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { url },
+    }),
+  );
+});
+
+/** Mở trang của thông báo: dùng lại tab TripShare đang mở nếu có. */
+async function openFromNotification(url) {
+  const target = new URL(url, self.location.origin).href;
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const client of windows) {
+    if (new URL(client.url).origin !== self.location.origin) continue;
+    await client.focus();
+    if ("navigate" in client) await client.navigate(target);
+    return;
+  }
+  await self.clients.openWindow(target);
+}
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data && event.notification.data.url;
+  event.waitUntil(openFromNotification(typeof url === "string" ? url : "/trips"));
+});

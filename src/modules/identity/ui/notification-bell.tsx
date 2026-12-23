@@ -10,8 +10,8 @@ import {
   type NotificationPageDto,
   NOTIFICATION_TYPES,
 } from "@/modules/identity/domain/notification";
-import { notificationMessages } from "@/modules/identity/ui/notification-messages";
-import { describeNotification } from "@/modules/identity/ui/notification-text";
+import { notificationMessages } from "@/modules/identity/domain/notification-messages";
+import { describeNotification } from "@/modules/identity/domain/notification-text";
 import { formatTimestamp } from "@/shared/i18n/format";
 import { useLocale, useMessages } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";

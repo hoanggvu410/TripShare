@@ -10,3 +10,4 @@ export * from "./server/notification-service";
 export * from "./server/password";
 export * from "./server/token";
 export * from "./server/admin-service";
+export * from "./server/push-service";

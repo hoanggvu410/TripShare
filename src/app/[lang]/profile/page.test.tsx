@@ -39,6 +39,7 @@ vi.mock("@/modules/identity/server", () => ({
   getOwnBankAccount,
   getAccountDeletionPreview,
   isAdmin,
+  getPushConfig: () => ({ publicKey: null }),
 }));
 vi.mock("@/modules/identity/ui/account-controls", () => ({
   SignOutButton: () => null,

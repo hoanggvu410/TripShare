@@ -101,6 +101,7 @@ model User {
   tripActivities     TripActivity[]      @relation("TripActivityActor")
   pollVotes          TripPollVote[]
   notifications      Notification[]      @relation("NotificationRecipient")
+  pushSubscriptions  PushSubscription[]
   notificationsSent  Notification[]      @relation("NotificationActor")
 
   @@index([status])
@@ -627,4 +628,20 @@ model ContentReport {
   @@index([publicPlanId, createdAt])
   @@index([resolvedAt, createdAt(sort: Desc)])
   @@index([resolvedBy])
+}
+
+/// Plan 41 L16: a browser that asked for web push notifications. The endpoint moves to whoever
+/// signs in on that browser; "locale" is the language of the push text on that device.
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  endpoint      String    @unique @db.Text
+  p256dh        String    @db.VarChar(128)
+  auth          String    @db.VarChar(64)
+  locale        String    @default("en") @db.VarChar(2)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  lastSuccessAt DateTime? @db.Timestamptz(3)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

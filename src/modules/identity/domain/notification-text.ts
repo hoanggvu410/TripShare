@@ -1,5 +1,5 @@
 import type { NotificationDto } from "@/modules/identity/domain/notification";
-import type { notificationMessages } from "@/modules/identity/ui/notification-messages";
+import type { notificationMessages } from "@/modules/identity/domain/notification-messages";
 import { formatMoney } from "@/shared/i18n/format";
 import type { Locale } from "@/shared/i18n/locales";
 

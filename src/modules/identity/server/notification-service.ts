@@ -14,6 +14,7 @@ import {
   type NotificationPageDto,
   parseNotificationData,
 } from "@/modules/identity/domain/notification";
+import { schedulePush } from "@/modules/identity/server/push-service";
 import { prisma } from "@/shared/db";
 
 export type NotifyInput = {
@@ -66,7 +67,8 @@ export async function notify(
   );
   const rows = wanted.filter((input) => active.has(input.userId));
   if (!rows.length) return;
-  await transaction.notification.createMany({
+  const created = await transaction.notification.createManyAndReturn({
+    select: { id: true },
     data: rows.map((input) => ({
       userId: input.userId,
       type: input.type,
@@ -81,6 +83,8 @@ export async function notify(
   await transaction.notification.deleteMany({
     where: { userId: { in: [...active] }, readAt: { lt: cutoff } },
   });
+  // Plan 41 L16: pushed after the response, only if this transaction committed.
+  schedulePush(created.map((row) => row.id));
 }
 
 /** Đếm thông báo chưa đọc. */

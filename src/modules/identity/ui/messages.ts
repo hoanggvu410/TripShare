@@ -187,6 +187,20 @@ export const identityMessages = defineMessages(
         removeAccount: "Remove",
         removed: "Payee account removed.",
         saveFailed: "Could not save. Check the bank and the account number.",
+        push: "Notifications on this device",
+        pushNote:
+          "Get a notification on this phone or computer when someone adds an expense for you, reminds you to pay, starts a poll or comments on your plan.",
+        pushOn: "Turn on",
+        pushOff: "Turn off",
+        pushWorking: "Working…",
+        pushStateOn: "On for this device.",
+        pushStateOff: "Off for this device.",
+        pushDenied:
+          "Notifications are blocked for TripShare in this browser. Allow them in the browser's site settings, then try again.",
+        pushUnsupported:
+          "This browser cannot get notifications. On an iPhone, add TripShare to the Home Screen first (Share → Add to Home Screen) and open it from there.",
+        pushNotConfigured: "Notifications are not available yet.",
+        pushFailed: "Could not turn notifications on. Try again.",
         deleteHeading: "Delete account",
         deleteNote:
           "Deletes your name, email, password, photo and payee account. You cannot undo this.",
@@ -384,6 +398,20 @@ export const identityMessages = defineMessages(
         removeAccount: "Xóa",
         removed: "Đã xóa tài khoản nhận tiền.",
         saveFailed: "Không lưu được. Kiểm tra ngân hàng và số tài khoản.",
+        push: "Thông báo trên thiết bị này",
+        pushNote:
+          "Nhận thông báo trên điện thoại hoặc máy tính này khi có người thêm khoản chi cho bạn, nhắc bạn trả tiền, tạo bình chọn hoặc bình luận lịch trình của bạn.",
+        pushOn: "Bật",
+        pushOff: "Tắt",
+        pushWorking: "Đang xử lý…",
+        pushStateOn: "Đang bật trên thiết bị này.",
+        pushStateOff: "Đang tắt trên thiết bị này.",
+        pushDenied:
+          "Trình duyệt đang chặn thông báo của TripShare. Hãy cho phép trong cài đặt trang web của trình duyệt rồi thử lại.",
+        pushUnsupported:
+          "Trình duyệt này không nhận được thông báo. Trên iPhone, hãy thêm TripShare vào Màn hình chính trước (Chia sẻ → Thêm vào MH chính) rồi mở từ đó.",
+        pushNotConfigured: "Tính năng thông báo chưa sẵn sàng.",
+        pushFailed: "Không bật được thông báo. Hãy thử lại.",
         deleteHeading: "Xóa tài khoản",
         deleteNote:
           "Xóa tên, email, mật khẩu, ảnh và tài khoản nhận tiền của bạn. Không thể hoàn tác.",

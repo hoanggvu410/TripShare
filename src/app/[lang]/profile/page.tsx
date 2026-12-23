@@ -4,7 +4,13 @@ import Link from "next/link";
 import { SignOutButton, ThemeControl } from "@/modules/identity/ui/account-controls";
 import { BankAccountForm } from "@/modules/identity/ui/bank-account-form";
 import { DeleteAccount } from "@/modules/identity/ui/delete-account";
-import { getAccountDeletionPreview, getOwnBankAccount, isAdmin } from "@/modules/identity/server";
+import {
+  getAccountDeletionPreview,
+  getOwnBankAccount,
+  getPushConfig,
+  isAdmin,
+} from "@/modules/identity/server";
+import { PushToggle } from "@/modules/identity/ui/push-toggle";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { LocaleSelect } from "@/shared/layout/locale-select";
 import { PageContainer } from "@/shared/layout/page-container";
@@ -126,6 +132,15 @@ export default async function ProfilePage({ params }: LangParams) {
             <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.languageNote}</p>
             {/* Ô chọn ngôn ngữ */}
             <LocaleSelect />
+          </section>
+
+          {/* Khối bật thông báo đẩy trên thiết bị này */}
+          <section className={panel} aria-labelledby="push-heading">
+            <h2 id="push-heading" className={panelHeading}>
+              {t.push}
+            </h2>
+            <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.pushNote}</p>
+            <PushToggle publicKey={getPushConfig().publicKey} />
           </section>
 
           {/* Khối tài khoản nhận tiền VietQR */}

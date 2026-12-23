@@ -118,3 +118,25 @@ export function getAdminEmails(): ReadonlySet<string> {
       .filter(Boolean),
   );
 }
+
+export interface PushEnvironment {
+  publicKey: string;
+  privateKey: string;
+  /** "mailto:…" or an https URL the push services can use to reach the sender. */
+  subject: string;
+}
+
+/**
+ * Plan 41 L16: VAPID keys for web push (generate with `node scripts/generate-vapid-keys.mjs`).
+ * Without both keys push is off: the profile hides the switch and nothing is sent. The subject
+ * falls back to APP_URL. Read at call time so tests can change it.
+ */
+/** Lấy cấu hình web push (VAPID); null khi chưa cấu hình. */
+export function getPushEnvironment(): PushEnvironment | null {
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!publicKey || !privateKey) return null;
+  const subject = process.env.VAPID_SUBJECT?.trim() || process.env.APP_URL?.trim() || "";
+  if (!/^(mailto:|https:\/\/)/.test(subject)) return null;
+  return { publicKey, privateKey, subject };
+}
