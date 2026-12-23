@@ -14,3 +14,4 @@ export * from "./server/duplicate-trip-service";
 export * from "./server/public-plan-save-service";
 export * from "./server/author-plans-service";
 export * from "./server/report-service";
+export * from "./server/moderation-service";

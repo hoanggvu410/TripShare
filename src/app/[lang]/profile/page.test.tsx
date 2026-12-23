@@ -1,18 +1,24 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { requireCurrentUser, listTripsForUser, getOwnBankAccount, getAccountDeletionPreview } =
-  vi.hoisted(() => ({
-    requireCurrentUser: vi.fn(),
-    listTripsForUser: vi.fn(),
-    getOwnBankAccount: vi.fn(async () => null),
-    getAccountDeletionPreview: vi.fn(async () => ({
-      deletedTrips: [],
-      transferredTrips: [],
-      leftTripCount: 0,
-      publishedPlanCount: 0,
-    })),
-  }));
+const {
+  requireCurrentUser,
+  listTripsForUser,
+  getOwnBankAccount,
+  getAccountDeletionPreview,
+  isAdmin,
+} = vi.hoisted(() => ({
+  requireCurrentUser: vi.fn(),
+  isAdmin: vi.fn(async () => false),
+  listTripsForUser: vi.fn(),
+  getOwnBankAccount: vi.fn(async () => null),
+  getAccountDeletionPreview: vi.fn(async () => ({
+    deletedTrips: [],
+    transferredTrips: [],
+    leftTripCount: 0,
+    publishedPlanCount: 0,
+  })),
+}));
 
 vi.mock("@/modules/identity/session", () => ({ requireCurrentUser }));
 vi.mock("@/modules/trips/server", () => ({ listTripsForUser }));
@@ -29,7 +35,11 @@ vi.mock("@/modules/community/server", () => ({
     },
   ],
 }));
-vi.mock("@/modules/identity/server", () => ({ getOwnBankAccount, getAccountDeletionPreview }));
+vi.mock("@/modules/identity/server", () => ({
+  getOwnBankAccount,
+  getAccountDeletionPreview,
+  isAdmin,
+}));
 vi.mock("@/modules/identity/ui/account-controls", () => ({
   SignOutButton: () => null,
   ThemeControl: () => null,
@@ -61,6 +71,27 @@ describe("ProfilePage", () => {
     const saved = within(main).getByRole("link", { name: /Ba ngày ở Hội An/ });
     expect(saved).toHaveAttribute("href", "/plans/pp1");
     expect(saved).toHaveTextContent("Hội An · 3 days · by Lan");
+    expect(within(main).queryByRole("heading", { name: "Admin" })).toBeNull();
+  });
+
+  it("links an admin to the report queue (plan 41 L14b)", async () => {
+    requireCurrentUser.mockResolvedValue({
+      id: "user-1",
+      name: "Linh",
+      email: "linh@example.com",
+      image: null,
+    });
+    listTripsForUser.mockResolvedValue([]);
+    isAdmin.mockResolvedValueOnce(true);
+
+    render(await ProfilePage({ params: Promise.resolve({ lang: "en" }) }));
+
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("heading", { name: "Admin" })).toBeVisible();
+    expect(within(main).getByRole("link", { name: "Review reports" })).toHaveAttribute(
+      "href",
+      "/admin/reports",
+    );
   });
 
   it("is Vietnamese under the vi locale (plan 39 §4.4, WJ-J2)", async () => {

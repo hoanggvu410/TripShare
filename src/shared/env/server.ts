@@ -104,3 +104,17 @@ export function isPlanDraftEnabled(): boolean {
     return false;
   }
 }
+
+/**
+ * Plan 41 L14b: ADMIN_EMAILS is a comma-separated list of accounts that may review reports. Unset
+ * means nobody is an admin and /admin pages answer 404. Read at call time so tests can change it.
+ */
+/** Lấy danh sách email quản trị viên (chữ thường). */
+export function getAdminEmails(): ReadonlySet<string> {
+  return new Set(
+    (process.env.ADMIN_EMAILS ?? "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}

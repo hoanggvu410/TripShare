@@ -89,6 +89,7 @@ model User {
   publicPlanLikes    PublicPlanLike[]
   publicPlanSaves    PublicPlanSave[]
   contentReports     ContentReport[]
+  reportsResolved    ContentReport[]     @relation("ContentReportResolver")
   publicPlanComments PublicPlanComment[] @relation("PublicPlanCommentAuthor")
   tripPhotos         TripPhoto[]         @relation("TripPhotoUploader")
   tripMemberRemovals TripMemberRemoval[]
@@ -602,7 +603,7 @@ model TripActivity {
 }
 
 /// Plan 41 L14: a signed-in person flags a public plan or one of its comments. One report per
-/// person and target; there is no admin page yet, so reports are read in the database.
+/// person and target. Admins (ADMIN_EMAILS) close them on /admin/reports (plan 41 L14b).
 model ContentReport {
   id           String     @id @default(cuid())
   reporterId   String
@@ -614,9 +615,16 @@ model ContentReport {
   reason       String     @db.VarChar(16)
   note         String?    @db.VarChar(500)
   createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  /// Plan 41 L14b: set together when an admin closes the report ("DISMISSED" or "REMOVED").
+  resolvedAt   DateTime?  @db.Timestamptz(3)
+  resolvedBy   String?
+  resolution   String?    @db.VarChar(16)
   reporter     User       @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  resolver     User?      @relation("ContentReportResolver", fields: [resolvedBy], references: [id], onDelete: SetNull)
   publicPlan   PublicPlan @relation(fields: [publicPlanId], references: [id], onDelete: Cascade)
 
   @@unique([reporterId, publicPlanId, targetKey])
   @@index([publicPlanId, createdAt])
+  @@index([resolvedAt, createdAt(sort: Desc)])
+  @@index([resolvedBy])
 }

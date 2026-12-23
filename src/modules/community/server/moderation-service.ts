@@ -1,0 +1,176 @@
+// Plan 41 L14b: admins review reports of public plans and comments. Reports are grouped by target;
+// closing a group either dismisses it or removes the content (unpublish the plan, hide the comment).
+import "server-only";
+
+import { Prisma, PublicPlanStatus } from "@/generated/prisma/client";
+import {
+  REPORT_QUEUE_NOTES,
+  type ReportQueueDto,
+  type ReportQueueItemDto,
+  type ReportQueueStatus,
+  type ReportResolution,
+  type ResolveReportsInput,
+} from "@/modules/community/domain/moderation";
+import { REPORT_REASONS, type ReportReason } from "@/modules/community/domain/report";
+import { requireAdmin } from "@/modules/identity/server";
+import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
+import { prisma } from "@/shared/db";
+import { AppError } from "@/shared/http/errors";
+
+/** Most reports read for one page of the queue. */
+const QUEUE_REPORT_LIMIT = 500;
+
+const reportSelect = {
+  publicPlanId: true,
+  commentId: true,
+  targetKey: true,
+  reason: true,
+  note: true,
+  createdAt: true,
+  resolvedAt: true,
+  resolution: true,
+  publicPlan: { select: { title: true, status: true, authorNameSnapshot: true } },
+} satisfies Prisma.ContentReportSelect;
+
+type ReportRow = Prisma.ContentReportGetPayload<{ select: typeof reportSelect }>;
+
+/** Kiểm tra chuỗi lý do có nằm trong danh sách lý do báo cáo. */
+function isReason(value: string): value is ReportReason {
+  return (REPORT_REASONS as readonly string[]).includes(value);
+}
+
+/** Gom các báo cáo cùng một nội dung thành một dòng của hàng đợi. */
+function groupReports(
+  rows: ReportRow[],
+  comments: Map<string, { content: string; authorName: string; deleted: boolean }>,
+): ReportQueueItemDto[] {
+  const groups = new Map<string, ReportRow[]>();
+  for (const row of rows) {
+    const key = `${row.publicPlanId}:${row.targetKey}`;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const items: ReportQueueItemDto[] = [];
+  for (const group of groups.values()) {
+    const newestFirst = [...group].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    const first = newestFirst[newestFirst.length - 1];
+    const last = newestFirst[0];
+    const reasons: ReportQueueItemDto["reasons"] = {};
+    for (const row of group)
+      if (isReason(row.reason)) reasons[row.reason] = (reasons[row.reason] ?? 0) + 1;
+    const resolved = newestFirst.find((row) => row.resolvedAt && row.resolution);
+    const comment = last.commentId ? comments.get(last.commentId) : undefined;
+    items.push({
+      publicPlanId: last.publicPlanId,
+      planTitle: last.publicPlan.title,
+      planStatus: last.publicPlan.status,
+      planAuthorName: last.publicPlan.authorNameSnapshot,
+      comment: last.commentId
+        ? {
+            id: last.commentId,
+            content: comment?.content ?? "",
+            authorName: comment?.authorName ?? "",
+            deleted: comment?.deleted ?? true,
+          }
+        : null,
+      reportCount: group.length,
+      reasons,
+      notes: newestFirst
+        .map((row) => row.note)
+        .filter((note): note is string => Boolean(note))
+        .slice(0, REPORT_QUEUE_NOTES),
+      firstReportedAt: first.createdAt.toISOString(),
+      lastReportedAt: last.createdAt.toISOString(),
+      resolution:
+        resolved?.resolvedAt && resolved.resolution
+          ? {
+              action: resolved.resolution as ReportResolution,
+              resolvedAt: resolved.resolvedAt.toISOString(),
+            }
+          : null,
+    });
+  }
+  return items;
+}
+
+/** Hàng đợi báo cáo cho quản trị viên: đang mở (nhiều báo cáo nhất trước) hoặc đã xử lý gần đây. */
+export async function listReportQueue(
+  adminId: string,
+  status: ReportQueueStatus,
+): Promise<ReportQueueDto> {
+  await requireAdmin(adminId);
+  const rows = await prisma.contentReport.findMany({
+    where: { resolvedAt: status === "open" ? null : { not: null } },
+    select: reportSelect,
+    orderBy: status === "open" ? [{ createdAt: "desc" }] : [{ resolvedAt: "desc" }],
+    take: QUEUE_REPORT_LIMIT,
+  });
+  const commentIds = [...new Set(rows.flatMap((row) => (row.commentId ? [row.commentId] : [])))];
+  const commentRows = commentIds.length
+    ? await prisma.publicPlanComment.findMany({
+        where: { id: { in: commentIds } },
+        select: { id: true, content: true, deletedAt: true, author: { select: { name: true } } },
+      })
+    : [];
+  const comments = new Map(
+    commentRows.map((comment) => [
+      comment.id,
+      {
+        content: comment.content,
+        authorName: comment.author.name ?? "",
+        deleted: comment.deletedAt !== null,
+      },
+    ]),
+  );
+  const items = groupReports(rows, comments);
+  items.sort((a, b) =>
+    status === "open"
+      ? b.reportCount - a.reportCount || b.lastReportedAt.localeCompare(a.lastReportedAt)
+      : (b.resolution?.resolvedAt ?? "").localeCompare(a.resolution?.resolvedAt ?? ""),
+  );
+  return { status, items };
+}
+
+/**
+ * Đóng các báo cáo đang mở của một nội dung. REMOVE gỡ plan (và đóng mọi báo cáo của plan đó,
+ * kể cả về bình luận) hoặc ẩn bình luận; DISMISS giữ nguyên nội dung.
+ */
+export async function resolveReports(adminId: string, input: ResolveReportsInput): Promise<void> {
+  await requireAdmin(adminId);
+  const remove = input.action === "REMOVE";
+  const resolution: ReportResolution = remove ? "REMOVED" : "DISMISSED";
+  const changedPage = await prisma.$transaction(async (transaction) => {
+    const target = { publicPlanId: input.publicPlanId, targetKey: input.commentId ?? "PLAN" };
+    const open = await transaction.contentReport.count({ where: { ...target, resolvedAt: null } });
+    if (!open) {
+      throw new AppError({
+        code: "REPORT_NOT_FOUND",
+        message: "There is no open report for this content.",
+        status: 404,
+      });
+    }
+    let changed = false;
+    if (remove && input.commentId) {
+      const hidden = await transaction.publicPlanComment.updateMany({
+        where: { id: input.commentId, publicPlanId: input.publicPlanId, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      changed = hidden.count > 0;
+    } else if (remove) {
+      const unpublished = await transaction.publicPlan.updateMany({
+        where: { id: input.publicPlanId, status: PublicPlanStatus.PUBLISHED },
+        data: { status: PublicPlanStatus.UNPUBLISHED },
+      });
+      changed = unpublished.count > 0;
+    }
+    await transaction.contentReport.updateMany({
+      where:
+        remove && !input.commentId
+          ? { publicPlanId: input.publicPlanId, resolvedAt: null }
+          : { ...target, resolvedAt: null },
+      data: { resolvedAt: new Date(), resolvedBy: adminId, resolution },
+    });
+    return changed;
+  });
+  // Plan 36 G-D6: the static plan page must stop showing the plan or the comment at once.
+  if (changedPage) revalidatePublicPlanPage(input.publicPlanId);
+}

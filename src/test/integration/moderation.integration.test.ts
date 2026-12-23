@@ -1,0 +1,236 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
+vi.mock("@/auth", () => ({ auth: authMock }));
+
+import { GET as queueRoute } from "@/app/api/v1/admin/reports/route";
+import { POST as resolveRoute } from "@/app/api/v1/admin/reports/resolve/route";
+import { POST as reportRoute } from "@/app/api/v1/public-plans/[publicPlanId]/reports/route";
+import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
+import type { ReportQueueDto } from "@/modules/community/domain/moderation";
+import { isAdmin } from "@/modules/identity/server";
+import { prisma } from "@/shared/db";
+import { getAuthEnvironment } from "@/shared/env/server";
+
+const origin = new URL(getAuthEnvironment().APP_URL).origin;
+const previousAdmins = process.env.ADMIN_EMAILS;
+
+/** Xóa dữ liệu giữa các test. */
+async function clean() {
+  await prisma.itinerary.deleteMany();
+  await prisma.publicPlan.deleteMany();
+  await prisma.trip.deleteMany();
+  await prisma.rateLimitBucket.deleteMany();
+  await prisma.user.deleteMany();
+}
+
+/** Tạo người dùng thử. */
+async function person(name: string) {
+  return prisma.user.create({
+    data: { name, email: `${name.toLowerCase()}-${crypto.randomUUID()}@example.com` },
+  });
+}
+
+/** Plan công khai có một bình luận, cùng người báo cáo và quản trị viên. */
+async function fixture() {
+  const [author, commenter, readerA, readerB, admin] = await Promise.all([
+    person("Author"),
+    person("Commenter"),
+    person("ReaderA"),
+    person("ReaderB"),
+    person("Admin"),
+  ]);
+  process.env.ADMIN_EMAILS = ` other@example.com , ${admin.email.toUpperCase()} `;
+  const trip = await prisma.trip.create({
+    data: {
+      name: "Hội An",
+      destination: "Hội An",
+      startDate: new Date("2026-05-01T00:00:00.000Z"),
+      endDate: new Date("2026-05-01T00:00:00.000Z"),
+      createdBy: author.id,
+      members: { create: { userId: author.id, role: TripRole.OWNER } },
+    },
+  });
+  const plan = await prisma.publicPlan.create({
+    data: {
+      sourceTripId: trip.id,
+      authorId: author.id,
+      authorNameSnapshot: "Lan",
+      title: "Ba ngày ở Hội An",
+      destination: "Hội An",
+      durationDays: 1,
+      status: PublicPlanStatus.PUBLISHED,
+      snapshot: { schemaVersion: 1, places: [], days: [{ dayIndex: 1, notes: null, items: [] }] },
+      publishedAt: new Date("2026-10-09T00:00:00.000Z"),
+    },
+  });
+  const comment = await prisma.publicPlanComment.create({
+    data: { publicPlanId: plan.id, authorId: commenter.id, content: "Buy followers here" },
+  });
+  return { author, commenter, readerA, readerB, admin, plan, comment };
+}
+
+/** Gửi một báo cáo với tư cách người đọc. */
+async function report(userId: string, publicPlanId: string, body: Record<string, unknown>) {
+  authMock.mockResolvedValue({ user: { id: userId } });
+  const response = await reportRoute(
+    new Request(`${origin}/api/v1/public-plans/${publicPlanId}/reports`, {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    { params: Promise.resolve({ publicPlanId }) },
+  );
+  expect(response.status).toBe(201);
+}
+
+/** Đọc hàng đợi báo cáo với tư cách một người. */
+async function queue(userId: string, status = "open") {
+  authMock.mockResolvedValue({ user: { id: userId } });
+  return queueRoute(new Request(`${origin}/api/v1/admin/reports?status=${status}`));
+}
+
+/** Đóng một nhóm báo cáo với tư cách một người. */
+async function resolve(userId: string, body: Record<string, unknown>) {
+  authMock.mockResolvedValue({ user: { id: userId } });
+  return resolveRoute(
+    new Request(`${origin}/api/v1/admin/reports/resolve`, {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
+beforeEach(clean);
+afterEach(() => {
+  if (previousAdmins === undefined) delete process.env.ADMIN_EMAILS;
+  else process.env.ADMIN_EMAILS = previousAdmins;
+});
+afterAll(async () => {
+  await clean();
+  await prisma.$disconnect();
+});
+
+describe("admin report queue (plan 41 L14b)", () => {
+  it("is only for active accounts listed in ADMIN_EMAILS", async () => {
+    const { readerA, admin } = await fixture();
+    expect(await isAdmin(admin.id)).toBe(true);
+    expect(await isAdmin(readerA.id)).toBe(false);
+    expect((await queue(readerA.id)).status).toBe(404);
+    expect(
+      (await resolve(readerA.id, { publicPlanId: "x", commentId: null, action: "DISMISS" })).status,
+    ).toBe(404);
+
+    await prisma.user.update({ where: { id: admin.id }, data: { status: UserStatus.BANNED } });
+    expect(await isAdmin(admin.id)).toBe(false);
+    await prisma.user.update({ where: { id: admin.id }, data: { status: UserStatus.ACTIVE } });
+
+    delete process.env.ADMIN_EMAILS;
+    expect(await isAdmin(admin.id)).toBe(false);
+    expect((await queue(admin.id)).status).toBe(404);
+  });
+
+  it("groups open reports by target, most reported first", async () => {
+    const { readerA, readerB, admin, plan, comment } = await fixture();
+    await report(readerA.id, plan.id, { reason: "spam", note: "Hotel ads" });
+    await report(readerA.id, plan.id, { commentId: comment.id, reason: "spam" });
+    await report(readerB.id, plan.id, { commentId: comment.id, reason: "offensive", note: "Rude" });
+
+    const response = await queue(admin.id);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as ReportQueueDto;
+    expect(body.status).toBe("open");
+    expect(body.items).toHaveLength(2);
+    const [first, second] = body.items;
+    expect(first.comment).toEqual({
+      id: comment.id,
+      content: "Buy followers here",
+      authorName: "Commenter",
+      deleted: false,
+    });
+    expect(first.reportCount).toBe(2);
+    expect(first.reasons).toEqual({ spam: 1, offensive: 1 });
+    expect(first.notes).toEqual(["Rude"]);
+    expect(second).toMatchObject({
+      publicPlanId: plan.id,
+      planTitle: "Ba ngày ở Hội An",
+      planStatus: "PUBLISHED",
+      planAuthorName: "Lan",
+      comment: null,
+      reportCount: 1,
+      notes: ["Hotel ads"],
+      resolution: null,
+    });
+    // Reporter identities are not part of the queue.
+    expect(JSON.stringify(body)).not.toContain(readerA.id);
+  });
+
+  it("dismisses a comment group and keeps the comment", async () => {
+    const { readerA, admin, plan, comment } = await fixture();
+    await report(readerA.id, plan.id, { commentId: comment.id, reason: "spam" });
+
+    const response = await resolve(admin.id, {
+      publicPlanId: plan.id,
+      commentId: comment.id,
+      action: "DISMISS",
+    });
+    expect(response.status).toBe(204);
+    expect(
+      (await prisma.publicPlanComment.findUniqueOrThrow({ where: { id: comment.id } })).deletedAt,
+    ).toBeNull();
+    const row = await prisma.contentReport.findFirstOrThrow();
+    expect(row).toMatchObject({ resolution: "DISMISSED", resolvedBy: admin.id });
+    expect(((await (await queue(admin.id)).json()) as ReportQueueDto).items).toEqual([]);
+    const resolved = (await (await queue(admin.id, "resolved")).json()) as ReportQueueDto;
+    expect(resolved.items[0].resolution?.action).toBe("DISMISSED");
+
+    // Nothing open any more for that comment.
+    const again = await resolve(admin.id, {
+      publicPlanId: plan.id,
+      commentId: comment.id,
+      action: "DISMISS",
+    });
+    expect(again.status).toBe(404);
+    expect((await again.json()).error.code).toBe("REPORT_NOT_FOUND");
+  });
+
+  it("hides a reported comment", async () => {
+    const { readerA, admin, plan, comment } = await fixture();
+    await report(readerA.id, plan.id, { commentId: comment.id, reason: "offensive" });
+    await report(readerA.id, plan.id, { reason: "misleading" });
+
+    expect(
+      (await resolve(admin.id, { publicPlanId: plan.id, commentId: comment.id, action: "REMOVE" }))
+        .status,
+    ).toBe(204);
+    expect(
+      (await prisma.publicPlanComment.findUniqueOrThrow({ where: { id: comment.id } })).deletedAt,
+    ).not.toBeNull();
+    // The plan report stays open; the plan stays published.
+    const open = (await (await queue(admin.id)).json()) as ReportQueueDto;
+    expect(open.items.map((item) => item.comment)).toEqual([null]);
+    expect((await prisma.publicPlan.findUniqueOrThrow({ where: { id: plan.id } })).status).toBe(
+      PublicPlanStatus.PUBLISHED,
+    );
+  });
+
+  it("unpublishes a reported plan and closes every open report on it", async () => {
+    const { readerA, readerB, admin, plan, comment } = await fixture();
+    await report(readerA.id, plan.id, { reason: "spam" });
+    await report(readerB.id, plan.id, { commentId: comment.id, reason: "spam" });
+
+    expect(
+      (await resolve(admin.id, { publicPlanId: plan.id, commentId: null, action: "REMOVE" }))
+        .status,
+    ).toBe(204);
+    expect((await prisma.publicPlan.findUniqueOrThrow({ where: { id: plan.id } })).status).toBe(
+      PublicPlanStatus.UNPUBLISHED,
+    );
+    expect(await prisma.contentReport.count({ where: { resolvedAt: null } })).toBe(0);
+    expect(await prisma.contentReport.count({ where: { resolution: "REMOVED" } })).toBe(2);
+    const resolved = (await (await queue(admin.id, "resolved")).json()) as ReportQueueDto;
+    expect(resolved.items).toHaveLength(2);
+    expect(resolved.items.every((item) => item.planStatus === "UNPUBLISHED")).toBe(true);
+  });
+});

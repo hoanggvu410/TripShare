@@ -13,6 +13,8 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
   TRIP_NOT_FOUND: "Không tìm thấy chuyến đi.",
   COMMENT_NOT_FOUND: "Bình luận này không còn nữa.",
   CANNOT_REPORT_OWN: "Bạn không thể báo cáo nội dung của chính mình.",
+  REPORT_NOT_FOUND: "Báo cáo này đã được xử lý.",
+  NOT_FOUND: "Không tìm thấy trang này.",
   INVALID_PUBLICATION_SNAPSHOT: "Không công khai được lịch trình này. Hãy thử lại.",
   AI_UNAVAILABLE: "AI đang bận. Hãy thử lại sau ít phút.",
   AI_DRAFT_FAILED: "AI chưa tạo được lịch trình. Hãy thử lại.",

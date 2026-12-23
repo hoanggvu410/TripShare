@@ -4,7 +4,7 @@ import Link from "next/link";
 import { SignOutButton, ThemeControl } from "@/modules/identity/ui/account-controls";
 import { BankAccountForm } from "@/modules/identity/ui/bank-account-form";
 import { DeleteAccount } from "@/modules/identity/ui/delete-account";
-import { getAccountDeletionPreview, getOwnBankAccount } from "@/modules/identity/server";
+import { getAccountDeletionPreview, getOwnBankAccount, isAdmin } from "@/modules/identity/server";
 import { GlobalNavbar } from "@/shared/layout/global-navbar";
 import { LocaleSelect } from "@/shared/layout/locale-select";
 import { PageContainer } from "@/shared/layout/page-container";
@@ -12,6 +12,7 @@ import { Avatar } from "@/shared/ui/avatar";
 import { requireCurrentUser } from "@/modules/identity/session";
 import { listTripsForUser } from "@/modules/trips/server";
 import { listSavedPublicPlans } from "@/modules/community/server";
+import { moderationMessages } from "@/modules/community/ui/moderation/messages";
 import { SavedPlans } from "@/app/[lang]/profile/_components/saved-plans";
 import { identityMessages } from "@/modules/identity/ui/messages";
 import { toLocale } from "@/shared/i18n/locales";
@@ -34,12 +35,14 @@ export default async function ProfilePage({ params }: LangParams) {
   const t = messages.pages.profile;
   const user = await requireCurrentUser();
   const displayName = user.name ?? messages.traveler;
-  const [trips, bankAccount, deletionPreview, savedPlans] = await Promise.all([
+  const [trips, bankAccount, deletionPreview, savedPlans, admin] = await Promise.all([
     listTripsForUser(user.id),
     getOwnBankAccount(user.id),
     getAccountDeletionPreview(user.id),
     listSavedPublicPlans(user.id),
+    isAdmin(user.id),
   ]);
+  const moderation = moderationMessages[locale];
 
   return (
     <>
@@ -133,6 +136,23 @@ export default async function ProfilePage({ params }: LangParams) {
             <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{t.payeeNote}</p>
             <BankAccountForm initial={bankAccount} />
           </section>
+
+          {/* Khối quản trị: chỉ quản trị viên (ADMIN_EMAILS) thấy */}
+          {admin ? (
+            <section className={panel} aria-labelledby="admin-heading">
+              <h2 id="admin-heading" className={panelHeading}>
+                {moderation.profileHeading}
+              </h2>
+              <p className="mb-3.5 mt-1 text-sm text-muted-foreground">{moderation.profileHint}</p>
+              {/* Liên kết tới trang báo cáo */}
+              <Link
+                href="/admin/reports"
+                className="inline-flex min-h-11 items-center rounded-full bg-foreground px-5 text-[0.9375rem] font-bold text-background hover:opacity-90"
+              >
+                {moderation.profileLink}
+              </Link>
+            </section>
+          ) : null}
 
           {/* Khối tài khoản */}
           <section className={panel} aria-labelledby="account-heading">
