@@ -46,6 +46,7 @@
 - **L-D11** Nhân bản (L7) chỉ chủ chuyến; giữ địa điểm (kể cả chưa xếp lịch, bỏ địa điểm đã lưu trữ), lịch trình, checklist (bỏ dấu xong và người lo), ảnh bìa, ngân sách, nguồn plan công khai; bỏ thành viên, chi tiêu, ảnh, poll, đặt chỗ, nhật ký.
 - **L-D12** (2026-12-23, user yêu cầu làm L17) Chi tiêu bằng ngoại tệ: `Expense.amount` vẫn theo tiền của chuyến, nên cách chia, settle up, ngân sách, biểu đồ không đổi. Thêm `originalAmount`, `originalCurrency`, `exchangeRate` (đủ cả ba hoặc không có), trả về trong `ExpenseDto.original`. Server kiểm `amount` = số tiền gốc × tỷ giá, làm tròn nửa lên theo tiền chuyến (`CONVERSION_MISMATCH` 422); trình duyệt dùng cùng hàm `convertForeignAmount`. Tỷ giá tự lấy từ ExchangeRate-API bản mở (không key, có ghi nguồn, cache 12 giờ) qua `GET /api/v1/trips/[tripId]/exchange-rate?from=` (chỉ thành viên); người dùng sửa được; lỗi thì tự nhập. Hoá đơn ngoại tệ tự bật chế độ này. Thanh toán (settlement payment) vẫn chỉ theo tiền chuyến.
 - **L-D13** (2026-12-23, user yêu cầu) Trang admin báo cáo `/admin/reports`: quản trị viên là tài khoản ACTIVE có email trong biến môi trường `ADMIN_EMAILS` (phân cách bằng dấu phẩy), không thêm cột vai trò, không ghi email vào repo hay database; thiếu biến thì không ai là admin và trang trả 404 (người không phải admin cũng nhận 404). Báo cáo gom theo plan hoặc bình luận, nhiều báo cáo nhất trước; "Bỏ qua" giữ nội dung, "Gỡ" ngừng công khai plan (đóng mọi báo cáo của plan đó, kể cả về bình luận) hoặc ẩn bình luận (soft delete), rồi làm mới trang tĩnh. Hàng đợi không lộ người báo cáo. Hạn chế đã biết: tác giả vẫn công khai lại được plan đã bị gỡ.
+- **L-D14** (2026-12-23, user yêu cầu "L16 thông báo web push") Chỉ web push, không email (không tốn tiền dịch vụ email). Mọi thông báo trong app (K3) cũng được đẩy tới các trình duyệt người nhận đã bật trong Hồ sơ, bằng ngôn ngữ của thiết bị đó (lưu lúc bật), cùng câu và liên kết như chuông. Gửi sau khi trả phản hồi (`after` của Next) và chỉ cho thông báo đã commit, chưa đọc. Thư viện `web-push` 3.6.7 (dependency mới; mã hoá RFC 8291 và VAPID không tự viết). Khoá VAPID qua biến môi trường; thiếu thì tắt. Endpoint chuyển sang người đăng nhập sau trên cùng trình duyệt; tối đa 10 thiết bị/người; endpoint 404/410 bị xoá. Đăng xuất và xoá tài khoản gỡ thiết bị. Văn bản thông báo chuyển từ `identity/ui` sang `identity/domain` để server dựng được.
 
 ## 3. Kết quả
 
@@ -67,8 +68,9 @@ Nhánh `wave-l` (từ `main` = `4320c23`). Migration mới (đều chỉ thêm):
 | L12 | Lưu plan công khai, danh sách trong trang hồ sơ | `1896ba4` |
 | L14 | Báo cáo plan/bình luận | `834f09e` |
 | L14b | Trang admin xem báo cáo, Bỏ qua / Gỡ, liên kết "Quản trị" trong hồ sơ; migration `20261223010000_content_report_resolution` | `2261ef7` |
+| L16 | Web push: bật/tắt trong Hồ sơ, đẩy mọi loại thông báo, `public/sw.js` hiện và mở trang; migration `20261223020000_push_subscription` | `0dad7f0` |
 | L17 | Chi tiêu bằng ngoại tệ (tỷ giá tự lấy, sửa được), cột CSV mới, hoá đơn ngoại tệ; migration `20261223000000_expense_original_currency` | `c80b52a` |
 
 CI GitHub 5/5 thành công trên `9334ec2`; production trả 401 (chưa đăng nhập) cho các route mới `activity`, `bookings`, `polls`, `budget`, `weather`, `public-plans/x/save`; `/sw.js` 200 (2026-12-23). Chưa kiểm khi đăng nhập.
 
-Còn mở: L16 (email/web push); chặn tác giả công khai lại plan đã bị admin gỡ; smoke test production của user.
+Còn mở: chặn tác giả công khai lại plan đã bị admin gỡ; smoke test production của user.
