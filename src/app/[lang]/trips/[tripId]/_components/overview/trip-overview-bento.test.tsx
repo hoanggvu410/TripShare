@@ -104,6 +104,7 @@ describe("Trip Overview bento states", () => {
       description: "Bánh mì Phượng",
       category: "food",
       splitType: "EQUAL",
+      original: null,
       expenseDate: "2026-11-12T05:00:00.000Z",
       createdAt: "2026-11-12T05:00:00.000Z",
       splits: [{ userId: "user-1", amount: "120000", percentage: null }],

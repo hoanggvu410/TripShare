@@ -8,3 +8,4 @@ export * from "./server/transfer-payee-service";
 export { getSettlement, readMemberBalance } from "./server/settlement-service";
 export * from "./server/budget-service";
 export * from "./server/payment-reminder-service";
+export * from "./server/exchange-rate-service";

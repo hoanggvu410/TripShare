@@ -10,6 +10,8 @@ export interface ExpenseDto {
   expenseDate: string;
   createdAt: string;
   splits: Array<{ userId: string; amount: string; percentage: number | null }>;
+  /** Plan 41 L17: what was paid in another currency; `amount` is the converted value. */
+  original: { amount: string; currency: string; rate: string } | null;
 }
 
 export interface SettlementPaymentDto {

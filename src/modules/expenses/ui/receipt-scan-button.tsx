@@ -69,7 +69,7 @@ export function ReceiptScanButton({ tripId, onResult, disabled }: ReceiptScanBut
       if (!result.currencyMatches && result.amount && result.receiptCurrency) {
         setStatus({
           tone: "info",
-          text: f.scanOtherCurrency(formatMoney(locale, result.amount, result.receiptCurrency)),
+          text: f.scanForeign(formatMoney(locale, result.amount, result.receiptCurrency)),
         });
       } else {
         setStatus({ tone: "info", text: f.scanFilled });

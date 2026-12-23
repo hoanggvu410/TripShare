@@ -6,6 +6,12 @@ import { Download, Plus, ReceiptText } from "lucide-react";
 import { expenseCategoryIcon } from "@/modules/expenses/ui/category-icon";
 import { ExpenseItem } from "@/modules/expenses/ui/expense-item";
 import {
+  ForeignAmountFields,
+  foreignConvertedAmount,
+  newForeignDraft,
+  type ForeignDraft,
+} from "@/modules/expenses/ui/foreign-amount-fields";
+import {
   CATEGORY_PRESETS,
   categoryLabel,
   expenseApiErrorText,
@@ -30,6 +36,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import type { ExpenseDto, SettlementDto } from "@/modules/expenses/domain/dto";
 import { buildExpenseCsv } from "@/modules/expenses/domain/expense-csv";
+import { displayRate } from "@/modules/expenses/domain/foreign-amount";
 import type { ReceiptScanDto } from "@/modules/expenses/domain/receipt-scan";
 import { asciiFileName } from "@/shared/format/file-name";
 import { LocalTime } from "@/shared/format/local-time";
@@ -231,13 +238,16 @@ export function ExpenseDashboard({
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<ExpenseDto | null>(null);
   const [draft, setDraft] = React.useState(() => freshDraft(members, currentUserId));
+  // Plan 41 L17: set while "Paid in another currency" is on; the amount is then converted.
+  const [foreign, setForeign] = React.useState<ForeignDraft | null>(null);
   const [otherCategory, setOtherCategory] = React.useState(false);
   const isPresetCategory = CATEGORY_PRESETS.some(
     (preset) => preset.toLowerCase() === draft.category.toLowerCase(),
   );
   const showOtherCategory = otherCategory || (draft.category !== "" && !isPresetCategory);
-  const draftAmount = Number(draft.amount);
   const precision = currencyFractionDigits(currency);
+  const amountText = foreign ? foreignConvertedAmount(foreign, currency) : draft.amount;
+  const draftAmount = Number(amountText);
   const sharers = draft.participants.length;
   const equalShare =
     sharers && Number.isFinite(draftAmount) && draftAmount > 0
@@ -258,7 +268,7 @@ export function ExpenseDashboard({
               label:
                 Number.isFinite(draftAmount) && Math.abs(splitSum - draftAmount) < 10 ** -precision
                   ? f.amountsOk
-                  : f.amountsBad(draft.amount || "0"),
+                  : f.amountsBad(amountText || "0"),
               value: formatMoney(locale, splitSum.toFixed(precision), currency),
             };
   const [busy, setBusy] = React.useState(false);
@@ -307,6 +317,9 @@ export function ExpenseDashboard({
       ...(result.category ? { category: result.category } : {}),
     }));
     if (result.category) setOtherCategory(false);
+    // Plan 41 L17: a receipt in another currency fills the foreign amount and fetches the rate.
+    if (result.amount && result.receiptCurrency && result.receiptCurrency !== currency)
+      setForeign(newForeignDraft(currency, result.receiptCurrency, result.amount));
   };
   /** Kiểm tra người dùng sửa được khoản chi này. */
   const canEdit = (expense: ExpenseDto) =>
@@ -321,6 +334,7 @@ export function ExpenseDashboard({
     setOtherCategory(false);
     setEditing(null);
     setDraft(freshDraft(members, currentUserId));
+    setForeign(null);
     setError(null);
     setOpen(true);
   };
@@ -330,6 +344,7 @@ export function ExpenseDashboard({
     setOtherCategory(false);
     setEditing(expense);
     setDraft(editDraft(expense));
+    setForeign(expense.original ? { ...expense.original, rateState: "manual" } : null);
     setError(null);
     setOpen(true);
   };
@@ -362,6 +377,10 @@ export function ExpenseDashboard({
       setError(f.selectOne);
       return;
     }
+    if (foreign && !amountText) {
+      setError(f.convertedInvalid);
+      return;
+    }
     setBusy(true);
     try {
       const splits = draft.participants.map((userId) =>
@@ -379,12 +398,19 @@ export function ExpenseDashboard({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             paidBy: draft.paidBy,
-            amount: draft.amount,
+            amount: amountText,
             description: draft.description,
             category: draft.category || null,
             splitType: draft.splitType,
             expenseDate: new Date(draft.expenseDate).toISOString(),
             splits,
+            original: foreign
+              ? {
+                  amount: foreign.amount.trim(),
+                  currency: foreign.currency,
+                  rate: foreign.rate.trim(),
+                }
+              : null,
           }),
         },
       );
@@ -728,6 +754,14 @@ export function ExpenseDashboard({
                   paidBy={names[expense.paidBy] ?? formerMember}
                   amount={formatAmount(locale, expense.amount)}
                   currency={currencyLabel(currency)}
+                  original={
+                    expense.original
+                      ? messages.item.original(
+                          formatMoney(locale, expense.original.amount, expense.original.currency),
+                          `1 ${expense.original.currency} = ${formatMoney(locale, displayRate(expense.original.rate), currency)}`,
+                        )
+                      : undefined
+                  }
                   splitSummary={t.splitSummary(
                     f.splitModes[expense.splitType],
                     expense.splits.length,
@@ -825,7 +859,8 @@ export function ExpenseDashboard({
                   required
                   inputMode="decimal"
                   className="h-16 font-condensed text-[2.125rem] font-extrabold"
-                  value={draft.amount}
+                  value={amountText}
+                  readOnly={foreign !== null}
                   onChange={(event) => setDraft({ ...draft, amount: event.target.value })}
                 />
               </label>
@@ -849,6 +884,14 @@ export function ExpenseDashboard({
                 </select>
               </div>
             </div>
+            <ForeignAmountFields
+              tripId={tripId}
+              tripCurrency={currency}
+              locale={locale}
+              value={foreign}
+              onChange={setForeign}
+              disabled={busy}
+            />
             <label className="grid gap-1.5 text-sm font-semibold">
               {f.dateTime}
               {/* Ô chọn ngày giờ chi */}

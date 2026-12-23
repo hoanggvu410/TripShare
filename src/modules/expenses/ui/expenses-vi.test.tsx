@@ -43,6 +43,7 @@ const expense: ExpenseDto = {
   description: "Bún chả",
   category: "Food",
   splitType: "EQUAL",
+  original: null,
   expenseDate: "2026-11-12T12:00:00.000Z",
   createdAt: "2026-11-12T12:00:00.000Z",
   splits: [

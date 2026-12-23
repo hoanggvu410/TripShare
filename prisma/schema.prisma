@@ -228,20 +228,24 @@ model ItineraryItem {
 }
 
 model Expense {
-  id          String           @id @default(cuid())
-  tripId      String
-  paidBy      String
-  createdBy   String
-  amount      Decimal          @db.Decimal(20, 4)
-  description String           @db.Text
-  category    String?          @db.Text
-  splitType   ExpenseSplitType
-  expenseDate DateTime         @db.Timestamptz(3)
-  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
-  trip        Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  payer       User             @relation("ExpensePayer", fields: [paidBy], references: [id], onDelete: Restrict)
-  creator     User             @relation("ExpenseCreator", fields: [createdBy], references: [id], onDelete: Restrict)
-  splits      ExpenseSplit[]
+  id               String           @id @default(cuid())
+  tripId           String
+  paidBy           String
+  createdBy        String
+  amount           Decimal          @db.Decimal(20, 4)
+  description      String           @db.Text
+  category         String?          @db.Text
+  splitType        ExpenseSplitType
+  expenseDate      DateTime         @db.Timestamptz(3)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  /// Plan 41 L17: set together when the Expense was paid in another currency; amount is converted.
+  originalAmount   Decimal?         @db.Decimal(20, 4)
+  originalCurrency String?          @db.VarChar(3)
+  exchangeRate     Decimal?         @db.Decimal(30, 14)
+  trip             Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  payer            User             @relation("ExpensePayer", fields: [paidBy], references: [id], onDelete: Restrict)
+  creator          User             @relation("ExpenseCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  splits           ExpenseSplit[]
 
   @@index([tripId, expenseDate(sort: Desc), id(sort: Desc)])
   @@index([paidBy])

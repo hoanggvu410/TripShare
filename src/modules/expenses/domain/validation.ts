@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { foreignAmountSchema } from "@/modules/expenses/domain/foreign-amount";
+
 const decimalText = z.string().regex(/^(?:0|[1-9]\d*)(?:\.\d+)?$/);
 
 const splitSchema = z.union([
@@ -16,11 +18,14 @@ const fields = {
   splitType: z.enum(["EQUAL", "PERCENTAGE", "CUSTOM"]),
   expenseDate: z.iso.datetime({ offset: true }),
   splits: z.array(splitSchema).min(1),
+  // Plan 41 L17: paid in another currency; `amount` must equal the converted value.
+  original: foreignAmountSchema.nullable(),
 };
 
 export const createExpenseSchema = z.strictObject({
   ...fields,
   category: fields.category.optional(),
+  original: fields.original.optional(),
 });
 
 export const updateExpenseSchema = z
@@ -32,12 +37,17 @@ export const updateExpenseSchema = z
     splitType: fields.splitType.optional(),
     expenseDate: fields.expenseDate.optional(),
     splits: fields.splits.optional(),
+    original: fields.original.optional(),
   })
   .refine((input) => Object.keys(input).length > 0, "At least one field is required.")
   .refine(
     (input) =>
       !(input.amount !== undefined || input.splitType !== undefined) || input.splits !== undefined,
     "Changing amount or split type requires complete splits.",
+  )
+  .refine(
+    (input) => !input.original || input.amount !== undefined,
+    "Setting an original currency requires the converted amount.",
   );
 
 export const createSettlementPaymentSchema = z

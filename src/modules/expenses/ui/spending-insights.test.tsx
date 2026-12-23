@@ -17,6 +17,7 @@ function expense(amount: string, expenseDate: string, paidBy = "a"): ExpenseDto 
     description: "Lunch",
     category: null,
     splitType: "EQUAL",
+    original: null,
     expenseDate,
     createdAt: expenseDate,
     splits: [

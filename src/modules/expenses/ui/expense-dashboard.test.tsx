@@ -127,6 +127,7 @@ describe("Expense dashboard", () => {
             description: "=Bánh căn",
             category: "Food",
             splitType: "EQUAL",
+            original: null,
             expenseDate: "2026-12-12T02:00:00.000Z",
             createdAt: "2026-12-12T02:00:00.000Z",
             splits: [{ userId: "user-1", amount: "120000", percentage: null }],
@@ -141,9 +142,11 @@ describe("Expense dashboard", () => {
     expect(link.download).toBe("da-lat-cuoi-tuan.csv");
     const text = await createObjectURL.mock.calls[0][0].text();
     const [header, row] = text.replace("\uFEFF", "").split("\r\n");
-    expect(header).toBe("Date,Description,Category,Paid by,Amount,Currency,Split,Share: Linh");
+    expect(header).toBe(
+      "Date,Description,Category,Paid by,Amount,Currency,Split,Original amount,Original currency,Exchange rate,Share: Linh",
+    );
     expect(row).toMatch(
-      /^2026-12-1\d \d\d:\d\d,'=Bánh căn,Food,Linh,120000,VND,Split equally,120000$/,
+      /^2026-12-1\d \d\d:\d\d,'=Bánh căn,Food,Linh,120000,VND,Split equally,,,,120000$/,
     );
     click.mockRestore();
   });
@@ -184,6 +187,7 @@ describe("Expense dashboard", () => {
       description: "Dinner",
       category: null,
       splitType: "EQUAL",
+      original: null,
       expenseDate: "2026-11-12T12:00:00.000Z",
       createdAt: "2026-11-12T12:00:00.000Z",
       splits: [{ userId: "user-1", amount: "101", percentage: null }],
@@ -229,6 +233,7 @@ describe("Expense dashboard", () => {
         description: "Tiền homestay",
         category: "Lưu trú",
         splitType: "EQUAL",
+        original: null,
         expenseDate: "2027-03-24T10:00:00.000Z",
         createdAt: "2027-03-24T10:00:00.000Z",
         splits: [
@@ -358,6 +363,7 @@ describe("Expense dashboard", () => {
       description: "Dinner",
       category: null,
       splitType: "EQUAL",
+      original: null,
       expenseDate: "2026-11-12T12:00:00.000Z",
       createdAt: "2026-11-12T12:00:00.000Z",
       splits: [{ userId: "user-1", amount: "101", percentage: null }],
@@ -405,6 +411,7 @@ describe("Expense dashboard", () => {
       description: "Taxi",
       category: null,
       splitType: "EQUAL",
+      original: null,
       expenseDate: "2026-11-12T12:00:00.000Z",
       createdAt: "2026-11-12T12:00:00.000Z",
       splits: [

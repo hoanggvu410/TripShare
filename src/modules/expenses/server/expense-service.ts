@@ -3,6 +3,13 @@ import "server-only";
 import { Prisma, TripRole, UserStatus } from "@/generated/prisma/client";
 import type { ExpenseDto } from "@/modules/expenses/domain/dto";
 import {
+  convertForeignAmount,
+  foreignAmountFits,
+  foreignCurrencyDigits,
+  rateFits,
+  type ForeignAmount,
+} from "@/modules/expenses/domain/foreign-amount";
+import {
   currencyPrecision,
   decimalToMinorUnits,
   minorUnitsToDecimal,
@@ -47,8 +54,63 @@ function toDto(expense: ExpenseWithSplits, currency: string): ExpenseDto {
         percentage: split.percentage,
       }))
       .sort((a, b) => a.userId.localeCompare(b.userId)),
+    original: originalDto(expense),
   };
 }
+
+/** Đổi số tiền gốc (ngoại tệ) đã lưu thành dữ liệu trả về; null khi khoản chi dùng tiền chuyến. */
+function originalDto(expense: ExpenseWithSplits): ExpenseDto["original"] {
+  if (!expense.originalAmount || !expense.originalCurrency || !expense.exchangeRate) return null;
+  const digits = Math.min(foreignCurrencyDigits(expense.originalCurrency) ?? 2, 4);
+  return {
+    amount: expense.originalAmount.toFixed(digits),
+    currency: expense.originalCurrency,
+    rate: expense.exchangeRate.toString(),
+  };
+}
+
+/**
+ * Plan 41 L17: kiểm tra số tiền gốc và tỷ giá, và số tiền theo tiền chuyến phải đúng bằng
+ * số tiền gốc × tỷ giá (làm tròn theo tiền chuyến). Trả dữ liệu để lưu vào khoản chi.
+ */
+function originalColumns(original: ForeignAmount, amount: string, currency: string) {
+  if (original.currency === currency) {
+    throw new AppError({
+      code: "INVALID_ORIGINAL_CURRENCY",
+      message: "The original currency must differ from the Trip currency.",
+      status: 422,
+    });
+  }
+  if (!foreignAmountFits(original.amount, original.currency) || !rateFits(original.rate)) {
+    throw new AppError({
+      code: "INVALID_AMOUNT",
+      message: "Original amount or exchange rate is out of range.",
+      status: 422,
+    });
+  }
+  const converted = convertForeignAmount(
+    original.amount,
+    original.rate,
+    currencyPrecision(currency),
+  );
+  if (
+    converted === null ||
+    decimalToMinorUnits(converted, currency) !== decimalToMinorUnits(amount, currency)
+  ) {
+    throw new AppError({
+      code: "CONVERSION_MISMATCH",
+      message: "Amount must equal the original amount times the exchange rate.",
+      status: 422,
+    });
+  }
+  return {
+    originalAmount: new Prisma.Decimal(original.amount),
+    originalCurrency: original.currency,
+    exchangeRate: new Prisma.Decimal(original.rate),
+  };
+}
+
+const NO_ORIGINAL = { originalAmount: null, originalCurrency: null, exchangeRate: null };
 
 /** Kiểm tra người dùng là thành viên và lấy vai trò. */
 async function requireMember(
@@ -204,6 +266,9 @@ export async function createExpense(
     await requireMember(transaction, userId, tripId);
     currencyPrecision(currency);
     const split = splitRows(input.amount, currency, input.splitType, input.splits);
+    const original = input.original
+      ? originalColumns(input.original, input.amount, currency)
+      : NO_ORIGINAL;
     await requireCurrentParticipants(transaction, tripId, [
       input.paidBy,
       ...split.normalized.map((item) => item.userId),
@@ -218,6 +283,7 @@ export async function createExpense(
         category: input.category ?? null,
         splitType: input.splitType,
         expenseDate: new Date(input.expenseDate),
+        ...original,
         splits: { create: split.data },
       },
       include: expenseInclude,
@@ -282,6 +348,12 @@ export async function updateExpense(
     const splitType = input.splitType ?? current.splitType;
     const split =
       replacement && input.splits ? splitRows(amount, currency, splitType, input.splits) : null;
+    // Plan 41 L17: a new amount typed without an original currency drops the old one.
+    const original = input.original
+      ? originalColumns(input.original, amount, currency)
+      : input.original === null || input.amount !== undefined
+        ? NO_ORIGINAL
+        : {};
     // Wave H (plan 37 H-D5): only people added by this edit must be current members, so an
     // Expense that still names a former member stays editable.
     const before = new Set([current.paidBy, ...current.splits.map((item) => item.userId)]);
@@ -301,6 +373,7 @@ export async function updateExpense(
         ...(input.category !== undefined ? { category: input.category } : {}),
         ...(input.splitType !== undefined ? { splitType: input.splitType } : {}),
         ...(input.expenseDate !== undefined ? { expenseDate: new Date(input.expenseDate) } : {}),
+        ...original,
         ...(split ? { splits: { deleteMany: {}, create: split.data } } : {}),
       },
       include: expenseInclude,

@@ -15,6 +15,8 @@ export interface ExpenseItemProps extends React.HTMLAttributes<HTMLDivElement> {
   paidBy: string;
   amount: string;
   currency: string;
+  /** Plan 41 L17: "Paid 50.00 USD · 1 USD = 26,082 ₫" when paid in another currency. */
+  original?: string;
   splitSummary?: string;
   splitDetails?: React.ReactNode;
   balanceLabel?: string;
@@ -40,6 +42,7 @@ export function ExpenseItem({
   paidBy,
   amount,
   currency,
+  original,
   splitSummary,
   splitDetails,
   balanceLabel,
@@ -98,6 +101,9 @@ export function ExpenseItem({
           <p className="whitespace-nowrap font-condensed text-[1.5rem] font-extrabold leading-none">
             {amount} <span className="text-xs font-medium text-muted-foreground">{currency}</span>
           </p>
+          {original ? (
+            <p className="mt-1 text-xs font-medium text-muted-foreground">{original}</p>
+          ) : null}
           {balanceLabel ? (
             <p className={cn("mt-1 text-xs font-medium", balanceClasses[balanceTone])}>
               {balanceLabel}

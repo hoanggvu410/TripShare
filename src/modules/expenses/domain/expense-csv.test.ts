@@ -11,6 +11,9 @@ const labels = {
   amount: "Amount",
   currency: "Currency",
   split: "Split",
+  originalAmount: "Original amount",
+  originalCurrency: "Original currency",
+  rate: "Rate",
   splitModes: { EQUAL: "Equally", PERCENTAGE: "By percentage", CUSTOM: "By amount" },
   share: (name: string) => `${name}'s share`,
 };
@@ -26,6 +29,7 @@ function expense(overrides: Partial<ExpenseDto>): ExpenseDto {
     description: "Phở",
     category: "Food",
     splitType: "EQUAL",
+    original: null,
     expenseDate: "2026-12-12T02:00:00.000Z",
     createdAt: "2026-12-12T02:00:00.000Z",
     splits: [
@@ -63,6 +67,7 @@ describe("buildExpenseCsv", () => {
           category: null,
           paidBy: "u2",
           splitType: "CUSTOM",
+          original: { amount: "4.00", currency: "USD", rate: "25000" },
           splits: [
             { userId: "u2", amount: "30000", percentage: null },
             { userId: "u3", amount: "70000", percentage: null },
@@ -80,9 +85,9 @@ describe("buildExpenseCsv", () => {
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv.endsWith("\r\n")).toBe(true);
     expect(csv.slice(1).split("\r\n")).toEqual([
-      "Date,Description,Category,Paid by,Amount,Currency,Split,Mai's share,Linh's share,Former member's share",
-      "2026-12-12,Phở,Ăn uống,Linh,100000,VND,Equally,50000,50000,",
-      '2026-12-13,"Taxi, sân bay",,Mai,100000,VND,By amount,30000,,70000',
+      "Date,Description,Category,Paid by,Amount,Currency,Split,Original amount,Original currency,Rate,Mai's share,Linh's share,Former member's share",
+      "2026-12-12,Phở,Ăn uống,Linh,100000,VND,Equally,,,,50000,50000,",
+      '2026-12-13,"Taxi, sân bay",,Mai,100000,VND,By amount,4.00,USD,25000,30000,,70000',
       "",
     ]);
   });
@@ -97,6 +102,8 @@ describe("buildExpenseCsv", () => {
       categoryLabel: (category) => category,
       unknownName: "?",
     });
-    expect(csv).toBe("\uFEFFDate,Description,Category,Paid by,Amount,Currency,Split\r\n");
+    expect(csv).toBe(
+      "\uFEFFDate,Description,Category,Paid by,Amount,Currency,Split,Original amount,Original currency,Rate\r\n",
+    );
   });
 });

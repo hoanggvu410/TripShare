@@ -28,6 +28,7 @@ function expense(
     description: "x",
     category: null,
     splitType: "CUSTOM",
+    original: null,
     expenseDate,
     createdAt: expenseDate,
     splits: splits.map(([userId, value]) => ({ userId, amount: value, percentage: null })),

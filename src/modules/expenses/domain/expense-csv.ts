@@ -10,6 +10,10 @@ export interface ExpenseCsvLabels {
   amount: string;
   currency: string;
   split: string;
+  /** Plan 41 L17: what was paid in another currency, blank otherwise. */
+  originalAmount: string;
+  originalCurrency: string;
+  rate: string;
   splitModes: Record<ExpenseDto["splitType"], string>;
   /** Header of one person's share column. */
   share: (name: string) => string;
@@ -64,6 +68,9 @@ export function buildExpenseCsv(input: ExpenseCsvInput): string {
     labels.amount,
     labels.currency,
     labels.split,
+    labels.originalAmount,
+    labels.originalCurrency,
+    labels.rate,
     ...people.map((id) => labels.share(nameOf(id))),
   ];
   const rows = expenses.map((expense) => {
@@ -76,6 +83,9 @@ export function buildExpenseCsv(input: ExpenseCsvInput): string {
       expense.amount,
       input.currency,
       labels.splitModes[expense.splitType],
+      expense.original?.amount ?? "",
+      expense.original?.currency ?? "",
+      expense.original?.rate ?? "",
       ...people.map((id) => shares.get(id) ?? ""),
     ];
   });
