@@ -68,6 +68,8 @@ describe("limits", () => {
   it("accepts only ISO currency codes", () => {
     expect(foreignCurrencyDigits("KRW")).toBe(0);
     expect(foreignCurrencyDigits("usd")).toBeNull();
+    // Well-formed but not a real currency.
+    expect(foreignCurrencyDigits("QQQ")).toBeNull();
     expect(
       foreignAmountSchema.safeParse({ amount: "1", currency: "THB", rate: "700" }).success,
     ).toBe(true);

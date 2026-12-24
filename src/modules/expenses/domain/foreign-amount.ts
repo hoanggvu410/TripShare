@@ -36,9 +36,17 @@ const MAX_RATE_INTEGER_DIGITS = 12;
 const DECIMAL = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
 const CODE = /^[A-Z]{3}$/;
 
+/**
+ * ISO 4217 codes the runtime knows. Intl formats any well-formed code ("QQQ"), so validity is
+ * checked against this list; null where the runtime cannot list them (then only the shape counts).
+ */
+const KNOWN_CURRENCIES: ReadonlySet<string> | null =
+  typeof Intl.supportedValuesOf === "function" ? new Set(Intl.supportedValuesOf("currency")) : null;
+
 /** Số chữ số thập phân của một mã tiền tệ ISO 4217; null khi mã không hợp lệ. */
 export function foreignCurrencyDigits(currency: string): number | null {
   if (!CODE.test(currency)) return null;
+  if (KNOWN_CURRENCIES && !KNOWN_CURRENCIES.has(currency)) return null;
   try {
     return (
       new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
