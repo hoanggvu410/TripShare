@@ -27,6 +27,7 @@ const settlement: SettlementDto = {
       fromUserId: "user-3",
       toUserId: "user-1",
       amount: "30000",
+      original: null,
       createdBy: "user-3",
       createdAt: "2026-10-19T08:30:00.000Z",
     },
@@ -312,5 +313,84 @@ describe("Settle up summary", () => {
   it("is not offered when nobody owes anything", () => {
     renderSettleUp({ settlement: { ...settlement, transfers: [] } });
     expect(screen.queryByRole("button", { name: "Copy summary" })).toBeNull();
+  });
+
+  it("records a transfer paid in another currency, suggesting the amount from today's rate", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ from: "USD", to: "VND", rate: "25000", updatedAt: null }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 201 }));
+    const { onChanged } = renderSettleUp();
+
+    await user.click(
+      screen.getByRole("button", { name: /^Linh paid Mai 120,000\s₫ in another currency$/ }),
+    );
+    const form = screen.getByRole("form", { name: /^Paid 120,000\s₫ in another currency$/ });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/trips/trip%201/exchange-rate?from=USD",
+      expect.anything(),
+    );
+    const amount = within(form).getByLabelText("Amount paid (USD)");
+    await waitFor(() => expect(amount).toHaveValue("4.80"));
+    expect(within(form).getByText(/1 USD = 25000 VND/)).toBeVisible();
+
+    await user.clear(amount);
+    await user.type(amount, "5");
+    await user.click(within(form).getByRole("button", { name: "Mark as paid" }));
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/v1/trips/trip%201/settlement/payments",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          fromUserId: "user-1",
+          toUserId: "user-2",
+          amount: "120000",
+          original: { amount: "5", currency: "USD" },
+        }),
+      }),
+    );
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("lets the amount be typed when the rate is unavailable, and checks it", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValueOnce(errorResponse(503, "EXCHANGE_RATE_UNAVAILABLE", "No rate"));
+    renderSettleUp();
+
+    await user.click(
+      screen.getByRole("button", { name: /^Linh paid Mai 120,000\s₫ in another currency$/ }),
+    );
+    const form = screen.getByRole("form");
+    expect(
+      await within(form).findByText("Could not get today's rate. Type the amount that was paid."),
+    ).toBeVisible();
+    await user.type(within(form).getByLabelText("Amount paid (USD)"), "4.555");
+    await user.click(within(form).getByRole("button", { name: "Mark as paid" }));
+    expect(within(form).getByRole("alert")).toHaveTextContent(/no more decimals/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await user.click(within(form).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("shows what a payment was paid in", () => {
+    renderSettleUp({
+      settlement: {
+        ...settlement,
+        payments: [{ ...settlement.payments[0], original: { amount: "1.2", currency: "USD" } }],
+      },
+    });
+    expect(screen.getByText(/\(paid as 1\.2\sUSD\)/)).toBeVisible();
+  });
+
+  it("does not offer another currency to someone outside the transfer", () => {
+    renderSettleUp();
+    expect(
+      screen.queryByRole("button", { name: /^An paid Mai 50,000\s₫ in another currency$/ }),
+    ).toBeNull();
   });
 });

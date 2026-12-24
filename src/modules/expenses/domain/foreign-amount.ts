@@ -111,6 +111,27 @@ export function convertForeignAmount(
   return `${text.slice(0, -tripDigits)}.${text.slice(-tripDigits)}`;
 }
 
+/**
+ * Chiều ngược của convertForeignAmount: số tiền chuyến ÷ tỷ giá, làm tròn nửa lên tới `digits`
+ * chữ số của loại tiền đã trả. Dùng để gợi ý số ngoại tệ cho một khoản chuyển đã biết.
+ */
+export function foreignAmountFor(tripAmount: string, rate: string, digits: number): string | null {
+  const a = parseDecimal(tripAmount);
+  const r = parseDecimal(rate);
+  if (!a || !r || r.digits === 0n || digits < 0) return null;
+  const numerator = a.digits * 10n ** BigInt(r.scale + digits);
+  const denominator = r.digits * 10n ** BigInt(a.scale);
+  const minor = (2n * numerator + denominator) / (2n * denominator);
+  if (minor === 0n) return null;
+  if (digits === 0) return minor.toString();
+  const text = minor.toString().padStart(digits + 1, "0");
+  return `${text.slice(0, -digits)}.${text.slice(-digits)}`;
+}
+
+/** Số tiền gốc của một khoản thanh toán đã trả bằng ngoại tệ (không cần tỷ giá). */
+export const paidInSchema = foreignAmountSchema.omit({ rate: true });
+export type PaidIn = z.output<typeof paidInSchema>;
+
 /** Đổi tỷ giá dạng số của nhà cung cấp thành chuỗi thập phân 10 chữ số có nghĩa; null nếu sai. */
 export function normalizeRate(value: unknown): string | null {
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;

@@ -1,15 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, BellRing, ClipboardCopy, LoaderCircle } from "lucide-react";
+import { ArrowRight, BellRing, ClipboardCopy, Coins, LoaderCircle } from "lucide-react";
 
 import { Avatar } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import type { SettlementDto, SettlementPaymentDto } from "@/modules/expenses/domain/dto";
+import type { PaidIn } from "@/modules/expenses/domain/foreign-amount";
 import { buildSettleSummary } from "@/modules/expenses/domain/settle-summary";
 import { expenseApiErrorText, expenseMessages } from "@/modules/expenses/ui/messages";
+import { SettleForeignForm } from "@/modules/expenses/ui/settle-foreign-form";
 import { VietQrTransfer } from "@/modules/expenses/ui/vietqr-transfer";
 import { LocalTime } from "@/shared/format/local-time";
 import { formatMoney } from "@/shared/i18n/format";
@@ -65,6 +67,8 @@ export function SettleUp({
   const [pendingUndos, setPendingUndos] = React.useState<ReadonlySet<string>>(() => new Set());
   const [reminding, setReminding] = React.useState<ReadonlySet<string>>(() => new Set());
   const [notice, setNotice] = React.useState<Notice | null>(null);
+  // The transfer whose "paid in another currency" form is open.
+  const [foreignFor, setForeignFor] = React.useState<string | null>(null);
   const locale = useLocale();
   const t = expenseMessages[locale].settle;
   const base = `/api/v1/trips/${encodeURIComponent(tripId)}/settlement/payments`;
@@ -86,7 +90,7 @@ export function SettleUp({
   };
 
   /** Đánh dấu một khoản chuyển đã trả. */
-  const tick = async (transfer: Transfer) => {
+  const tick = async (transfer: Transfer, original?: PaidIn) => {
     const key = transferKey(transfer);
     if (!isParty(transfer) || pendingTicks.has(key)) return;
     setNotice(null);
@@ -101,9 +105,11 @@ export function SettleUp({
           fromUserId: transfer.fromUserId,
           toUserId: transfer.toUserId,
           amount: transfer.amount,
+          ...(original ? { original } : {}),
         }),
       });
       if (response.ok) {
+        setForeignFor((current) => (current === key ? null : current));
         await onChanged();
       } else {
         const error = await readApiError(response, locale);
@@ -323,6 +329,34 @@ export function SettleUp({
                         onPaid={() => void tick(transfer)}
                       />
                     ) : null}
+                    {/* Nút mở form trả bằng ngoại tệ */}
+                    {allowed && !pending && foreignFor !== key ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-1 -ml-2"
+                        aria-label={t.foreignOpenLabel(from, to, amount)}
+                        onClick={() => {
+                          setNotice(null);
+                          setForeignFor(key);
+                        }}
+                      >
+                        <Coins aria-hidden="true" />
+                        {t.foreignOpen}
+                      </Button>
+                    ) : null}
+                    {allowed && foreignFor === key ? (
+                      <SettleForeignForm
+                        tripId={tripId}
+                        tripCurrency={currency}
+                        transferAmount={transfer.amount}
+                        transferLabel={amount}
+                        locale={locale}
+                        busy={pending}
+                        onSubmit={(original) => void tick(transfer, original)}
+                        onCancel={() => setForeignFor(null)}
+                      />
+                    ) : null}
                     {/* Nút nhắc người đang nợ mình */}
                     {transfer.toUserId === currentUserId && !pending ? (
                       <Button
@@ -420,6 +454,20 @@ export function SettleUp({
                         </span>
                         <span className="sr-only">, </span>
                         <span className="tabular-nums">{amount}</span>
+                        {payment.original ? (
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            (
+                            {t.paidAs(
+                              formatMoney(
+                                locale,
+                                payment.original.amount,
+                                payment.original.currency,
+                              ),
+                            )}
+                            )
+                          </span>
+                        ) : null}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {t.markedBy(nameOf(payment.createdBy))} ·{" "}

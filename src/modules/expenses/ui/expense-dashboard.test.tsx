@@ -309,6 +309,7 @@ describe("Expense dashboard", () => {
       fromUserId: "user-1",
       toUserId: "user-2",
       amount: "50",
+      original: null,
       createdBy: "user-1",
       createdAt: "2027-03-24T12:00:00.000Z",
     };

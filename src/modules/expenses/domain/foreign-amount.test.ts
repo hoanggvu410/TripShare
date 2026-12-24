@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  foreignAmountFor,
+  paidInSchema,
   convertForeignAmount,
   defaultForeignCurrency,
   displayRate,
@@ -85,5 +87,32 @@ describe("display", () => {
   it("picks a default foreign currency", () => {
     expect(defaultForeignCurrency("VND")).toBe("USD");
     expect(defaultForeignCurrency("USD")).toBe("VND");
+  });
+});
+
+describe("settlement paid in another currency", () => {
+  it("suggests the foreign amount for a known transfer, rounding half up", () => {
+    // 1,000,000 VND at 25,000 VND per USD.
+    expect(foreignAmountFor("1000000", "25000", 2)).toBe("40.00");
+    // 120,000 VND at 26,082.433176: 4.6008… USD.
+    expect(foreignAmountFor("120000", "26082.433176", 2)).toBe("4.60");
+    // 50 USD trip paid in VND at 0.0000384 USD per VND: 1,302,083.33 → 1,302,083 VND.
+    expect(foreignAmountFor("50", "0.0000384", 0)).toBe("1302083");
+    // 0.25 rounds to 0: nothing to suggest.
+    expect(foreignAmountFor("0.5", "2", 0)).toBeNull();
+  });
+
+  it("refuses broken input", () => {
+    expect(foreignAmountFor("10", "0", 2)).toBeNull();
+    expect(foreignAmountFor("abc", "1", 2)).toBeNull();
+    expect(foreignAmountFor("0.01", "1000000", 2)).toBeNull();
+  });
+
+  it("validates the paid amount without a rate", () => {
+    expect(paidInSchema.safeParse({ amount: "40", currency: "USD" }).success).toBe(true);
+    expect(paidInSchema.safeParse({ amount: "40", currency: "USD", rate: "1" }).success).toBe(
+      false,
+    );
+    expect(paidInSchema.safeParse({ amount: "-1", currency: "USD" }).success).toBe(false);
   });
 });

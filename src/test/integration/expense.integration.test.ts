@@ -578,6 +578,7 @@ describe("FEAT-01-B2 PostgreSQL settlement payments", () => {
       fromUserId: first.fromUserId,
       toUserId: payer.id,
       amount: "100",
+      original: null,
       createdBy: first.fromUserId,
       createdAt: expect.any(String),
     });
@@ -895,6 +896,72 @@ describe("FEAT-01-B2 PostgreSQL settlement payments", () => {
         prisma.settlementPayment.create({
           data: { ...data, tripId: trip.id, createdBy: payer.id },
         }),
+      ).rejects.toThrow();
+    }
+    expect(await prisma.settlementPayment.count()).toBe(0);
+  });
+
+  it("records a transfer paid in another currency without changing the balances", async () => {
+    const { trip, owner, transfers } = await paymentFixture();
+    const [first, second] = transfers;
+    authMock.mockResolvedValue({ user: { id: first.fromUserId } });
+    const created = await postPayment(trip.id, {
+      ...first,
+      original: { amount: "4.10", currency: "USD" },
+    });
+    expect(created.status).toBe(201);
+    const payment = await created.json();
+    expect(payment).toMatchObject({ amount: "100", original: { amount: "4.1", currency: "USD" } });
+
+    const after = await getSettlement(owner.id, trip.id);
+    expect(after.transfers).toEqual([second]);
+    expect(after.payments[0].original).toEqual({ amount: "4.1", currency: "USD" });
+    const row = await prisma.settlementPayment.findUniqueOrThrow({ where: { id: payment.id } });
+    expect(row.originalAmount?.toString()).toBe("4.1");
+    expect(row.originalCurrency).toBe("USD");
+
+    // The notification and the activity log keep the trip currency.
+    const note = await prisma.notification.findFirstOrThrow({
+      where: { type: "SETTLEMENT_MARKED_PAID" },
+    });
+    expect(note.data).toMatchObject({ amount: "100", currency: "VND" });
+  });
+
+  it("refuses the trip currency, too many decimals and a missing field as the other currency", async () => {
+    const { trip, transfers } = await paymentFixture();
+    const [first] = transfers;
+    authMock.mockResolvedValue({ user: { id: first.fromUserId } });
+    for (const [original, status, code] of [
+      [{ amount: "100", currency: "VND" }, 422, "INVALID_ORIGINAL_CURRENCY"],
+      [{ amount: "4.123", currency: "USD" }, 422, "INVALID_AMOUNT"],
+      [{ amount: "1.5", currency: "KRW" }, 422, "INVALID_AMOUNT"],
+      [{ amount: "4" }, 400, "VALIDATION_ERROR"],
+      [{ amount: "4", currency: "QQQ" }, 400, "VALIDATION_ERROR"],
+    ] as const) {
+      const response = await postPayment(trip.id, { ...first, original });
+      expect(response.status).toBe(status);
+      expect((await response.json()).error.code).toBe(code);
+    }
+    expect(await prisma.settlementPayment.count()).toBe(0);
+  });
+
+  it("enforces the other-currency CHECK constraint in the database", async () => {
+    const { trip, payer, transfers } = await paymentFixture();
+    const base = {
+      tripId: trip.id,
+      fromUserId: transfers[0].fromUserId,
+      toUserId: payer.id,
+      amount: "100",
+      createdBy: payer.id,
+    };
+    for (const extra of [
+      { originalAmount: "4" },
+      { originalCurrency: "USD" },
+      { originalAmount: "0", originalCurrency: "USD" },
+      { originalAmount: "4", originalCurrency: "usd" },
+    ]) {
+      await expect(
+        prisma.settlementPayment.create({ data: { ...base, ...extra } }),
       ).rejects.toThrow();
     }
     expect(await prisma.settlementPayment.count()).toBe(0);

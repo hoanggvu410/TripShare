@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import type { SettlementPaymentDto } from "@/modules/expenses/domain/dto";
 import {
   currencyPrecision,
@@ -8,6 +8,7 @@ import {
   minorUnitsToDecimal,
   minorUnitsToDecimalString,
 } from "@/modules/expenses/domain/money";
+import { foreignAmountFits, type PaidIn } from "@/modules/expenses/domain/foreign-amount";
 import type { CreateSettlementPaymentInput } from "@/modules/expenses/domain/validation";
 import { lockActiveActor, lockTrip } from "@/modules/expenses/server/expense-locks";
 import {
@@ -67,6 +68,29 @@ function amountInMinorUnits(amount: string, currency: string): bigint | null {
   }
 }
 
+/** Cột tiền gốc của khoản trả bằng ngoại tệ; báo lỗi 422 khi sai. */
+function originalColumns(original: PaidIn | null | undefined, currency: string) {
+  if (!original) return { originalAmount: null, originalCurrency: null };
+  if (original.currency === currency) {
+    throw new AppError({
+      code: "INVALID_ORIGINAL_CURRENCY",
+      message: "The original currency must differ from the Trip currency.",
+      status: 422,
+    });
+  }
+  if (!foreignAmountFits(original.amount, original.currency)) {
+    throw new AppError({
+      code: "INVALID_AMOUNT",
+      message: "Original amount is out of range.",
+      status: 422,
+    });
+  }
+  return {
+    originalAmount: new Prisma.Decimal(original.amount),
+    originalCurrency: original.currency,
+  };
+}
+
 /**
  * Records one full suggested transfer as paid (FEAT-01 S2, S4). Lock order matches Expense writes:
  * User FOR SHARE, then Trip FOR UPDATE, so ticks, Expense writes and currency changes serialize.
@@ -83,6 +107,7 @@ export async function createSettlementPayment(
     await requireCurrentMember(transaction, actorId, tripId);
     requireParty(actorId, input);
     currencyPrecision(currency);
+    const original = originalColumns(input.original, currency);
     const amount = amountInMinorUnits(input.amount, currency);
     if (amount === null) settlementChanged();
     const { transfers } = await readTripSettlement(transaction, tripId, currency);
@@ -99,6 +124,7 @@ export async function createSettlementPayment(
         fromUserId: input.fromUserId,
         toUserId: input.toUserId,
         amount: minorUnitsToDecimal(amount, currency),
+        ...original,
         createdBy: actorId,
       },
     });

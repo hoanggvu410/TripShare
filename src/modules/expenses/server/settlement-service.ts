@@ -19,10 +19,17 @@ const paymentSelect = {
   fromUserId: true,
   toUserId: true,
   amount: true,
+  originalAmount: true,
+  originalCurrency: true,
   createdBy: true,
   createdAt: true,
 } satisfies Prisma.SettlementPaymentSelect;
 type PaymentRow = Prisma.SettlementPaymentGetPayload<{ select: typeof paymentSelect }>;
+
+/** Bỏ số 0 thừa sau dấu phẩy của một số thập phân ("40.5000" thành "40.5"). */
+function plainDecimal(value: string): string {
+  return value.includes(".") ? value.replace(/\.?0+$/, "") : value;
+}
 
 /** Đổi dòng thanh toán thành dữ liệu trả về. */
 export function toSettlementPaymentDto(
@@ -37,6 +44,13 @@ export function toSettlementPaymentDto(
       decimalToMinorUnits(payment.amount.toString(), currency),
       currency,
     ),
+    original:
+      payment.originalAmount !== null && payment.originalCurrency !== null
+        ? {
+            amount: plainDecimal(payment.originalAmount.toString()),
+            currency: payment.originalCurrency,
+          }
+        : null,
     createdBy: payment.createdBy,
     createdAt: payment.createdAt.toISOString(),
   };

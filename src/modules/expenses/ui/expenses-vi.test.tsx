@@ -65,6 +65,7 @@ const settlement: SettlementDto = {
       fromUserId: "user-2",
       toUserId: "user-1",
       amount: "1234567",
+      original: null,
       createdBy: "user-2",
       createdAt: "2026-10-19T08:30:00.000Z",
     },

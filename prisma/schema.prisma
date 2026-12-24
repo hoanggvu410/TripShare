@@ -271,17 +271,20 @@ model ExpenseSplit {
 }
 
 model SettlementPayment {
-  id         String   @id @default(cuid())
-  tripId     String
-  fromUserId String
-  toUserId   String
-  amount     Decimal  @db.Decimal(20, 4)
-  createdBy  String
-  createdAt  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
-  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  fromUser   User     @relation("SettlementPaymentFrom", fields: [fromUserId], references: [id], onDelete: Restrict)
-  toUser     User     @relation("SettlementPaymentTo", fields: [toUserId], references: [id], onDelete: Restrict)
-  creator    User     @relation("SettlementPaymentCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  id               String   @id @default(cuid())
+  tripId           String
+  fromUserId       String
+  toUserId         String
+  amount           Decimal  @db.Decimal(20, 4)
+  /// Set together when the transfer was paid in another currency (for the record only).
+  originalAmount   Decimal? @db.Decimal(20, 4)
+  originalCurrency String?  @db.VarChar(3)
+  createdBy        String
+  createdAt        DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  trip             Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  fromUser         User     @relation("SettlementPaymentFrom", fields: [fromUserId], references: [id], onDelete: Restrict)
+  toUser           User     @relation("SettlementPaymentTo", fields: [toUserId], references: [id], onDelete: Restrict)
+  creator          User     @relation("SettlementPaymentCreator", fields: [createdBy], references: [id], onDelete: Restrict)
 
   @@index([tripId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([fromUserId])

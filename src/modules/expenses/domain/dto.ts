@@ -19,6 +19,8 @@ export interface SettlementPaymentDto {
   fromUserId: string;
   toUserId: string;
   amount: string;
+  /** Paid in another currency: what was handed over. Null when paid in the trip currency. */
+  original: { amount: string; currency: string } | null;
   createdBy: string;
   createdAt: string;
 }

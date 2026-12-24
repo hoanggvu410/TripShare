@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { foreignAmountSchema } from "@/modules/expenses/domain/foreign-amount";
+import { foreignAmountSchema, paidInSchema } from "@/modules/expenses/domain/foreign-amount";
 
 const decimalText = z.string().regex(/^(?:0|[1-9]\d*)(?:\.\d+)?$/);
 
@@ -55,6 +55,8 @@ export const createSettlementPaymentSchema = z
     fromUserId: z.string().min(1),
     toUserId: z.string().min(1),
     amount: decimalText,
+    /** Optional: what was actually handed over, in another currency (for the record only). */
+    original: paidInSchema.nullable().optional(),
   })
   .refine((input) => input.fromUserId !== input.toUserId, "Payer and receiver must differ.");
 
