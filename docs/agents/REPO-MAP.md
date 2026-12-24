@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 466d05a -->
-Generated 2026-12-24 from `wave-l` @ `466d05a` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 1153ac0 -->
+Generated 2026-12-24 from `wave-l` @ `1153ac0` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -33,9 +33,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * checklist-service, * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service, * poll-service, * booking-service, * activity-service
 
 ### expenses
-- domain/: dto: 4 types | expense-csv: csvCell, buildExpenseCsv | foreign-amount: FOREIGN_CURRENCIES, RATE_MAX_FRACTION_DIGITS, foreignCurrencyDigits, foreignAmountSchema, foreignAmountFits, +5 | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | receipt-scan: EXPENSE_CATEGORY_PRESETS, RECEIPT_DESCRIPTION_MAX, RECEIPT_SCAN_ERRORS, knownCurrencyFractionDigits, normalizeReceiptAmount, +2 | settle-summary: buildSettleSummary | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | spending-insights: tripBudgetSchema, fractionDigitsOf, toMinor, fromMinor, summarizeBudget, +5 | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema | vietqr: VIETQR_MEMO_MAX, crc16Ccitt, toVietQrMemo, buildVietQrPayload
+- domain/: dto: 4 types | expense-csv: csvCell, buildExpenseCsv | foreign-amount: FOREIGN_CURRENCIES, RATE_MAX_FRACTION_DIGITS, foreignCurrencyDigits, foreignAmountSchema, foreignAmountFits, +7 | money: currencyPrecision, decimalToMinorUnits, minorUnitsToDecimalString, minorUnitsToDecimal | receipt-scan: EXPENSE_CATEGORY_PRESETS, RECEIPT_DESCRIPTION_MAX, RECEIPT_SCAN_ERRORS, knownCurrencyFractionDigits, normalizeReceiptAmount, +2 | settle-summary: buildSettleSummary | settlement: countBaselineObligations, simplifyBalances, calculateSettlement | spending-insights: tripBudgetSchema, fractionDigitsOf, toMinor, fromMinor, summarizeBudget, +5 | splits: normalizeSplits, splitAmountsAsStrings | validation: createExpenseSchema, updateExpenseSchema, createSettlementPaymentSchema | vietqr: VIETQR_MEMO_MAX, crc16Ccitt, toVietQrMemo, buildVietQrPayload
 - server/: budget-service: getTripBudget, setTripBudget | exchange-rate-service: getExchangeRate | expense-locks: lockTrip, lockActiveActor | expense-service: listExpenses, getExpense, createExpense, updateExpense, deleteExpense, +1 | payment-reminder-service: PAYMENT_REMINDER_COOLDOWN_MS, remindPayment | settlement-payment-service: createSettlementPayment, deleteSettlementPayment | settlement-service: toSettlementPaymentDto, readTripSettlement, readMemberBalance, getSettlement | transfer-payee-service: getTransferPayee
-- ui/: {category-icon, expense-dashboard, expense-item, foreign-amount-fields, messages, receipt-scan-button, settle-up, spending-insights, vietqr-transfer}
+- ui/: {category-icon, expense-dashboard, expense-item, foreign-amount-fields, messages, receipt-scan-button, settle-foreign-form, settle-up, spending-insights, vietqr-transfer}
 - server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, * budget-service, * payment-reminder-service, * exchange-rate-service, getSettlement, readMemberBalance
 
 ### planning
@@ -155,7 +155,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ## Database (prisma/)
 - Models (31): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanSave, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem, PlaceVote, Notification, TripPoll, TripPollOption, TripPollVote, TripBooking, TripActivity, ContentReport, PushSubscription
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier, NotificationType
-- Migrations: 28, latest `20261224000000_public_plan_removed`
+- Migrations: 29, latest `20261224010000_settlement_original_currency`
 
 ## Tests
 - unit: 242 files colocated next to the code (`*.test.ts(x)`)
@@ -210,4 +210,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
 - 40-wave-k-backlog-plan (31 KB)
-- 41-wave-l-feature-growth-plan (14 KB)
+- 41-wave-l-feature-growth-plan (15 KB)
