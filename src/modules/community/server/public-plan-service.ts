@@ -64,6 +64,7 @@ const publicPlanSelect = {
   spendTotalMinor: true,
   spendPerPersonDayMinor: true,
   spendTier: true,
+  removedAt: true,
 } satisfies Prisma.PublicPlanSelect;
 
 type PublicPlanRow = Prisma.PublicPlanGetPayload<{ select: typeof publicPlanSelect }>;
@@ -116,6 +117,26 @@ function invalidPublicationSnapshot(): AppError {
     message: "The current Plan cannot be published safely.",
     status: 409,
   });
+}
+
+/** Tạo lỗi plan đã bị quản trị viên gỡ nên không xuất bản lại được. */
+function publicationRemoved(): AppError {
+  return new AppError({
+    code: "PUBLICATION_REMOVED",
+    message: "This plan was removed by a moderator and cannot be published again.",
+    status: 403,
+  });
+}
+
+/**
+ * L14c: refuse to publish a plan an admin removed. FOR UPDATE serializes with an admin removing it
+ * at the same moment, so a publish never overwrites a removal (the CHECK constraint is the backstop).
+ */
+async function assertNotRemoved(transaction: Prisma.TransactionClient, tripId: string) {
+  const rows = await transaction.$queryRaw<{ removedAt: Date | null }[]>`
+    SELECT "removedAt" FROM "PublicPlan" WHERE "sourceTripId" = ${tripId} FOR UPDATE
+  `;
+  if (rows[0]?.removedAt) throw publicationRemoved();
 }
 
 /** Tạo lỗi không tìm thấy plan công khai. */
@@ -226,6 +247,7 @@ function toManagementDto(
     groupSize: publication.groupSize,
     showSpend: publication.showSpend,
     spend: toSpendDto(publication),
+    removed: publication.removedAt !== null,
   };
 }
 
@@ -414,12 +436,16 @@ export async function publishPlan(
   input: PublishPlanInput,
   dependencies: PublicationServiceDependencies = {},
 ): Promise<PublishPlanResult> {
-  await prisma.$transaction((transaction) => requireActiveOwner(transaction, userId, tripId));
+  await prisma.$transaction(async (transaction) => {
+    await requireActiveOwner(transaction, userId, tripId);
+    await assertNotRemoved(transaction, tripId);
+  });
   await (dependencies.sync ?? syncItinerary)(tripId, userId);
 
   const result = await prisma.$transaction(
     async (transaction) => {
       const user = await requireActiveOwner(transaction, userId, tripId, { lockTrip: true });
+      await assertNotRemoved(transaction, tripId);
       const snapshot = await authoritativeSnapshot(transaction, tripId);
       // M9-F5: the cover is copied like the snapshot; later Trip cover changes stay private
       // until the next publish. Read after lockTrip so a concurrent cover change serializes.

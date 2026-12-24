@@ -25,6 +25,7 @@ const publication: PublicPlanManagementDto = {
   groupSize: null,
   showSpend: false,
   spend: null,
+  removed: false,
   snapshot: {
     schemaVersion: 1,
     places: [],
@@ -169,6 +170,24 @@ describe("PublicationManagement", () => {
     expect(screen.getByText(/Last shared on/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Update plan template" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Stop sharing" })).not.toBeInTheDocument();
+  });
+
+  it("explains a plan removed by moderators and offers no way to publish it (L14c)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        ...publication,
+        status: "UNPUBLISHED",
+        removed: true,
+      } satisfies PublicPlanManagementDto),
+    );
+
+    render(<PublicationManagement {...defaultProps} />);
+
+    expect(await screen.findByText("Removed by moderators")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent(/cannot be shared again/);
+    expect(screen.queryByRole("button", { name: "Update plan template" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stop sharing" })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("disables editable controls while a publish mutation is pending", async () => {

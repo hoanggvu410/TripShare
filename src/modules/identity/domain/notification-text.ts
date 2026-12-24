@@ -38,6 +38,8 @@ export function describeNotification(
       return t.text.OWNERSHIP_TRANSFERRED(trip);
     case "PUBLIC_PLAN_COMMENTED":
       return t.text.PUBLIC_PLAN_COMMENTED(actor, notification.data.planTitle);
+    case "PUBLIC_PLAN_REMOVED":
+      return t.text.PUBLIC_PLAN_REMOVED(notification.data.planTitle);
     case "POLL_CREATED":
       return t.text.POLL_CREATED(actor, trip, notification.data.question);
     case "PAYMENT_REMINDER": {

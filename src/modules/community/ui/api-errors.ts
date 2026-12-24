@@ -15,6 +15,9 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
   CANNOT_REPORT_OWN: "Bạn không thể báo cáo nội dung của chính mình.",
   REPORT_NOT_FOUND: "Báo cáo này đã được xử lý.",
   NOT_FOUND: "Không tìm thấy trang này.",
+  PUBLICATION_REMOVED:
+    "Lịch trình này đã bị quản trị viên gỡ sau khi xem xét báo cáo nên không thể chia sẻ lại.",
+  PLAN_NOT_REMOVED: "Lịch trình này không bị gỡ.",
   INVALID_PUBLICATION_SNAPSHOT: "Không công khai được lịch trình này. Hãy thử lại.",
   AI_UNAVAILABLE: "AI đang bận. Hãy thử lại sau ít phút.",
   AI_DRAFT_FAILED: "AI chưa tạo được lịch trình. Hãy thử lại.",

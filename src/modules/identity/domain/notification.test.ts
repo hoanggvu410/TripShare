@@ -81,6 +81,15 @@ describe("notification domain", () => {
       }),
     ).toBe("/plans/p1#comments-heading");
     expect(href({ ...base, tripId: null, type: "MEMBER_JOINED", data: {} })).toBe("/trips");
+    // L14c: the author goes to the trip, where the publication section explains the removal.
+    expect(
+      href({
+        ...base,
+        actorName: null,
+        type: "PUBLIC_PLAN_REMOVED",
+        data: { publicPlanId: "p1", planTitle: "Sa Pa" },
+      }),
+    ).toBe("/trips/trip%201");
   });
 
   it("marks some ids or everything, nothing else", () => {

@@ -38,6 +38,8 @@ export const notificationMessages = defineMessages(
         `${actor} started a poll in ${trip}: “${question}”.`,
       PAYMENT_REMINDER: (actor: string, trip: string, amount: string) =>
         `${actor} reminds you to pay them ${amount} in ${trip}.`,
+      PUBLIC_PLAN_REMOVED: (title: string) =>
+        `Your plan “${title}” was removed from Explore after a review of reports. It cannot be shared again.`,
     },
   },
   {
@@ -70,6 +72,8 @@ export const notificationMessages = defineMessages(
       POLL_CREATED: (actor, trip, question) =>
         `${actor} đã tạo bình chọn trong ${trip}: “${question}”.`,
       PAYMENT_REMINDER: (actor, trip, amount) => `${actor} nhắc bạn trả ${amount} trong ${trip}.`,
+      PUBLIC_PLAN_REMOVED: (title) =>
+        `Lịch trình “${title}” của bạn đã bị gỡ khỏi Khám phá sau khi xem xét báo cáo. Bạn không thể chia sẻ lại lịch trình này.`,
     },
   },
 );

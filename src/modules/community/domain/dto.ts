@@ -66,6 +66,8 @@ export interface PublicPlanManagementDto {
   showSpend: boolean;
   /** Wave I: null when hidden, when the Trip had no Expense, or published before Wave I. */
   spend: PublicPlanSpendDto | null;
+  /** Plan 41 L14c: an admin removed the plan; publishing again is refused until reinstated. */
+  removed: boolean;
 }
 
 export interface PublicPlanListItemDto {

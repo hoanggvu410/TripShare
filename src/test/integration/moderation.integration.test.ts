@@ -4,10 +4,13 @@ const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
 vi.mock("@/auth", () => ({ auth: authMock }));
 
 import { GET as queueRoute } from "@/app/api/v1/admin/reports/route";
+import { POST as reinstateRoute } from "@/app/api/v1/admin/public-plans/[publicPlanId]/reinstate/route";
 import { POST as resolveRoute } from "@/app/api/v1/admin/reports/resolve/route";
 import { POST as reportRoute } from "@/app/api/v1/public-plans/[publicPlanId]/reports/route";
 import { PublicPlanStatus, TripRole, UserStatus } from "@/generated/prisma/client";
+import { encodePlanDocument } from "@/modules/collaboration/domain/yjs-document";
 import type { ReportQueueDto } from "@/modules/community/domain/moderation";
+import { getTripPublication, publishPlan, unpublishPlan } from "@/modules/community/server";
 import { isAdmin } from "@/modules/identity/server";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
@@ -100,6 +103,41 @@ async function resolve(userId: string, body: Record<string, unknown>) {
       body: JSON.stringify(body),
     }),
   );
+}
+
+/** Cho quản trị viên (hoặc người khác) bỏ chặn chia sẻ lại một plan. */
+async function reinstate(userId: string, publicPlanId: string) {
+  authMock.mockResolvedValue({ user: { id: userId } });
+  return reinstateRoute(
+    new Request(`${origin}/api/v1/admin/public-plans/${publicPlanId}/reinstate`, {
+      method: "POST",
+      headers: { origin },
+    }),
+    { params: Promise.resolve({ publicPlanId }) },
+  );
+}
+
+/** Tác giả xuất bản lại chuyến đi (đồng bộ lịch trình được thay bằng hàm giả). */
+async function republish(userId: string, tripId: string) {
+  await prisma.yjsDocument.upsert({
+    where: { tripId },
+    create: { tripId, docState: Buffer.from(oneDayDocument()) },
+    update: {},
+  });
+  return publishPlan(
+    userId,
+    tripId,
+    { title: "Ba ngày ở Hội An", description: null, destination: "Hội An", showSpend: false },
+    { sync: async (id) => ({ tripId: id, dayCount: 1 }) },
+  );
+}
+
+/** Tài liệu lịch trình một ngày. */
+function oneDayDocument() {
+  return encodePlanDocument({
+    schemaVersion: 1,
+    days: [{ id: "day-1", dayIndex: 1, date: "2026-05-01", notes: null, items: [] }],
+  });
 }
 
 beforeEach(clean);
@@ -232,5 +270,73 @@ describe("admin report queue (plan 41 L14b)", () => {
     const resolved = (await (await queue(admin.id, "resolved")).json()) as ReportQueueDto;
     expect(resolved.items).toHaveLength(2);
     expect(resolved.items.every((item) => item.planStatus === "UNPUBLISHED")).toBe(true);
+  });
+
+  it("keeps a removed plan from being published again until an admin allows it (L14c)", async () => {
+    const { author, readerA, admin, plan } = await fixture();
+    await report(readerA.id, plan.id, { reason: "spam" });
+    expect(
+      (await resolve(admin.id, { publicPlanId: plan.id, commentId: null, action: "REMOVE" }))
+        .status,
+    ).toBe(204);
+    const stored = await prisma.publicPlan.findUniqueOrThrow({ where: { id: plan.id } });
+    expect(stored).toMatchObject({ status: PublicPlanStatus.UNPUBLISHED, removedBy: admin.id });
+    expect(stored.removedAt).not.toBeNull();
+
+    // The author hears about it, with no actor and a link to the trip.
+    const note = await prisma.notification.findFirstOrThrow({ where: { userId: author.id } });
+    expect(note).toMatchObject({
+      type: "PUBLIC_PLAN_REMOVED",
+      tripId: plan.sourceTripId,
+      actorId: null,
+      data: { publicPlanId: plan.id, planTitle: "Ba ngày ở Hội An" },
+    });
+
+    await expect(republish(author.id, plan.sourceTripId!)).rejects.toMatchObject({
+      code: "PUBLICATION_REMOVED",
+      status: 403,
+    });
+    expect((await getTripPublication(author.id, plan.sourceTripId!)).removed).toBe(true);
+    const resolved = (await (await queue(admin.id, "resolved")).json()) as ReportQueueDto;
+    expect(resolved.items[0].planRemoved).toBe(true);
+
+    // Only an admin can lift it; lifting twice says there is nothing to lift.
+    expect((await reinstate(readerA.id, plan.id)).status).toBe(404);
+    expect((await reinstate(admin.id, plan.id)).status).toBe(204);
+    const again = await reinstate(admin.id, plan.id);
+    expect(again.status).toBe(409);
+    expect((await again.json()).error.code).toBe("PLAN_NOT_REMOVED");
+
+    // Reinstating does not publish; the author does.
+    expect((await getTripPublication(author.id, plan.sourceTripId!)).status).toBe("UNPUBLISHED");
+    const { publication } = await republish(author.id, plan.sourceTripId!);
+    expect(publication).toMatchObject({ status: "PUBLISHED", removed: false });
+  });
+
+  it("also blocks a plan the author had already stopped sharing", async () => {
+    const { author, readerA, admin, plan } = await fixture();
+    await report(readerA.id, plan.id, { reason: "offensive" });
+    await unpublishPlan(author.id, plan.sourceTripId!);
+
+    expect(
+      (await resolve(admin.id, { publicPlanId: plan.id, commentId: null, action: "REMOVE" }))
+        .status,
+    ).toBe(204);
+    expect(
+      (await prisma.publicPlan.findUniqueOrThrow({ where: { id: plan.id } })).removedAt,
+    ).not.toBeNull();
+    await expect(republish(author.id, plan.sourceTripId!)).rejects.toMatchObject({
+      code: "PUBLICATION_REMOVED",
+    });
+  });
+
+  it("refuses a removed plan that is published at the database level", async () => {
+    const { admin, plan } = await fixture();
+    await expect(
+      prisma.publicPlan.update({
+        where: { id: plan.id },
+        data: { removedAt: new Date(), removedBy: admin.id },
+      }),
+    ).rejects.toThrow();
   });
 });

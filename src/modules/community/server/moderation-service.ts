@@ -1,5 +1,6 @@
 // Plan 41 L14b: admins review reports of public plans and comments. Reports are grouped by target;
 // closing a group either dismisses it or removes the content (unpublish the plan, hide the comment).
+// L14c: a removed plan stays blocked from publishing until an admin reinstates it.
 import "server-only";
 
 import { Prisma, PublicPlanStatus } from "@/generated/prisma/client";
@@ -12,7 +13,8 @@ import {
   type ResolveReportsInput,
 } from "@/modules/community/domain/moderation";
 import { REPORT_REASONS, type ReportReason } from "@/modules/community/domain/report";
-import { requireAdmin } from "@/modules/identity/server";
+import { notificationSnippet } from "@/modules/identity/domain/notification";
+import { notify, requireAdmin } from "@/modules/identity/server";
 import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
@@ -29,7 +31,7 @@ const reportSelect = {
   createdAt: true,
   resolvedAt: true,
   resolution: true,
-  publicPlan: { select: { title: true, status: true, authorNameSnapshot: true } },
+  publicPlan: { select: { title: true, status: true, authorNameSnapshot: true, removedAt: true } },
 } satisfies Prisma.ContentReportSelect;
 
 type ReportRow = Prisma.ContentReportGetPayload<{ select: typeof reportSelect }>;
@@ -63,6 +65,7 @@ function groupReports(
       publicPlanId: last.publicPlanId,
       planTitle: last.publicPlan.title,
       planStatus: last.publicPlan.status,
+      planRemoved: last.publicPlan.removedAt !== null,
       planAuthorName: last.publicPlan.authorNameSnapshot,
       comment: last.commentId
         ? {
@@ -156,11 +159,23 @@ export async function resolveReports(adminId: string, input: ResolveReportsInput
       });
       changed = hidden.count > 0;
     } else if (remove) {
-      const unpublished = await transaction.publicPlan.updateMany({
-        where: { id: input.publicPlanId, status: PublicPlanStatus.PUBLISHED },
-        data: { status: PublicPlanStatus.UNPUBLISHED },
+      // L14c: also when the author had already unpublished it, so it cannot simply come back.
+      const [plan] = await transaction.publicPlan.updateManyAndReturn({
+        where: { id: input.publicPlanId, removedAt: null },
+        data: { status: PublicPlanStatus.UNPUBLISHED, removedAt: new Date(), removedBy: adminId },
+        select: { id: true, title: true, authorId: true, sourceTripId: true },
       });
-      changed = unpublished.count > 0;
+      if (plan) {
+        changed = true;
+        await notify(transaction, [
+          {
+            userId: plan.authorId,
+            type: "PUBLIC_PLAN_REMOVED",
+            tripId: plan.sourceTripId,
+            data: { publicPlanId: plan.id, planTitle: notificationSnippet(plan.title) },
+          },
+        ]);
+      }
     }
     await transaction.contentReport.updateMany({
       where:
@@ -173,4 +188,20 @@ export async function resolveReports(adminId: string, input: ResolveReportsInput
   });
   // Plan 36 G-D6: the static plan page must stop showing the plan or the comment at once.
   if (changedPage) revalidatePublicPlanPage(input.publicPlanId);
+}
+
+/** Cho phép tác giả xuất bản lại một plan đã bị gỡ (plan vẫn ẩn cho tới khi tác giả tự đăng lại). */
+export async function reinstatePublicPlan(adminId: string, publicPlanId: string): Promise<void> {
+  await requireAdmin(adminId);
+  const cleared = await prisma.publicPlan.updateMany({
+    where: { id: publicPlanId, removedAt: { not: null } },
+    data: { removedAt: null, removedBy: null },
+  });
+  if (!cleared.count) {
+    throw new AppError({
+      code: "PLAN_NOT_REMOVED",
+      message: "This plan is not removed.",
+      status: 409,
+    });
+  }
 }

@@ -56,6 +56,8 @@ enum NotificationType {
   PUBLIC_PLAN_COMMENTED
   POLL_CREATED
   PAYMENT_REMINDER
+  /// Plan 41 L14c: an admin removed your public plan.
+  PUBLIC_PLAN_REMOVED
 }
 
 model User {
@@ -90,6 +92,7 @@ model User {
   publicPlanSaves    PublicPlanSave[]
   contentReports     ContentReport[]
   reportsResolved    ContentReport[]     @relation("ContentReportResolver")
+  publicPlansRemoved PublicPlan[]        @relation("PublicPlanRemover")
   publicPlanComments PublicPlanComment[] @relation("PublicPlanCommentAuthor")
   tripPhotos         TripPhoto[]         @relation("TripPhotoUploader")
   tripMemberRemovals TripMemberRemoval[]
@@ -312,8 +315,12 @@ model PublicPlan {
   spendTotalMinor        BigInt?
   spendPerPersonDayMinor BigInt?
   spendTier              PublicPlanSpendTier?
+  /// Plan 41 L14c: set when an admin removed the plan; publishing again is refused until cleared.
+  removedAt              DateTime?            @db.Timestamptz(3)
+  removedBy              String?
   sourceTrip             Trip?                @relation("PublicPlanSourceTrip", fields: [sourceTripId], references: [id], onDelete: Restrict)
   author                 User                 @relation("PublicPlanAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  remover                User?                @relation("PublicPlanRemover", fields: [removedBy], references: [id], onDelete: SetNull)
   derivedTrips           Trip[]               @relation("TripSourcePublicPlan")
   likes                  PublicPlanLike[]
   saves                  PublicPlanSave[]
@@ -327,6 +334,7 @@ model PublicPlan {
   @@index([status, spendTier, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([status, groupSize, publishedAt(sort: Desc), id(sort: Desc)])
   @@index([authorId, status])
+  @@index([removedBy])
 }
 
 /// Plan 41 L12: a public plan a person keeps to use later. Private to them: no counter, no list

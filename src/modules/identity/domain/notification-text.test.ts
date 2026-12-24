@@ -41,6 +41,24 @@ const samples: NotificationDto[] = [
   },
 ];
 
+describe("describeNotification PUBLIC_PLAN_REMOVED (L14c)", () => {
+  const removed: NotificationDto = {
+    ...base,
+    actorName: null,
+    type: "PUBLIC_PLAN_REMOVED",
+    data: { publicPlanId: "p1", planTitle: "Sa Pa 3 ngày" },
+  };
+
+  it("names the plan in both languages without an actor", () => {
+    expect(describeNotification(removed, notificationMessages.en, "en")).toBe(
+      "Your plan “Sa Pa 3 ngày” was removed from Explore after a review of reports. It cannot be shared again.",
+    );
+    expect(describeNotification(removed, notificationMessages.vi, "vi")).toBe(
+      "Lịch trình “Sa Pa 3 ngày” của bạn đã bị gỡ khỏi Khám phá sau khi xem xét báo cáo. Bạn không thể chia sẻ lại lịch trình này.",
+    );
+  });
+});
+
 describe("describeNotification", () => {
   it("writes every type in English", () => {
     expect(samples.map((n) => describeNotification(n, notificationMessages.en, "en"))).toEqual([

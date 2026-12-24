@@ -17,6 +17,9 @@ export const moderationMessages = defineMessages(
     comment: "Comment",
     by: (name: string) => `by ${name}`,
     unpublished: "Unpublished",
+    blocked: "Blocked from sharing",
+    reinstate: "Allow sharing again",
+    doneReinstated: "The author can share this plan again.",
     commentHidden: "Comment already hidden",
     reports: (count: number) => (count === 1 ? "1 report" : `${count} reports`),
     reasons: {
@@ -32,7 +35,8 @@ export const moderationMessages = defineMessages(
     dismiss: "Dismiss",
     removePlan: "Unpublish plan",
     removeComment: "Hide comment",
-    confirmRemovePlan: "Unpublish this plan for everyone? The author can publish it again.",
+    confirmRemovePlan:
+      "Unpublish this plan for everyone? The author is told and cannot publish it again until you allow it.",
     confirmRemoveComment: "Hide this comment for everyone?",
     confirm: "Yes, remove",
     cancel: "Cancel",
@@ -62,6 +66,9 @@ export const moderationMessages = defineMessages(
     comment: "Bình luận",
     by: (name) => `của ${name}`,
     unpublished: "Đã ngừng công khai",
+    blocked: "Bị chặn chia sẻ",
+    reinstate: "Cho phép chia sẻ lại",
+    doneReinstated: "Tác giả có thể chia sẻ lại lịch trình này.",
     commentHidden: "Bình luận đã bị ẩn",
     reports: (count) => `${count} báo cáo`,
     reasons: {
@@ -78,7 +85,7 @@ export const moderationMessages = defineMessages(
     removePlan: "Ngừng công khai",
     removeComment: "Ẩn bình luận",
     confirmRemovePlan:
-      "Ngừng công khai lịch trình này với mọi người? Tác giả có thể công khai lại.",
+      "Ngừng công khai lịch trình này với mọi người? Tác giả sẽ được báo và không thể công khai lại cho tới khi bạn cho phép.",
     confirmRemoveComment: "Ẩn bình luận này với mọi người?",
     confirm: "Đồng ý gỡ",
     cancel: "Hủy",

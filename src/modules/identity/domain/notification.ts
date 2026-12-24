@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   "PUBLIC_PLAN_COMMENTED",
   "POLL_CREATED",
   "PAYMENT_REMINDER",
+  "PUBLIC_PLAN_REMOVED",
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_TYPES)[number];
@@ -39,6 +40,8 @@ const dataSchemas = {
   POLL_CREATED: z.strictObject({ pollId: id, question: snippet }),
   // Plan 41 L8: the member you owe asks you to pay the suggested transfer.
   PAYMENT_REMINDER: z.strictObject({ amount, currency }),
+  // Plan 41 L14c: an admin removed your public plan after reports; no actor is shown.
+  PUBLIC_PLAN_REMOVED: z.strictObject({ publicPlanId: id, planTitle: snippet }),
 } satisfies Record<NotificationKind, z.ZodType>;
 
 export type NotificationData<K extends NotificationKind = NotificationKind> = z.infer<
@@ -103,6 +106,7 @@ export function notificationHref(notification: NotificationDto): string {
       return trip ? `${trip}#trip-polls-heading` : "/trips";
     case "CHECKLIST_ASSIGNED":
     case "OWNERSHIP_TRANSFERRED":
+    case "PUBLIC_PLAN_REMOVED":
       return trip ?? "/trips";
   }
 }

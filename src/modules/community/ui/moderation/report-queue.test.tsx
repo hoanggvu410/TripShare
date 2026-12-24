@@ -13,6 +13,7 @@ const planItem: ReportQueueItemDto = {
   publicPlanId: "pp1",
   planTitle: "Ba ngày ở Hội An",
   planStatus: "PUBLISHED",
+  planRemoved: false,
   planAuthorName: "Lan",
   comment: null,
   reportCount: 3,
@@ -121,6 +122,30 @@ describe("ReportQueue (plan 41 L14b)", () => {
     await user.click(screen.getByRole("button", { name: "Resolved" }));
     await waitFor(() => expect(screen.getByText(/Dismissed ·/)).toBeVisible());
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+  });
+
+  it("lets an admin allow a removed plan to be shared again (L14c)", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const removedPlan: ReportQueueItemDto = {
+      ...planItem,
+      planStatus: "UNPUBLISHED",
+      planRemoved: true,
+      resolution: { action: "REMOVED", resolvedAt: "2026-12-23T01:00:00.000Z" },
+    };
+    render(<ReportQueue initial={{ status: "resolved", items: [removedPlan] }} />);
+    const card = cards("Resolved")[0];
+    expect(within(card).getByText("Blocked from sharing")).toBeVisible();
+
+    await user.click(within(card).getByRole("button", { name: "Allow sharing again" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/admin/public-plans/pp1/reinstate",
+      expect.objectContaining({ method: "POST" }),
+    );
+    await waitFor(() => expect(within(card).getByText("Unpublished")).toBeVisible());
+    expect(within(card).queryByRole("button", { name: "Allow sharing again" })).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith("The author can share this plan again.");
   });
 
   it("is Vietnamese under the vi locale", () => {

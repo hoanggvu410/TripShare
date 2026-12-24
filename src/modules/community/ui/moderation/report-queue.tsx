@@ -103,6 +103,29 @@ export function ReportQueue({ initial }: ReportQueueProps) {
     }
   };
 
+  /** Cho tác giả chia sẻ lại một plan đã bị gỡ. */
+  const reinstate = async (item: ReportQueueItemDto) => {
+    setBusy(itemKey(item));
+    try {
+      // Gọi API POST /api/v1/admin/public-plans/{publicPlanId}/reinstate: bỏ chặn chia sẻ lại.
+      const response = await fetch(
+        `/api/v1/admin/public-plans/${encodeURIComponent(item.publicPlanId)}/reinstate`,
+        { method: "POST" },
+      );
+      if (!response.ok) throw new Error(await readError(response, locale, t.failed));
+      setItems((current) =>
+        current.map((other) =>
+          other.publicPlanId === item.publicPlanId ? { ...other, planRemoved: false } : other,
+        ),
+      );
+      toast.success(t.doneReinstated);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : t.failed);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div className="grid gap-5">
       <div role="group" aria-label={t.tabs} className="flex gap-2">
@@ -168,7 +191,9 @@ export function ReportQueue({ initial }: ReportQueueProps) {
                         {t.reasons[reason]} × {item.reasons[reason]}
                       </Badge>
                     ))}
-                    {item.planStatus === "UNPUBLISHED" ? (
+                    {item.planRemoved ? (
+                      <Badge variant="outline">{t.blocked}</Badge>
+                    ) : item.planStatus === "UNPUBLISHED" ? (
                       <Badge variant="outline">{t.unpublished}</Badge>
                     ) : null}
                   </div>
@@ -268,6 +293,17 @@ export function ReportQueue({ initial }: ReportQueueProps) {
                           {isComment ? t.removeComment : t.removePlan}
                         </Button>
                       </>
+                    ) : null}
+                    {status === "resolved" && !isComment && item.planRemoved ? (
+                      /* Nút cho tác giả chia sẻ lại plan đã bị gỡ */
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy !== null}
+                        onClick={() => void reinstate(item)}
+                      >
+                        {t.reinstate}
+                      </Button>
                     ) : null}
                   </div>
 

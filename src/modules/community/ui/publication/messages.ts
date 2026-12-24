@@ -22,6 +22,9 @@ export const publicationMessages = defineMessages(
     lead: "Publishes a copy of the plan to Explore. Members, expenses, comments and exact dates stay private.",
     shared: "Shared",
     stopped: "Sharing stopped",
+    removed: "Removed by moderators",
+    removedBody:
+      "This plan was removed from Explore after a review of reports from readers, so it cannot be shared again. Your trip itself is unchanged.",
     notShared: "Not shared",
     sharedOn: "Shared on",
     lastSharedOn: "Last shared on",
@@ -65,6 +68,9 @@ export const publicationMessages = defineMessages(
     lead: "Đăng một bản sao lịch trình lên Khám phá. Thành viên, khoản chi, bình luận và ngày cụ thể vẫn riêng tư.",
     shared: "Đã công khai",
     stopped: "Đã ẩn khỏi cộng đồng",
+    removed: "Bị quản trị viên gỡ",
+    removedBody:
+      "Lịch trình này đã bị gỡ khỏi Khám phá sau khi xem xét báo cáo của người đọc nên không thể chia sẻ lại. Chuyến đi của bạn vẫn giữ nguyên.",
     notShared: "Chưa công khai",
     sharedOn: "Công khai lúc",
     lastSharedOn: "Công khai lần cuối lúc",

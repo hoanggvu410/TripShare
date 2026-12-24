@@ -27,6 +27,8 @@ export interface ReportQueueItemDto {
   publicPlanId: string;
   planTitle: string;
   planStatus: "PUBLISHED" | "UNPUBLISHED";
+  /** L14c: an admin removed the plan; the author cannot publish it again until it is reinstated. */
+  planRemoved: boolean;
   planAuthorName: string;
   /** Null when the reports are about the plan itself. */
   comment: { id: string; content: string; authorName: string; deleted: boolean } | null;

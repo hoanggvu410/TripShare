@@ -9,6 +9,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Upload,
+  ShieldAlert,
   XCircle,
 } from "lucide-react";
 
@@ -280,6 +281,8 @@ export function PublicationManagement({
 
   const isPublished = publication?.status === "PUBLISHED";
   const hasPublication = publication !== null;
+  // Plan 41 L14c: an admin removed the plan; the server refuses to publish it again.
+  const removed = publication?.removed === true;
   const submitLabel = hasPublication ? t.update : t.publish;
   const pendingLabel = hasPublication ? t.updating : t.publishing;
   // What the last publish made public; nothing when the owner hid the cost (I-D3).
@@ -324,10 +327,18 @@ export function PublicationManagement({
               <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t.lead}</p>
             </div>
             <Badge
-              variant={isPublished ? "primary" : hasPublication ? "outline" : "neutral"}
+              variant={
+                isPublished ? "primary" : removed ? "coral" : hasPublication ? "outline" : "neutral"
+              }
               className="shrink-0 whitespace-nowrap"
             >
-              {isPublished ? t.shared : hasPublication ? t.stopped : t.notShared}
+              {isPublished
+                ? t.shared
+                : removed
+                  ? t.removed
+                  : hasPublication
+                    ? t.stopped
+                    : t.notShared}
             </Badge>
           </div>
         </div>
@@ -367,149 +378,161 @@ export function PublicationManagement({
             </div>
           )}
 
-          {coverOutdated ? (
-            <p className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
-              <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-              <span>
-                <span className="font-semibold">{t.coverOutdated}</span>
-              </span>
+          {removed ? (
+            <p
+              role="status"
+              className="flex items-start gap-3 rounded-control border border-coral/25 bg-coral-soft p-4 text-sm leading-6"
+            >
+              <ShieldAlert className="mt-0.5 size-5 shrink-0 text-coral" aria-hidden="true" />
+              <span>{t.removedBody}</span>
             </p>
-          ) : null}
-
-          {photosOutdated ? (
-            <p className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
-              <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-              <span className="font-semibold">{t.photosOutdated}</span>
-            </p>
-          ) : null}
-          {tripPhotoIds !== undefined && tripPhotoIds.length > 0 ? (
-            <p className="mb-4 text-sm text-secondary-foreground">
-              {t.photosPublic(tripPhotoIds.length)}
-            </p>
-          ) : null}
-
-          {/* Form xuất bản plan */}
-          <form onSubmit={publish} className="grid gap-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-semibold" htmlFor={titleId}>
-                {t.name}
-                {/* Ô nhập tiêu đề công khai */}
-                <Input
-                  id={titleId}
-                  name="title"
-                  value={fields.title}
-                  onChange={(event) =>
-                    setFields((current) => ({ ...current, title: event.target.value }))
-                  }
-                  required
-                  disabled={busy}
-                  autoComplete="off"
-                />
-              </label>
-              <label className="grid gap-1.5 text-sm font-semibold" htmlFor={destinationId}>
-                {t.destination}
-                {/* Ô nhập điểm đến công khai */}
-                <Input
-                  id={destinationId}
-                  name="destination"
-                  value={fields.destination}
-                  onChange={(event) =>
-                    setFields((current) => ({ ...current, destination: event.target.value }))
-                  }
-                  required
-                  disabled={busy}
-                  autoComplete="off"
-                />
-              </label>
-            </div>
-
-            <label className="grid gap-1.5 text-sm font-semibold" htmlFor={descriptionId}>
-              {t.description}{" "}
-              <span className="font-normal text-muted-foreground">{t.optional}</span>
-              {/* Ô nhập mô tả */}
-              <textarea
-                id={descriptionId}
-                name="description"
-                value={fields.description}
-                onChange={(event) =>
-                  setFields((current) => ({ ...current, description: event.target.value }))
-                }
-                disabled={busy}
-                rows={3}
-                className="min-h-24 w-full resize-y rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] font-normal text-foreground outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60"
-              />
-            </label>
-
-            <div className="grid gap-1">
-              <label
-                htmlFor={showSpendId}
-                className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold has-disabled:cursor-not-allowed has-disabled:opacity-60"
-              >
-                {/* Ô chọn hiện tổng chi phí */}
-                <input
-                  id={showSpendId}
-                  type="checkbox"
-                  name="showSpend"
-                  checked={showSpend}
-                  onChange={(event) => setShowSpend(event.target.checked)}
-                  disabled={busy}
-                  aria-describedby={`${showSpendId}-hint${publishedSpend ? ` ${showSpendId}-shared` : ""}`}
-                  className="size-5 shrink-0 accent-primary"
-                />
-                {t.showSpend}
-              </label>
-              <p
-                id={`${showSpendId}-hint`}
-                className="pl-8 text-sm leading-6 text-muted-foreground"
-              >
-                {t.showSpendHint}
-              </p>
-              {publishedSpend ? (
-                <p
-                  id={`${showSpendId}-shared`}
-                  className="pl-8 text-sm font-semibold leading-6 text-secondary-foreground"
-                >
-                  {publishedSpend}
+          ) : (
+            <>
+              {coverOutdated ? (
+                <p className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
+                  <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>
+                    <span className="font-semibold">{t.coverOutdated}</span>
+                  </span>
                 </p>
               ) : null}
-            </div>
 
-            {mutationError ? (
-              <p
-                className="rounded-control border border-coral/25 bg-coral-soft px-3 py-2 text-sm text-foreground"
-                role="alert"
-              >
-                {mutationError}
-              </p>
-            ) : null}
-
-            <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-end">
-              {isPublished ? (
-                /* Nút Gỡ công khai */
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-stamp"
-                  disabled={busy}
-                  onClick={() => {
-                    setMutationError(null);
-                    setConfirmOpen(true);
-                  }}
-                >
-                  {t.stop}
-                </Button>
+              {photosOutdated ? (
+                <p className="mb-5 flex items-start gap-3 rounded-control bg-surface-muted p-4 text-sm leading-6">
+                  <ImageIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="font-semibold">{t.photosOutdated}</span>
+                </p>
               ) : null}
-              {/* Nút Xuất bản */}
-              <Button type="submit" disabled={busy}>
-                {pendingAction === "publish" ? (
-                  <RefreshCw className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Upload aria-hidden="true" />
-                )}
-                {pendingAction === "publish" ? pendingLabel : submitLabel}
-              </Button>
-            </div>
-          </form>
+              {tripPhotoIds !== undefined && tripPhotoIds.length > 0 ? (
+                <p className="mb-4 text-sm text-secondary-foreground">
+                  {t.photosPublic(tripPhotoIds.length)}
+                </p>
+              ) : null}
+
+              {/* Form xuất bản plan */}
+              <form onSubmit={publish} className="grid gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-1.5 text-sm font-semibold" htmlFor={titleId}>
+                    {t.name}
+                    {/* Ô nhập tiêu đề công khai */}
+                    <Input
+                      id={titleId}
+                      name="title"
+                      value={fields.title}
+                      onChange={(event) =>
+                        setFields((current) => ({ ...current, title: event.target.value }))
+                      }
+                      required
+                      disabled={busy}
+                      autoComplete="off"
+                    />
+                  </label>
+                  <label className="grid gap-1.5 text-sm font-semibold" htmlFor={destinationId}>
+                    {t.destination}
+                    {/* Ô nhập điểm đến công khai */}
+                    <Input
+                      id={destinationId}
+                      name="destination"
+                      value={fields.destination}
+                      onChange={(event) =>
+                        setFields((current) => ({ ...current, destination: event.target.value }))
+                      }
+                      required
+                      disabled={busy}
+                      autoComplete="off"
+                    />
+                  </label>
+                </div>
+
+                <label className="grid gap-1.5 text-sm font-semibold" htmlFor={descriptionId}>
+                  {t.description}{" "}
+                  <span className="font-normal text-muted-foreground">{t.optional}</span>
+                  {/* Ô nhập mô tả */}
+                  <textarea
+                    id={descriptionId}
+                    name="description"
+                    value={fields.description}
+                    onChange={(event) =>
+                      setFields((current) => ({ ...current, description: event.target.value }))
+                    }
+                    disabled={busy}
+                    rows={3}
+                    className="min-h-24 w-full resize-y rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] font-normal text-foreground outline-none transition-[border-color,box-shadow,background-color] placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60"
+                  />
+                </label>
+
+                <div className="grid gap-1">
+                  <label
+                    htmlFor={showSpendId}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold has-disabled:cursor-not-allowed has-disabled:opacity-60"
+                  >
+                    {/* Ô chọn hiện tổng chi phí */}
+                    <input
+                      id={showSpendId}
+                      type="checkbox"
+                      name="showSpend"
+                      checked={showSpend}
+                      onChange={(event) => setShowSpend(event.target.checked)}
+                      disabled={busy}
+                      aria-describedby={`${showSpendId}-hint${publishedSpend ? ` ${showSpendId}-shared` : ""}`}
+                      className="size-5 shrink-0 accent-primary"
+                    />
+                    {t.showSpend}
+                  </label>
+                  <p
+                    id={`${showSpendId}-hint`}
+                    className="pl-8 text-sm leading-6 text-muted-foreground"
+                  >
+                    {t.showSpendHint}
+                  </p>
+                  {publishedSpend ? (
+                    <p
+                      id={`${showSpendId}-shared`}
+                      className="pl-8 text-sm font-semibold leading-6 text-secondary-foreground"
+                    >
+                      {publishedSpend}
+                    </p>
+                  ) : null}
+                </div>
+
+                {mutationError ? (
+                  <p
+                    className="rounded-control border border-coral/25 bg-coral-soft px-3 py-2 text-sm text-foreground"
+                    role="alert"
+                  >
+                    {mutationError}
+                  </p>
+                ) : null}
+
+                <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-end">
+                  {isPublished ? (
+                    /* Nút Gỡ công khai */
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-stamp"
+                      disabled={busy}
+                      onClick={() => {
+                        setMutationError(null);
+                        setConfirmOpen(true);
+                      }}
+                    >
+                      {t.stop}
+                    </Button>
+                  ) : null}
+                  {/* Nút Xuất bản */}
+                  <Button type="submit" disabled={busy}>
+                    {pendingAction === "publish" ? (
+                      <RefreshCw className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Upload aria-hidden="true" />
+                    )}
+                    {pendingAction === "publish" ? pendingLabel : submitLabel}
+                  </Button>
+                </div>
+              </form>
+            </>
+          )}
         </div>
       </div>
 
