@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 0dad7f0 -->
-Generated 2026-12-23 from `wave-l` @ `0dad7f0` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 466d05a -->
+Generated 2026-12-24 from `wave-l` @ `466d05a` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -46,7 +46,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 
 ### community
 - domain/: assistant: ASSISTANT_MESSAGE_MAX_LENGTH, ASSISTANT_HISTORY_MAX_MESSAGES, ASSISTANT_MAX_PLACES, assistantMessageSchema, assistantChatRequestSchema, +12 | cursor: encodePublicPlanCursor, decodePublicPlanCursor, encodePublicPlanLikesCursor, decodePublicPlanLikesCursor, encodePublicCommentCursor, +1 | destinations: FALLBACK_DESTINATIONS, DESTINATION_SUGGESTION_COUNT, mergeDestinationSuggestions | dto: 18 types | duplicate-trip: DUPLICATE_TRIP_NAME_MAX, duplicateTripSchema | engagement: PUBLIC_COMMENT_MAX_LENGTH, PUBLIC_COMMENT_PAGE_SIZE, PUBLIC_COMMENT_PAGE_MAX, DELETED_USER_NAME, FALLBACK_USER_NAME, +5 | moderation: REPORT_QUEUE_STATUSES, REPORT_RESOLUTIONS, resolveReportsSchema, REPORT_QUEUE_NOTES | plan-draft: PLAN_DRAFT_MAX_DAYS, PLAN_DRAFT_MAX_ITEMS_PER_DAY, PLAN_DRAFT_NOTE_MAX, PLAN_DRAFT_MAX_PLACES, PLAN_DRAFT_INTERESTS, +22 | projector: referencedPlaceIds, projectPublicPlanSnapshot | report: REPORT_REASONS, REPORT_NOTE_MAX, createReportSchema | spend: SPEND_TIER_THRESHOLDS_VND, SPEND_RATES_TO_VND, PEOPLE_FILTERS, SPEND_FILTERS, perPersonPerDayMinor, +1 | validation: publishPlanSchema, publicPlanListQuerySchema, createPublicCommentSchema, publicCommentListQuerySchema, publicPlanSnapshotV1Schema, +1
-- server/: ai-client: AiInvalidJsonError, aiDraftFailedError, aiUnavailableError, AI_MAX_OUTPUT_TOKENS, AI_REQUEST_TIMEOUT_MS, +8 | assistant-knowledge: TRIPSHARE_GUIDE | assistant-prompt: assistantSystemPrompt | assistant-service: ASSISTANT_MAX_OUTPUT_TOKENS, ASSISTANT_GEOCODE_BUDGET_MS, startAssistantReply, toNdjsonStream | assistant-trip-context: loadAssistantTripContext, tripContextJson | author-plans-service: MORE_BY_AUTHOR_LIMIT, listMorePlansByAuthor | clone-plan-service: clonePublicPlan | duplicate-trip-service: duplicateTrip | moderation-service: listReportQueue, resolveReports | plan-draft-prompt: PLAN_DRAFT_EXAMPLE_REQUEST, PLAN_DRAFT_EXAMPLE_RESPONSE, planDraftBudgetText, planDraftSystemPrompt, planDraftJsonSchema, +2 | plan-draft-service: getAiProvider, GEOCODE_PACING, DRAFT_DEADLINE, REGION_WITHOUT_EXTENT_FLOOR_KM, PHOTON_ERROR_STREAK_LIMIT, +2 | plan-draft-trip-service: createTripFromDraft | public-plan-comment-service: commentAvatarSeed, listPublicPlanComments, createPublicPlanComment, deletePublicPlanComment | public-plan-engagement-service: VIEW_PRUNE_PROBABILITY, setPublicPlanLike, publicPlanViewerKey, recordPublicPlanView, loadPublicPlanEngagement | public-plan-save-service: getPublicPlanSave, setPublicPlanSave, listSavedPublicPlans | public-plan-service: authoritativeSnapshot, publishPlan, getTripPublication, unpublishPlan, listPublicPlans, +2 | receipt-scan-service: receiptJsonSchema, receiptSystemPrompt, scanReceipt | report-service: reportContent | snapshot-trip: createTripFromSnapshot
+- server/: ai-client: AiInvalidJsonError, aiDraftFailedError, aiUnavailableError, AI_MAX_OUTPUT_TOKENS, AI_REQUEST_TIMEOUT_MS, +8 | assistant-knowledge: TRIPSHARE_GUIDE | assistant-prompt: assistantSystemPrompt | assistant-service: ASSISTANT_MAX_OUTPUT_TOKENS, ASSISTANT_GEOCODE_BUDGET_MS, startAssistantReply, toNdjsonStream | assistant-trip-context: loadAssistantTripContext, tripContextJson | author-plans-service: MORE_BY_AUTHOR_LIMIT, listMorePlansByAuthor | clone-plan-service: clonePublicPlan | duplicate-trip-service: duplicateTrip | moderation-service: listReportQueue, resolveReports, reinstatePublicPlan | plan-draft-prompt: PLAN_DRAFT_EXAMPLE_REQUEST, PLAN_DRAFT_EXAMPLE_RESPONSE, planDraftBudgetText, planDraftSystemPrompt, planDraftJsonSchema, +2 | plan-draft-service: getAiProvider, GEOCODE_PACING, DRAFT_DEADLINE, REGION_WITHOUT_EXTENT_FLOOR_KM, PHOTON_ERROR_STREAK_LIMIT, +2 | plan-draft-trip-service: createTripFromDraft | public-plan-comment-service: commentAvatarSeed, listPublicPlanComments, createPublicPlanComment, deletePublicPlanComment | public-plan-engagement-service: VIEW_PRUNE_PROBABILITY, setPublicPlanLike, publicPlanViewerKey, recordPublicPlanView, loadPublicPlanEngagement | public-plan-save-service: getPublicPlanSave, setPublicPlanSave, listSavedPublicPlans | public-plan-service: authoritativeSnapshot, publishPlan, getTripPublication, unpublishPlan, listPublicPlans, +2 | receipt-scan-service: receiptJsonSchema, receiptSystemPrompt, scanReceipt | report-service: reportContent | snapshot-trip: createTripFromSnapshot
 - ui/: {api-errors, i18n.fixture, messages, spend-label, spend-tier-badge} | assistant/{assistant-api, assistant-launcher, assistant-panel, assistant-place-card, assistant-trip-picker, messages} | detail/{clone-plan-dialog, messages, plan-snapshot-view, public-plan-detail, public-plan-leaflet-map, public-plan-map, public-plan-viewer, spend-summary} | draft/{create-trip-from-draft-dialog, messages, plan-draft-api, plan-draft-form, plan-draft-options, plan-draft-preview, plan-draft-waiting, plan-draft-workspace, plan-draft.fixture} | engagement/{comments-section, engagement-stats, like-button, messages, report-dialog, save-button, view-tracker} | explore/{discover, filters-menu, messages, plan-card-menu, sort-menu, use-popover-menu} | moderation/{messages, report-queue} | publication/{messages, publication-management}
 - server.ts: * assistant-service, * assistant-trip-context, * clone-plan-service, * plan-draft-service, * plan-draft-trip-service, * public-plan-comment-service, * public-plan-engagement-service, * public-plan-service, * receipt-scan-service, * duplicate-trip-service, * public-plan-save-service, * author-plans-service, * report-service, * moderation-service
 
@@ -71,6 +71,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ## API routes (src/app/api, `METHOD path → imported module services`)
 - ? /api/auth/[...nextauth]
 - GET /api/health
+- POST /api/v1/admin/public-plans/[publicPlanId]/reinstate → reinstatePublicPlan
 - POST /api/v1/admin/reports/resolve → resolveReports
 - GET /api/v1/admin/reports → listReportQueue
 - POST /api/v1/assistant/chat → getAiProvider, loadAssistantTripContext, startAssistantReply, toNdjsonStream
@@ -154,7 +155,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ## Database (prisma/)
 - Models (31): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanSave, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem, PlaceVote, Notification, TripPoll, TripPollOption, TripPollVote, TripBooking, TripActivity, ContentReport, PushSubscription
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier, NotificationType
-- Migrations: 27, latest `20261223020000_push_subscription`
+- Migrations: 28, latest `20261224000000_public_plan_removed`
 
 ## Tests
 - unit: 242 files colocated next to the code (`*.test.ts(x)`)
@@ -209,4 +210,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
 - 40-wave-k-backlog-plan (31 KB)
-- 41-wave-l-feature-growth-plan (13 KB)
+- 41-wave-l-feature-growth-plan (14 KB)
