@@ -8,6 +8,7 @@ import {
   LOCALITY_PLACE_VALUES,
   NAME_MAX_LENGTH,
   REGION_PLACE_VALUES,
+  isNonLatinName,
   isValidCoordinate,
   joinAddress,
   truncate,
@@ -112,7 +113,10 @@ export function mapLocationIqResult(result: unknown): GeocodeCandidate | null {
   const address = texts(parsed.data.address);
   const names = texts(parsed.data.namedetails);
   const firstPart = parsed.data.display_name?.split(",")[0]?.trim();
-  const rawName = names.name ?? (parsed.data.display_place?.trim() || firstPart || undefined);
+  const localName = names.name ?? (parsed.data.display_place?.trim() || firstPart || undefined);
+  // Plan 41 L23: "浅草寺" → "Sensō-ji". Vietnamese and other Latin names keep the local spelling.
+  const rawName =
+    localName && isNonLatinName(localName) ? (names["name:en"] ?? localName) : localName;
   if (!rawName) return null;
 
   const road = address.road

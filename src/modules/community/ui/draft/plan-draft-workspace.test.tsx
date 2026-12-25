@@ -51,6 +51,7 @@ const expectedBody = JSON.stringify({
   pace: "balanced",
   budget: "moderate",
   group: "friends",
+  language: "en",
 });
 
 async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {

@@ -255,7 +255,7 @@ async function generateNormalizedDraft(
   request: PlanDraftRequest,
   progress: DraftProgress,
 ): Promise<NormalizedAiPlanDraft> {
-  const system = planDraftSystemPrompt();
+  const system = planDraftSystemPrompt(request.language);
   const schema = planDraftJsonSchema();
   let issue: string | null = null;
 

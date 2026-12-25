@@ -65,6 +65,16 @@ describe("mapLocationIqResult (recorded fixtures)", () => {
     });
   });
 
+  it("uses the English name only when the local one is not in Latin script", () => {
+    const row = { ...HOI_AN.body[2] };
+    const named = (namedetails: Record<string, string>) =>
+      mapLocationIqResult({ ...row, namedetails })?.name;
+
+    expect(named({ name: "浅草寺", "name:en": "Sensō-ji" })).toBe("Sensō-ji");
+    expect(named({ name: "浅草寺" })).toBe("浅草寺");
+    expect(named({ name: "Chùa Cầu", "name:en": "Japanese Covered Bridge" })).toBe("Chùa Cầu");
+  });
+
   it("maps a town node as a city and keeps its state", () => {
     expect(mapLocationIqResult(HOI_AN.body[2])).toMatchObject({
       name: "Hội An",

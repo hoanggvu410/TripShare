@@ -26,6 +26,7 @@ import { normalizeEmail, type RegisterInput } from "@/modules/identity/domain/va
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
+import { DEFAULT_LOCALE, type Locale } from "@/shared/i18n/locales";
 import {
   emailDelivery,
   type AuthEmail,
@@ -36,6 +37,8 @@ import { withAccountPermissionCutover } from "@/modules/collaboration/server";
 interface AuthServiceDependencies {
   now?: () => Date;
   email?: EmailDelivery;
+  /** Language of the email; English when the caller does not say. */
+  locale?: Locale;
 }
 
 interface IssuedToken {
@@ -146,6 +149,7 @@ export async function registerWithEmail(
       kind: "email-verification",
       to: canonicalEmail,
       link: tokenLink("/verify-email", rawToken, input.callbackUrl),
+      locale: dependencies.locale ?? DEFAULT_LOCALE,
     },
     delivery,
   );
@@ -227,6 +231,7 @@ export async function resendVerification(
       kind: "email-verification",
       to: issued.email,
       link: tokenLink("/verify-email", issued.rawToken, callbackUrl),
+      locale: dependencies.locale ?? DEFAULT_LOCALE,
     },
     delivery,
   );
@@ -247,6 +252,7 @@ export async function requestPasswordReset(
       kind: "password-reset",
       to: issued.email,
       link: tokenLink("/reset-password", issued.rawToken),
+      locale: dependencies.locale ?? DEFAULT_LOCALE,
     },
     delivery,
   );

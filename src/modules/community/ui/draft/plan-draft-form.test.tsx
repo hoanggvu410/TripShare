@@ -99,6 +99,7 @@ describe("PlanDraftForm", () => {
       budget: "moderate",
       group: "friends",
       note: undefined,
+      language: "en",
     });
   });
 

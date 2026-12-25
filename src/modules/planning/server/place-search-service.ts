@@ -17,6 +17,7 @@ import {
   NAME_MAX_LENGTH,
   REGION_PLACE_VALUES,
   distanceBetweenKm,
+  isNonLatinName,
   isValidCoordinate,
   joinAddress,
   sameText,
@@ -302,6 +303,39 @@ async function locationIqPlaceResults(
   }
 }
 
+/** Khóa nhận ra cùng một địa điểm giữa hai lần hỏi Photon khác ngôn ngữ. */
+function positionKey({ latitude, longitude }: PlaceSearchResultDto): string {
+  return `${latitude.toFixed(5)}|${longitude.toFixed(5)}`;
+}
+
+/**
+ * Photon results with readable names (plan 41 L23). Photon answers local names, which is right for
+ * Vietnam but gives 浅草寺 in Tokyo. Only then the same search is asked in English and those results
+ * are replaced; Latin-script names never change. A failed second request keeps the local names.
+ */
+/** Tìm bằng Photon, tên không phải chữ La-tinh được thay bằng tên tiếng Anh. */
+async function photonPlaceResults(
+  query: PlaceSearchQueryInput,
+  timeoutMs?: number,
+): Promise<PlaceSearchResultDto[]> {
+  const results = mapPhotonResponse(await fetchPhoton(photonUrl(query), timeoutMs));
+  if (!results.some((result) => isNonLatinName(result.name))) return results;
+  try {
+    const url = photonUrl(query, PLACE_SEARCH_LIMIT, "en");
+    const english = new Map(
+      mapPhotonResponse(await fetchPhoton(url, timeoutMs)).map((result) => [
+        positionKey(result),
+        result,
+      ]),
+    );
+    return results.map((result) =>
+      isNonLatinName(result.name) ? (english.get(positionKey(result)) ?? result) : result,
+    );
+  } catch {
+    return results;
+  }
+}
+
 /**
  * Searches places for an ACTIVE Trip member (any planMode). Access is checked before any upstream
  * call. Photon answers; when it fails or its breaker is open, LocationIQ autocomplete does (plan
@@ -316,14 +350,13 @@ export async function searchPlaces(
 ): Promise<PlaceSearchResponseDto> {
   await prisma.$transaction((transaction) => requirePlanAccess(transaction, userId, tripId));
   if (!locationIqEnabled()) {
-    return { results: mapPhotonResponse(await fetchPhoton(photonUrl(query))) };
+    return { results: await photonPlaceResults(query) };
   }
   const startedAt = Date.now();
   let reason: PhotonFallbackReason = "photon_skipped";
   if (!photonBreakerOpen()) {
     try {
-      const body = await fetchPhoton(photonUrl(query), PHOTON_BACKED_TIMEOUT_MS);
-      return { results: mapPhotonResponse(body) };
+      return { results: await photonPlaceResults(query, PHOTON_BACKED_TIMEOUT_MS) };
     } catch {
       reason = "photon_failed";
     }

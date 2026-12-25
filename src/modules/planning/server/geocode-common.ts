@@ -16,6 +16,11 @@ export function truncate(value: string, max: number): string {
   return cut.trimEnd();
 }
 
+/** Tên viết hoàn toàn bằng chữ không phải La-tinh (浅草寺, วัดพระแก้ว): người dùng khó đọc. */
+export function isNonLatinName(name: string): boolean {
+  return /\p{L}/u.test(name) && !/\p{Script=Latin}/u.test(name);
+}
+
 /** So sánh chữ không phân biệt hoa thường. */
 export function sameText(left: string, right: string): boolean {
   return left.toLocaleLowerCase() === right.toLocaleLowerCase();

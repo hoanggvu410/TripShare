@@ -271,6 +271,8 @@ export function PlanDraftForm({
       group,
       note,
       ...(destinationPlace ? { destinationPlace } : {}),
+      // The plan is written in the language of the page.
+      language: locale,
     });
     if (!parsed.success) {
       const invalid = new Set(

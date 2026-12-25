@@ -240,6 +240,47 @@ describe("searchPlaces", () => {
     expect(init.next).toEqual({ revalidate: 86400 });
   });
 
+  it("shows English names instead of ones in a script most travellers cannot read", async () => {
+    const sensoji = [139.7967, 35.7148];
+    const cafe = [139.8, 35.71];
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          features: [
+            feature({ name: "浅草寺", city: "台東区" }, sensoji),
+            feature({ name: "Café Asakusa" }, cafe),
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          features: [
+            feature({ name: "Cafe Asakusa EN" }, cafe),
+            feature({ name: "Senso-ji", city: "Taito" }, sensoji),
+          ],
+        }),
+      );
+
+    const { results } = await searchPlaces("user-1", "trip-1", { q: "senso-ji" });
+
+    expect(results.map(({ name, address }) => [name, address])).toEqual([
+      ["Senso-ji", "Taito"],
+      ["Café Asakusa", null],
+    ]);
+    const second = new URL(String(fetchMock.mock.calls[1][0]));
+    expect(second.searchParams.get("lang")).toBe("en");
+  });
+
+  it("keeps the local names when the English search fails", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ features: [feature({ name: "浅草寺" })] }))
+      .mockRejectedValueOnce(new TypeError("down"));
+
+    const { results } = await searchPlaces("user-1", "trip-1", { q: "senso-ji" });
+
+    expect(results.map(({ name }) => name)).toEqual(["浅草寺"]);
+  });
+
   it("forwards the location bias only when both coordinates are present", async () => {
     fetchMock.mockImplementation(async () => jsonResponse({ features: [] }));
 

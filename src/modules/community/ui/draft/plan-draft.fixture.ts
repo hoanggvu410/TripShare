@@ -9,6 +9,7 @@ export const planDraftRequestFixture: PlanDraftRequest = {
   budget: "moderate",
   group: "friends",
   note: undefined,
+  language: "en",
 };
 
 export const planDraftFixture: PlanDraftDto = {

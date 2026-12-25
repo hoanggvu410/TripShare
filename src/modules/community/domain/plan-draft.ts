@@ -11,6 +11,7 @@ import {
   clonePublicPlanSchema,
   publicPlanSnapshotV1Schema,
 } from "@/modules/community/domain/validation";
+import { LOCALES } from "@/shared/i18n/locales";
 
 export const PLAN_DRAFT_MAX_DAYS = 7;
 /** Packed pace asks for 4–5 stops (wave A, A-D4); 8 leaves room and keeps 7 days under the cap. */
@@ -142,6 +143,8 @@ export const planDraftRequestSchema = z.strictObject({
     .optional()
     .transform((value) => value || undefined),
   destinationPlace: planDraftDestinationPlaceSchema.optional(),
+  /** Plan 41 L23: the language the plan is written in; Vietnamese when absent (older clients). */
+  language: z.enum(LOCALES).optional(),
 });
 
 export type PlanDraftRequestInput = z.input<typeof planDraftRequestSchema>;

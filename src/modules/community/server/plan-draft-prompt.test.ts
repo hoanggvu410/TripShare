@@ -15,6 +15,7 @@ import {
   PLAN_DRAFT_EXAMPLE_REQUEST,
   planDraftBudgetText,
   PLAN_DRAFT_EXAMPLE_RESPONSE,
+  PLAN_DRAFT_EXAMPLE_RESPONSE_EN,
   planDraftJsonSchema,
   planDraftSystemPrompt,
 } from "@/modules/community/server/plan-draft-prompt";
@@ -99,6 +100,34 @@ describe("plan draft system prompt (plan 29 §5.3)", () => {
     expect(parsed.draft.days.flatMap((day) => day.items.map((item) => item.startTime))).toEqual(
       PLAN_DRAFT_EXAMPLE_RESPONSE.days.flatMap((day) => day.items.map((item) => item.startTime)),
     );
+  });
+
+  it("asks for English on an English page, with the same rules and places", () => {
+    const vi = planDraftSystemPrompt("vi");
+    const en = planDraftSystemPrompt("en");
+
+    expect(vi).toBe(planDraftSystemPrompt());
+    expect(en).toContain("You write itineraries in English.");
+    expect(en).toContain("7. Write title, summary, theme, reason and tips in English.");
+    expect(en).not.toContain("in Vietnamese");
+    expect(en).toContain(JSON.stringify(PLAN_DRAFT_EXAMPLE_RESPONSE_EN));
+    // Only the language differs: line for line, the other rules and fields are the same.
+    const changed = en.split("\n").filter((line, index) => line !== vi.split("\n")[index]);
+    expect(en.split("\n")).toHaveLength(vi.split("\n").length);
+    expect(changed).toHaveLength(5);
+
+    const request = planDraftRequestSchema.parse(PLAN_DRAFT_EXAMPLE_REQUEST);
+    expect(parseAiPlanDraft(PLAN_DRAFT_EXAMPLE_RESPONSE_EN, request).ok).toBe(true);
+    /** The parts a translation must not touch. */
+    const fixed = (draft: typeof PLAN_DRAFT_EXAMPLE_RESPONSE) =>
+      draft.days.map((day) => day.items.map((item) => ({ ...item, reason: "" })));
+    expect(fixed(PLAN_DRAFT_EXAMPLE_RESPONSE_EN)).toEqual(fixed(PLAN_DRAFT_EXAMPLE_RESPONSE));
+    // Every text was really translated: no Vietnamese sentence is left.
+    const texts = [
+      ...PLAN_DRAFT_EXAMPLE_RESPONSE.tips,
+      ...PLAN_DRAFT_EXAMPLE_RESPONSE.days.flatMap((day) => day.items.map((item) => item.reason)),
+    ];
+    for (const text of texts) expect(en).not.toContain(text);
   });
 
   it("sends the domain JSON Schema under the frozen name", () => {
