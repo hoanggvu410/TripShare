@@ -255,6 +255,7 @@ test("a visitor authenticates, clones a public plan, and keeps an independent pr
 
   await ownerPage.getByLabel("Public plan name").fill("Three peaceful temple days in Kyoto");
   await ownerPage
+    .getByRole("region", { name: "Share this plan" })
     .getByLabel(/Description/)
     .fill("Temple gardens, quiet lanes and neighborhood walks.");
 
