@@ -32,6 +32,7 @@ import {
   LocationIqUnavailable,
   locationIqCandidates,
   locationIqDestinations,
+  locationIqPlaces,
 } from "@/modules/planning/server/locationiq-client";
 import {
   getAuthEnvironment,
@@ -40,7 +41,7 @@ import {
 } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
 import { logUnexpectedError } from "@/shared/http/log";
-import { RATE_LIMITS, consumeRateLimit } from "@/shared/http/rate-limit";
+import { RATE_LIMITS, consumeRateLimit, type RateLimitRule } from "@/shared/http/rate-limit";
 
 export const PLACE_SEARCH_LIMIT = 5;
 const UPSTREAM_TIMEOUT_MS = 5_000;
@@ -218,9 +219,9 @@ function photonUrl(
 
 /**
  * Photon circuit breaker (plan 35 F-D2): after `failures` Photon failures in a row, callers that
- * have another source (the fallback after LocationIQ, destination suggestions) skip Photon for
- * `openMs`. A success closes it. Kept per server instance; callers with no other source (place
- * search, lookups without LocationIQ) always call Photon.
+ * have another source (the fallback after LocationIQ, destination suggestions, place search) skip
+ * Photon for `openMs`. A success closes it. Kept per server instance; without LocationIQ there is
+ * no other source and Photon is always called.
  */
 export const PHOTON_BREAKER = { failures: 2, openMs: 60_000 };
 const photonHealth = { failures: 0, openUntil: 0 };
@@ -273,9 +274,39 @@ async function fetchPhoton(url: string, timeoutMs: number = UPSTREAM_TIMEOUT_MS)
   return body;
 }
 
+/** Tìm địa điểm bằng LocationIQ khi Photon không trả lời được; hết hạn mức hoặc lỗi thì 503. */
+async function locationIqPlaceResults(
+  query: PlaceSearchQueryInput,
+): Promise<PlaceSearchResultDto[]> {
+  const allowed =
+    (await withinDayCap(RATE_LIMITS.placeSearchLocationIqDay)) && (await withinLocationIqDayCap());
+  if (!allowed) throw geocodingUnavailable();
+  const bias =
+    query.lat !== undefined && query.lon !== undefined
+      ? { latitude: query.lat, longitude: query.lon }
+      : undefined;
+  try {
+    const located = await locationIqPlaces(query.q, bias);
+    return (located === "NO_RESULT" ? [] : located).map(
+      ({ name, address, latitude, longitude, category }) => ({
+        name,
+        address,
+        latitude,
+        longitude,
+        category,
+      }),
+    );
+  } catch (error) {
+    if (error instanceof LocationIqUnavailable) throw geocodingUnavailable();
+    throw error;
+  }
+}
+
 /**
- * Searches Photon for an ACTIVE Trip member (any planMode). Access is checked before any
- * upstream call. The query is never logged.
+ * Searches places for an ACTIVE Trip member (any planMode). Access is checked before any upstream
+ * call. Photon answers; when it fails or its breaker is open, LocationIQ autocomplete does (plan
+ * 41 L-D19). An empty Photon answer is an answer: half-typed names must not use the LocationIQ
+ * quota. The query is never logged.
  */
 /** Tìm địa điểm để thêm vào chuyến đi. */
 export async function searchPlaces(
@@ -284,7 +315,22 @@ export async function searchPlaces(
   query: PlaceSearchQueryInput,
 ): Promise<PlaceSearchResponseDto> {
   await prisma.$transaction((transaction) => requirePlanAccess(transaction, userId, tripId));
-  return { results: mapPhotonResponse(await fetchPhoton(photonUrl(query))) };
+  if (!locationIqEnabled()) {
+    return { results: mapPhotonResponse(await fetchPhoton(photonUrl(query))) };
+  }
+  const startedAt = Date.now();
+  let reason: PhotonFallbackReason = "photon_skipped";
+  if (!photonBreakerOpen()) {
+    try {
+      const body = await fetchPhoton(photonUrl(query), PHOTON_BACKED_TIMEOUT_MS);
+      return { results: mapPhotonResponse(body) };
+    } catch {
+      reason = "photon_failed";
+    }
+  }
+  const results = await locationIqPlaceResults(query);
+  logPhotonFallback("place_search", startedAt, reason);
+  return { results };
 }
 
 /**
@@ -447,14 +493,19 @@ function locationIqEnabled(): boolean {
   }
 }
 
-/** Counts one LocationIQ request against the shared day cap; a counter fault allows it. */
-/** Kiểm tra còn trong hạn mức ngày của LocationIQ. */
-async function withinLocationIqDayCap(): Promise<boolean> {
+/** Counts one LocationIQ request against a global day cap; a counter fault allows it. */
+/** Kiểm tra còn trong một hạn mức ngày. */
+async function withinDayCap(rule: RateLimitRule): Promise<boolean> {
   try {
-    return (await consumeRateLimit(RATE_LIMITS.geocodeLocationIqDay, "global")).allowed;
+    return (await consumeRateLimit(rule, "global")).allowed;
   } catch {
     return true;
   }
+}
+
+/** Kiểm tra còn trong hạn mức ngày chung của LocationIQ. */
+function withinLocationIqDayCap(): Promise<boolean> {
+  return withinDayCap(RATE_LIMITS.geocodeLocationIqDay);
 }
 
 /** Xác định lý do phải chuyển sang Photon. */
@@ -559,13 +610,19 @@ export async function geocodeCandidates(
     : answer("locationiq", kept, reason, detail);
 }
 
-/** One line per suggestion request answered without Photon; never the query. */
-/** Ghi log khi gợi ý điểm đến phải dùng dự phòng. */
-function logSuggestFallback(startedAt: number, reason: "photon_failed" | "photon_skipped") {
+type PhotonFallbackReason = "photon_failed" | "photon_skipped";
+
+/** One line per typed search answered without Photon; never the query. */
+/** Ghi log khi ô tìm kiếm phải dùng nguồn dự phòng. */
+function logPhotonFallback(
+  event: "destination_suggest" | "place_search",
+  startedAt: number,
+  reason: PhotonFallbackReason,
+) {
   console.info(
     JSON.stringify({
       level: "info",
-      event: "destination_suggest",
+      event,
       source: "locationiq",
       reason,
       durationMs: Date.now() - startedAt,
@@ -596,7 +653,7 @@ async function destinationCandidates(q: string): Promise<SuggestEntry[]> {
   const backed = locationIqEnabled();
   if (backed && photonBreakerOpen()) {
     const candidates = await locationIqDestinationCandidates(q);
-    logSuggestFallback(startedAt, "photon_skipped");
+    logPhotonFallback("destination_suggest", startedAt, "photon_skipped");
     return candidates;
   }
   let body: unknown;
@@ -608,7 +665,7 @@ async function destinationCandidates(q: string): Promise<SuggestEntry[]> {
   } catch (error) {
     if (!backed) throw error;
     const candidates = await locationIqDestinationCandidates(q);
-    logSuggestFallback(startedAt, "photon_failed");
+    logPhotonFallback("destination_suggest", startedAt, "photon_failed");
     return candidates;
   }
   return usablePhotonFeatures(body, DESTINATION_SUGGEST_PHOTON_LIMIT).map((usable) => {

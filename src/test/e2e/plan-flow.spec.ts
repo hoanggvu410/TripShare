@@ -132,7 +132,7 @@ test("OWNER and MEMBER complete the M3 Place and Comment flow", async ({ browser
   const suggestions = ownerPage.getByRole("listbox", { name: "Place suggestions" });
   await expect(suggestions.getByRole("option")).toHaveCount(2);
   await expect(
-    ownerPage.getByText("Search by Photon · © OpenStreetMap contributors"),
+    ownerPage.getByText("Search by Photon and LocationIQ.com · © OpenStreetMap contributors"),
   ).toBeVisible();
   expect(placeSearchRequests).toEqual([
     { path: `/api/v1/trips/${tripId}/place-search`, q: "My Khe" },

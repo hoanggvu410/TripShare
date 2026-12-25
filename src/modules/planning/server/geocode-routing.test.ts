@@ -17,7 +17,9 @@ const { locationIqEnvironment, consumeRateLimit, environmentOverride } = vi.hois
   },
   consumeRateLimit: vi.fn(),
 }));
-vi.mock("@/shared/db", () => ({ prisma: {} }));
+vi.mock("@/shared/db", () => ({
+  prisma: { $transaction: (run: (transaction: unknown) => unknown) => run({}) },
+}));
 vi.mock("@/modules/planning/server/plan-access", () => ({ requirePlanAccess: vi.fn() }));
 vi.mock("@/shared/env/server", () => ({
   getAuthEnvironment: () => ({ APP_URL: "https://tripshare.example" }),
@@ -26,7 +28,10 @@ vi.mock("@/shared/env/server", () => ({
     environmentOverride.current ? environmentOverride.current() : locationIqEnvironment,
 }));
 vi.mock("@/shared/http/rate-limit", () => ({
-  RATE_LIMITS: { geocodeLocationIqDay: { name: "geocode-locationiq-global-day" } },
+  RATE_LIMITS: {
+    geocodeLocationIqDay: { name: "geocode-locationiq-global-day" },
+    placeSearchLocationIqDay: { name: "place-search-locationiq-global-day" },
+  },
   consumeRateLimit,
 }));
 
@@ -35,6 +40,7 @@ import {
   PHOTON_BACKED_TIMEOUT_MS,
   PHOTON_BREAKER,
   resetPhotonBreaker,
+  searchPlaces,
   suggestDestinations,
 } from "@/modules/planning/server/place-search-service";
 
@@ -616,5 +622,95 @@ describe("suggestDestinations fallback to LocationIQ (plan 35 F-D4)", () => {
     expect(logged).toContain("destination_suggest");
     expect(logged).not.toContain("secret");
     expect(logged).not.toContain("pk.test-key");
+  });
+});
+
+describe("searchPlaces fallback to LocationIQ (plan 41 L-D19)", () => {
+  /** Tìm "Toky" trong chuyến đi mẫu. */
+  const search = (query: Partial<Parameters<typeof searchPlaces>[2]> = {}) =>
+    searchPlaces("user-1", "trip-1", { q: "Toky", ...query });
+
+  it("uses Photon alone while Photon answers, even with an empty list", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    route(reply(AUTOCOMPLETE_TOKY.body), reply({ features: [] }));
+    await expect(search()).resolves.toEqual({ results: [] });
+    expect(calledHosts()).toEqual(["photon.komoot.io"]);
+    expect(timeout).toHaveBeenCalledWith(PHOTON_BACKED_TIMEOUT_MS);
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+  });
+
+  it("asks LocationIQ autocomplete near the trip when Photon fails, returning only the DTO fields", async () => {
+    route(reply(AUTOCOMPLETE_TOKY.body), photonDown);
+    const { results } = await search({ lat: 16.05, lon: 108.2 });
+    expect(calledHosts()).toEqual(["photon.komoot.io", "eu1.locationiq.com"]);
+    const url = new URL(String(fetchMock.mock.calls[1][0]));
+    expect(url.pathname).toBe("/v1/autocomplete");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      key: "pk.test-key",
+      q: "Toky",
+      limit: "5",
+      dedupe: "1",
+      viewbox: "107.6,16.65,108.8,15.45",
+      bounded: "0",
+    });
+    expect(results.length).toBeLessThanOrEqual(5);
+    expect(results[0]).toEqual({
+      name: "Tokyo",
+      address: "Japan",
+      latitude: 35.6768601,
+      longitude: 139.7638947,
+      category: "province",
+    });
+    expect(consumeRateLimit.mock.calls).toEqual([
+      [{ name: "place-search-locationiq-global-day" }, "global"],
+      [{ name: "geocode-locationiq-global-day" }, "global"],
+    ]);
+    const logs = (infos.mock.calls as unknown[][]).map(([line]) => String(line));
+    expect(logs.map((line) => JSON.parse(line))).toEqual([
+      {
+        level: "info",
+        event: "place_search",
+        source: "locationiq",
+        reason: "photon_failed",
+        durationMs: expect.any(Number),
+      },
+    ]);
+    expect(logs.join()).not.toContain("Toky");
+  });
+
+  it("goes straight to LocationIQ while the breaker is open", async () => {
+    route(reply(AUTOCOMPLETE_TOKY.body), photonDown);
+    await search();
+    await search();
+    fetchMock.mockClear();
+    expect((await search()).results[0]).toMatchObject({ name: "Tokyo" });
+    expect(calledHosts()).toEqual(["eu1.locationiq.com"]);
+  });
+
+  it("answers an empty list when LocationIQ finds nothing", async () => {
+    route(reply(NOT_FOUND.body, 404), photonDown);
+    await expect(search()).resolves.toEqual({ results: [] });
+  });
+
+  it("is 503 when LocationIQ fails too, over its own share of the cap, and without a key", async () => {
+    const unavailable = { code: "GEOCODING_UNAVAILABLE", status: 503 };
+    route(reply({ error: "Internal" }, 500), photonDown);
+    await expect(search()).rejects.toMatchObject(unavailable);
+
+    resetPhotonBreaker();
+    fetchMock.mockClear();
+    consumeRateLimit.mockClear();
+    route(reply(AUTOCOMPLETE_TOKY.body), photonDown);
+    consumeRateLimit.mockResolvedValueOnce({ allowed: false, count: 1501, retryAfterSeconds: 9 });
+    await expect(search()).rejects.toMatchObject(unavailable);
+    expect(calledHosts()).toEqual(["photon.komoot.io"]);
+    // Refused by its own share: the cap that plan drafts use is not touched.
+    expect(consumeRateLimit).toHaveBeenCalledTimes(1);
+
+    resetPhotonBreaker();
+    fetchMock.mockClear();
+    locationIqEnvironment.LOCATIONIQ_API_KEY = undefined;
+    await expect(search()).rejects.toMatchObject(unavailable);
+    expect(calledHosts()).toEqual(["photon.komoot.io"]);
   });
 });

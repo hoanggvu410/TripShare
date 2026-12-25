@@ -314,9 +314,9 @@ describe("planning UI in Vietnamese (plan 39 §4.4)", () => {
     expect(
       screen.getByText("1 gợi ý. Dùng phím mũi tên lên và xuống để chọn."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Tìm kiếm bởi Photon · © Những người đóng góp OpenStreetMap"),
-    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "LocationIQ.com" }).parentElement).toHaveTextContent(
+      "Tìm kiếm bởi Photon và LocationIQ.com · © Những người đóng góp OpenStreetMap",
+    );
     expect(englishIn(container)).toBeNull();
     await user.keyboard("{ArrowDown}{Enter}");
     expect(screen.getByText("Đã chọn Hà Giang · Tuyên Quang, Việt Nam.")).toBeInTheDocument();

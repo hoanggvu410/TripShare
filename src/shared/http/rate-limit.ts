@@ -73,6 +73,15 @@ export const RATE_LIMITS = {
     limit: 4_500,
     windowSeconds: 24 * 60 * 60,
   },
+  /**
+   * Plan 41 L-D19, subject "global": the part of the cap above that typing in the place search may
+   * use while Photon is down, so an outage leaves the rest for plan drafts and the assistant.
+   */
+  placeSearchLocationIqDay: {
+    name: "place-search-locationiq-global-day",
+    limit: 1_500,
+    windowSeconds: 24 * 60 * 60,
+  },
 } as const satisfies Record<string, RateLimitRule>;
 
 const CLEANUP_PROBABILITY = 0.01;

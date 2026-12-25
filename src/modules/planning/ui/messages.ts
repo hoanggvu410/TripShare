@@ -8,7 +8,6 @@ import { defineMessages } from "@/shared/i18n/messages";
 /** Câu thông báo số gợi ý cho trình đọc màn hình. */
 const suggestionsSummary = (count: number) =>
   `${count} ${count === 1 ? "suggestion" : "suggestions"}. Use the up and down arrows to choose.`;
-const attribution = "Search by Photon · © OpenStreetMap contributors";
 
 export const planningMessages = defineMessages(
   {
@@ -226,7 +225,6 @@ export const planningMessages = defineMessages(
       hint: "Pick a result or click the map.",
       placeholder: "e.g. Dragon Bridge, Da Nang…",
       listLabel: "Place suggestions",
-      attribution,
     },
     destination: {
       searching: "Looking for places…",
@@ -235,7 +233,10 @@ export const planningMessages = defineMessages(
       selected: (label: string) => `Selected ${label}.`,
       summary: suggestionsSummary,
       listLabel: "Suggestions",
-      attribution,
+    },
+    geocoder: {
+      searchBy: "Search by Photon and",
+      osm: "© OpenStreetMap contributors",
     },
     map: {
       loading: "Loading map…",
@@ -481,7 +482,6 @@ export const planningMessages = defineMessages(
       hint: "Chọn một kết quả hoặc bấm vào bản đồ.",
       placeholder: "Ví dụ: Cầu Rồng, Đà Nẵng…",
       listLabel: "Gợi ý địa điểm",
-      attribution: "Tìm kiếm bởi Photon · © Những người đóng góp OpenStreetMap",
     },
     destination: {
       searching: "Đang tìm địa điểm…",
@@ -490,7 +490,10 @@ export const planningMessages = defineMessages(
       selected: (label) => `Đã chọn ${label}.`,
       summary: (count) => `${count} gợi ý. Dùng phím mũi tên lên và xuống để chọn.`,
       listLabel: "Gợi ý",
-      attribution: "Tìm kiếm bởi Photon · © Những người đóng góp OpenStreetMap",
+    },
+    geocoder: {
+      searchBy: "Tìm kiếm bởi Photon và",
+      osm: "© Những người đóng góp OpenStreetMap",
     },
     map: {
       loading: "Đang tải bản đồ…",

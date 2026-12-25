@@ -97,7 +97,9 @@ describe("PlaceSearch", () => {
     expect(url.searchParams.has("lat")).toBe(false);
     expect(url.searchParams.has("lon")).toBe(false);
     expect(screen.getByRole("option", { name: /Cầu Rồng/ })).toBeInTheDocument();
-    expect(screen.getByText("Search by Photon · © OpenStreetMap contributors")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "LocationIQ.com", hidden: true }).parentElement,
+    ).toHaveTextContent("Search by Photon and LocationIQ.com · © OpenStreetMap contributors");
   });
 
   it("sends the bias as lat and lon", async () => {

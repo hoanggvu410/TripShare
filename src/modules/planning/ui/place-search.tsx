@@ -5,6 +5,7 @@ import { Loader2, MapPin, Search } from "lucide-react";
 
 import { Input } from "@/shared/ui/input";
 import type { PlaceSearchResponseDto, PlaceSearchResultDto } from "@/modules/planning/domain/dto";
+import { GeocoderAttribution } from "@/modules/planning/ui/geocoder-attribution";
 import { planningMessages } from "@/modules/planning/ui/messages";
 import { useMessages } from "@/shared/i18n/locale-provider";
 import { cn } from "@/shared/utils";
@@ -272,7 +273,7 @@ export function PlaceSearch({ tripId, bias, onSelect, autoFocus }: PlaceSearchPr
               </li>
             ))}
           </ul>
-          <p className="px-4 pb-2.5 pt-1 text-xs text-muted-foreground">{t.attribution}</p>
+          <GeocoderAttribution />
         </div>
       ) : null}
 

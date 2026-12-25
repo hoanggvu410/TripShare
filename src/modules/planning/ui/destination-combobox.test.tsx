@@ -103,7 +103,9 @@ describe("DestinationCombobox", () => {
     const options = screen.getAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual([haGiang.label, haNoi.label]);
     expect(input).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Search by Photon · © OpenStreetMap contributors")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "LocationIQ.com", hidden: true }).parentElement,
+    ).toHaveTextContent("Search by Photon and LocationIQ.com · © OpenStreetMap contributors");
   });
 
   it("aborts the earlier request when the text changes and ignores its late answer", async () => {

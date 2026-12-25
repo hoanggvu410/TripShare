@@ -7,6 +7,7 @@ import type {
   DestinationSuggestionDto,
   DestinationSuggestResponseDto,
 } from "@/modules/planning/domain/dto";
+import { GeocoderAttribution } from "@/modules/planning/ui/geocoder-attribution";
 import { planningMessages } from "@/modules/planning/ui/messages";
 import { useMessages } from "@/shared/i18n/locale-provider";
 import { Input } from "@/shared/ui/input";
@@ -307,9 +308,7 @@ export function DestinationCombobox({
               </li>
             ))}
           </ul>
-          <p className="px-4 pb-2.5 pt-1 text-xs font-normal text-muted-foreground">
-            {t.attribution}
-          </p>
+          <GeocoderAttribution />
         </div>
       ) : null}
 

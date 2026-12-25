@@ -59,6 +59,8 @@ const resultSchema = z.object({
   lat: z.coerce.number(),
   lon: z.coerce.number(),
   display_name: z.string().optional().catch(undefined),
+  // /v1/autocomplete only: the place's own part of display_name.
+  display_place: z.string().optional().catch(undefined),
   class: z.string().optional().catch(undefined),
   type: z.string().optional().catch(undefined),
   boundingbox: z.array(z.coerce.number()).length(4).optional().catch(undefined),
@@ -110,7 +112,7 @@ export function mapLocationIqResult(result: unknown): GeocodeCandidate | null {
   const address = texts(parsed.data.address);
   const names = texts(parsed.data.namedetails);
   const firstPart = parsed.data.display_name?.split(",")[0]?.trim();
-  const rawName = names.name ?? (firstPart || undefined);
+  const rawName = names.name ?? (parsed.data.display_place?.trim() || firstPart || undefined);
   if (!rawName) return null;
 
   const road = address.road
@@ -157,6 +159,23 @@ export function mapLocationIqResponse(
   return candidates;
 }
 
+/** Ưu tiên kết quả quanh một điểm (không loại kết quả ở xa). */
+function biasTowards(
+  params: URLSearchParams,
+  bias: { latitude: number; longitude: number } | undefined,
+): void {
+  if (!bias) return;
+  const d = VIEWBOX_DEGREES;
+  params.set(
+    "viewbox",
+    // Rounded (~1 m) so float noise does not change the URL and its Data Cache key.
+    [bias.longitude - d, bias.latitude + d, bias.longitude + d, bias.latitude - d]
+      .map((value) => String(Number(value.toFixed(5))))
+      .join(","),
+  );
+  params.set("bounded", "0");
+}
+
 /** Tạo URL tìm kiếm LocationIQ. */
 function searchUrl(
   baseUrl: string,
@@ -175,17 +194,7 @@ function searchUrl(
     namedetails: "1",
     dedupe: "1",
   });
-  if (bias) {
-    const d = VIEWBOX_DEGREES;
-    params.set(
-      "viewbox",
-      // Rounded (~1 m) so float noise does not change the URL and its Data Cache key.
-      [bias.longitude - d, bias.latitude + d, bias.longitude + d, bias.latitude - d]
-        .map((value) => String(Number(value.toFixed(5))))
-        .join(","),
-    );
-    params.set("bounded", "0");
-  }
+  biasTowards(params, bias);
   return `${baseUrl}/v1/search?${params.toString()}`;
 }
 
@@ -207,6 +216,23 @@ function autocompleteUrl(baseUrl: string, key: string, query: string): string {
     "accept-language": "en",
     dedupe: "1",
   });
+  return `${baseUrl}/v1/autocomplete?${params.toString()}`;
+}
+
+/** Tạo URL tìm địa điểm khi đang gõ (mọi loại địa điểm, tên địa phương như Photon). */
+function placeAutocompleteUrl(
+  baseUrl: string,
+  key: string,
+  query: string,
+  bias?: { latitude: number; longitude: number },
+): string {
+  const params = new URLSearchParams({
+    key,
+    q: query,
+    limit: String(LOCATIONIQ_LIMIT),
+    dedupe: "1",
+  });
+  biasTowards(params, bias);
   return `${baseUrl}/v1/autocomplete?${params.toString()}`;
 }
 
@@ -307,4 +333,18 @@ export async function locationIqDestinations(
 ): Promise<GeocodeCandidate[] | "NO_RESULT"> {
   const { key, baseUrl } = requireKey();
   return requestCandidates(autocompleteUrl(baseUrl, key, query), LOCATIONIQ_DESTINATION_LIMIT);
+}
+
+/**
+ * Places of any kind matching what the user has typed so far (plan 41 L-D19): /v1/autocomplete,
+ * used only when Photon cannot answer the trip's place search. Same failure rules as
+ * `locationIqCandidates`.
+ */
+/** Tìm địa điểm khi đang gõ bằng LocationIQ. */
+export async function locationIqPlaces(
+  query: string,
+  bias?: { latitude: number; longitude: number },
+): Promise<GeocodeCandidate[] | "NO_RESULT"> {
+  const { key, baseUrl } = requireKey();
+  return requestCandidates(placeAutocompleteUrl(baseUrl, key, query, bias), LOCATIONIQ_LIMIT);
 }
