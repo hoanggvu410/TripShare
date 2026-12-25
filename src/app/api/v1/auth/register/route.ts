@@ -11,8 +11,11 @@ export async function POST(request: Request) {
   try {
     await enforceRateLimits([{ rule: RATE_LIMITS.register, subject: clientIp(request.headers) }]);
     const input = await parseJsonBody(request, registerSchema);
-    await registerWithEmail(input);
-    return NextResponse.json({ message: AUTH_MESSAGES.register }, { status: 201 });
+    const { verificationTicket } = await registerWithEmail(input);
+    return NextResponse.json(
+      { message: AUTH_MESSAGES.register, verificationTicket },
+      { status: 201 },
+    );
   } catch (error) {
     return errorResponse(error);
   }

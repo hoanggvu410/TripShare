@@ -11,3 +11,4 @@ export * from "./server/password";
 export * from "./server/token";
 export * from "./server/admin-service";
 export * from "./server/push-service";
+export * from "./server/verification-ticket";

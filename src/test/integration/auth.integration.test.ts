@@ -10,6 +10,7 @@ import {
   authenticateCredentials,
   authorizeGoogleSignIn,
   banUser,
+  getVerificationStatus,
   registerWithEmail,
   requestPasswordReset,
   resendVerification,
@@ -145,6 +146,28 @@ describe("M1 PostgreSQL auth", () => {
     expect(
       (await prisma.user.findUniqueOrThrow({ where: { email: "mai@example.com" } })).emailVerified,
     ).toBeInstanceOf(Date);
+  });
+
+  it("lets the waiting tab learn that the email was verified in another browser", async () => {
+    const delivery = new CapturingEmailDelivery();
+    const { verificationTicket } = await registerWithEmail(
+      { name: "Waiting", email: "waiting@example.com", password: "waiting-password" },
+      { email: delivery },
+    );
+
+    await expect(getVerificationStatus(verificationTicket)).resolves.toEqual({ verified: false });
+    await verifyEmail(rawTokenFrom(delivery.messages[0]!));
+    await expect(getVerificationStatus(verificationTicket)).resolves.toEqual({ verified: true });
+
+    const tampered = `${verificationTicket.split(".")[0]}.${"A".repeat(43)}`;
+    await expect(getVerificationStatus(tampered)).rejects.toMatchObject({
+      code: "INVALID_TICKET",
+      status: 400,
+    });
+    const tomorrow = new Date(Date.now() + 25 * 60 * 60 * 1000);
+    await expect(getVerificationStatus(verificationTicket, tomorrow)).rejects.toMatchObject({
+      code: "INVALID_TICKET",
+    });
   });
 
   it("serializes replacement issuance and sends only the newest token", async () => {

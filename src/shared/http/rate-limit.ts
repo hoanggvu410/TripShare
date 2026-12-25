@@ -20,6 +20,8 @@ export const RATE_LIMITS = {
   register: { name: "register-ip", limit: 5, windowSeconds: 60 * 60 },
   emailRequest: { name: "email-request-ip", limit: 5, windowSeconds: 60 * 60 },
   tokenUse: { name: "token-use-ip", limit: 20, windowSeconds: 60 * 60 },
+  // Plan 30 §7: the "Check your email" tab polls every 10 s while visible, for up to 30 minutes.
+  verificationStatus: { name: "verification-status-ip", limit: 240, windowSeconds: 60 * 60 },
   placeSearch: { name: "place-search-user", limit: 60, windowSeconds: 60 },
   // AI-01 (plan 29 D2). Day windows start at 00:00 UTC. A retry inside one request is not counted.
   planDraftHour: { name: "plan-draft-user-hour", limit: 5, windowSeconds: 60 * 60 },

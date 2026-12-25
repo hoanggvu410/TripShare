@@ -21,6 +21,7 @@ import {
   verifyPassword,
 } from "@/modules/identity/server/password";
 import { createRawAuthToken, hashAuthToken } from "@/modules/identity/server/token";
+import { createVerificationTicket } from "@/modules/identity/server/verification-ticket";
 import { normalizeEmail, type RegisterInput } from "@/modules/identity/domain/validation";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
@@ -99,13 +100,14 @@ async function deliverPrivately(message: AuthEmail, delivery: EmailDelivery): Pr
 export async function registerWithEmail(
   input: RegisterInput,
   dependencies: AuthServiceDependencies = {},
-): Promise<void> {
+): Promise<{ verificationTicket: string }> {
   const now = dependencies.now?.() ?? new Date();
   const delivery = dependencies.email ?? emailDelivery;
   const canonicalEmail = normalizeEmail(input.email);
   const passwordHash = await hashPassword(input.password);
   const rawToken = createRawAuthToken();
   const tokenHash = hashAuthToken(rawToken);
+  let userId = "";
 
   try {
     await prisma.$transaction(async (transaction) => {
@@ -116,6 +118,7 @@ export async function registerWithEmail(
           passwordHash,
         },
       });
+      userId = user.id;
 
       await transaction.authToken.create({
         data: {
@@ -146,6 +149,8 @@ export async function registerWithEmail(
     },
     delivery,
   );
+  // Plan 30 §7: lets the waiting tab learn about a verification done in another browser.
+  return { verificationTicket: createVerificationTicket(userId, now) };
 }
 
 /** Tạo token mới thay token cũ. */

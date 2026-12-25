@@ -52,7 +52,7 @@ describe("auth forms", () => {
   it("moves a successful registration to the masked check-email state", async () => {
     const user = userEvent.setup();
     vi.spyOn(globalThis, "fetch").mockImplementation(() =>
-      jsonResponse({ message: "Check your email." }, 201),
+      jsonResponse({ message: "Check your email.", verificationTicket: "ticket-1" }, 201),
     );
     render(<RegisterForm redirectTo="/trips/kyoto" googleEnabled={false} />);
 
@@ -66,6 +66,8 @@ describe("auth forms", () => {
       expect(push).toHaveBeenCalledWith("/verify-email?callbackUrl=%2Ftrips%2Fkyoto&sent=1"),
     );
     expect(window.sessionStorage.getItem("tripshare-pending-auth-email")).toBe("linh@example.com");
+    // Plan 30 §7: the waiting tab keeps the ticket to ask whether the address was verified.
+    expect(window.sessionStorage.getItem("tripshare-verification-ticket")).toBe("ticket-1");
     expect(toastSuccess).toHaveBeenCalled();
   });
 
@@ -289,6 +291,62 @@ describe("auth forms", () => {
       "/login?verified=1&callbackUrl=%2Ftrips%2Fkyoto",
     );
     expect(screen.queryByRole("button", { name: /Resend/ })).not.toBeInTheDocument();
+  });
+
+  it("notices a verification done in another browser when the person comes back to the tab", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      window.sessionStorage.setItem("tripshare-verification-ticket", "ticket/1");
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementationOnce(() => jsonResponse({ verified: false }))
+        .mockImplementationOnce(() => jsonResponse({ verified: true }));
+      render(<VerifyEmailForm redirectTo="/trips/kyoto" initialCooldown />);
+
+      // Back from the Gmail app: asks at once.
+      window.dispatchEvent(new Event("focus"));
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(
+          "/api/v1/auth/verification-status?ticket=ticket%2F1",
+          { cache: "no-store" },
+        ),
+      );
+      expect(screen.getByText("Check your email")).toBeInTheDocument();
+
+      // Then every 10 seconds while the tab is visible.
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await screen.findByText("Email verified. Sign in to continue.")).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(window.sessionStorage.getItem("tripshare-verification-ticket")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops asking once the ticket is no longer valid", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      window.sessionStorage.setItem("tripshare-verification-ticket", "old");
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(() => jsonResponse({ error: { code: "INVALID_TICKET" } }, 400));
+      render(<VerifyEmailForm redirectTo="/trips" />);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(window.sessionStorage.getItem("tripshare-verification-ticket")).toBeNull();
+      expect(screen.getByText("Check your email")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not ask the server without a ticket", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    render(<VerifyEmailForm redirectTo="/trips" />);
+    window.dispatchEvent(new Event("focus"));
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("ignores unrelated storage changes and offers a sign-in link for another device", () => {

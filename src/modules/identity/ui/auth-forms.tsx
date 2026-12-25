@@ -20,10 +20,13 @@ import { useMessages } from "@/shared/i18n/locale-provider";
 import { identityMessages } from "@/modules/identity/ui/messages";
 import {
   clearPendingAuthEmail,
+  clearVerificationTicket,
   getPendingAuthEmail,
   queueAuthNotification,
   setPendingAuthEmail,
+  setVerificationTicket,
 } from "@/modules/identity/ui/notifications";
+import { useVerificationPolling } from "@/modules/identity/ui/verification-poll";
 import { writeSignedInHint } from "@/modules/identity/ui/viewer";
 import {
   announceEmailVerified,
@@ -33,6 +36,8 @@ import {
 interface ApiErrorBody {
   error?: { code?: string };
   message?: string;
+  /** POST /api/v1/auth/register only (plan 30 §7). */
+  verificationTicket?: string;
 }
 
 class AuthRequestError extends Error {
@@ -43,6 +48,11 @@ class AuthRequestError extends Error {
 
 /** Gửi dữ liệu form tới API xác thực. */
 async function submitJson(path: string, body: unknown): Promise<string> {
+  return (await submitJsonBody(path, body)).message ?? "Request sent.";
+}
+
+/** Gửi dữ liệu form tới API xác thực và trả về cả nội dung phản hồi. */
+async function submitJsonBody(path: string, body: unknown): Promise<ApiErrorBody> {
   let response: Response;
   try {
     // Gọi API POST chung cho các form xác thực.
@@ -56,7 +66,7 @@ async function submitJson(path: string, body: unknown): Promise<string> {
   }
   const payload = (await response.json().catch(() => ({}))) as ApiErrorBody;
   if (!response.ok) throw new AuthRequestError(payload.error?.code ?? "UNKNOWN_ERROR");
-  return payload.message ?? "Request sent.";
+  return payload;
 }
 
 /** True when the API answered 429 RATE_LIMITED (M9-B2); those forms say so plainly. */
@@ -477,13 +487,14 @@ export function RegisterForm({
     setDuplicate(false);
     try {
       // Gọi API POST /api/v1/auth/register: đăng ký.
-      await submitJson("/api/v1/auth/register", {
+      const created = await submitJsonBody("/api/v1/auth/register", {
         name,
         email,
         password,
         confirmPassword,
         callbackUrl: redirectTo,
       });
+      setVerificationTicket(created.verificationTicket);
       toast.success(t.created);
       goToCheckEmail(false);
     } catch (caught) {
@@ -641,6 +652,11 @@ export function VerifyEmailForm({
       setSeconds(0);
     });
   }, [token]);
+  // Plan 30 §7: also when the link was opened in another browser (Gmail app, another device).
+  useVerificationPolling(!token && !verifiedElsewhere, () => {
+    setVerifiedElsewhere(true);
+    setSeconds(0);
+  });
   useEffect(() => {
     if (seconds <= 0) return;
     const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1_000);
@@ -657,6 +673,7 @@ export function VerifyEmailForm({
       queueAuthNotification("email-verified");
       announceEmailVerified();
       clearPendingAuthEmail();
+      clearVerificationTicket();
       router.replace(`/login?verified=1&callbackUrl=${encodeURIComponent(redirectTo)}`);
     } catch (caught) {
       const explanation = isRateLimited(caught) ? messages.common.tooManyAttempts : t.invalidLink;

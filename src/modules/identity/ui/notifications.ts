@@ -66,3 +66,33 @@ export function clearPendingAuthEmail(): void {
     // Best-effort cleanup only.
   }
 }
+
+const VERIFICATION_TICKET_KEY = "tripshare-verification-ticket";
+
+/** Nhớ vé chờ xác minh do API đăng ký trả về (chỉ trong tab này). */
+export function setVerificationTicket(ticket: unknown): void {
+  if (typeof ticket !== "string" || ticket.length === 0 || ticket.length > 300) return;
+  try {
+    storage()?.setItem(VERIFICATION_TICKET_KEY, ticket);
+  } catch {
+    // Without storage the tab still has the same-browser signal and the manual link.
+  }
+}
+
+/** Đọc vé chờ xác minh; không có thì trả chuỗi rỗng. */
+export function getVerificationTicket(): string {
+  try {
+    return storage()?.getItem(VERIFICATION_TICKET_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Xóa vé chờ xác minh. */
+export function clearVerificationTicket(): void {
+  try {
+    storage()?.removeItem(VERIFICATION_TICKET_KEY);
+  } catch {
+    // Best-effort cleanup only.
+  }
+}
