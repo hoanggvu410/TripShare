@@ -739,6 +739,8 @@ fetch(url, { User-Agent, Accept: application/json,
 map + cắt độ dài + bỏ tọa độ sai + dedupe → { results }
 ```
 
+Có `LOCATIONIQ_API_KEY` thì timeout Photon là 3 s và lỗi Photon (hoặc cầu dao mở) chuyển sang `locationIqPlaces` trước khi trả 503 (plan 41 L-D19; log `place_search`, không ghi query).
+
 `GEOCODING_BASE_URL` đọc qua `getGeocodingEnvironment()` (`src/shared/env/server.ts`); `APP_URL` cho User-Agent đọc qua `getAuthEnvironment()`. Mapping chi tiết: `docs/03-api-routes.md` route `place-search`.
 
 ## Privacy

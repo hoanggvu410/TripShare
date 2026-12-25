@@ -728,6 +728,8 @@ Sai → `400 VALIDATION_ERROR`.
 
 **Upstream:** `<GEOCODING_BASE_URL>/api/?q=&limit=5[&lat=&lon=]`, không gửi `lang` để giữ tên địa phương (ví dụ tiếng Việt); timeout 5 s; header `User-Agent: TripShare/0.1 (+APP_URL)`; Next `fetch` với `next: { revalidate: 86400 }` (Data Cache chỉ lưu response `200`, khóa theo URL + headers; route vẫn động vì đọc session).
 
+Khi có `LOCATIONIQ_API_KEY` (plan 41 L-D19): timeout Photon còn 3 s; Photon lỗi hoặc cầu dao đang mở thì hỏi LocationIQ `/v1/autocomplete` (`limit=5`, `viewbox` quanh bias, `bounded=0`), tối đa 1.500 lượt/ngày toàn hệ thống trong trần chung 4.500. Photon trả rỗng thì trả rỗng, không hỏi LocationIQ. Cả hai không trả lời được → `503 GEOCODING_UNAVAILABLE`. Response không đổi.
+
 **Response:** `200`, tối đa 5 kết quả, có thể rỗng:
 
 ```json

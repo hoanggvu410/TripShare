@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: d45f5cb -->
-Generated 2026-12-25 from `wave-l` @ `d45f5cb` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 47c5079 -->
+Generated 2026-12-25 from `wave-l` @ `47c5079` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -40,8 +40,8 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 
 ### planning
 - domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | offline-itinerary: offlineItinerarySchema, parseOfflineItinerary, offlineItineraryKey, completeTripDays | permissions: canWritePlan, canCreateComment, canDeleteComment | place-vote: summarizePlaceVotes, placeVoteSummary, sortPlacesByVotes, togglePlaceVote | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | route-sketch: routeSketch, mapsAppLink | travel: WALK_LIMIT_KM, haversineKm, estimateTravel, routeKm, nearestNeighbourOrder, +1 | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | weather: WEATHER_FORECAST_DAYS, WEATHER_KINDS, weatherKindOf, addCalendarDays, forecastWindow, +1 | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +9
-- server/: calendar-service: getTripCalendar, getItineraryText, getOfflineItinerary | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | place-vote-service: listPlaceVotes, setPlaceVote | plan-access: requirePlanAccess | plan-materialization: materializePlan | weather-service: getTripWeather
-- ui/: {collaborative-plan-workspace, copy-itinerary-button, day-route, destination-combobox, itinerary-item, messages, offline-auto-refresh, offline-day-sketch, offline-sync, offline-trips, place-map-loader, place-map, place-search, place-vote-button, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, save-offline-button, saved-place-picker, sync-hint-controller, trip-weather, use-place-votes}
+- server/: calendar-service: getTripCalendar, getItineraryText, getOfflineItinerary | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +4 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | place-vote-service: listPlaceVotes, setPlaceVote | plan-access: requirePlanAccess | plan-materialization: materializePlan | weather-service: getTripWeather
+- ui/: {collaborative-plan-workspace, copy-itinerary-button, day-route, destination-combobox, geocoder-attribution, itinerary-item, messages, offline-auto-refresh, offline-day-sketch, offline-sync, offline-trips, place-map-loader, place-map, place-search, place-vote-button, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, save-offline-button, saved-place-picker, sync-hint-controller, trip-weather, use-place-votes}
 - server.ts: * comment-service, * calendar-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service, * place-vote-service, * weather-service
 
 ### community
@@ -167,9 +167,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ## Docs (source of truth; read a section, not the file: `rg -n "^#{1,2} " docs/<file>`)
 - 01-overview-final.md (20 KB) — TripShare — Product Overview
 - 02-erd-final.md (41 KB) — TripShare — Data Model (ERD)
-- 03-api-routes.md (89 KB) — TripShare — API Routes
+- 03-api-routes.md (90 KB) — TripShare — API Routes
 - 04-auth-permissions.md (37 KB) — TripShare — Authentication & Permissions
-- 05-services.md (57 KB) — TripShare — Service Layer
+- 05-services.md (58 KB) — TripShare — Service Layer
 - 06-debt-simplification-revised.md (17 KB) — TripShare — Debt Simplification
 - 07-realtime-sync.md (12 KB) — TripShare — Realtime Sync
 - 08-route-optimization.md (8 KB) — TripShare — Route Optimization
@@ -211,4 +211,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
 - 40-wave-k-backlog-plan (31 KB)
-- 41-wave-l-feature-growth-plan (18 KB)
+- 41-wave-l-feature-growth-plan (19 KB)
