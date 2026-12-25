@@ -10,7 +10,9 @@ import {
 import { tripPagesMessages } from "@/app/[lang]/trips/messages";
 import { DuplicateTripSection } from "@/app/[lang]/trips/[tripId]/_components/management/duplicate-trip-section";
 import { PublicationManagement } from "@/modules/community/ui/publication/publication-management";
+import { DestinationCombobox } from "@/modules/planning/ui/destination-combobox";
 import { DeleteTripSection, PlanModeSettings } from "@/modules/trips/ui/management/trip-actions";
+import { TripDetailsSettings } from "@/modules/trips/ui/management/trip-details-settings";
 import { fetchPhotos } from "@/modules/trips/ui/photos/photos-api";
 import { useMessages } from "@/shared/i18n/locale-provider";
 import { Button } from "@/shared/ui/button";
@@ -30,9 +32,13 @@ interface TripManagementProps {
   tripName: string;
   destination: string;
   description: string | null;
+  startDate: string;
+  endDate: string;
+  currency: string;
 }
 
 const SECTIONS = [
+  { id: "manage-details" },
   { id: "manage-cover" },
   { id: "manage-plan" },
   { id: "manage-share" },
@@ -99,6 +105,9 @@ function TripManagementPanels({
   tripName,
   destination,
   description,
+  startDate,
+  endDate,
+  currency,
 }: TripManagementProps) {
   const cover = useTripCover(tripId);
   const photoIds = useTripPhotoIds(tripId);
@@ -136,6 +145,13 @@ function TripManagementPanels({
         </ul>
       </nav>
       <div className="grid min-w-0 content-start gap-9">
+        {/* Khối sửa thông tin chuyến đi */}
+        <TripDetailsSettings
+          id="manage-details"
+          tripId={tripId}
+          trip={{ name: tripName, destination, description, startDate, endDate, currency }}
+          destinationInput={<DestinationCombobox />}
+        />
         <TripCoverSettings
           id="manage-cover"
           tripId={tripId}

@@ -6,6 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { TripRole } from "@/generated/prisma/client";
 import {
   DateShrinkConflict,
+  dateChangeSteps,
   planMatchesDateRange,
   transformDateRange,
 } from "@/modules/planning/domain/date-transform";
@@ -32,6 +33,7 @@ import {
   lockTripRealtime,
   ensureRoomUnderLock,
   fetchRoomSnapshot,
+  logRealtimeEvent,
   roomAccesses,
 } from "@/modules/collaboration/server";
 import {
@@ -203,8 +205,32 @@ export async function applyPendingDateUnderLock(
   return result;
 }
 
+/**
+ * Changes the Trip dates together with the other edited fields. Moving a trip and changing its
+ * length at once runs as two changes, each with its own lock and recovery intent. The dates read
+ * here only choose the steps; every step checks the owner and reads the dates again under the lock.
+ */
 /** Đổi ngày bắt đầu, kết thúc của chuyến đi. */
 export async function changeTripDates(
+  userId: string,
+  tripId: string,
+  input: UpdateTripInput,
+): Promise<void> {
+  const trip = await prisma.trip.findUnique({
+    where: { id: tripId },
+    select: { startDate: true, endDate: true },
+  });
+  if (!trip) return applyDateStep(userId, tripId, input);
+  const from = sqlDateBounds(trip);
+  const steps = dateChangeSteps(from, {
+    startDate: input.startDate ?? from.startDate,
+    endDate: input.endDate ?? from.endDate,
+  });
+  for (const step of steps) await applyDateStep(userId, tripId, { ...input, ...step });
+}
+
+/** Thực hiện một bước đổi ngày trong khóa của chuyến đi. */
+async function applyDateStep(
   userId: string,
   tripId: string,
   input: UpdateTripInput,
@@ -225,7 +251,11 @@ export async function changeTripDates(
             status: 403,
           });
         }
-        await assertTripCurrencyChangeAllowed(transaction, tripId, input.currency);
+        const currentCurrency = await assertTripCurrencyChangeAllowed(
+          transaction,
+          tripId,
+          input.currency,
+        );
         const trip = await transaction.trip.findUniqueOrThrow({
           where: { id: tripId },
           select: { startDate: true, endDate: true },
@@ -286,6 +316,10 @@ export async function changeTripDates(
             ...(input.description !== undefined ? { description: input.description } : {}),
             ...(input.destination !== undefined ? { destination: input.destination } : {}),
             ...(input.currency !== undefined ? { currency: input.currency } : {}),
+            // Same rule as updateTrip: a budget is an amount in the old currency.
+            ...(input.currency !== undefined && input.currency !== currentCurrency
+              ? { budgetAmount: null }
+              : {}),
           },
         });
         await materializePlan(transaction, tripId, applied.snapshot, applied.binary);
@@ -296,6 +330,11 @@ export async function changeTripDates(
     if (clearAfterCommit) await clearDateIntent(tripId);
   } catch (error) {
     if (error instanceof AppError && error.status !== 503) throw error;
+    // The person only sees "syncing", so keep the real reason in the log (no IDs or content).
+    logRealtimeEvent("trip_date_change_failed", {
+      code:
+        error instanceof AppError ? error.code : error instanceof Error ? error.name : "unknown",
+    });
     throw pendingError();
   }
 }

@@ -75,6 +75,29 @@ export function classifyDateChange(
   throw new Error("Date range change must shift, extend, or shrink approved boundaries.");
 }
 
+/**
+ * The changes that lead from one range to the other, each of a kind `classifyDateChange` accepts.
+ * Usually one. A trip that moves and also changes length needs two: a longer trip moves first and
+ * then gets days at the end; a shorter one drops its last days first, so a day that still has
+ * content stops the change before anything moved. Repeating the call after a failed second step
+ * finishes the change.
+ */
+/** Tách việc đổi ngày thành các bước được hỗ trợ. */
+export function dateChangeSteps(
+  from: { startDate: string; endDate: string },
+  to: { startDate: string; endDate: string },
+): { startDate: string; endDate: string }[] {
+  if (to.startDate > to.endDate) return [to];
+  const before = range(from.startDate, from.endDate);
+  const after = range(to.startDate, to.endDate);
+  const contained = to.startDate >= from.startDate && to.endDate <= from.endDate;
+  const covers = to.startDate <= from.startDate && to.endDate >= from.endDate;
+  if (before.length === after.length || contained || covers) return [to];
+  return after.length < before.length
+    ? [{ startDate: from.startDate, endDate: before[after.length - 1] }, to]
+    : [{ startDate: to.startDate, endDate: after[before.length - 1] }, to];
+}
+
 /** Chuyển lịch trình sang khoảng ngày mới. */
 export function transformDateRange(
   snapshot: PlanDocumentSnapshot,

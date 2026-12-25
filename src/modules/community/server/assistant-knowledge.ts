@@ -12,6 +12,7 @@ Account
 
 Trips
 - Create a trip with "New Trip": name, destination, start and end dates, currency, and an optional cover photo from a fixed set.
+- The owner can change the name, destination, dates, description and currency later in "Manage & share" → "Trip details". Moving the dates moves the plan; the currency is locked once there are expenses.
 - My Trips lists your trips: happening now, upcoming and past.
 - Invite friends: open the trip's Members tab, choose "Create invitation link", and share the link. Friends sign in and choose "Join trip".
 - The Overview also has weather, a budget with spending charts, a shared checklist, polls, bookings, photos and an activity log. Any member can add photos (at most 10 per trip).

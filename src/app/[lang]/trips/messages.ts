@@ -52,6 +52,7 @@ export const tripPagesMessages = defineMessages(
     },
     manage: {
       sections: {
+        "manage-details": "Trip details",
         "manage-cover": "Cover photo",
         "manage-plan": "Plan editing",
         "manage-share": "Share to Explore",
@@ -228,6 +229,7 @@ export const tripPagesMessages = defineMessages(
     },
     manage: {
       sections: {
+        "manage-details": "Thông tin chuyến đi",
         "manage-cover": "Ảnh bìa",
         "manage-plan": "Quyền sửa lịch trình",
         "manage-share": "Chia sẻ lên Khám phá",

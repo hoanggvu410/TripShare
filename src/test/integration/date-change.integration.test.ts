@@ -115,6 +115,50 @@ describe("M4 server-owned Trip date intent recovery", { retry: process.env.CI ? 
     expect((await liveblocksServer().getRoom(roomId)).metadata.pendingDateChange).toBeUndefined();
   });
 
+  it("moves a trip and changes its length in one request, both ways", async () => {
+    const { owner, trip, roomId } = await fixture();
+    const before = (await roomSnapshot(roomId)).days.map((day) => day.id);
+    const longer = await updateTrip(owner.id, trip.id, {
+      startDate: "2026-06-11",
+      endDate: "2026-06-14",
+      name: "Moved",
+    });
+    expect(longer).toMatchObject({
+      name: "Moved",
+      startDate: "2026-06-11",
+      endDate: "2026-06-14",
+    });
+    const extended = (await roomSnapshot(roomId)).days;
+    expect(extended.map((day) => day.date)).toEqual([
+      "2026-06-11",
+      "2026-06-12",
+      "2026-06-13",
+      "2026-06-14",
+    ]);
+    expect(extended.slice(0, 3).map((day) => day.id)).toEqual(before);
+    await updateTrip(owner.id, trip.id, { startDate: "2026-07-01", endDate: "2026-07-02" });
+    const shortened = (await roomSnapshot(roomId)).days;
+    expect(shortened.map((day) => [day.id, day.date])).toEqual([
+      [before[0], "2026-07-01"],
+      [before[1], "2026-07-02"],
+    ]);
+    expect((await liveblocksServer().getRoom(roomId)).metadata.pendingDateChange).toBeUndefined();
+  });
+
+  it("clears the budget when the currency changes together with the dates", async () => {
+    const { owner, trip } = await fixture();
+    await prisma.trip.update({ where: { id: trip.id }, data: { budgetAmount: 500_000 } });
+    await updateTrip(owner.id, trip.id, {
+      startDate: "2026-06-11",
+      endDate: "2026-06-13",
+      currency: "USD",
+    });
+    expect(await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } })).toMatchObject({
+      currency: "USD",
+      budgetAmount: null,
+    });
+  });
+
   it("fails closed for a calendar edit without server intent", async () => {
     const { owner, trip, roomId } = await fixture();
     await applyTarget(roomId, "2026-06-11", "2026-06-13");

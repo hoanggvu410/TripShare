@@ -87,6 +87,19 @@ export const tripsMessages = defineMessages(
       days: (days: number) => plural(days, "day", "days"),
       privacy: "The trip starts private. Only people you invite see the plan and the expenses.",
     },
+    details: {
+      heading: "Trip details",
+      hint: "Everyone on the trip sees these.",
+      datesHint:
+        "Move the trip and each day's stops move with it. A shorter trip can only drop days without stops or notes.",
+      currencyHint:
+        "Can change only while the trip has no expenses or payments. Changing it clears the budget.",
+      save: "Save details",
+      saving: "Saving…",
+      savingDates: "Moving the plan to the new dates. This can take up to a minute.",
+      saved: "Trip details saved.",
+      failed: "Could not save the trip details. Please try again.",
+    },
     actions: {
       failed: "Action failed.",
       modes: {
@@ -467,6 +480,19 @@ export const tripsMessages = defineMessages(
       privacy:
         "Chuyến đi mặc định là riêng tư. Chỉ những người bạn mời mới xem được lịch trình và chi tiêu.",
     },
+    details: {
+      heading: "Thông tin chuyến đi",
+      hint: "Mọi thành viên đều thấy các thông tin này.",
+      datesHint:
+        "Khi dời chuyến đi, điểm dừng của từng ngày dời theo. Khi rút ngắn, chỉ bỏ được những ngày chưa có điểm dừng hay ghi chú.",
+      currencyHint:
+        "Chỉ đổi được khi chuyến đi chưa có khoản chi hay thanh toán. Đổi tiền tệ sẽ xóa ngân sách.",
+      save: "Lưu thông tin",
+      saving: "Đang lưu…",
+      savingDates: "Đang chuyển lịch trình sang ngày mới, có thể mất tới một phút.",
+      saved: "Đã lưu thông tin chuyến đi.",
+      failed: "Không lưu được thông tin chuyến đi. Vui lòng thử lại.",
+    },
     actions: {
       failed: "Không thực hiện được. Vui lòng thử lại.",
       modes: {
@@ -785,6 +811,10 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
   RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng thử lại sau.",
   INTERNAL_ERROR: "Đã xảy ra lỗi. Vui lòng thử lại.",
   TRIP_NOT_FOUND: "Không tìm thấy chuyến đi.",
+  TRIP_CURRENCY_LOCKED: "Không đổi được tiền tệ khi đã có khoản chi hoặc thanh toán.",
+  DATE_SHRINK_CONFLICT: "Hãy chuyển hoặc xóa điểm dừng và ghi chú ở những ngày sẽ bị bỏ trước.",
+  DATE_CHANGE_SYNC_PENDING: "Lịch trình đang đồng bộ ngày mới. Vui lòng thử lại sau ít giây.",
+  UNAUTHORIZED_DATE_STATE: "Lịch trình đang đồng bộ. Hãy mở tab Kế hoạch rồi thử lại.",
   MEMBER_NOT_FOUND: "Không tìm thấy thành viên này.",
   OWNER_CANNOT_BE_REMOVED: "Không thể xóa chủ chuyến đi.",
   OWNER_CANNOT_LEAVE: "Chủ chuyến đi không thể rời chuyến đi.",

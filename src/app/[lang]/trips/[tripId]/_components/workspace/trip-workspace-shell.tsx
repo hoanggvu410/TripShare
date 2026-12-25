@@ -18,6 +18,9 @@ export interface TripWorkspaceTrip {
   name: string;
   destination: string;
   description: string | null;
+  startDate: string;
+  endDate: string;
+  currency: string;
   planMode: "VIEW" | "EDIT";
   currentUserRole: "OWNER" | "MEMBER";
 }
@@ -59,6 +62,9 @@ export function TripWorkspaceTopBar({
             tripName={trip.name}
             destination={trip.destination}
             description={trip.description}
+            startDate={trip.startDate}
+            endDate={trip.endDate}
+            currency={trip.currency}
           />
         ) : null}
       </div>

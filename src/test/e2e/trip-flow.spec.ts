@@ -94,6 +94,22 @@ test("two users create, join, manage, remove, and reuse a generic Trip invite", 
   ).toBeVisible();
   await ownerPage.goto(tripUrl);
   await ownerPage.getByRole("button", { name: "Manage & share" }).click();
+  // Plan 41 L27: the owner moves the trip and makes it a day longer in one save.
+  const manage = ownerPage.getByRole("dialog", { name: "Manage trip" });
+  await manage.getByLabel("Start date").fill("2026-11-20");
+  await manage.getByLabel("End date").fill("2026-11-24");
+  const [detailsResponse] = await Promise.all([
+    ownerPage.waitForResponse((response) => response.request().method() === "PATCH", {
+      timeout: 60_000,
+    }),
+    manage.getByRole("button", { name: "Save details" }).click(),
+  ]);
+  expect(detailsResponse.status()).toBe(200);
+  expect(await detailsResponse.json()).toMatchObject({
+    startDate: "2026-11-20",
+    endDate: "2026-11-24",
+  });
+  await expect(manage.getByText("Trip details saved.")).toBeVisible();
   await ownerPage
     .getByRole("group", { name: "Plan editing" })
     .getByRole("button", { name: "View-only" })

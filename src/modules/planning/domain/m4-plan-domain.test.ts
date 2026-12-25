@@ -8,6 +8,7 @@ import {
 } from "@/modules/planning/domain/date-intent";
 import {
   DateShrinkConflict,
+  dateChangeSteps,
   matchesAuthorizedDateTarget,
   transformDateRange,
 } from "@/modules/planning/domain/date-transform";
@@ -38,6 +39,31 @@ const source: PlanDocumentSnapshot = {
 };
 
 describe("M4 Plan date and mutation domain", () => {
+  it("splits a change of dates and length into supported steps", () => {
+    const from = { startDate: "2026-06-10", endDate: "2026-06-12" };
+    const steps = (startDate: string, endDate: string) =>
+      dateChangeSteps(from, { startDate, endDate });
+    // One supported change stays one step: shift, extend, shrink, no change, wrong order.
+    for (const [start, end] of [
+      ["2026-06-11", "2026-06-13"],
+      ["2026-06-09", "2026-06-13"],
+      ["2026-06-11", "2026-06-12"],
+      ["2026-06-10", "2026-06-12"],
+      ["2026-06-12", "2026-06-10"],
+    ])
+      expect(steps(start, end)).toEqual([{ startDate: start, endDate: end }]);
+    // Longer: move first, then add days at the end.
+    expect(steps("2026-06-11", "2026-06-14")).toEqual([
+      { startDate: "2026-06-11", endDate: "2026-06-13" },
+      { startDate: "2026-06-11", endDate: "2026-06-14" },
+    ]);
+    // Shorter: drop the last day first, then move.
+    expect(steps("2026-07-01", "2026-07-02")).toEqual([
+      { startDate: "2026-06-10", endDate: "2026-06-11" },
+      { startDate: "2026-07-01", endDate: "2026-07-02" },
+    ]);
+  });
+
   it("keeps retained IDs across shift, extend and shrink", () => {
     const shifted = transformDateRange(
       source,

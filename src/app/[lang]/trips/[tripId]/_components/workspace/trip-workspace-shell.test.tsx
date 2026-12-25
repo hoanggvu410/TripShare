@@ -15,6 +15,9 @@ const trip = {
   name: "Đà Nẵng Coastal Week",
   destination: "Đà Nẵng & Hội An, Việt Nam",
   description: null,
+  startDate: "2026-06-10",
+  endDate: "2026-06-12",
+  currency: "VND",
   planMode: "EDIT" as const,
 };
 
