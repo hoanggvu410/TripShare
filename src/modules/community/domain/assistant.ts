@@ -5,6 +5,11 @@ export const ASSISTANT_MESSAGE_MAX_LENGTH = 1000;
 export const ASSISTANT_HISTORY_MAX_MESSAGES = 10;
 export const ASSISTANT_MAX_PLACES = 5;
 
+/** Saved conversations (plan 41 L24). */
+export const ASSISTANT_CONVERSATIONS_MAX = 30;
+export const ASSISTANT_STORED_MESSAGES_MAX = 60;
+export const ASSISTANT_TITLE_MAX_LENGTH = 80;
+
 export const assistantMessageSchema = z
   .object({
     role: z.enum(["user", "assistant"]),
@@ -17,6 +22,8 @@ export const assistantChatRequestSchema = z
   .object({
     /** The trip the user picked in the panel (C-D14); omitted for general questions. */
     tripId: z.string().min(1).max(64).optional(),
+    /** The saved conversation this question continues (plan 41 L24). */
+    conversationId: z.string().min(1).max(64).optional(),
     messages: z
       .array(assistantMessageSchema)
       .min(1)
@@ -51,6 +58,38 @@ export interface AssistantPlaceDto {
   alreadyInTrip?: boolean;
   /** Photon category, passed on to "Add to trip" (createPlaceSchema `category`, ≤ 80 chars). */
   category: string | null;
+}
+
+const assistantStoredPlaceSchema: z.ZodType<AssistantPlaceDto> = z.object({
+  name: z.string(),
+  address: z.string().nullable(),
+  latitude: z.number(),
+  longitude: z.number(),
+  mapUrl: z.string(),
+  alreadyInTrip: z.boolean().optional(),
+  category: z.string().nullable(),
+});
+
+/** Shape of `AssistantConversation.messages`. */
+export const assistantStoredMessagesSchema = z.array(
+  z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string(),
+    places: z.array(assistantStoredPlaceSchema),
+  }),
+);
+export type AssistantStoredMessage = z.output<typeof assistantStoredMessagesSchema>[number];
+
+export interface AssistantConversationSummaryDto {
+  id: string;
+  title: string;
+  updatedAt: string;
+}
+
+export interface AssistantConversationDto extends AssistantConversationSummaryDto {
+  /** The trip it was about; null for general questions and after the trip was deleted. */
+  tripId: string | null;
+  messages: AssistantStoredMessage[];
 }
 
 /** Trip data limits (C-D18). */
@@ -89,6 +128,8 @@ export interface AssistantTripContext {
 export type AssistantStreamEvent =
   | { type: "delta"; text: string }
   | { type: "places"; places: AssistantPlaceDto[] }
+  /** The turn is stored; the next question sends this id (plan 41 L24). */
+  | { type: "saved"; conversationId: string }
   | { type: "done" }
   | { type: "error"; code: string; message: string };
 

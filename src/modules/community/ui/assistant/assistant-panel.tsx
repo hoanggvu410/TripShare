@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { RotateCcw, SendHorizontal, Square, X } from "lucide-react";
+import { ArrowLeft, History, RotateCcw, SendHorizontal, Square, X } from "lucide-react";
 
 import {
   ASSISTANT_HISTORY_MAX_MESSAGES,
@@ -14,8 +14,10 @@ import {
 } from "@/modules/community/domain/assistant";
 import {
   AssistantApiError,
+  fetchConversation,
   streamAssistantReply,
 } from "@/modules/community/ui/assistant/assistant-api";
+import { AssistantHistory } from "@/modules/community/ui/assistant/assistant-history";
 import { AssistantPlaceCard } from "@/modules/community/ui/assistant/assistant-place-card";
 import {
   AssistantTripPicker,
@@ -124,6 +126,10 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
   const [trips, setTrips] = React.useState<AssistantPickerTrip[] | null>(null);
   const [tripsFailed, setTripsFailed] = React.useState(false);
   const [tripId, setTripId] = React.useState("");
+  const [view, setView] = React.useState<"chat" | "history">("chat");
+  const [openError, setOpenError] = React.useState<string | null>(null);
+  // The saved conversation the next question continues; null starts a new one (plan 41 L24).
+  const conversationRef = React.useRef<string | null>(null);
   const abortRef = React.useRef<AbortController | null>(null);
   const idRef = React.useRef(0);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -136,7 +142,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     inputRef.current?.focus();
   }, []);
 
-  // Closing the panel (or leaving the page) cancels a running request; nothing is kept (C-D4).
+  // Closing the panel (or leaving the page) cancels a running request.
   React.useEffect(() => () => abortRef.current?.abort(), []);
 
   // The user's trips, once per time the panel opens (plan 32 §4.5, F2).
@@ -190,6 +196,8 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
       update(id, (message) => ({ ...message, content: message.content + event.text }));
     } else if (event.type === "places") {
       update(id, (message) => ({ ...message, places: event.places }));
+    } else if (event.type === "saved") {
+      conversationRef.current = event.conversationId;
     } else if (event.type === "done") {
       update(id, (message) => ({ ...message, status: "done" }));
     } else {
@@ -212,9 +220,13 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     try {
       await streamAssistantReply(
         payloadFor(history),
-        (event) => apply(assistantId, event),
+        (event) => {
+          // A late event of a conversation the person already left must not touch the new one.
+          if (!controller.signal.aborted) apply(assistantId, event);
+        },
         controller.signal,
         tripId || null,
+        conversationRef.current,
       );
       update(assistantId, (message) =>
         message.status === "streaming" ? { ...message, status: "done" } : message,
@@ -259,6 +271,8 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
   function newChat() {
     abortRef.current?.abort();
     abortRef.current = null;
+    conversationRef.current = null;
+    setView("chat");
     setMessages([]);
     setDraft("");
     setBusy(false);
@@ -269,6 +283,32 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
     // A different trip is a different conversation (C-D16).
     newChat();
     setTripId(next);
+  }
+
+  /** Mở lại một cuộc trò chuyện đã lưu. */
+  async function openConversation(id: string) {
+    setOpenError(null);
+    try {
+      const saved = await fetchConversation(id);
+      newChat();
+      conversationRef.current = saved.id;
+      // The trip may be gone, or the person may have left it: then the chat goes on without it.
+      setTripId(trips?.some((trip) => trip.id === saved.tripId) ? (saved.tripId ?? "") : "");
+      stickRef.current = true;
+      setMessages(
+        saved.messages.map((message) => ({ ...message, id: nextId(), status: "done" as const })),
+      );
+      inputRef.current?.focus();
+    } catch {
+      setOpenError(t.history.openFailed);
+    }
+  }
+
+  /** Đang xem cuộc vừa bị xóa thì bắt đầu cuộc mới, nhưng vẫn ở danh sách. */
+  function onConversationDeleted(id?: string) {
+    if (id && id !== conversationRef.current) return;
+    newChat();
+    setView("history");
   }
 
   /** Theo dõi cuộn để biết có tự cuộn xuống không. */
@@ -301,6 +341,20 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
           <h2 className="min-w-0 flex-1 truncate text-base font-extrabold leading-tight">
             {t.title}
           </h2>
+          {/* Nút mở hoặc đóng lịch sử trò chuyện */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setOpenError(null);
+              setView((current) => (current === "chat" ? "history" : "chat"));
+            }}
+            aria-label={view === "chat" ? t.history.open : t.history.back}
+            title={view === "chat" ? t.history.open : t.history.back}
+          >
+            {view === "chat" ? <History aria-hidden="true" /> : <ArrowLeft aria-hidden="true" />}
+          </Button>
           {/* Nút Cuộc trò chuyện mới */}
           <Button
             type="button"
@@ -334,7 +388,16 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
         />
       </header>
 
+      {view === "history" ? (
+        <AssistantHistory
+          onOpen={(id) => void openConversation(id)}
+          onDeleted={onConversationDeleted}
+          openError={openError}
+        />
+      ) : null}
+
       <div
+        hidden={view === "history"}
         ref={listRef}
         onScroll={onScroll}
         role="log"
@@ -439,6 +502,7 @@ export function AssistantPanel({ signInHref, onClose }: AssistantPanelProps) {
           event.preventDefault();
           send(draft);
         }}
+        hidden={view === "history"}
         className="border-t border-border px-3 pb-3 pt-3"
       >
         <label htmlFor={inputId} className="sr-only">

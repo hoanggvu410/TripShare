@@ -13,6 +13,7 @@ import {
   type AssistantTripContext,
 } from "@/modules/community/domain/assistant";
 import type { AiChatMessage, AiProvider } from "@/modules/community/server/ai-client";
+import type { AssistantTurn } from "@/modules/community/server/assistant-history-service";
 import { assistantSystemPrompt } from "@/modules/community/server/assistant-prompt";
 import { GEOCODE_PACING } from "@/modules/community/server/plan-draft-service";
 import { geocodeCandidates, type GeocodeCandidate } from "@/modules/planning/server";
@@ -30,6 +31,8 @@ export interface AssistantDependencies {
   geocodeIntervalMs?: number;
   /** The picked trip, already loaded and access-checked by the route (WC-B2); null otherwise. */
   trip?: AssistantTripContext | null;
+  /** Stores a finished turn and returns the conversation id (plan 41 L24). */
+  save?: (turn: AssistantTurn) => Promise<string>;
 }
 
 /** Ghi log lượt chat, không chứa nội dung. */
@@ -167,6 +170,19 @@ export async function startAssistantReply(
       mentions = found.mentions;
       placesFound = found.places.length;
       if (found.places.length > 0) yield { type: "places", places: found.places };
+      if (dependencies.save && !signal?.aborted) {
+        try {
+          const conversationId = await dependencies.save({
+            question: input.messages.at(-1)?.content ?? "",
+            reply: full.trim(),
+            places: found.places,
+          });
+          yield { type: "saved", conversationId };
+        } catch {
+          // The person has their answer; only the history misses this turn.
+          logLine({ event: "assistant_save_failed" });
+        }
+      }
       yield { type: "done" };
     } finally {
       logLine({

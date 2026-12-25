@@ -1,4 +1,9 @@
-import type { AssistantMessage, AssistantStreamEvent } from "@/modules/community/domain/assistant";
+import type {
+  AssistantConversationDto,
+  AssistantConversationSummaryDto,
+  AssistantMessage,
+  AssistantStreamEvent,
+} from "@/modules/community/domain/assistant";
 
 export class AssistantApiError extends Error {
   constructor(
@@ -21,6 +26,8 @@ function isEvent(value: unknown): value is AssistantStreamEvent {
       return typeof event.text === "string";
     case "places":
       return Array.isArray(event.places);
+    case "saved":
+      return typeof event.conversationId === "string";
     case "done":
       return true;
     case "error":
@@ -66,12 +73,17 @@ export async function streamAssistantReply(
   onEvent: (event: AssistantStreamEvent) => void,
   signal: AbortSignal,
   tripId?: string | null,
+  conversationId?: string | null,
 ): Promise<void> {
   // Gọi API POST /api/v1/assistant/chat: hỏi trợ lý AI.
   const response = await fetch("/api/v1/assistant/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(tripId ? { tripId, messages } : { messages }),
+    body: JSON.stringify({
+      ...(tripId ? { tripId } : {}),
+      ...(conversationId ? { conversationId } : {}),
+      messages,
+    }),
     signal,
   });
 
@@ -100,4 +112,46 @@ export async function streamAssistantReply(
   }
   buffer += decoder.decode();
   for (const event of parseAssistantStream(`${buffer}\n`).events) onEvent(event);
+}
+
+const CONVERSATIONS_PATH = "/api/v1/assistant/conversations";
+
+/** Gọi API lịch sử trò chuyện và báo lỗi khi server từ chối. */
+async function historyRequest(path: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(path, init);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as ErrorBody | null;
+    throw new AssistantApiError(
+      response.status,
+      body?.error?.code ?? "UNKNOWN",
+      body?.error?.message ?? "Request failed.",
+      null,
+    );
+  }
+  return response;
+}
+
+/** Gọi API GET /api/v1/assistant/conversations: danh sách cuộc trò chuyện đã lưu. */
+export async function fetchConversations(
+  signal?: AbortSignal,
+): Promise<AssistantConversationSummaryDto[]> {
+  const response = await historyRequest(CONVERSATIONS_PATH, { signal });
+  const body = (await response.json()) as { conversations: AssistantConversationSummaryDto[] };
+  return body.conversations;
+}
+
+/** Gọi API GET /api/v1/assistant/conversations/[id]: đọc một cuộc trò chuyện. */
+export async function fetchConversation(id: string): Promise<AssistantConversationDto> {
+  const response = await historyRequest(`${CONVERSATIONS_PATH}/${encodeURIComponent(id)}`);
+  return (await response.json()) as AssistantConversationDto;
+}
+
+/** Gọi API DELETE lịch sử trò chuyện: một cuộc, hoặc tất cả khi không có id. */
+export async function deleteConversations(id?: string): Promise<void> {
+  await historyRequest(
+    id ? `${CONVERSATIONS_PATH}/${encodeURIComponent(id)}` : CONVERSATIONS_PATH,
+    {
+      method: "DELETE",
+    },
+  );
 }

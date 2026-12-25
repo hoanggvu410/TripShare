@@ -61,76 +61,77 @@ enum NotificationType {
 }
 
 model User {
-  id                 String              @id @default(cuid())
-  name               String?             @db.VarChar(80)
-  email              String              @unique @db.VarChar(254)
-  passwordHash       String?             @db.Text
-  emailVerified      DateTime?           @db.Timestamptz(3)
-  image              String?             @db.Text
-  status             UserStatus          @default(ACTIVE)
+  id                     String                  @id @default(cuid())
+  name                   String?                 @db.VarChar(80)
+  email                  String                  @unique @db.VarChar(254)
+  passwordHash           String?                 @db.Text
+  emailVerified          DateTime?               @db.Timestamptz(3)
+  image                  String?                 @db.Text
+  status                 UserStatus              @default(ACTIVE)
   /// VietQR payee account (profile). Shown only to a trip member who currently owes this user.
-  bankBin            String?             @db.VarChar(6)
-  bankAccountNumber  String?             @db.VarChar(19)
-  bankAccountName    String?             @db.VarChar(50)
-  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
-  accounts           Account[]
-  authTokens         AuthToken[]
-  tripsCreated       Trip[]              @relation("TripCreator")
-  tripMemberships    TripMember[]
-  placesAdded        Place[]             @relation("PlaceAuthor")
-  comments           Comment[]
-  expensesPaid       Expense[]           @relation("ExpensePayer")
-  expensesCreated    Expense[]           @relation("ExpenseCreator")
-  expenseSplits      ExpenseSplit[]      @relation("ExpenseParticipant")
-  publicPlans        PublicPlan[]        @relation("PublicPlanAuthor")
-  sourceTrips        Trip[]              @relation("TripSourceAuthor")
-  paymentsSent       SettlementPayment[] @relation("SettlementPaymentFrom")
-  paymentsReceived   SettlementPayment[] @relation("SettlementPaymentTo")
-  paymentsCreated    SettlementPayment[] @relation("SettlementPaymentCreator")
-  publicPlanLikes    PublicPlanLike[]
-  publicPlanSaves    PublicPlanSave[]
-  contentReports     ContentReport[]
-  reportsResolved    ContentReport[]     @relation("ContentReportResolver")
-  publicPlansRemoved PublicPlan[]        @relation("PublicPlanRemover")
-  publicPlanComments PublicPlanComment[] @relation("PublicPlanCommentAuthor")
-  tripPhotos         TripPhoto[]         @relation("TripPhotoUploader")
-  tripMemberRemovals TripMemberRemoval[]
-  checklistCreated   TripChecklistItem[] @relation("TripChecklistCreator")
-  checklistAssigned  TripChecklistItem[] @relation("TripChecklistAssignee")
-  placeVotes         PlaceVote[]
-  pollsCreated       TripPoll[]          @relation("TripPollCreator")
-  bookingsCreated    TripBooking[]       @relation("TripBookingCreator")
-  tripActivities     TripActivity[]      @relation("TripActivityActor")
-  pollVotes          TripPollVote[]
-  notifications      Notification[]      @relation("NotificationRecipient")
-  pushSubscriptions  PushSubscription[]
-  notificationsSent  Notification[]      @relation("NotificationActor")
+  bankBin                String?                 @db.VarChar(6)
+  bankAccountNumber      String?                 @db.VarChar(19)
+  bankAccountName        String?                 @db.VarChar(50)
+  createdAt              DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime                @updatedAt @db.Timestamptz(3)
+  accounts               Account[]
+  authTokens             AuthToken[]
+  tripsCreated           Trip[]                  @relation("TripCreator")
+  tripMemberships        TripMember[]
+  placesAdded            Place[]                 @relation("PlaceAuthor")
+  comments               Comment[]
+  expensesPaid           Expense[]               @relation("ExpensePayer")
+  expensesCreated        Expense[]               @relation("ExpenseCreator")
+  expenseSplits          ExpenseSplit[]          @relation("ExpenseParticipant")
+  publicPlans            PublicPlan[]            @relation("PublicPlanAuthor")
+  sourceTrips            Trip[]                  @relation("TripSourceAuthor")
+  paymentsSent           SettlementPayment[]     @relation("SettlementPaymentFrom")
+  paymentsReceived       SettlementPayment[]     @relation("SettlementPaymentTo")
+  paymentsCreated        SettlementPayment[]     @relation("SettlementPaymentCreator")
+  publicPlanLikes        PublicPlanLike[]
+  publicPlanSaves        PublicPlanSave[]
+  contentReports         ContentReport[]
+  reportsResolved        ContentReport[]         @relation("ContentReportResolver")
+  publicPlansRemoved     PublicPlan[]            @relation("PublicPlanRemover")
+  publicPlanComments     PublicPlanComment[]     @relation("PublicPlanCommentAuthor")
+  tripPhotos             TripPhoto[]             @relation("TripPhotoUploader")
+  tripMemberRemovals     TripMemberRemoval[]
+  checklistCreated       TripChecklistItem[]     @relation("TripChecklistCreator")
+  checklistAssigned      TripChecklistItem[]     @relation("TripChecklistAssignee")
+  placeVotes             PlaceVote[]
+  pollsCreated           TripPoll[]              @relation("TripPollCreator")
+  bookingsCreated        TripBooking[]           @relation("TripBookingCreator")
+  tripActivities         TripActivity[]          @relation("TripActivityActor")
+  pollVotes              TripPollVote[]
+  notifications          Notification[]          @relation("NotificationRecipient")
+  pushSubscriptions      PushSubscription[]
+  assistantConversations AssistantConversation[]
+  notificationsSent      Notification[]          @relation("NotificationActor")
 
   @@index([status])
 }
 
 model Trip {
-  id                       String              @id @default(cuid())
-  name                     String              @db.Text
-  description              String?             @db.Text
-  destination              String              @db.Text
-  startDate                DateTime            @db.Date
-  endDate                  DateTime            @db.Date
-  currency                 String              @default("VND") @db.VarChar(3)
-  planMode                 PlanMode            @default(EDIT)
+  id                       String                  @id @default(cuid())
+  name                     String                  @db.Text
+  description              String?                 @db.Text
+  destination              String                  @db.Text
+  startDate                DateTime                @db.Date
+  endDate                  DateTime                @db.Date
+  currency                 String                  @default("VND") @db.VarChar(3)
+  planMode                 PlanMode                @default(EDIT)
   createdBy                String
   sourcePublicPlanId       String?
   sourceAuthorId           String?
-  sourceAuthorNameSnapshot String?             @db.Text
-  coverKey                 String?             @db.VarChar(64)
-  budgetAmount             Decimal?            @db.Decimal(20, 4)
-  createdAt                DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt                DateTime            @updatedAt @db.Timestamptz(3)
-  creator                  User                @relation("TripCreator", fields: [createdBy], references: [id], onDelete: Restrict)
-  sourcePublicPlan         PublicPlan?         @relation("TripSourcePublicPlan", fields: [sourcePublicPlanId], references: [id], onDelete: Restrict)
-  sourceAuthor             User?               @relation("TripSourceAuthor", fields: [sourceAuthorId], references: [id], onDelete: Restrict)
-  publication              PublicPlan?         @relation("PublicPlanSourceTrip")
+  sourceAuthorNameSnapshot String?                 @db.Text
+  coverKey                 String?                 @db.VarChar(64)
+  budgetAmount             Decimal?                @db.Decimal(20, 4)
+  createdAt                DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime                @updatedAt @db.Timestamptz(3)
+  creator                  User                    @relation("TripCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  sourcePublicPlan         PublicPlan?             @relation("TripSourcePublicPlan", fields: [sourcePublicPlanId], references: [id], onDelete: Restrict)
+  sourceAuthor             User?                   @relation("TripSourceAuthor", fields: [sourceAuthorId], references: [id], onDelete: Restrict)
+  publication              PublicPlan?             @relation("PublicPlanSourceTrip")
   members                  TripMember[]
   yjsDocument              YjsDocument?
   places                   Place[]
@@ -143,6 +144,7 @@ model Trip {
   polls                    TripPoll[]
   bookings                 TripBooking[]
   activities               TripActivity[]
+  assistantConversations   AssistantConversation[]
   notifications            Notification[]
 
   @@index([createdBy])
@@ -649,6 +651,21 @@ model ContentReport {
 
 /// Plan 41 L16: a browser that asked for web push notifications. The endpoint moves to whoever
 /// signs in on that browser; "locale" is the language of the push text on that device.
+model AssistantConversation {
+  id        String   @id @default(cuid())
+  userId    String
+  tripId    String?
+  title     String   @db.VarChar(80)
+  messages  Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip      Trip?    @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt])
+  @@index([tripId])
+}
+
 model PushSubscription {
   id            String    @id @default(cuid())
   userId        String

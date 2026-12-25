@@ -6,6 +6,7 @@ import { errorResponse, parseJsonBody } from "@/shared/http/route";
 import {
   getAiProvider,
   loadAssistantTripContext,
+  saveAssistantTurn,
   startAssistantReply,
   toNdjsonStream,
 } from "@/modules/community/server";
@@ -53,7 +54,20 @@ export async function POST(request: Request) {
     await enforceRateLimits([{ rule: RATE_LIMITS.assistantGlobalDay, subject: "global" }]);
     let events;
     try {
-      events = await startAssistantReply(input, { provider, trip }, request.signal);
+      events = await startAssistantReply(
+        input,
+        {
+          provider,
+          trip,
+          save: (turn) =>
+            saveAssistantTurn(
+              user.id,
+              { conversationId: input.conversationId, tripId: trip?.tripId ?? null },
+              turn,
+            ),
+        },
+        request.signal,
+      );
     } catch (error) {
       throw assistantUnavailable(error);
     }
