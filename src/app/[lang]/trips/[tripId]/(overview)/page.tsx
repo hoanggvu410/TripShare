@@ -113,7 +113,7 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
               tripName={trip.name}
               destination={trip.destination}
               initialPhotos={photos}
-              canManage={trip.currentUserRole === "OWNER"}
+              isOwner={trip.currentUserRole === "OWNER"}
               uploadsEnabled={isPhotoStorageEnabled()}
             />
           }

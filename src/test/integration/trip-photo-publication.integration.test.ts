@@ -375,3 +375,33 @@ describe("static public plan page refresh (plan 36 G-D6)", () => {
     expect(revalidatePublicPlanPage).not.toHaveBeenCalled();
   });
 });
+
+describe("sharing each photo (plan 41 L21)", () => {
+  it("publishes only shareable photos, without gaps, and the first of them is the cover", async () => {
+    const { owner, trip: t, photos } = await fixture();
+    await updateTripPhoto(owner.id, t.id, photos[0]!.id, { shareable: false });
+
+    const { publication } = await publish(owner.id, t.id);
+
+    expect(publication.publishedPhotoIds).toEqual([photos[1]!.id, photos[2]!.id]);
+    const detail = await getPublicPlan(publication.id);
+    expect(urls(detail.photos)).toEqual([url("b"), url("c")]);
+    expect((await listPublicPlans(listQuery)).items[0]?.coverPhoto?.url).toBe(url("b"));
+  });
+
+  it("takes a photo off Explore at once, and puts it back only at the next publish", async () => {
+    const { owner, trip: t, photos } = await fixture();
+    const { publication } = await publish(owner.id, t.id);
+    revalidatePublicPlanPage.mockReset();
+
+    await updateTripPhoto(owner.id, t.id, photos[0]!.id, { shareable: false });
+    expect(urls((await getPublicPlan(publication.id)).photos)).toEqual([url("b"), url("c")]);
+    expect(revalidatePublicPlanPage).toHaveBeenCalledWith(publication.id);
+
+    await updateTripPhoto(owner.id, t.id, photos[0]!.id, { shareable: true });
+    expect(urls((await getPublicPlan(publication.id)).photos)).toEqual([url("b"), url("c")]);
+
+    await publish(owner.id, t.id);
+    expect(urls((await getPublicPlan(publication.id)).photos)).toEqual(["a", "b", "c"].map(url));
+  });
+});

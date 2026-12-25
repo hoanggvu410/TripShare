@@ -25,6 +25,10 @@ function photo(index: number, overrides: Partial<TripPhotoDto> = {}): TripPhotoD
     caption: null,
     position: index,
     createdAt: "2026-11-05T00:00:00.000Z",
+    mine: true,
+    addedBy: "Lan",
+    shareable: true,
+    blocked: false,
     ...overrides,
   };
 }
@@ -41,10 +45,12 @@ let latest: TripPhotoDto[];
 
 function Harness({
   initial = [],
+  isOwner = true,
   uploadsEnabled = true,
   pickOnOpen = false,
 }: {
   initial?: TripPhotoDto[];
+  isOwner?: boolean;
   uploadsEnabled?: boolean;
   pickOnOpen?: boolean;
 }) {
@@ -61,6 +67,7 @@ function Harness({
       onOpenChange={() => undefined}
       photos={photos}
       setPhotos={setPhotos}
+      isOwner={isOwner}
       uploadsEnabled={uploadsEnabled}
       pickOnOpen={pickOnOpen}
     />
@@ -319,5 +326,66 @@ describe("TripPhotosDialog", () => {
     render(<Harness />);
 
     expect(within(dialog()).getByText("No photos yet.")).toBeVisible();
+  });
+});
+
+describe("TripPhotosDialog sharing and member photos (plan 41 L21)", () => {
+  const share = (number: number) =>
+    within(dialog()).getByRole("checkbox", { name: `Share photo ${number} on Explore` });
+
+  it("turns sharing of a photo off and on", async () => {
+    const user = userEvent.setup();
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(photo(0, { shareable: false })))
+      .mockResolvedValueOnce(errorResponse(500, "INTERNAL"));
+    render(<Harness initial={[photo(0)]} />);
+
+    expect(share(1)).toBeChecked();
+    await user.click(share(1));
+    await waitFor(() => expect(share(1)).not.toBeChecked());
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect([url, init?.method, init?.body]).toEqual([
+      "/api/v1/trips/trip%2F1/photos/p0",
+      "PATCH",
+      JSON.stringify({ shareable: false }),
+    ]);
+
+    await user.click(share(1));
+    expect(await within(dialog()).findByRole("alert")).toHaveTextContent(
+      "Could not change sharing for this photo. Try again.",
+    );
+    expect(share(1)).not.toBeChecked();
+  });
+
+  it("does not let the owner share a photo a member kept private, nor anyone a blocked one", () => {
+    render(
+      <Harness
+        initial={[
+          photo(0, { mine: false, addedBy: "Minh", shareable: false }),
+          photo(1, { mine: false, addedBy: "Minh" }),
+          photo(2, { shareable: false, blocked: true }),
+        ]}
+      />,
+    );
+    expect(share(1)).toBeDisabled();
+    expect(within(dialog()).getByText("Only Minh can share this photo.")).toBeVisible();
+    expect(share(2)).toBeEnabled();
+    expect(share(3)).toBeDisabled();
+    expect(within(dialog()).getByText("Removed from Explore by a moderator.")).toBeVisible();
+    expect(within(dialog()).getAllByText("Added by Minh")).toHaveLength(2);
+  });
+
+  it("gives a member the controls of their own photos only, and never the order", () => {
+    render(
+      <Harness isOwner={false} initial={[photo(0, { mine: false, addedBy: null }), photo(1)]} />,
+    );
+    const [theirs, mine] = within(dialog()).getAllByRole("listitem", { name: /^Photo \d$/ });
+    expect(within(theirs!).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(theirs!).queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(within(theirs!).getByText("Added by another member")).toBeVisible();
+    expect(within(mine!).getByRole("button", { name: "Delete photo 2" })).toBeVisible();
+    expect(within(mine!).getByRole("button", { name: "Edit caption of photo 2" })).toBeVisible();
+    expect(within(mine!).queryByRole("button", { name: /first/ })).not.toBeInTheDocument();
+    expect(within(dialog()).getByText(/Your photos stay inside the group unless/)).toBeVisible();
   });
 });

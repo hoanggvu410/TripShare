@@ -72,7 +72,7 @@ function useActiveSection(): [SectionId, (id: SectionId) => void] {
  * All sections stay visible; the side list only scrolls to them.
  */
 /**
- * The ids of the Trip's photos, for the "photos changed" hint in the share section. A failed
+ * The ids of the photos the next share makes public (plan 41 L21), for the "photos changed" hint in the share section. A failed
  * request just leaves them unknown, which hides the photo lines.
  */
 /** Hook lấy danh sách id ảnh của chuyến đi. */
@@ -82,7 +82,7 @@ function useTripPhotoIds(tripId: string): string[] | undefined {
     let cancelled = false;
     fetchPhotos(tripId)
       .then((photos) => {
-        if (!cancelled) setIds(photos.map((photo) => photo.id));
+        if (!cancelled) setIds(photos.filter((photo) => photo.shareable).map((photo) => photo.id));
       })
       .catch(() => undefined);
     return () => {

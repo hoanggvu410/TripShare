@@ -150,7 +150,11 @@ export function PublicPlanDetail({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <ViewerEngagementStats engagement={plan.engagement} />
             {/* Nút báo cáo plan */}
-            <ViewerReportPlan publicPlanId={plan.id} isAuthenticated={isAuthenticated} />
+            <ViewerReportPlan
+              publicPlanId={plan.id}
+              photos={plan.photos}
+              isAuthenticated={isAuthenticated}
+            />
           </div>
           <div className="mt-7 border-t border-border pt-5">
             <PublishedBy plan={plan} locale={locale} />

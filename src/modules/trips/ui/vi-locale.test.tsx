@@ -291,10 +291,15 @@ describe("trips module UI in Vietnamese", () => {
       caption: index === 0 ? "Hồ Xuân Hương" : null,
       position: index,
       createdAt: "2026-11-05T00:00:00.000Z",
+      mine: index === 0,
+      addedBy: "Lan",
+      shareable: index === 0,
+      blocked: false,
     });
     const user = userEvent.setup();
     renderVi(
       <TripPhotosDialog
+        isOwner
         tripId="trip-1"
         open
         onOpenChange={() => undefined}

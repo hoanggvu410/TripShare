@@ -1,5 +1,5 @@
-// Plan 41 L14b: admins review reports of public plans and comments. Reports are grouped by target;
-// closing a group either dismisses it or removes the content (unpublish the plan, hide the comment).
+// Plan 41 L14b, L21: admins review reports of public plans, their photos and comments. Reports are grouped by target;
+// closing a group dismisses it or removes the content (unpublish the plan, block the photo, hide the comment).
 // L14c: a removed plan stays blocked from publishing until an admin reinstates it.
 import "server-only";
 
@@ -15,6 +15,7 @@ import {
 import { REPORT_REASONS, type ReportReason } from "@/modules/community/domain/report";
 import { notificationSnippet } from "@/modules/identity/domain/notification";
 import { notify, requireAdmin } from "@/modules/identity/server";
+import { blockPublicPhoto } from "@/modules/trips/server";
 import { revalidatePublicPlanPage } from "@/shared/cache/public-plan-page";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/http/errors";
@@ -25,6 +26,7 @@ const QUEUE_REPORT_LIMIT = 500;
 const reportSelect = {
   publicPlanId: true,
   commentId: true,
+  photoId: true,
   targetKey: true,
   reason: true,
   note: true,
@@ -45,6 +47,7 @@ function isReason(value: string): value is ReportReason {
 function groupReports(
   rows: ReportRow[],
   comments: Map<string, { content: string; authorName: string; deleted: boolean }>,
+  photos: Map<string, { url: string; hidden: boolean }>,
 ): ReportQueueItemDto[] {
   const groups = new Map<string, ReportRow[]>();
   for (const row of rows) {
@@ -61,6 +64,7 @@ function groupReports(
       if (isReason(row.reason)) reasons[row.reason] = (reasons[row.reason] ?? 0) + 1;
     const resolved = newestFirst.find((row) => row.resolvedAt && row.resolution);
     const comment = last.commentId ? comments.get(last.commentId) : undefined;
+    const photo = last.photoId ? photos.get(last.photoId) : undefined;
     items.push({
       publicPlanId: last.publicPlanId,
       planTitle: last.publicPlan.title,
@@ -74,6 +78,9 @@ function groupReports(
             authorName: comment?.authorName ?? "",
             deleted: comment?.deleted ?? true,
           }
+        : null,
+      photo: last.photoId
+        ? { id: last.photoId, url: photo?.url ?? null, hidden: photo?.hidden ?? true }
         : null,
       reportCount: group.length,
       reasons,
@@ -124,7 +131,20 @@ export async function listReportQueue(
       },
     ]),
   );
-  const items = groupReports(rows, comments);
+  const photoIds = [...new Set(rows.flatMap((row) => (row.photoId ? [row.photoId] : [])))];
+  const photoRows = photoIds.length
+    ? await prisma.tripPhoto.findMany({
+        where: { id: { in: photoIds } },
+        select: { id: true, url: true, publishedPosition: true },
+      })
+    : [];
+  const photos = new Map(
+    photoRows.map((photo) => [
+      photo.id,
+      { url: photo.url, hidden: photo.publishedPosition === null },
+    ]),
+  );
+  const items = groupReports(rows, comments, photos);
   items.sort((a, b) =>
     status === "open"
       ? b.reportCount - a.reportCount || b.lastReportedAt.localeCompare(a.lastReportedAt)
@@ -135,14 +155,17 @@ export async function listReportQueue(
 
 /**
  * Đóng các báo cáo đang mở của một nội dung. REMOVE gỡ plan (và đóng mọi báo cáo của plan đó,
- * kể cả về bình luận) hoặc ẩn bình luận; DISMISS giữ nguyên nội dung.
+ * kể cả về ảnh và bình luận), chặn công khai ảnh hoặc ẩn bình luận; DISMISS giữ nguyên nội dung.
  */
 export async function resolveReports(adminId: string, input: ResolveReportsInput): Promise<void> {
   await requireAdmin(adminId);
   const remove = input.action === "REMOVE";
   const resolution: ReportResolution = remove ? "REMOVED" : "DISMISSED";
   const changedPage = await prisma.$transaction(async (transaction) => {
-    const target = { publicPlanId: input.publicPlanId, targetKey: input.commentId ?? "PLAN" };
+    const target = {
+      publicPlanId: input.publicPlanId,
+      targetKey: input.commentId ?? input.photoId ?? "PLAN",
+    };
     const open = await transaction.contentReport.count({ where: { ...target, resolvedAt: null } });
     if (!open) {
       throw new AppError({
@@ -158,6 +181,14 @@ export async function resolveReports(adminId: string, input: ResolveReportsInput
         data: { deletedAt: new Date() },
       });
       changed = hidden.count > 0;
+    } else if (remove && input.photoId) {
+      const plan = await transaction.publicPlan.findUnique({
+        where: { id: input.publicPlanId },
+        select: { sourceTripId: true },
+      });
+      if (plan?.sourceTripId) {
+        changed = await blockPublicPhoto(transaction, plan.sourceTripId, input.photoId);
+      }
     } else if (remove) {
       // L14c: also when the author had already unpublished it, so it cannot simply come back.
       const [plan] = await transaction.publicPlan.updateManyAndReturn({
@@ -179,7 +210,7 @@ export async function resolveReports(adminId: string, input: ResolveReportsInput
     }
     await transaction.contentReport.updateMany({
       where:
-        remove && !input.commentId
+        remove && !input.commentId && !input.photoId
           ? { publicPlanId: input.publicPlanId, resolvedAt: null }
           : { ...target, resolvedAt: null },
       data: { resolvedAt: new Date(), resolvedBy: adminId, resolution },

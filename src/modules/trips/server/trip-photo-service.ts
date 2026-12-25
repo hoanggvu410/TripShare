@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, TripRole } from "@/generated/prisma/client";
 import {
   PHOTO_ERRORS,
   TRIP_PHOTO_CONTENT_TYPES,
@@ -28,7 +28,8 @@ import {
   type PhotoStorage,
 } from "@/shared/storage/photo-storage";
 
-// Wave D (plan 33 §4.3). Writes are OWNER-only (D-D1); any member may read.
+// Wave D (plan 33 §4.3), plan 41 L21. Any member reads and adds photos and manages their own; the
+// OWNER manages every photo and the order. Only the person who added a photo may turn sharing on.
 
 export interface TripPhotoDependencies {
   /** Defaults to getPhotoStorage(); tests pass a memory store. */
@@ -43,12 +44,16 @@ const photoSelect = {
   caption: true,
   position: true,
   createdAt: true,
+  uploadedBy: true,
+  shareable: true,
+  publicBlockedAt: true,
+  uploader: { select: { name: true } },
 } satisfies Prisma.TripPhotoSelect;
 
 type PhotoRow = Prisma.TripPhotoGetPayload<{ select: typeof photoSelect }>;
 
-/** Đổi dòng ảnh thành dữ liệu trả về. */
-function toDto(row: PhotoRow): TripPhotoDto {
+/** Đổi dòng ảnh thành dữ liệu trả về cho một người xem. */
+function toDto(row: PhotoRow, viewerId: string): TripPhotoDto {
   return {
     id: row.id,
     url: row.url,
@@ -57,6 +62,10 @@ function toDto(row: PhotoRow): TripPhotoDto {
     caption: row.caption,
     position: row.position,
     createdAt: row.createdAt.toISOString(),
+    mine: row.uploadedBy === viewerId,
+    addedBy: row.uploader.name,
+    shareable: row.shareable,
+    blocked: row.publicBlockedAt !== null,
   };
 }
 
@@ -95,7 +104,7 @@ export async function listTripPhotos(userId: string, tripId: string): Promise<Tr
       orderBy: [{ position: "asc" }, { id: "asc" }],
       select: photoSelect,
     });
-    return rows.map(toDto);
+    return rows.map((row) => toDto(row, userId));
   });
 }
 
@@ -142,7 +151,7 @@ export async function uploadTripPhoto(
   dependencies: TripPhotoDependencies = {},
 ): Promise<TripPhotoDto> {
   const startedAt = Date.now();
-  await prisma.$transaction((transaction) => requireMembership(transaction, userId, tripId, true));
+  await prisma.$transaction((transaction) => requireMembership(transaction, userId, tripId));
   const storage = resolveStorage(dependencies);
   if (!storage) throw photoError("PHOTO_STORAGE_UNAVAILABLE");
   const contentType = validateUpload(input);
@@ -174,7 +183,7 @@ export async function uploadTripPhoto(
 
   try {
     const row = await prisma.$transaction(async (transaction) => {
-      await requireMembership(transaction, userId, tripId, true);
+      const { role } = await requireMembership(transaction, userId, tripId);
       await lockTrip(transaction, tripId);
       const count = await transaction.tripPhoto.count({ where: { tripId } });
       if (count >= TRIP_PHOTO_MAX_COUNT) throw photoError("PHOTO_LIMIT_REACHED");
@@ -190,6 +199,8 @@ export async function uploadTripPhoto(
           width: input.width,
           height: input.height,
           position: count,
+          // The owner shares by publishing; a member's photo stays private until they say so.
+          shareable: role === TripRole.OWNER,
         },
         select: photoSelect,
       });
@@ -201,7 +212,7 @@ export async function uploadTripPhoto(
       contentType,
       durationMs: Date.now() - startedAt,
     });
-    return toDto(row);
+    return toDto(row, userId);
   } catch (error) {
     // The row was not written (limit reached by a parallel upload, lost access, DB error): do not
     // keep the file.
@@ -223,6 +234,57 @@ async function publishedPlanId(
   return plan?.id ?? null;
 }
 
+/** Người sửa phải là chủ chuyến đi hoặc người đã thêm ảnh. */
+function assertPhotoEditor(role: TripRole, userId: string, uploadedBy: string): void {
+  if (role === TripRole.OWNER || uploadedBy === userId) return;
+  throw new AppError({
+    code: "FORBIDDEN",
+    message: "You can only change photos you added.",
+    status: 403,
+  });
+}
+
+/** Rút ảnh khỏi plan công khai và dồn lại thứ tự; gọi khi đã khóa chuyến đi. */
+async function withdrawPublishedPhoto(
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+  photo: { id: string; publishedPosition: number | null },
+): Promise<void> {
+  if (photo.publishedPosition === null) return;
+  await transaction.tripPhoto.update({
+    where: { id: photo.id },
+    data: { publishedPosition: null },
+  });
+  await transaction.tripPhoto.updateMany({
+    where: { tripId, publishedPosition: { gt: photo.publishedPosition } },
+    data: { publishedPosition: { decrement: 1 } },
+  });
+}
+
+/**
+ * Plan 41 L21, for the admin report queue: takes the photo off Explore for good. It stays in the
+ * trip. False when the photo is gone or was already blocked.
+ */
+/** Chặn vĩnh viễn việc công khai một ảnh (quản trị viên). */
+export async function blockPublicPhoto(
+  transaction: Prisma.TransactionClient,
+  tripId: string,
+  photoId: string,
+): Promise<boolean> {
+  await lockTrip(transaction, tripId);
+  const photo = await transaction.tripPhoto.findFirst({
+    where: { id: photoId, tripId, publicBlockedAt: null },
+    select: { id: true, publishedPosition: true },
+  });
+  if (!photo) return false;
+  await withdrawPublishedPhoto(transaction, tripId, photo);
+  await transaction.tripPhoto.update({
+    where: { id: photo.id },
+    data: { shareable: false, publicBlockedAt: new Date() },
+  });
+  return true;
+}
+
 /** Sửa chú thích hoặc trạng thái công khai của ảnh. */
 export async function updateTripPhoto(
   userId: string,
@@ -231,24 +293,38 @@ export async function updateTripPhoto(
   input: UpdateTripPhotoInput,
 ): Promise<TripPhotoDto> {
   const { photo, publicPlanId } = await prisma.$transaction(async (transaction) => {
-    await requireMembership(transaction, userId, tripId, true);
+    const { role } = await requireMembership(transaction, userId, tripId);
+    await lockTrip(transaction, tripId);
     const existing = await transaction.tripPhoto.findFirst({
       where: { id: photoId, tripId },
-      select: { id: true, publishedPosition: true },
+      select: { id: true, publishedPosition: true, uploadedBy: true, publicBlockedAt: true },
     });
     if (!existing) throw photoError("PHOTO_NOT_FOUND");
+    assertPhotoEditor(role, userId, existing.uploadedBy);
+    if (input.shareable === true) {
+      if (existing.publicBlockedAt !== null) throw photoError("PHOTO_BLOCKED");
+      if (existing.uploadedBy !== userId) {
+        throw new AppError({
+          code: "FORBIDDEN",
+          message: "Only the person who added this photo can share it.",
+          status: 403,
+        });
+      }
+    }
+    // Off: gone from Explore at once. On: public at the next publish, like a new photo (D-D6).
+    if (input.shareable === false) await withdrawPublishedPhoto(transaction, tripId, existing);
     const row = await transaction.tripPhoto.update({
       where: { id: photoId },
-      data: { caption: input.caption },
+      data: { caption: input.caption, shareable: input.shareable },
       select: photoSelect,
     });
     return {
-      photo: toDto(row),
+      photo: toDto(row, userId),
       publicPlanId:
         existing.publishedPosition === null ? null : await publishedPlanId(transaction, tripId),
     };
   });
-  // A public photo's caption shows on the plan's static page.
+  // A public photo (its caption, or that it is gone) shows on the plan's static page.
   if (publicPlanId) revalidatePublicPlanPage(publicPlanId);
   return photo;
 }
@@ -279,7 +355,7 @@ export async function reorderTripPhotos(
       orderBy: [{ position: "asc" }, { id: "asc" }],
       select: photoSelect,
     });
-    return rows.map(toDto);
+    return rows.map((row) => toDto(row, userId));
   });
 }
 
@@ -310,13 +386,20 @@ export async function deleteTripPhoto(
   dependencies: TripPhotoDependencies = {},
 ): Promise<void> {
   const { storageKey, publicPlanId } = await prisma.$transaction(async (transaction) => {
-    await requireMembership(transaction, userId, tripId, true);
+    const { role } = await requireMembership(transaction, userId, tripId);
     await lockTrip(transaction, tripId);
     const photo = await transaction.tripPhoto.findFirst({
       where: { id: photoId, tripId },
-      select: { id: true, storageKey: true, position: true, publishedPosition: true },
+      select: {
+        id: true,
+        storageKey: true,
+        position: true,
+        publishedPosition: true,
+        uploadedBy: true,
+      },
     });
     if (!photo) throw photoError("PHOTO_NOT_FOUND");
+    assertPhotoEditor(role, userId, photo.uploadedBy);
     await transaction.tripPhoto.delete({ where: { id: photo.id } });
     await transaction.tripPhoto.updateMany({
       where: { tripId, position: { gt: photo.position } },

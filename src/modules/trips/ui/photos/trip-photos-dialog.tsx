@@ -14,6 +14,7 @@ import {
   describePhotoError,
   reorderPhotos,
   updatePhotoCaption,
+  updatePhotoSharing,
   uploadPhoto,
   PhotosApiError,
 } from "@/modules/trips/ui/photos/photos-api";
@@ -37,6 +38,8 @@ export interface TripPhotosDialogProps {
   onOpenChange: (open: boolean) => void;
   photos: TripPhotoDto[];
   setPhotos: React.Dispatch<React.SetStateAction<TripPhotoDto[]>>;
+  /** OWNER: manages every photo and the order. Members manage the photos they added. */
+  isOwner: boolean;
   /** A photo store is configured: without it only reordering and deleting are offered. */
   uploadsEnabled: boolean;
   /** Open the file picker as soon as the dialog opens (the empty panel's "Add photos"). */
@@ -54,7 +57,10 @@ interface UploadRow {
 const renumber = (photos: TripPhotoDto[]) =>
   photos.map((photo, position) => ({ ...photo, position }));
 
-/** The owner's photo manager (plan 33 §4.5): add, make first, edit the caption, delete. */
+/**
+ * The trip's photo manager (plan 33 §4.5, plan 41 L21): add, share on Explore or not, caption,
+ * delete; the owner also chooses the first photo.
+ */
 /** Hộp thoại quản lý ảnh chuyến đi. */
 export function TripPhotosDialog({
   tripId,
@@ -62,6 +68,7 @@ export function TripPhotosDialog({
   onOpenChange,
   photos,
   setPhotos,
+  isOwner,
   uploadsEnabled,
   pickOnOpen = false,
 }: TripPhotosDialogProps) {
@@ -177,6 +184,21 @@ export function TripPhotosDialog({
     }
   }
 
+  /** Bật hoặc tắt chia sẻ một ảnh lên Khám phá. */
+  async function toggleSharing(photo: TripPhotoDto) {
+    if (busy) return;
+    setWorkingId(photo.id);
+    setError(null);
+    try {
+      const saved = await updatePhotoSharing(tripId, photo.id, !photo.shareable);
+      setPhotos((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+    } catch (cause) {
+      setError(describePhotoError(cause, t.shareFailed, locale));
+    } finally {
+      setWorkingId(null);
+    }
+  }
+
   /** Xóa một ảnh. */
   async function remove(photo: TripPhotoDto) {
     if (busy) return;
@@ -238,7 +260,7 @@ export function TripPhotosDialog({
             />
           </div>
           <p className="text-[0.8125rem] leading-5 text-muted-foreground">
-            {uploadsEnabled ? t.uploadsNote : t.uploadsOff}
+            {!uploadsEnabled ? t.uploadsOff : isOwner ? t.uploadsNote : t.memberNote}
           </p>
         </div>
 
@@ -280,6 +302,15 @@ export function TripPhotosDialog({
               const editing = editingId === photo.id;
               const confirming = confirmingId === photo.id;
               const working = workingId === photo.id;
+              const canEdit = isOwner || photo.mine;
+              const adder = photo.addedBy ?? t.someone;
+              // Turning it off is always allowed; only the person who added it turns it on.
+              const canShare = !photo.blocked && (photo.mine || photo.shareable);
+              const shareNote = photo.blocked
+                ? t.blocked
+                : !canShare
+                  ? t.onlyUploader(adder)
+                  : null;
               return (
                 <li
                   key={photo.id}
@@ -341,6 +372,29 @@ export function TripPhotosDialog({
                     </p>
                   )}
 
+                  {photo.mine ? null : (
+                    <p className="truncate text-xs text-muted-foreground">{t.addedBy(adder)}</p>
+                  )}
+                  {canEdit ? (
+                    <div className="grid gap-0.5">
+                      <label className="flex min-h-8 items-center gap-2 text-[0.8125rem] font-semibold">
+                        {/* Ô bật chia sẻ ảnh lên Khám phá */}
+                        <input
+                          type="checkbox"
+                          checked={photo.shareable}
+                          disabled={busy || !canShare}
+                          aria-label={t.shareLabel(number)}
+                          onChange={() => void toggleSharing(photo)}
+                          className="size-4 shrink-0 accent-primary"
+                        />
+                        {t.share}
+                      </label>
+                      {shareNote ? (
+                        <p className="text-xs leading-5 text-muted-foreground">{shareNote}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
                   {confirming ? (
                     <div role="group" aria-label={t.confirmLabel(number)} className="grid gap-1.5">
                       <p className="text-xs leading-5">{t.confirmText}</p>
@@ -366,9 +420,9 @@ export function TripPhotosDialog({
                         </Button>
                       </div>
                     </div>
-                  ) : !editing ? (
+                  ) : !editing && canEdit ? (
                     <div className="flex flex-wrap gap-1">
-                      {index > 0 ? (
+                      {index > 0 && isOwner ? (
                         /* Nút đưa ảnh lên đầu */
                         <Button
                           type="button"

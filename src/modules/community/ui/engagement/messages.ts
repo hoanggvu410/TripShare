@@ -18,6 +18,10 @@ export const engagementMessages = defineMessages(
       reportComment: "Report this comment",
       description:
         "Tell us what is wrong. Reports are private; the author is not told who sent them.",
+      about: "What are you reporting?",
+      wholePlan: "The whole plan",
+      photo: (number: number, caption: string | null) =>
+        caption ? `Photo ${number}: ${caption}` : `Photo ${number}`,
       reason: "Reason",
       reasons: {
         spam: "Spam or advertising",
@@ -81,6 +85,9 @@ export const engagementMessages = defineMessages(
       reportComment: "Báo cáo bình luận này",
       description:
         "Cho chúng tôi biết có gì không ổn. Báo cáo là riêng tư; tác giả không biết ai gửi.",
+      about: "Bạn muốn báo cáo gì?",
+      wholePlan: "Cả plan",
+      photo: (number, caption) => (caption ? `Ảnh ${number}: ${caption}` : `Ảnh ${number}`),
       reason: "Lý do",
       reasons: {
         spam: "Spam hoặc quảng cáo",

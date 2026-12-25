@@ -340,3 +340,97 @@ describe("admin report queue (plan 41 L14b)", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("reports about one photo (plan 41 L21)", () => {
+  /** Thêm hai ảnh đang công khai vào plan mẫu. */
+  async function withPhotos() {
+    const base = await fixture();
+    const tripId = base.plan.sourceTripId!;
+    const photos = [];
+    for (const position of [0, 1]) {
+      photos.push(
+        await prisma.tripPhoto.create({
+          data: {
+            tripId,
+            uploadedBy: base.author.id,
+            storageKey: `trips/p${position}.webp`,
+            url: `https://photos.test/p${position}.webp`,
+            contentType: "image/webp",
+            sizeBytes: 10,
+            width: 16,
+            height: 12,
+            position,
+            publishedPosition: position,
+          },
+        }),
+      );
+    }
+    return { ...base, photos };
+  }
+
+  it("groups them apart from the plan; removing takes only that photo off Explore for good", async () => {
+    const { readerA, readerB, admin, plan, photos } = await withPhotos();
+    const [bad, good] = photos;
+    await report(readerA.id, plan.id, { photoUrl: bad!.url, reason: "offensive" });
+    await report(readerB.id, plan.id, { photoUrl: bad!.url, reason: "offensive" });
+    await report(readerA.id, plan.id, { reason: "spam" });
+
+    const open = (await (await queue(admin.id)).json()) as ReportQueueDto;
+    expect(open.items).toHaveLength(2);
+    expect(open.items[0]).toMatchObject({
+      reportCount: 2,
+      comment: null,
+      photo: { id: bad!.id, url: bad!.url, hidden: false },
+    });
+    expect(open.items[1]).toMatchObject({ reportCount: 1, photo: null });
+
+    const response = await resolve(admin.id, {
+      publicPlanId: plan.id,
+      commentId: null,
+      photoId: bad!.id,
+      action: "REMOVE",
+    });
+    expect(response.status).toBe(204);
+
+    const rows = await prisma.tripPhoto.findMany({ orderBy: { position: "asc" } });
+    expect(rows.map((row) => [row.id, row.publishedPosition, row.shareable])).toEqual([
+      [bad!.id, null, false],
+      [good!.id, 0, true],
+    ]);
+    expect(rows[0]!.publicBlockedAt).toBeInstanceOf(Date);
+    // The plan stays public and its own report stays open.
+    expect((await prisma.publicPlan.findUniqueOrThrow({ where: { id: plan.id } })).status).toBe(
+      PublicPlanStatus.PUBLISHED,
+    );
+    const left = (await (await queue(admin.id)).json()) as ReportQueueDto;
+    expect(left.items.map((item) => item.photo)).toEqual([null]);
+    const done = (await (await queue(admin.id, "resolved")).json()) as ReportQueueDto;
+    expect(done.items[0]).toMatchObject({ photo: { id: bad!.id, hidden: true } });
+  });
+
+  it("refuses a private photo, the author's own report, and a comment with a photo", async () => {
+    const { readerA, author, plan, photos, comment } = await withPhotos();
+    await prisma.tripPhoto.update({
+      where: { id: photos[1]!.id },
+      data: { publishedPosition: null },
+    });
+    /** Gửi báo cáo và trả về trạng thái. */
+    const status = async (userId: string, body: Record<string, unknown>) => {
+      authMock.mockResolvedValue({ user: { id: userId } });
+      return (
+        await reportRoute(
+          new Request(`${origin}/api/v1/public-plans/${plan.id}/reports`, {
+            method: "POST",
+            headers: { origin, "content-type": "application/json" },
+            body: JSON.stringify({ reason: "other", ...body }),
+          }),
+          { params: Promise.resolve({ publicPlanId: plan.id }) },
+        )
+      ).status;
+    };
+    expect(await status(readerA.id, { photoUrl: photos[1]!.url })).toBe(404);
+    expect(await status(author.id, { photoUrl: photos[0]!.url })).toBe(409);
+    expect(await status(readerA.id, { photoUrl: photos[0]!.url, commentId: comment.id })).toBe(400);
+    expect(await prisma.contentReport.count()).toBe(0);
+  });
+});

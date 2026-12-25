@@ -498,9 +498,19 @@ export async function publishPlan(
         },
         select: publicPlanSelect,
       });
-      // Wave D (D-D6, D-D8): every photo the Trip has right now becomes public, in this order.
+      // Wave D (D-D6, D-D8): the Trip's photos become public in this order; plan 41 L21: only
+      // the shareable ones, numbered without gaps.
       await transaction.$executeRaw`
-        UPDATE "TripPhoto" SET "publishedPosition" = "position" WHERE "tripId" = ${tripId}
+        UPDATE "TripPhoto" AS ph
+        SET "publishedPosition" = ranked."publicPosition"
+        FROM (
+          SELECT "id",
+            CASE WHEN "shareable" THEN
+              (COUNT(*) FILTER (WHERE "shareable") OVER (ORDER BY "position", "id"))::int - 1
+            END AS "publicPosition"
+          FROM "TripPhoto" WHERE "tripId" = ${tripId}
+        ) AS ranked
+        WHERE ph."id" = ranked."id"
       `;
       return {
         publication: toManagementDto(publication, await publishedPhotoIds(transaction, tripId)),

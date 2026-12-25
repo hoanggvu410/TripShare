@@ -16,8 +16,8 @@ export interface TripPhotosPanelProps {
   tripName: string;
   destination: string;
   initialPhotos: TripPhotoDto[];
-  /** OWNER: may add, reorder, caption and delete. */
-  canManage: boolean;
+  /** OWNER: manages every photo. Members add photos and manage their own (plan 41 L21). */
+  isOwner: boolean;
   /** A photo store is configured; without one nothing can be added. */
   uploadsEnabled: boolean;
 }
@@ -25,8 +25,8 @@ export interface TripPhotosPanelProps {
 const panel = "rounded-card-lg bg-surface p-5 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6";
 
 /**
- * The Trip's photos on the Overview (plan 33 §4.5): a flip-through stack with a manage button for
- * the owner. Members only see it when there is something to see.
+ * The Trip's photos on the Overview (plan 33 §4.5): a flip-through stack with a button to add or
+ * manage photos. Nothing is shown when there are no photos and none can be added.
  */
 /** Khung ảnh của chuyến đi trên trang tổng quan, có nút quản lý ảnh. */
 export function TripPhotosPanel({
@@ -34,7 +34,7 @@ export function TripPhotosPanel({
   tripName,
   destination,
   initialPhotos,
-  canManage,
+  isOwner,
   uploadsEnabled,
 }: TripPhotosPanelProps) {
   const router = useRouter();
@@ -55,6 +55,7 @@ export function TripPhotosPanel({
   const [pickOnOpen, setPickOnOpen] = React.useState(false);
   const headingId = React.useId();
 
+  const canManage = isOwner || uploadsEnabled || photos.some((photo) => photo.mine);
   const dialog = canManage ? (
     /* Hộp thoại quản lý ảnh */
     <TripPhotosDialog
@@ -72,14 +73,15 @@ export function TripPhotosPanel({
       }}
       photos={photos}
       setPhotos={setPhotos}
+      isOwner={isOwner}
       uploadsEnabled={uploadsEnabled}
       pickOnOpen={pickOnOpen}
     />
   ) : null;
 
   if (photos.length === 0) {
-    // Nothing to show: only an owner who can upload gets an invitation.
-    if (!canManage || !uploadsEnabled) return dialog;
+    // Nothing to show: an invitation when photos can be added.
+    if (!uploadsEnabled) return dialog;
     return (
       <>
         {/* Khung khi chưa có ảnh */}
@@ -92,7 +94,9 @@ export function TripPhotosPanel({
             <h2 id={headingId} className="font-display text-xl font-extrabold tracking-tight">
               {t.emptyTitle}
             </h2>
-            <p className="mt-1 text-sm text-secondary-foreground">{t.emptyBody}</p>
+            <p className="mt-1 text-sm text-secondary-foreground">
+              {isOwner ? t.emptyBody : t.emptyBodyMember}
+            </p>
           </div>
           {/* Nút Thêm ảnh */}
           <Button
@@ -152,7 +156,7 @@ export function TripPhotosPanel({
                 }}
               >
                 <ImageIcon aria-hidden="true" />
-                {t.manage}
+                {isOwner || !uploadsEnabled ? t.manage : t.addOrManage}
               </Button>
             ) : null}
           </div>

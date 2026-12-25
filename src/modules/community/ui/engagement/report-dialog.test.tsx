@@ -38,6 +38,33 @@ describe("ReportDialog", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("reports one photo of a plan by its public address (plan 41 L21)", async () => {
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ reported: true }), { status: 201 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    const photos = [
+      { url: "https://photos.test/a.webp", caption: "Lanterns" },
+      { url: "https://photos.test/b.webp", caption: null },
+    ];
+    render(<ReportDialog publicPlanId="p1" photos={photos} />);
+
+    await user.click(screen.getByRole("button", { name: "Report this plan" }));
+    const about = screen.getByRole("combobox", { name: "What are you reporting?" });
+    expect(about).toHaveDisplayValue("The whole plan");
+    expect(screen.getByRole("option", { name: "Photo 1: Lanterns" })).toBeInTheDocument();
+    await user.selectOptions(about, "Photo 2");
+    await user.click(screen.getByRole("button", { name: "Send report" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/public-plans/p1/reports",
+      expect.objectContaining({
+        body: JSON.stringify({ photoUrl: photos[1]!.url, reason: "spam" }),
+      }),
+    );
+  });
+
   it("keeps the dialog open with a Vietnamese error when refused", async () => {
     vi.stubGlobal(
       "fetch",

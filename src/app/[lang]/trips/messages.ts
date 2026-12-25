@@ -155,12 +155,14 @@ export const tripPagesMessages = defineMessages(
     photosPanel: {
       emptyTitle: "Add photos from this trip",
       emptyBody: "Keep the memories. They show up as a stack on the shared plan.",
+      emptyBodyMember: "Share your pictures with the group. Everyone in the trip can add some.",
       addPhotos: "Add photos",
       stackLabel: ({ name }: { name: string }) => `Photos of ${name}`,
       heading: "Photos",
       flipHint: "Tap the photos to flip through them.",
       single: "Your trip memory.",
       manage: "Manage photos",
+      addOrManage: "Add photos",
     },
     members: {
       peopleOnTrip: (count: number) => `${plural(count, "person", "people")} on this trip`,
@@ -346,12 +348,14 @@ export const tripPagesMessages = defineMessages(
     photosPanel: {
       emptyTitle: "Thêm ảnh của chuyến đi",
       emptyBody: "Lưu lại kỷ niệm. Ảnh sẽ hiện thành một chồng trên lịch trình được chia sẻ.",
+      emptyBodyMember: "Chia sẻ ảnh của bạn với cả nhóm. Ai trong chuyến đi cũng thêm được ảnh.",
       addPhotos: "Thêm ảnh",
       stackLabel: ({ name }) => `Ảnh của ${name}`,
       heading: "Ảnh",
       flipHint: "Chạm vào ảnh để lật xem.",
       single: "Kỷ niệm chuyến đi của bạn.",
       manage: "Quản lý ảnh",
+      addOrManage: "Thêm ảnh",
     },
     members: {
       peopleOnTrip: (count) => `${count} người trong chuyến đi`,

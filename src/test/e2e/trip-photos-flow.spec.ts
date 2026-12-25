@@ -257,7 +257,7 @@ test("the owner adds photos and shares them; a guest flips through, deletes take
   await expect(owner.getByText(/Photos changed since you last shared/)).toBeVisible();
   await owner.keyboard.press("Escape");
 
-  // --- A member sees the photos but cannot manage them ----------------------------------------
+  // --- A member adds photos of their own but cannot change the owner's ----------------------------------------
   const memberContext = await browser.newContext();
   const member = await memberContext.newPage();
   await registerVerifyAndLogin(member, "Photo Member", "photo-member@example.com");
@@ -266,10 +266,21 @@ test("the owner adds photos and shares them; a guest flips through, deletes take
   await expect(member.getByRole("heading", { name: "Da Nang Memories" }).first()).toBeVisible();
   await expect(member.getByRole("button", { name: /Show next photo/ })).toBeVisible();
   await expect(member.getByRole("button", { name: "Manage photos" })).toHaveCount(0);
-  const denied = await member.request.post(`/api/v1/trips/${tripId}/photos?width=10&height=10`, {
-    headers: { origin: "http://localhost:3000", "content-type": "image/webp" },
-    data: await readFile(covers[0]!),
-  });
+  await expect(member.getByRole("button", { name: "Add photos" })).toBeVisible();
+  const memberOrigin = new URL(member.url()).origin;
+  const memberPhoto = await member.request.post(
+    `/api/v1/trips/${tripId}/photos?width=1600&height=1067`,
+    {
+      headers: { origin: memberOrigin, "content-type": "image/webp" },
+      data: await readFile(covers[0]!),
+    },
+  );
+  expect(memberPhoto.status()).toBe(201);
+  expect(await memberPhoto.json()).toMatchObject({ mine: true, shareable: false });
+  const denied = await member.request.delete(
+    `/api/v1/trips/${tripId}/photos/${afterDelete[0]!.id}`,
+    { headers: { origin: memberOrigin } },
+  );
   expect(denied.status()).toBe(403);
 
   await Promise.all([ownerContext.close(), guestContext.close(), memberContext.close()]);

@@ -24,6 +24,14 @@ export interface TripPhotoDto {
   /** 0-based; 0 is the cover. */
   position: number;
   createdAt: string;
+  /** The reader added it: they may edit, delete and share it. */
+  mine: boolean;
+  /** Who added it; null when the account has no name. */
+  addedBy: string | null;
+  /** Goes public when the owner next shares the trip (plan 41 L21). */
+  shareable: boolean;
+  /** An admin removed it from Explore: it stays in the trip and cannot be shared again. */
+  blocked: boolean;
 }
 
 /** What public pages and cover slots need: no user id, no storage key. */
@@ -61,6 +69,11 @@ export const PHOTO_ERRORS = {
     message: "Photos are not available right now. Try again later.",
   },
   PHOTO_NOT_FOUND: { code: "PHOTO_NOT_FOUND", status: 404, message: "Photo not found." },
+  PHOTO_BLOCKED: {
+    code: "PHOTO_BLOCKED",
+    status: 409,
+    message: "This photo was removed from Explore and cannot be shared again.",
+  },
   PHOTO_ORDER_MISMATCH: {
     code: "PHOTO_ORDER_MISMATCH",
     status: 409,
@@ -71,11 +84,17 @@ export const PHOTO_ERRORS = {
 export type PhotoErrorCode = keyof typeof PHOTO_ERRORS;
 
 /** Empty or whitespace-only becomes null. */
-export const updateTripPhotoSchema = z.strictObject({
-  caption: z
-    .union([z.string().trim().max(TRIP_PHOTO_CAPTION_MAX), z.null()])
-    .transform((value) => (value === null || value === "" ? null : value)),
-});
+export const updateTripPhotoSchema = z
+  .strictObject({
+    caption: z
+      .union([z.string().trim().max(TRIP_PHOTO_CAPTION_MAX), z.null()])
+      .transform((value) => (value === null || value === "" ? null : value))
+      .optional(),
+    shareable: z.boolean().optional(),
+  })
+  .refine((input) => input.caption !== undefined || input.shareable !== undefined, {
+    message: "Send a caption or shareable.",
+  });
 
 export const reorderTripPhotosSchema = z.strictObject({
   photoIds: z

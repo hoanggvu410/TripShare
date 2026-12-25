@@ -11,6 +11,7 @@ const VI_API_ERRORS: Readonly<Record<string, string>> = {
   PUBLIC_PLAN_NOT_FOUND: "Lịch trình này không còn được chia sẻ.",
   PUBLICATION_NOT_FOUND: "Lịch trình này chưa được công khai.",
   TRIP_NOT_FOUND: "Không tìm thấy chuyến đi.",
+  PHOTO_NOT_FOUND: "Ảnh này không còn công khai nữa.",
   COMMENT_NOT_FOUND: "Bình luận này không còn nữa.",
   CANNOT_REPORT_OWN: "Bạn không thể báo cáo nội dung của chính mình.",
   REPORT_NOT_FOUND: "Báo cáo này đã được xử lý.",

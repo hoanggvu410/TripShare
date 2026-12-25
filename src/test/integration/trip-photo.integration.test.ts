@@ -194,9 +194,22 @@ describe("POST /api/v1/trips/:tripId/photos", () => {
     expect(first.status).toBe(201);
     const body = (await first.json()) as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual(
-      ["caption", "createdAt", "height", "id", "position", "url", "width"].sort(),
+      [
+        "addedBy",
+        "blocked",
+        "caption",
+        "createdAt",
+        "height",
+        "id",
+        "mine",
+        "position",
+        "shareable",
+        "url",
+        "width",
+      ].sort(),
     );
     expect(body).toMatchObject({ position: 0, width: 1600, height: 1200, caption: null });
+    expect(body).toMatchObject({ mine: true, addedBy: "Owner", shareable: true, blocked: false });
     expect(second.status).toBe(201);
     expect(await second.json()).toMatchObject({ position: 1, width: 800, height: 600 });
 
@@ -211,11 +224,10 @@ describe("POST /api/v1/trips/:tripId/photos", () => {
     expect(memory.files.size).toBe(2);
   });
 
-  it("rejects guests, wrong origins, outsiders and members before storing anything", async () => {
+  it("rejects guests, wrong origins and outsiders before storing anything", async () => {
     const owner = await user("Owner");
-    const member = await user("Member");
     const outsider = await user("Outsider");
-    const t = await trip(owner.id, [member.id]);
+    const t = await trip(owner.id);
 
     signedInAs(null);
     expect((await upload(t.id, webp())).status).toBe(401);
@@ -231,11 +243,6 @@ describe("POST /api/v1/trips/:tripId/photos", () => {
     const missingTrip = await upload("no-such-trip", webp());
     expect(missingTrip.status).toBe(404);
     expect(await errorCode(missingTrip)).toBe("TRIP_NOT_FOUND");
-
-    signedInAs(member.id);
-    const memberResponse = await upload(t.id, webp());
-    expect(memberResponse.status).toBe(403);
-    expect(await errorCode(memberResponse)).toBe("FORBIDDEN");
 
     expect(await prisma.tripPhoto.count()).toBe(0);
     expect(memory.files.size).toBe(0);
@@ -598,5 +605,81 @@ describe("deleteTrip", () => {
 
     expect(await prisma.trip.count({ where: { id: t.id } })).toBe(0);
     expect(await prisma.tripPhoto.count()).toBe(0);
+  });
+});
+
+describe("member photos and sharing (plan 41 L21)", () => {
+  /** Sửa một ảnh với tư cách người đang đăng nhập. */
+  const patch = (tripId: string, photoId: string, body: unknown) =>
+    patchPhotoRoute(
+      json("PATCH", `/api/v1/trips/${tripId}/photos/${photoId}`, body),
+      photoContext(tripId, photoId),
+    );
+  /** Xóa một ảnh với tư cách người đang đăng nhập. */
+  const remove = (tripId: string, photoId: string) =>
+    deletePhotoRoute(
+      new Request(`http://localhost/api/v1/trips/${tripId}/photos/${photoId}`, {
+        method: "DELETE",
+        headers: { origin },
+      }),
+      photoContext(tripId, photoId),
+    );
+
+  it("keeps a member's photo private until they share it, and lets the owner only turn it off", async () => {
+    const [owner, member] = [await user("Owner"), await user("Member")];
+    const t = await trip(owner.id, [member.id]);
+
+    signedInAs(member.id);
+    const created = await upload(t.id, webp());
+    expect(created.status).toBe(201);
+    const photo = (await created.json()) as { id: string };
+    expect(photo).toMatchObject({ mine: true, addedBy: "Member", shareable: false });
+
+    signedInAs(owner.id);
+    const forced = await patch(t.id, photo.id, { shareable: true });
+    expect([forced.status, await errorCode(forced)]).toEqual([403, "FORBIDDEN"]);
+
+    signedInAs(member.id);
+    const shared = await patch(t.id, photo.id, { shareable: true });
+    expect(shared.status).toBe(200);
+    expect(await shared.json()).toMatchObject({ shareable: true, caption: null });
+
+    signedInAs(owner.id);
+    const hidden = await patch(t.id, photo.id, { shareable: false });
+    expect(await hidden.json()).toMatchObject({ shareable: false, mine: false, addedBy: "Member" });
+  });
+
+  it("lets members change and delete only their own photos, and the owner any of them", async () => {
+    const [owner, member] = [await user("Owner"), await user("Member")];
+    const t = await trip(owner.id, [member.id]);
+    const [ownerPhoto] = await seedPhotos(t.id, owner.id, 1);
+    signedInAs(member.id);
+    const mine = (await (await upload(t.id, webp())).json()) as { id: string };
+    const second = (await (await upload(t.id, webp())).json()) as { id: string };
+
+    expect((await patch(t.id, ownerPhoto!.id, { caption: "Mine now" })).status).toBe(403);
+    expect((await patch(t.id, ownerPhoto!.id, { shareable: false })).status).toBe(403);
+    expect((await remove(t.id, ownerPhoto!.id)).status).toBe(403);
+    expect((await patch(t.id, mine.id, { caption: "Sunrise" })).status).toBe(200);
+    expect((await remove(t.id, mine.id)).status).toBe(204);
+
+    signedInAs(owner.id);
+    expect((await remove(t.id, second.id)).status).toBe(204);
+    expect(await prisma.tripPhoto.count()).toBe(1);
+  });
+
+  it("refuses an empty change and a photo an admin blocked", async () => {
+    const owner = await user("Owner");
+    const t = await trip(owner.id);
+    const [photo] = await seedPhotos(t.id, owner.id, 1);
+    signedInAs(owner.id);
+    expect((await patch(t.id, photo!.id, {})).status).toBe(400);
+
+    await prisma.tripPhoto.update({
+      where: { id: photo!.id },
+      data: { shareable: false, publicBlockedAt: new Date() },
+    });
+    const blocked = await patch(t.id, photo!.id, { shareable: true });
+    expect([blocked.status, await errorCode(blocked)]).toEqual([409, "PHOTO_BLOCKED"]);
   });
 });

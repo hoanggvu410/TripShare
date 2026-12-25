@@ -6,7 +6,7 @@ export const moderationMessages = defineMessages(
     metaTitle: "Reports · TripShare admin",
     title: "Reports",
     intro:
-      "Reports from readers, grouped by plan or comment. Dismiss keeps the content; Remove unpublishes the plan or hides the comment.",
+      "Reports from readers, grouped by plan, photo or comment. Dismiss keeps the content; Remove unpublishes the plan, takes the photo off Explore or hides the comment.",
     tabs: "Report status",
     open: "Open",
     resolved: "Resolved",
@@ -15,6 +15,10 @@ export const moderationMessages = defineMessages(
     emptyResolved: "No resolved reports yet.",
     plan: "Plan",
     comment: "Comment",
+    photo: "Photo",
+    photoAlt: "The reported photo",
+    photoGone: "This photo was deleted.",
+    photoHidden: "Not public any more",
     by: (name: string) => `by ${name}`,
     unpublished: "Unpublished",
     blocked: "Blocked from sharing",
@@ -35,6 +39,9 @@ export const moderationMessages = defineMessages(
     dismiss: "Dismiss",
     removePlan: "Unpublish plan",
     removeComment: "Hide comment",
+    removePhoto: "Take photo off Explore",
+    confirmRemovePhoto:
+      "Take this photo off Explore? It stays in the private trip and can never be shared again.",
     confirmRemovePlan:
       "Unpublish this plan for everyone? The author is told and cannot publish it again until you allow it.",
     confirmRemoveComment: "Hide this comment for everyone?",
@@ -49,13 +56,13 @@ export const moderationMessages = defineMessages(
     retry: "Try again",
     profileLink: "Review reports",
     profileHeading: "Admin",
-    profileHint: "Reports from readers about public plans and comments.",
+    profileHint: "Reports from readers about public plans, photos and comments.",
   },
   {
     metaTitle: "Báo cáo · Quản trị TripShare",
     title: "Báo cáo",
     intro:
-      "Báo cáo của người đọc, gom theo lịch trình hoặc bình luận. Bỏ qua thì giữ nội dung; Gỡ thì ngừng công khai lịch trình hoặc ẩn bình luận.",
+      "Báo cáo của người đọc, gom theo lịch trình, ảnh hoặc bình luận. Bỏ qua thì giữ nội dung; Gỡ thì ngừng công khai lịch trình, gỡ ảnh khỏi Khám phá hoặc ẩn bình luận.",
     tabs: "Trạng thái báo cáo",
     open: "Đang mở",
     resolved: "Đã xử lý",
@@ -64,6 +71,10 @@ export const moderationMessages = defineMessages(
     emptyResolved: "Chưa có báo cáo nào được xử lý.",
     plan: "Lịch trình",
     comment: "Bình luận",
+    photo: "Ảnh",
+    photoAlt: "Ảnh bị báo cáo",
+    photoGone: "Ảnh này đã bị xóa.",
+    photoHidden: "Không còn công khai",
     by: (name) => `của ${name}`,
     unpublished: "Đã ngừng công khai",
     blocked: "Bị chặn chia sẻ",
@@ -84,6 +95,9 @@ export const moderationMessages = defineMessages(
     dismiss: "Bỏ qua",
     removePlan: "Ngừng công khai",
     removeComment: "Ẩn bình luận",
+    removePhoto: "Gỡ ảnh khỏi Khám phá",
+    confirmRemovePhoto:
+      "Gỡ ảnh này khỏi Khám phá? Ảnh vẫn còn trong chuyến đi riêng tư và không chia sẻ lại được nữa.",
     confirmRemovePlan:
       "Ngừng công khai lịch trình này với mọi người? Tác giả sẽ được báo và không thể công khai lại cho tới khi bạn cho phép.",
     confirmRemoveComment: "Ẩn bình luận này với mọi người?",
@@ -98,6 +112,6 @@ export const moderationMessages = defineMessages(
     retry: "Thử lại",
     profileLink: "Xem báo cáo",
     profileHeading: "Quản trị",
-    profileHint: "Báo cáo của người đọc về lịch trình công khai và bình luận.",
+    profileHint: "Báo cáo của người đọc về lịch trình công khai, ảnh và bình luận.",
   },
 );

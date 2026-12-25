@@ -439,25 +439,29 @@ model RateLimitBucket {
 /// Wave D (plan 33 §4.1): a photo of a Trip. The file lives in Vercel Blob; this row holds what is
 /// needed to show and delete it. Position 0 is the Trip's cover.
 model TripPhoto {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   tripId            String
   uploadedBy        String
   /// Blob pathname (the key for del()), e.g. "trips/<tripId>/<photoId>-<suffix>.webp".
-  storageKey        String   @db.Text
-  url               String   @db.Text
-  contentType       String   @db.VarChar(32)
+  storageKey        String    @db.Text
+  url               String    @db.Text
+  contentType       String    @db.VarChar(32)
   sizeBytes         Int
   width             Int
   height            Int
-  caption           String?  @db.VarChar(80)
+  caption           String?   @db.VarChar(80)
   /// 0-based order inside the Trip.
   position          Int
   /// Order on the public plan, set for every photo at publish/republish; null = not public yet.
   publishedPosition Int?
-  createdAt         DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
-  trip              Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  uploader          User     @relation("TripPhotoUploader", fields: [uploadedBy], references: [id], onDelete: Restrict)
+  /// Plan 41 L21: goes public at the next publish. Only the uploader turns it on; the owner may turn it off.
+  shareable         Boolean   @default(true)
+  /// Plan 41 L21: an admin removed the photo from Explore; it can never be shared again.
+  publicBlockedAt   DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  trip              Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  uploader          User      @relation("TripPhotoUploader", fields: [uploadedBy], references: [id], onDelete: Restrict)
 
   @@index([tripId, position])
   @@index([tripId, publishedPosition])
@@ -622,7 +626,9 @@ model ContentReport {
   publicPlanId String
   /// null: the report is about the plan itself.
   commentId    String?    @db.VarChar(64)
-  /// "PLAN" or the comment id, so one unique index covers both kinds (NULLs never collide).
+  /// Plan 41 L21: the report is about one public photo. Never set together with commentId.
+  photoId      String?    @db.VarChar(64)
+  /// "PLAN", the comment id or the photo id, so one unique index covers both kinds (NULLs never collide).
   targetKey    String     @db.VarChar(64)
   reason       String     @db.VarChar(16)
   note         String?    @db.VarChar(500)

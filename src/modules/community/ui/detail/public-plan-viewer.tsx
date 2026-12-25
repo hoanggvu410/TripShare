@@ -190,12 +190,14 @@ export function ViewerSaveButton({ isAuthenticated, ...props }: SaveProps) {
 /** Nút báo cáo plan, chỉ hiện cho người đã đăng nhập. */
 export function ViewerReportPlan({
   publicPlanId,
+  photos,
   isAuthenticated,
 }: {
   publicPlanId: string;
+  photos: PublicPlanDetailDto["photos"];
   isAuthenticated: boolean;
 }) {
   const state = React.useContext(PublicPlanViewerContext);
   if (!(state?.signedIn ?? isAuthenticated)) return null;
-  return <ReportDialog publicPlanId={publicPlanId} />;
+  return <ReportDialog publicPlanId={publicPlanId} photos={photos} />;
 }

@@ -28,17 +28,26 @@ export interface ReportDialogProps {
   publicPlanId: string;
   /** Omitted: the plan itself is reported. */
   commentId?: string;
+  /** The plan's public photos: the reader may report one of them instead of the whole plan. */
+  photos?: ReadonlyArray<{ url: string; caption: string | null }>;
   /** Icon-only trigger, for a comment row. */
   compact?: boolean;
 }
 
-/** Plan 41 L14: hộp thoại báo cáo một plan hoặc một bình luận. */
-export function ReportDialog({ publicPlanId, commentId, compact = false }: ReportDialogProps) {
+/** Plan 41 L14, L21: hộp thoại báo cáo một plan, một ảnh của plan hoặc một bình luận. */
+export function ReportDialog({
+  publicPlanId,
+  commentId,
+  photos = [],
+  compact = false,
+}: ReportDialogProps) {
   const locale = useLocale();
   const t = engagementMessages[locale].report;
   const [open, setOpen] = React.useState(false);
   const [reason, setReason] = React.useState<ReportReason>("spam");
   const [note, setNote] = React.useState("");
+  /** Empty: the plan (or the comment) itself. */
+  const [photoUrl, setPhotoUrl] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const baseId = React.useId();
@@ -56,7 +65,12 @@ export function ReportDialog({ publicPlanId, commentId, compact = false }: Repor
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ commentId, reason, note: note.trim() || undefined }),
+          body: JSON.stringify({
+            commentId,
+            photoUrl: photoUrl || undefined,
+            reason,
+            note: note.trim() || undefined,
+          }),
         },
       );
       if (!response.ok) {
@@ -68,6 +82,7 @@ export function ReportDialog({ publicPlanId, commentId, compact = false }: Repor
       }
       setOpen(false);
       setNote("");
+      setPhotoUrl("");
       toast.success(t.thanks);
     } catch {
       setError(t.failed);
@@ -99,6 +114,24 @@ export function ReportDialog({ publicPlanId, commentId, compact = false }: Repor
         </DialogHeader>
         {/* Form chọn lý do báo cáo */}
         <form id={`${baseId}-form`} onSubmit={submit} className="grid gap-4">
+          {!commentId && photos.length > 0 ? (
+            <label className="grid gap-1.5 text-sm font-semibold">
+              {t.about}
+              {/* Ô chọn báo cáo cả plan hay một ảnh */}
+              <select
+                value={photoUrl}
+                onChange={(event) => setPhotoUrl(event.target.value)}
+                className="min-h-11 min-w-0 rounded-control border border-border bg-surface px-3 text-sm font-normal"
+              >
+                <option value="">{t.wholePlan}</option>
+                {photos.map((photo, index) => (
+                  <option key={photo.url} value={photo.url}>
+                    {t.photo(index + 1, photo.caption)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <fieldset className="grid gap-2">
             <legend className="mb-1 text-sm font-semibold">{t.reason}</legend>
             {REPORT_REASONS.map((value) => (

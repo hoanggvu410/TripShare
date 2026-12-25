@@ -16,6 +16,7 @@ const planItem: ReportQueueItemDto = {
   planRemoved: false,
   planAuthorName: "Lan",
   comment: null,
+  photo: null,
   reportCount: 3,
   reasons: { spam: 2, misleading: 1 },
   notes: ["Quảng cáo khách sạn"],
@@ -49,6 +50,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
   toast.success.mockReset();
   toast.error.mockReset();
+});
+
+describe("ReportQueue photos (plan 41 L21)", () => {
+  it("shows the reported photo and takes only it off Explore", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    const photoItem: ReportQueueItemDto = {
+      ...planItem,
+      photo: { id: "ph1", url: "https://photos.test/ph1.webp", hidden: false },
+    };
+    render(<ReportQueue initial={{ status: "open", items: [photoItem, planItem] }} />);
+
+    expect(within(cards()[0]).getByRole("img", { name: "The reported photo" })).toBeVisible();
+    await user.click(within(cards()[0]).getByRole("button", { name: "Take photo off Explore" }));
+    await user.click(within(cards()[0]).getByRole("button", { name: "Yes, remove" }));
+
+    await waitFor(() => expect(cards()).toHaveLength(1));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/admin/reports/resolve",
+      expect.objectContaining({
+        body: JSON.stringify({
+          publicPlanId: "pp1",
+          commentId: null,
+          photoId: "ph1",
+          action: "REMOVE",
+        }),
+      }),
+    );
+  });
 });
 
 describe("ReportQueue (plan 41 L14b)", () => {

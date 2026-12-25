@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { ExternalLink, Flag, MessageSquare, Route } from "lucide-react";
+import Image from "next/image";
+import { ExternalLink, Flag, ImageIcon, MessageSquare, Route } from "lucide-react";
 import { toast } from "sonner";
 
 import type {
@@ -23,9 +24,9 @@ export interface ReportQueueProps {
   initial: ReportQueueDto;
 }
 
-/** Khóa nhận diện một nhóm báo cáo (plan hoặc một bình luận). */
+/** Khóa nhận diện một nhóm báo cáo (plan, một ảnh hoặc một bình luận). */
 function itemKey(item: ReportQueueItemDto): string {
-  return `${item.publicPlanId}:${item.comment?.id ?? "PLAN"}`;
+  return `${item.publicPlanId}:${item.comment?.id ?? item.photo?.id ?? "PLAN"}`;
 }
 
 /** Đọc thông báo lỗi từ phản hồi API theo ngôn ngữ. */
@@ -82,14 +83,15 @@ export function ReportQueue({ initial }: ReportQueueProps) {
         body: JSON.stringify({
           publicPlanId: item.publicPlanId,
           commentId: item.comment?.id ?? null,
+          photoId: item.photo?.id,
           action,
         }),
       });
       if (!response.ok) throw new Error(await readError(response, locale, t.failed));
-      // Gỡ cả plan cũng đóng các báo cáo về bình luận của plan đó.
+      // Gỡ cả plan cũng đóng các báo cáo về ảnh và bình luận của plan đó.
       setItems((current) =>
         current.filter((other) =>
-          action === "REMOVE" && !item.comment
+          action === "REMOVE" && !item.comment && !item.photo
             ? other.publicPlanId !== item.publicPlanId
             : itemKey(other) !== key,
         ),
@@ -170,17 +172,25 @@ export function ReportQueue({ initial }: ReportQueueProps) {
           {items.map((item) => {
             const key = itemKey(item);
             const isComment = item.comment !== null;
+            const isPhoto = item.photo !== null;
+            const removeLabel = isComment
+              ? t.removeComment
+              : isPhoto
+                ? t.removePhoto
+                : t.removePlan;
             return (
               <li key={key}>
                 <Card className="grid gap-4" aria-label={item.planTitle}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={isComment ? "yellow" : "primary"}>
+                    <Badge variant={isComment || isPhoto ? "yellow" : "primary"}>
                       {isComment ? (
                         <MessageSquare className="mr-1 size-3.5" aria-hidden="true" />
+                      ) : isPhoto ? (
+                        <ImageIcon className="mr-1 size-3.5" aria-hidden="true" />
                       ) : (
                         <Route className="mr-1 size-3.5" aria-hidden="true" />
                       )}
-                      {isComment ? t.comment : t.plan}
+                      {isComment ? t.comment : isPhoto ? t.photo : t.plan}
                     </Badge>
                     <Badge variant="coral">
                       <Flag className="mr-1 size-3.5" aria-hidden="true" />
@@ -222,6 +232,30 @@ export function ReportQueue({ initial }: ReportQueueProps) {
                         </>
                       )}
                     </blockquote>
+                  ) : null}
+
+                  {item.photo ? (
+                    item.photo.url ? (
+                      <figure className="grid justify-items-start gap-1.5">
+                        <span className="relative block aspect-[4/3] w-full max-w-xs overflow-hidden rounded-[0.75rem] bg-surface-muted">
+                          <Image
+                            src={item.photo.url}
+                            alt={t.photoAlt}
+                            fill
+                            sizes="20rem"
+                            className="object-contain"
+                            unoptimized
+                          />
+                        </span>
+                        {item.photo.hidden ? (
+                          <figcaption className="text-xs text-muted-foreground">
+                            {t.photoHidden}
+                          </figcaption>
+                        ) : null}
+                      </figure>
+                    ) : (
+                      <p className="text-sm italic text-muted-foreground">{t.photoGone}</p>
+                    )
                   ) : null}
 
                   {item.notes.length ? (
@@ -290,11 +324,11 @@ export function ReportQueue({ initial }: ReportQueueProps) {
                           disabled={busy !== null}
                           onClick={() => setConfirming(key)}
                         >
-                          {isComment ? t.removeComment : t.removePlan}
+                          {removeLabel}
                         </Button>
                       </>
                     ) : null}
-                    {status === "resolved" && !isComment && item.planRemoved ? (
+                    {status === "resolved" && !isComment && !isPhoto && item.planRemoved ? (
                       /* Nút cho tác giả chia sẻ lại plan đã bị gỡ */
                       <Button
                         variant="secondary"
@@ -310,11 +344,15 @@ export function ReportQueue({ initial }: ReportQueueProps) {
                   {status === "open" && confirming === key ? (
                     <div
                       role="alertdialog"
-                      aria-label={isComment ? t.removeComment : t.removePlan}
+                      aria-label={removeLabel}
                       className="grid gap-3 rounded-[0.75rem] border border-crab/40 p-3"
                     >
                       <p className="text-sm font-semibold">
-                        {isComment ? t.confirmRemoveComment : t.confirmRemovePlan}
+                        {isComment
+                          ? t.confirmRemoveComment
+                          : isPhoto
+                            ? t.confirmRemovePhoto
+                            : t.confirmRemovePlan}
                       </p>
                       <div className="flex gap-2">
                         {/* Nút xác nhận gỡ nội dung */}

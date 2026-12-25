@@ -91,6 +91,20 @@ export async function updatePhotoCaption(
   return (await response.json()) as TripPhotoDto;
 }
 
+/** Bật hoặc tắt việc công khai một ảnh khi chia sẻ chuyến đi. */
+export async function updatePhotoSharing(
+  tripId: string,
+  photoId: string,
+  shareable: boolean,
+): Promise<TripPhotoDto> {
+  // Gọi API PATCH /api/v1/trips/{tripId}/photos/{photoId}: bật, tắt chia sẻ ảnh.
+  const response = await send(
+    `${photosUrl(tripId)}/${encodeURIComponent(photoId)}`,
+    json("PATCH", { shareable }),
+  );
+  return (await response.json()) as TripPhotoDto;
+}
+
 /** Xóa ảnh. */
 export async function deletePhoto(tripId: string, photoId: string): Promise<void> {
   // Gọi API DELETE /api/v1/trips/{tripId}/photos/{photoId}: xóa ảnh.

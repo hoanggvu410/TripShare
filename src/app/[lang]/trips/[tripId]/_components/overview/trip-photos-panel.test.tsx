@@ -18,6 +18,10 @@ const photo = (index: number): TripPhotoDto => ({
   caption: index === 0 ? "Lanterns" : null,
   position: index,
   createdAt: "2026-11-05T00:00:00.000Z",
+  mine: true,
+  addedBy: "Lan",
+  shareable: true,
+  blocked: false,
 });
 
 function Panel(props: Partial<React.ComponentProps<typeof TripPhotosPanel>> = {}) {
@@ -27,7 +31,7 @@ function Panel(props: Partial<React.ComponentProps<typeof TripPhotosPanel>> = {}
       tripName="Hội An weekend"
       destination="Hội An"
       initialPhotos={[photo(0), photo(1), photo(2)]}
-      canManage
+      isOwner
       uploadsEnabled
       {...props}
     />
@@ -61,8 +65,18 @@ describe("TripPhotosPanel", () => {
     expect(screen.getByRole("dialog", { name: "Trip photos" })).toBeVisible();
   });
 
-  it("shows members the stack without any management control", () => {
-    render(<Panel canManage={false} />);
+  it("lets a member add photos to the stack", async () => {
+    const user = userEvent.setup();
+    const others = [photo(0), photo(1)].map((item) => ({ ...item, mine: false }));
+    render(<Panel isOwner={false} initialPhotos={others} />);
+
+    await user.click(screen.getByRole("button", { name: "Add photos" }));
+    expect(screen.getByRole("dialog", { name: "Trip photos" })).toBeVisible();
+  });
+
+  it("shows members the stack without any control when they cannot add and own none", () => {
+    const others = [photo(0), photo(1)].map((item) => ({ ...item, mine: false }));
+    render(<Panel isOwner={false} uploadsEnabled={false} initialPhotos={others} />);
 
     expect(screen.getByRole("button", { name: /Show next photo/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Manage photos" })).not.toBeInTheDocument();
@@ -88,10 +102,11 @@ describe("TripPhotosPanel", () => {
     expect(within(dialog).getByText("No photos yet.")).toBeVisible();
   });
 
-  it("shows nothing to a member when there are no photos", () => {
-    const { container } = render(<Panel initialPhotos={[]} canManage={false} />);
+  it("invites a member too when there are no photos", () => {
+    render(<Panel initialPhotos={[]} isOwner={false} />);
 
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByRole("heading", { name: "Add photos from this trip" })).toBeVisible();
+    expect(screen.getByText(/Everyone in the trip can add some/)).toBeVisible();
   });
 
   it("shows nothing to an owner when there are no photos and uploads are off", () => {
