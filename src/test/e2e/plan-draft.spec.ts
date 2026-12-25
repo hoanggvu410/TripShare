@@ -253,6 +253,7 @@ test("a traveller drafts a trip with AI, reviews it and creates a private Trip f
         extent: hoiAn.extent,
         kind: hoiAn.kind,
       },
+      language: "en",
     },
   ]);
   await expect(page.getByText("AI draft — check opening hours before you go")).toBeVisible();
