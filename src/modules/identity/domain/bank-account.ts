@@ -8,7 +8,7 @@ export interface VietQrBank {
 }
 
 /**
- * Banks with `transferSupported: 1` in https://api.vietqr.io/v2/banks (read 2026-12-12), most used
+ * Banks with `transferSupported: 1` in https://api.vietqr.io/v2/banks (read 2026-12-26), most used
  * first. Static so the profile form and the QR never call a third party.
  */
 export const VIETQR_BANKS: readonly VietQrBank[] = [
@@ -44,6 +44,8 @@ export const VIETQR_BANKS: readonly VietQrBank[] = [
   { bin: "546035", shortName: "Ubank", name: "Ngân hàng số Ubank by VPBank" },
   { bin: "963388", shortName: "Timo", name: "Ngân hàng số Timo by Ban Viet Bank" },
   { bin: "971025", shortName: "MoMo", name: "CTCP Dịch Vụ Di Động Trực Tuyến" },
+  { bin: "971022", shortName: "BaoKim", name: "Công ty Cổ phần Thương mại Điện tử Bảo Kim" },
+  { bin: "971032", shortName: "MVAS", name: "Trung tâm Dịch vụ số Mobifone" },
   { bin: "971101", shortName: "ZaloPay", name: "Ví điện tử ZaloPay" },
   { bin: "970400", shortName: "SaigonBank", name: "Ngân hàng TMCP Sài Gòn Công Thương" },
   { bin: "970409", shortName: "BacABank", name: "Ngân hàng TMCP Bắc Á" },

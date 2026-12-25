@@ -95,7 +95,9 @@ afterEach(async () => {
 
 afterAll(async () => prisma.$disconnect());
 
-describe("M4 server-owned Trip date intent recovery", () => {
+// These suites call the live Liveblocks service, which sometimes times out in CI: one second try
+// there. Locally every failure shows.
+describe("M4 server-owned Trip date intent recovery", { retry: process.env.CI ? 1 : 0 }, () => {
   it("allows OWNER shift, converges SQL/Yjs, and clears intent; MEMBER cannot create it", async () => {
     const { owner, member, trip, roomId } = await fixture();
     await expect(

@@ -447,6 +447,16 @@ describe("Expense dashboard", () => {
       expect(screen.queryByRole("button", { name: /Edit expense Ferry/ })).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /Edit expense Taxi/ }));
       await user.click(screen.getByRole("button", { name: "Delete expense" }));
+      expect(fetchMock).not.toHaveBeenCalled();
+      const confirm = screen.getByRole("button", { name: "Yes, delete it" });
+      expect(confirm).toHaveAccessibleDescription(
+        "Delete this expense? Everyone's balances will change.",
+      );
+      // Closing the form forgets the first press.
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      await user.click(screen.getByRole("button", { name: /Edit expense Taxi/ }));
+      await user.click(screen.getByRole("button", { name: "Delete expense" }));
+      await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
 
       await waitFor(() =>
         expect(fetchMock).toHaveBeenCalledWith("/api/v1/trips/trip-1/expenses/expense-9", {

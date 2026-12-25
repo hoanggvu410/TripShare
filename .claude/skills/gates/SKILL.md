@@ -15,7 +15,7 @@ Run the gates for the mode in `$ARGUMENTS` (default `quick`). Run from the repos
 3. `corepack pnpm format:check`
 4. `corepack pnpm test:unit` — record the passed/total test counts.
 5. `node scripts/check-client-boundary.mjs` — must print `0 server leak(s)`. Typecheck, lint and unit tests do not catch a client component that pulls Prisma or `server-only` code into the browser bundle; this check and `build` do.
-6. `MSYS_NO_PATHCONV=1 rg -c "import\(\"@/modules/planning" src/modules/collaboration src/modules/trips` — each file must report `1`. A higher count is a new upward dynamic import; AGENTS.md "Known exceptions" forbids adding one without user approval.
+6. `MSYS_NO_PATHCONV=1 rg -c "import\(\"@/modules/planning" src/modules/collaboration src/modules/trips` — must print nothing. Any line is an upward dynamic import; AGENTS.md "Upward calls" says how to pass the function in instead.
 
 ## full
 

@@ -237,6 +237,7 @@ export function ExpenseDashboard({
   const [settlement, setSettlement] = React.useState(initialSettlement);
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<ExpenseDto | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = React.useState(false);
   const [draft, setDraft] = React.useState(() => freshDraft(members, currentUserId));
   // Plan 41 L17: set while "Paid in another currency" is on; the amount is then converted.
   const [foreign, setForeign] = React.useState<ForeignDraft | null>(null);
@@ -333,6 +334,7 @@ export function ExpenseDashboard({
   const openAdd = () => {
     setOtherCategory(false);
     setEditing(null);
+    setConfirmingDelete(false);
     setDraft(freshDraft(members, currentUserId));
     setForeign(null);
     setError(null);
@@ -343,6 +345,7 @@ export function ExpenseDashboard({
     if (!canEdit(expense)) return;
     setOtherCategory(false);
     setEditing(expense);
+    setConfirmingDelete(false);
     setDraft(editDraft(expense));
     setForeign(expense.original ? { ...expense.original, rateState: "manual" } : null);
     setError(null);
@@ -1064,11 +1067,22 @@ export function ExpenseDashboard({
               </p>
             ) : null}
           </form>
+          {confirmingDelete ? (
+            <p id="expense-delete-confirm" role="status" className="text-sm font-semibold">
+              {f.confirmDeleteText}
+            </p>
+          ) : null}
           <DialogFooter>
             {editing ? (
-              /* Nút Xóa khoản chi */
-              <Button variant="destructive" type="button" onClick={remove} disabled={busy}>
-                {f.deleteExpense}
+              /* Nút Xóa khoản chi (bấm lần nữa để xác nhận) */
+              <Button
+                variant="destructive"
+                type="button"
+                aria-describedby={confirmingDelete ? "expense-delete-confirm" : undefined}
+                onClick={confirmingDelete ? remove : () => setConfirmingDelete(true)}
+                disabled={busy}
+              >
+                {confirmingDelete ? f.confirmDelete : f.deleteExpense}
               </Button>
             ) : null}
             {/* Nút Hủy */}

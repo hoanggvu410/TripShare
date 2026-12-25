@@ -154,6 +154,7 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
     .getByRole("dialog", { name: "Edit expense" })
     .getByRole("button", { name: "Delete expense" })
     .click();
+  await memberPage.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(memberPage.getByText("Taxi", { exact: true })).toHaveCount(0);
 
   // FEAT-01 S9: the payer ticks, the receiver sees it Paid and unticks it.
@@ -219,6 +220,7 @@ test("M5 real Expenses UI preserves exact balances, creator ownership, and histo
     .getByRole("dialog", { name: "Edit expense" })
     .getByRole("button", { name: "Delete expense" })
     .click();
+  await ownerPage.getByRole("button", { name: "Yes, delete it" }).click();
   await expect(ownerPage.getByText("Dinner out", { exact: true })).toHaveCount(0);
   await ownerPage.setViewportSize({ width: 390, height: 844 });
   await expect(

@@ -117,6 +117,26 @@ export async function issueTripInvite(userId: string, tripId: string, now = new 
   };
 }
 
+/** Từ chối link mời được tạo trước khi người này bị chủ chuyến xóa. */
+async function assertInviteNotRevoked(
+  client: Prisma.TransactionClient,
+  tripId: string,
+  userId: string,
+  issuedAt: number,
+): Promise<void> {
+  const removal = await client.tripMemberRemoval.findUnique({
+    where: { tripId_userId: { tripId, userId } },
+    select: { removedAt: true },
+  });
+  if (removal && issuedAt * 1000 <= removal.removedAt.getTime()) {
+    throw new AppError({
+      code: "MEMBER_REMOVED",
+      message: "You were removed from this trip. Ask the owner for a new invite link.",
+      status: 403,
+    });
+  }
+}
+
 /** Chấp nhận lời mời vào chuyến đi. */
 export async function acceptTripInvite(userId: string, token: string, now = new Date()) {
   await assertActiveUser(userId);
@@ -141,22 +161,16 @@ export async function acceptTripInvite(userId: string, token: string, now = new 
   if (!(await prisma.trip.count({ where: { id: tripId } })))
     throw new AppError({ code: "TRIP_NOT_FOUND", message: "Trip was not found.", status: 404 });
   // Plan 37 H-D6: an OWNER removal revokes every invite issued at or before it, for that user only.
-  const removal = await prisma.tripMemberRemoval.findUnique({
-    where: { tripId_userId: { tripId, userId } },
-    select: { removedAt: true },
-  });
-  if (removal && issuedAt * 1000 <= removal.removedAt.getTime())
-    throw new AppError({
-      code: "MEMBER_REMOVED",
-      message: "You were removed from this trip. Ask the owner for a new invite link.",
-      status: 403,
-    });
+  await assertInviteNotRevoked(prisma, tripId, userId, issuedAt);
   try {
     const member = await prisma.$transaction(async (transaction) => {
       const created = await transaction.tripMember.create({
         data: { tripId, userId, role: TripRole.MEMBER },
         select: { tripId: true, userId: true, role: true, joinedAt: true },
       });
+      // Again now that the row is ours: a removal that was still committing during the first check
+      // held this insert back, so it is visible here. Throwing undoes the insert.
+      await assertInviteNotRevoked(transaction, tripId, userId, issuedAt);
       await transaction.tripMemberRemoval.deleteMany({ where: { tripId, userId } });
       await recordTripActivity(transaction, {
         tripId,

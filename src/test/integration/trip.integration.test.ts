@@ -457,6 +457,32 @@ describe("M2 PostgreSQL Trip, membership, and invitations", () => {
       code: "ALREADY_MEMBER",
     });
 
+    // An old link pressed while the owner's removal is still committing does not let them back in.
+    let commitRemoval!: () => void;
+    let removalStarted!: () => void;
+    const started = new Promise<void>((resolve) => (removalStarted = resolve));
+    const removing = prisma.$transaction(async (transaction) => {
+      await transaction.tripMember.delete({
+        where: { tripId_userId: { tripId: trip.id, userId: removed.id } },
+      });
+      await transaction.tripMemberRemoval.create({
+        data: { tripId: trip.id, userId: removed.id, removedAt: new Date(Date.now() + 5000) },
+      });
+      removalStarted();
+      await new Promise<void>((resolve) => (commitRemoval = resolve));
+    });
+    await started;
+    const racing = acceptTripInvite(removed.id, newInvite.token).catch((error: unknown) => error);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    commitRemoval();
+    await removing;
+    expect(await racing).toMatchObject({ code: "MEMBER_REMOVED" });
+    expect(await prisma.tripMember.count({ where: { userId: removed.id } })).toBe(0);
+    await prisma.tripMemberRemoval.deleteMany({ where: { tripId: trip.id } });
+    await prisma.tripMember.create({
+      data: { tripId: trip.id, userId: removed.id, role: TripRole.MEMBER },
+    });
+
     // A second removal while the row is still present updates removedAt instead of duplicating.
     await removeTripMember(owner.id, trip.id, removed.id, departure());
     await prisma.tripMember.create({

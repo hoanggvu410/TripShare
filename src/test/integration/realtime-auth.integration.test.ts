@@ -130,7 +130,8 @@ afterEach(async () => {
 
 afterAll(async () => prisma.$disconnect());
 
-describe("WA-A5 fast realtime connect", () => {
+// Live Liveblocks service, as in date-change: one second try in CI only.
+describe("WA-A5 fast realtime connect", { retry: process.env.CI ? 1 : 0 }, () => {
   it("issues credentials without a sync when no date operation is pending", async () => {
     const { owner, member, trip } = await fixture();
     const before = await prisma.yjsDocument.findUniqueOrThrow({ where: { tripId: trip.id } });

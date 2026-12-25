@@ -42,15 +42,9 @@ jobs:
       - name: Client/server boundary
         run: node scripts/check-client-boundary.mjs
 
-      - name: Upward dynamic import count (AGENTS.md known exceptions)
+      - name: No upward dynamic import (AGENTS.md "Upward calls")
         run: |
-          for file in src/modules/collaboration/server/realtime-service.ts src/modules/trips/server/trip-service.ts; do
-            count=$(grep -c 'import("@/modules/planning' "$file" || true)
-            echo "$file: $count"
-            test "$count" -eq 1
-          done
-          extra=$(grep -rl 'import("@/modules/planning' src/modules/collaboration src/modules/trips | wc -l)
-          test "$extra" -eq 2
+          ! grep -rn 'import("@/modules/planning' src/modules/collaboration src/modules/trips
 
   unit:
     name: Unit tests
