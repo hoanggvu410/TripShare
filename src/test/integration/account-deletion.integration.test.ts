@@ -209,10 +209,14 @@ describe("Account deletion", () => {
     await prisma.publicPlanComment.create({
       data: { publicPlanId: other.id, authorId: linh.id, content: "Great trip, call me 0901" },
     });
+    await prisma.assistantConversation.create({
+      data: { userId: linh.id, title: "Private question", messages: [] },
+    });
     expect((await getAccountDeletionPreview(linh.id)).publishedPlanCount).toBe(1);
 
     await deleteOwnAccount(linh.id, linh.email);
 
+    expect(await prisma.assistantConversation.count({ where: { userId: linh.id } })).toBe(0);
     expect((await prisma.publicPlan.findUniqueOrThrow({ where: { id: own.id } })).status).toBe(
       PublicPlanStatus.UNPUBLISHED,
     );

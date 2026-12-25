@@ -247,7 +247,27 @@ describe("POST /api/v1/assistant/chat success", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     const received = await events(response);
-    expect(received.map((event) => event.type)).toEqual(["delta", "delta", "places", "done"]);
+    expect(received.map((event) => event.type)).toEqual([
+      "delta",
+      "delta",
+      "places",
+      "saved",
+      "done",
+    ]);
+    // The finished turn is stored for the person who asked, and only the turn (plan 41 L24).
+    const saved = await prisma.assistantConversation.findFirstOrThrow({
+      where: { userId: asker.id },
+    });
+    expect(received[3]).toEqual({ type: "saved", conversationId: saved.id });
+    expect(saved).toMatchObject({ title: "Where to eat?", tripId: null });
+    expect(saved.messages).toMatchObject([
+      { role: "user", content: "Where to eat?" },
+      {
+        role: "assistant",
+        content: "Try [[Chợ Hàn|Đà Nẵng]] today.",
+        places: [{ name: "Chợ Hàn" }],
+      },
+    ]);
     expect(received[2]).toMatchObject({
       type: "places",
       places: [{ name: "Chợ Hàn", address: "119 Trần Phú", category: "market" }],
