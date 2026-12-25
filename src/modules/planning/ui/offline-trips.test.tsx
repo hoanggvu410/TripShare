@@ -44,6 +44,21 @@ const trip = (id: string, name: string, savedAt: string) => ({
           },
         ],
       },
+      {
+        dayIndex: 2,
+        date: "2026-12-21",
+        notes: null,
+        stops: [
+          {
+            name: "Homestay Mèo Vạc",
+            address: null,
+            latitude: 23.15,
+            longitude: 105.41,
+            startTime: "18:00",
+            notes: null,
+          },
+        ],
+      },
     ],
   },
 });
@@ -103,6 +118,8 @@ describe("OfflineTrips", () => {
     expect(sketch.querySelectorAll("circle")).toHaveLength(2);
     expect(sketch.querySelector("polyline")).not.toBeNull();
     expect(screen.getByText(/Not a map: roads are not shown/)).toBeInTheDocument();
+    // One sketch only: a day needs two stops for the drawing to say anything.
+    expect(screen.getAllByRole("img")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Open Cột cờ Lũng Cú in a maps app" })).toHaveAttribute(
       "href",
       "https://www.google.com/maps/search/?api=1&query=23.360000%2C105.310000",

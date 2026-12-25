@@ -151,14 +151,16 @@ function SavedItinerary({ trip, locale }: { trip: SavedTrip; locale: Locale }) {
             <p className="text-sm text-muted-foreground">{t.noStops}</p>
           ) : (
             <>
-              {/* Sơ đồ các điểm dừng trong ngày, vẽ từ tọa độ đã lưu */}
-              <figure className="space-y-1">
-                <OfflineDaySketch
-                  stops={day.stops}
-                  label={t.sketchLabel(day.dayIndex, day.stops.length)}
-                />
-                <figcaption className="text-xs text-muted-foreground">{t.sketchNote}</figcaption>
-              </figure>
+              {/* Sơ đồ các điểm dừng trong ngày (từ 2 điểm trở lên), vẽ từ tọa độ đã lưu */}
+              {day.stops.length > 1 ? (
+                <figure className="space-y-1">
+                  <OfflineDaySketch
+                    stops={day.stops}
+                    label={t.sketchLabel(day.dayIndex, day.stops.length)}
+                  />
+                  <figcaption className="text-xs text-muted-foreground">{t.sketchNote}</figcaption>
+                </figure>
+              ) : null}
               <ol className="space-y-2">
                 {day.stops.map((stop, index) => (
                   <li
