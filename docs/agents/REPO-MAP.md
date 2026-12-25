@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 1153ac0 -->
-Generated 2026-12-24 from `wave-l` @ `1153ac0` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: f39bc30 -->
+Generated 2026-12-25 from `wave-l` @ `f39bc30` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -39,9 +39,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - server.ts: * expense-service, * settlement-payment-service, * transfer-payee-service, * budget-service, * payment-reminder-service, * exchange-rate-service, getSettlement, readMemberBalance
 
 ### planning
-- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | offline-itinerary: offlineItinerarySchema, parseOfflineItinerary, offlineItineraryKey, completeTripDays | permissions: canWritePlan, canCreateComment, canDeleteComment | place-vote: summarizePlaceVotes, placeVoteSummary, sortPlacesByVotes, togglePlaceVote | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | travel: WALK_LIMIT_KM, haversineKm, estimateTravel, routeKm, nearestNeighbourOrder, +1 | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | weather: WEATHER_FORECAST_DAYS, WEATHER_KINDS, weatherKindOf, addCalendarDays, forecastWindow, +1 | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +9
+- domain/: date-intent: newDateIntent, encodeDateIntent, decodeDateIntent | date-transform: DateShrinkConflict, planMatchesDateRange, matchesAuthorizedDateTarget, classifyDateChange, transformDateRange | dto: 9 types | ics: escapeIcsText, foldIcsLine, buildTripCalendar, calendarFileName | itinerary-text: buildItineraryText | itinerary: isItineraryDateInRange | offline-itinerary: offlineItinerarySchema, parseOfflineItinerary, offlineItineraryKey, completeTripDays | permissions: canWritePlan, canCreateComment, canDeleteComment | place-vote: summarizePlaceVotes, placeVoteSummary, sortPlacesByVotes, togglePlaceVote | plan-time: PLAN_TIME_PATTERN, parsePlanTime, formatPlanTimeInput | route-sketch: routeSketch, mapsAppLink | travel: WALK_LIMIT_KM, haversineKm, estimateTravel, routeKm, nearestNeighbourOrder, +1 | validation: createPlaceSchema, updatePlaceSchema, placeSearchQuerySchema, destinationSuggestQuerySchema, createCommentSchema | weather: WEATHER_FORECAST_DAYS, WEATHER_KINDS, weatherKindOf, addCalendarDays, forecastWindow, +1 | yjs-mutations: addPlanItem, removePlanItem, movePlanItem, reorderPlanItem, setPlanDayNotes, +9
 - server/: calendar-service: getTripCalendar, getItineraryText, getOfflineItinerary | comment-service: listComments, createComment, deleteComment | date-change-service: applyPendingDateUnderLock, changeTripDates | date-intent-service: readValidatedDateIntent, writeDateIntent, clearDateIntent, sqlDateBounds, assertDateState | destination-suggest: classifyPhotonTags, classifyLocationIq, foldText, isWardName, isAirportName, +5 | geocode-common: NAME_MAX_LENGTH, ADDRESS_MAX_LENGTH, CATEGORY_MAX_LENGTH, truncate, sameText, +6 | itinerary-service: validateItineraryDate, getMaterializedItinerary | itinerary-sync-service: syncItinerary, prepareRealtimeConnect, syncItineraryHint | locationiq-client: LOCATIONIQ_LIMIT, LOCATIONIQ_RETRY, LocationIqUnavailable, mapLocationIqResult, mapLocationIqResponse, +3 | place-search-service: PLACE_SEARCH_LIMIT, PHOTON_BACKED_TIMEOUT_MS, mapPhotonFeature, mapPhotonExtent, mapPhotonResponse, +11 | place-service: listPlaces, getPlace, createPlace, updatePlace, deletePlace | place-vote-service: listPlaceVotes, setPlaceVote | plan-access: requirePlanAccess | plan-materialization: materializePlan | weather-service: getTripWeather
-- ui/: {collaborative-plan-workspace, copy-itinerary-button, day-route, destination-combobox, itinerary-item, messages, offline-trips, place-map-loader, place-map, place-search, place-vote-button, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, save-offline-button, saved-place-picker, sync-hint-controller, trip-weather, use-place-votes}
+- ui/: {collaborative-plan-workspace, copy-itinerary-button, day-route, destination-combobox, itinerary-item, messages, offline-auto-refresh, offline-day-sketch, offline-sync, offline-trips, place-map-loader, place-map, place-search, place-vote-button, plan-item-editor, plan-item-row, plan-place-workspace, plan-preview, plan-time-field, realtime-plan-boundary, save-offline-button, saved-place-picker, sync-hint-controller, trip-weather, use-place-votes}
 - server.ts: * comment-service, * calendar-service, * itinerary-service, * itinerary-sync-service, * place-search-service, * place-service, * place-vote-service, * weather-service
 
 ### community
@@ -158,7 +158,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 29, latest `20261224010000_settlement_original_currency`
 
 ## Tests
-- unit: 242 files colocated next to the code (`*.test.ts(x)`)
+- unit: 245 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, duplicate-trip, engagement-seed, expense-currency, expense, itinerary-hint, moderation, notification, payment-reminder, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan-save, public-plan, push, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-activity, trip-booking, trip-budget, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip-poll, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, offline-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
@@ -210,4 +210,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
 - 40-wave-k-backlog-plan (31 KB)
-- 41-wave-l-feature-growth-plan (15 KB)
+- 41-wave-l-feature-growth-plan (17 KB)
