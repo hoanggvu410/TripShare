@@ -119,7 +119,12 @@ export default async function TripOverviewPage({ params }: TripOverviewPageProps
           }
         />
         {/* Dự báo thời tiết các ngày của chuyến đi */}
-        <TripWeather tripId={tripId} />
+        <TripWeather
+          tripId={tripId}
+          destination={trip.destination}
+          startDate={trip.startDate}
+          endDate={trip.endDate}
+        />
         {/* Vé, chỗ ở và mã đặt chỗ của chuyến đi */}
         <TripBookings
           tripId={tripId}

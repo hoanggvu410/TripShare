@@ -49,6 +49,19 @@ describe("weather", () => {
     });
   });
 
+  it("counts the 16 days from the UTC date, which Open-Meteo uses", () => {
+    // 03:00 in Vietnam on 2 May is still 1 May in UTC: the last forecast day is 16 May.
+    expect(forecastWindow("2027-05-10", "2027-05-20", "2027-05-02", "2027-05-01")).toEqual({
+      kind: "range",
+      start: "2027-05-10",
+      end: "2027-05-16",
+    });
+    expect(forecastWindow("2027-05-17", "2027-05-18", "2027-05-02", "2027-05-01")).toEqual({
+      kind: "too-early",
+      availableFrom: "2027-05-02",
+    });
+  });
+
   it("reads the daily forecast and drops broken rows", () => {
     expect(
       mapOpenMeteoDaily({

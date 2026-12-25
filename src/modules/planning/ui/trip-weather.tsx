@@ -33,18 +33,24 @@ const KIND_ICONS: Record<WeatherKind, LucideIcon> = {
 
 export interface TripWeatherProps {
   tripId: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
 }
 
 /** Plan 41 L2: thẻ dự báo thời tiết cho các ngày của chuyến đi; chuyến đã qua thì ẩn. */
-export function TripWeather({ tripId }: TripWeatherProps) {
+export function TripWeather({ tripId, destination, startDate, endDate }: TripWeatherProps) {
   const locale = useLocale();
   const t = planningMessages[locale].weather;
   const [weather, setWeather] = React.useState<TripWeatherDto | null>(null);
 
   React.useEffect(() => {
     const controller = new AbortController();
+    // The browser keeps this answer for ten minutes. The route ignores `for`; it only gives edited
+    // dates or a new destination their own cache entry.
+    const query = new URLSearchParams({ for: `${startDate}/${endDate}/${destination}` });
     // Gọi API GET /api/v1/trips/[tripId]/weather: lấy dự báo thời tiết.
-    fetch(`/api/v1/trips/${tripId}/weather`, { signal: controller.signal })
+    fetch(`/api/v1/trips/${tripId}/weather?${query}`, { signal: controller.signal })
       .then(async (response) =>
         response.ok
           ? ((await response.json()) as TripWeatherDto)
@@ -56,7 +62,7 @@ export function TripWeather({ tripId }: TripWeatherProps) {
           setWeather({ status: "unavailable" });
       });
     return () => controller.abort();
-  }, [tripId]);
+  }, [tripId, destination, startDate, endDate]);
 
   if (weather?.status === "past") return null;
 

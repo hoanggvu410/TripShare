@@ -6,7 +6,7 @@ import { History } from "lucide-react";
 import type { ActivityDto, ActivityPage } from "@/modules/trips/domain/activity";
 import { describeActivity } from "@/modules/trips/ui/activity/activity-text";
 import { tripsMessages } from "@/modules/trips/ui/messages";
-import { formatTimestamp } from "@/shared/i18n/format";
+import { LocalTime } from "@/shared/format/local-time";
 import { useLocale } from "@/shared/i18n/locale-provider";
 import { Avatar } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
@@ -86,9 +86,12 @@ export function TripActivity({ tripId, initialPage }: TripActivityProps) {
               />
               <div className="min-w-0">
                 <p className="text-sm">{describeActivity(item, people, t, locale)}</p>
-                <time dateTime={item.createdAt} className="text-xs text-muted-foreground">
-                  {formatTimestamp(locale, item.createdAt, "datetime")}
-                </time>
+                {/* LocalTime: the server renders UTC, so the viewer's zone must come after hydration. */}
+                <LocalTime
+                  value={item.createdAt}
+                  format="datetime"
+                  className="text-xs text-muted-foreground"
+                />
               </div>
             </li>
           ))}

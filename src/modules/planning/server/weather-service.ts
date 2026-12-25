@@ -90,6 +90,7 @@ export async function getTripWeather(
     serializeCalendarDate(trip.startDate),
     serializeCalendarDate(trip.endDate),
     calendarDateInZone(now, TRIP_TIME_ZONE),
+    calendarDateInZone(now, "UTC"),
   );
   if (window.kind === "past") return { status: "past" };
   if (window.kind === "too-early")

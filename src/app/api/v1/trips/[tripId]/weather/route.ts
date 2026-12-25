@@ -10,8 +10,12 @@ type Context = { params: Promise<{ tripId: string }> };
 export async function GET(_request: Request, context: Context) {
   try {
     const [user, { tripId }] = await Promise.all([requireApiUser(), context.params]);
-    return NextResponse.json(await getTripWeather(user.id, tripId), {
-      headers: { "cache-control": "private, max-age=600" },
+    const weather = await getTripWeather(user.id, tripId);
+    // A failed lookup is not kept, so the next visit tries again.
+    return NextResponse.json(weather, {
+      headers: {
+        "cache-control": weather.status === "unavailable" ? "no-store" : "private, max-age=600",
+      },
     });
   } catch (error) {
     return errorResponse(error);

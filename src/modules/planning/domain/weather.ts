@@ -58,8 +58,14 @@ export type ForecastWindow =
   | { kind: "past" };
 
 /** Tìm các ngày của chuyến đi nằm trong khoảng dự báo (hôm nay + 15 ngày). */
-export function forecastWindow(startDate: string, endDate: string, today: string): ForecastWindow {
-  const lastForecastDay = addCalendarDays(today, WEATHER_FORECAST_DAYS - 1);
+export function forecastWindow(
+  startDate: string,
+  endDate: string,
+  today: string,
+  /** Open-Meteo counts its 16 days from the UTC date, which is yesterday in Vietnam until 07:00. */
+  utcToday: string = today,
+): ForecastWindow {
+  const lastForecastDay = addCalendarDays(utcToday, WEATHER_FORECAST_DAYS - 1);
   if (endDate < today) return { kind: "past" };
   if (startDate > lastForecastDay) {
     return {
