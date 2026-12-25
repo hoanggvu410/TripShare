@@ -360,7 +360,9 @@ Sửa metadata cấp trip: `name`, `description`, `destination`, `startDate`, `e
 
 Nếu gửi `destination`, giá trị sau trim phải non-empty. Date và currency validation dùng cùng invariant như create.
 
-Đổi `currency` bị chặn khi Trip đã có `Expense` **hoặc** `SettlementPayment` → `409 TRIP_CURRENCY_LOCKED` (FEAT-01 S7).
+Đổi `currency` bị chặn khi Trip đã có `Expense` **hoặc** `SettlementPayment` → `409 TRIP_CURRENCY_LOCKED` (FEAT-01 S7). Đổi được thì ngân sách bị xóa, vì đó là số tiền theo tiền tệ cũ.
+
+**Đổi ngày** chờ Liveblocks nên mất vài giây. Dời, kéo dài hoặc rút ngắn là một bước. Vừa dời vừa đổi số ngày chạy hai bước, mỗi bước một transaction (plan 41 L-D26); nếu bước hai lỗi thì gửi lại cùng request sẽ làm nốt. Ngày bị bỏ còn điểm dừng hay ghi chú → `409 DATE_SHRINK_CONFLICT`; lịch đang đồng bộ → `503 DATE_CHANGE_SYNC_PENDING`.
 
 **Response:** `200`.
 
