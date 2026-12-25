@@ -8,7 +8,9 @@ import {
   type OfflineItinerary,
   parseOfflineItinerary,
 } from "@/modules/planning/domain/offline-itinerary";
+import { mapsAppLink } from "@/modules/planning/domain/route-sketch";
 import { planningMessages } from "@/modules/planning/ui/messages";
+import { OfflineDaySketch } from "@/modules/planning/ui/offline-day-sketch";
 import { formatLocalDateTime } from "@/modules/trips/ui/bookings/booking-format";
 import { formatDate, formatTimestamp } from "@/shared/i18n/format";
 import { useLocale } from "@/shared/i18n/locale-provider";
@@ -148,20 +150,53 @@ function SavedItinerary({ trip, locale }: { trip: SavedTrip; locale: Locale }) {
           {day.stops.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t.noStops}</p>
           ) : (
-            <ol className="space-y-2">
-              {day.stops.map((stop, index) => (
-                <li key={index} className="rounded-control border border-border bg-surface p-3">
-                  <p className="font-semibold">
-                    <span className="text-muted-foreground">{stop.startTime ?? t.anyTime} · </span>
-                    {stop.name}
-                  </p>
-                  {stop.address ? (
-                    <p className="text-sm text-muted-foreground">{stop.address}</p>
-                  ) : null}
-                  {stop.notes ? <p className="mt-1 text-sm">{stop.notes}</p> : null}
-                </li>
-              ))}
-            </ol>
+            <>
+              {/* Sơ đồ các điểm dừng trong ngày, vẽ từ tọa độ đã lưu */}
+              <figure className="space-y-1">
+                <OfflineDaySketch
+                  stops={day.stops}
+                  label={t.sketchLabel(day.dayIndex, day.stops.length)}
+                />
+                <figcaption className="text-xs text-muted-foreground">{t.sketchNote}</figcaption>
+              </figure>
+              <ol className="space-y-2">
+                {day.stops.map((stop, index) => (
+                  <li
+                    key={index}
+                    className="flex items-start gap-3 rounded-control border border-border bg-surface p-3"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">
+                        <span className="text-muted-foreground">
+                          {stop.startTime ?? t.anyTime} ·{" "}
+                        </span>
+                        {stop.name}
+                      </p>
+                      {stop.address ? (
+                        <p className="text-sm text-muted-foreground">{stop.address}</p>
+                      ) : null}
+                      {stop.notes ? <p className="mt-1 text-sm">{stop.notes}</p> : null}
+                      {/* Link mở điểm dừng trong ứng dụng bản đồ */}
+                      <a
+                        href={mapsAppLink(stop)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t.openInMapsLabel(stop.name)}
+                        className="mt-1 inline-flex min-h-10 items-center text-sm font-semibold text-primary underline-offset-2 hover:underline"
+                      >
+                        {t.openInMaps}
+                      </a>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </>
           )}
         </section>
       ))}

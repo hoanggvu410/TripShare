@@ -94,6 +94,21 @@ describe("OfflineTrips", () => {
     expect(screen.getByRole("link", { name: "All saved trips" })).toHaveAttribute("href", "#");
   });
 
+  it("draws a sketch of the day and links each stop to a maps app", async () => {
+    window.location.hash = "#a";
+    render(<OfflineTrips />);
+    const sketch = await screen.findByRole("img", {
+      name: "Sketch of day 1: 2 stops in order, north at the top.",
+    });
+    expect(sketch.querySelectorAll("circle")).toHaveLength(2);
+    expect(sketch.querySelector("polyline")).not.toBeNull();
+    expect(screen.getByText(/Not a map: roads are not shown/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Cột cờ Lũng Cú in a maps app" })).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/search/?api=1&query=23.360000%2C105.310000",
+    );
+  });
+
   it("removes a trip from the device and from the list", async () => {
     const user = userEvent.setup();
     render(<OfflineTrips />);

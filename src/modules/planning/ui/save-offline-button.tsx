@@ -3,11 +3,9 @@
 import * as React from "react";
 import { CloudDownload, Trash2 } from "lucide-react";
 
-import {
-  offlineItineraryKey,
-  parseOfflineItinerary,
-} from "@/modules/planning/domain/offline-itinerary";
+import { offlineItineraryKey } from "@/modules/planning/domain/offline-itinerary";
 import { planningMessages } from "@/modules/planning/ui/messages";
+import { fetchOfflineItinerary, OFFLINE_UPDATED_EVENT } from "@/modules/planning/ui/offline-sync";
 import { formatTimestamp } from "@/shared/i18n/format";
 import { useLocale } from "@/shared/i18n/locale-provider";
 import {
@@ -41,10 +39,18 @@ export function SaveOfflineButton({ tripId }: { tripId: string }) {
       },
       () => undefined,
     );
+    // The background refresh (OfflineAutoRefresh) updates or removes the copy while this shows.
+    /** Cập nhật giờ lưu khi bản offline được làm mới trong nền. */
+    const onUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ tripId: string; savedAt: string | null }>).detail;
+      if (detail?.tripId === tripId) setSavedAt(detail.savedAt);
+    };
+    window.addEventListener(OFFLINE_UPDATED_EVENT, onUpdated);
     return () => {
       cancelled = true;
+      window.removeEventListener(OFFLINE_UPDATED_EVENT, onUpdated);
     };
-  }, [key]);
+  }, [key, tripId]);
 
   /** Tải lịch trình, chuẩn bị trang offline rồi lưu vào thiết bị. */
   async function save() {
@@ -55,15 +61,10 @@ export function SaveOfflineButton({ tripId }: { tripId: string }) {
     }
     setBusy(true);
     try {
-      // Gọi API GET /api/v1/trips/[tripId]/offline: lịch trình để lưu trên thiết bị.
-      const response = await fetch(`/api/v1/trips/${encodeURIComponent(tripId)}/offline`, {
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error(`Offline itinerary failed (${response.status}).`);
-      const itinerary = parseOfflineItinerary(await response.json());
-      if (!itinerary) throw new Error("Unexpected offline itinerary.");
+      const result = await fetchOfflineItinerary(tripId);
+      if (result.kind !== "ok") throw new Error("Offline itinerary failed.");
       await prepareOfflineShell();
-      const record = await putOfflineRecord(key, itinerary);
+      const record = await putOfflineRecord(key, result.itinerary);
       setSavedAt(record.savedAt);
     } catch {
       setMessage(t.failed);

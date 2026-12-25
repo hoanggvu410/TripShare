@@ -85,6 +85,11 @@ export const planningMessages = defineMessages(
       stale: "This is the plan as it was when you saved it.",
       bookings: "Bookings",
       code: "Code",
+      sketchLabel: (day: number, count: number) =>
+        `Sketch of day ${day}: ${count === 1 ? "1 stop" : `${count} stops in order`}, north at the top.`,
+      sketchNote: "Drawn from the saved coordinates, north up. Not a map: roads are not shown.",
+      openInMaps: "Open in Maps",
+      openInMapsLabel: (name: string) => `Open ${name} in a maps app`,
     },
     workspace: {
       heading: "Where to, and when?",
@@ -337,6 +342,11 @@ export const planningMessages = defineMessages(
       stale: "Đây là lịch trình tại thời điểm bạn lưu.",
       bookings: "Đặt chỗ",
       code: "Mã",
+      sketchLabel: (day, count) =>
+        `Sơ đồ ngày ${day}: ${count === 1 ? "1 điểm dừng" : `${count} điểm dừng theo thứ tự`}, phía Bắc ở trên.`,
+      sketchNote: "Vẽ từ tọa độ đã lưu, phía Bắc ở trên. Không phải bản đồ: không có đường đi.",
+      openInMaps: "Mở bản đồ",
+      openInMapsLabel: (name) => `Mở ${name} trong ứng dụng bản đồ`,
     },
     workspace: {
       heading: "Đi đâu, và khi nào?",
