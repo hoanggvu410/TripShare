@@ -567,6 +567,21 @@ Ghi lại lần OWNER xóa một member, để link mời tạo trước lúc x�
 
 Index `(userId)`. Xóa lại cùng người thì cập nhật `removedAt`. `acceptTripInvite` từ chối token có `iat * 1000 <= removedAt` (`403 MEMBER_REMOVED`); vào lại bằng link mới thì dòng này bị xóa trong cùng transaction tạo `TripMember`. Migration chỉ tạo bảng, không đổi dữ liệu cũ.
 
+## AssistantConversation (plan 41 L24, migration `20261226020000_assistant_conversation`)
+
+Một cuộc trò chuyện với trợ lý AI, chỉ người tạo đọc được. Giữ 30 cuộc mới nhất mỗi người, 60 tin mới nhất mỗi cuộc.
+
+| Field | Type | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | String (cuid) | PK | |
+| userId | String | FK → User, `ON DELETE CASCADE` | Xóa tài khoản cũng xóa dòng (service, vì User chỉ bị xóa mềm) |
+| tripId | String? | FK → Trip, `ON DELETE SET NULL` | Trip được chọn khi bắt đầu |
+| title | VarChar(80) | | Câu hỏi đầu tiên, rút gọn |
+| messages | Jsonb | CHECK là mảng | `{ role, content, places[] }[]` |
+| createdAt, updatedAt | Timestamptz(3) | | |
+
+Index `(userId, updatedAt)` và `(tripId)`.
+
 ## RateLimitBucket (M9-B2)
 
 | Field | Type | Ràng buộc | Mô tả |

@@ -726,7 +726,7 @@ Tìm địa điểm theo tên để điền form thêm Place (FEAT-01 G1–G6). 
 
 Sai → `400 VALIDATION_ERROR`.
 
-**Upstream:** `<GEOCODING_BASE_URL>/api/?q=&limit=5[&lat=&lon=]`, không gửi `lang` để giữ tên địa phương (ví dụ tiếng Việt); timeout 5 s; header `User-Agent: TripShare/0.1 (+APP_URL)`; Next `fetch` với `next: { revalidate: 86400 }` (Data Cache chỉ lưu response `200`, khóa theo URL + headers; route vẫn động vì đọc session).
+**Upstream:** `<GEOCODING_BASE_URL>/api/?q=&limit=5[&lat=&lon=]`, không gửi `lang` để giữ tên địa phương (ví dụ tiếng Việt); khi có kết quả viết hoàn toàn bằng chữ không phải La-tinh (浅草寺) thì hỏi lại một lần với `lang=en` và thay đúng các tên đó (plan 41 L23, lỗi thì giữ tên gốc); timeout 5 s; header `User-Agent: TripShare/0.1 (+APP_URL)`; Next `fetch` với `next: { revalidate: 86400 }` (Data Cache chỉ lưu response `200`, khóa theo URL + headers; route vẫn động vì đọc session).
 
 Khi có `LOCATIONIQ_API_KEY` (plan 41 L-D19): timeout Photon còn 3 s; Photon lỗi hoặc cầu dao đang mở thì hỏi LocationIQ `/v1/autocomplete` (`limit=5`, `viewbox` quanh bias, `bounded=0`), tối đa 1.500 lượt/ngày toàn hệ thống trong trần chung 4.500. Photon trả rỗng thì trả rỗng, không hỏi LocationIQ. Cả hai không trả lời được → `503 GEOCODING_UNAVAILABLE`. Response không đổi.
 
@@ -1582,6 +1582,7 @@ Sinh một bản nháp lịch trình bằng AI (AI-01, plan 29). Không lưu gì
 
 - `destination`: trim, 2–120 ký tự; `days`: số nguyên 1–7;
 - `interests`: 1–5 giá trị khác nhau trong `food`, `cafe`, `nature`, `beach`, `history`, `culture`, `shopping`, `nightlife`, `photography`, `adventure`, `family`;
+- `language`: tùy chọn, `en` hoặc `vi`; ngôn ngữ của title, summary, theme, reason, tips (plan 41 L23; bỏ trống = `vi`). Client gửi ngôn ngữ của trang;
 - `pace`: `relaxed` | `balanced` | `packed`; `budget`: `budget` | `moderate` | `premium`; `group`: `solo` | `couple` | `friends` | `family`;
 - `note`: tùy chọn, trim, ≤ 500 ký tự; rỗng coi như không gửi.
 
@@ -1670,15 +1671,24 @@ Công khai: `POST /trips/:tripId/publication` đánh số `publishedPosition` d�
 
 ## `POST /api/v1/assistant/chat`
 
-Trợ lý AI (Wave C, plan 32): hỏi đáp du lịch và cách dùng TripShare, trả lời **streaming**. Không lưu hội thoại.
+Trợ lý AI (Wave C, plan 32): hỏi đáp du lịch và cách dùng TripShare, trả lời **streaming**. Lượt hỏi đáp trọn vẹn được lưu vào lịch sử của người hỏi (plan 41 L24).
 
-**Request:** `assistantChatRequestSchema` (`community/domain/assistant.ts`), strict: `messages` 1–10 phần tử (`user` ≤ 1000 ký tự, `assistant` ≤ 8000; tin cuối phải là `user`), `tripId` tùy chọn. Body tối đa 96 KB (`413`).
+**Request:** `assistantChatRequestSchema` (`community/domain/assistant.ts`), strict: `messages` 1–10 phần tử (`user` ≤ 1000 ký tự, `assistant` ≤ 8000; tin cuối phải là `user`), `tripId` tùy chọn, `conversationId` tùy chọn (cuộc đang viết tiếp; id không phải của mình thì tạo cuộc mới). Body tối đa 96 KB (`413`).
 
 **Thứ tự xử lý:** same-origin (`403`) → user ACTIVE (`401`/`403`) → body hợp lệ (`400`) → có provider AI (`503` "The assistant is temporarily unavailable. Try again later.", không đếm hạn mức) → nếu có `tripId`: đọc Trip bằng `getTripForUser`/`listPlaces`/`getMaterializedItinerary` (`403 FORBIDDEN`, `404 TRIP_NOT_FOUND`, **trước** hạn mức và trước khi gọi AI) → hạn mức theo user (15/giờ, 50/ngày; `429` + `Retry-After`) → trần chung 150/ngày (chỉ đếm khi hạn mức user qua) → gọi AI.
 
-**Response 200:** `application/x-ndjson; charset=utf-8`, `cache-control: no-store`, `x-content-type-options: nosniff`, `maxDuration = 120`. Mỗi dòng một JSON theo thứ tự `delta*` → `places?` → `done` | `error`: `{"type":"delta","text"}`, `{"type":"places","places":[{name,address,latitude,longitude,category,mapUrl,alreadyInTrip?}]}`, `{"type":"error","code":"AI_UNAVAILABLE","message"}`. Địa điểm là marker `[[Tên|Khu vực]]` AI viết, được server tìm trên Photon tuần tự (cách nhau 500 ms, ngân sách 8 giây, tối đa 5), chỉ giữ kết quả có **tên khớp** với tên AI nhắc (`placeNamesMatch`); không khớp thì bỏ thẻ. Khi có `tripId`, `alreadyInTrip` đánh dấu địa điểm Trip đã có (cùng tên chuẩn hóa hoặc ≤ 75 m). Provider từ chối trước khi stream → `503 AI_UNAVAILABLE` JSON thường; lỗi giữa chừng hoặc trả lời rỗng → một dòng `error` rồi đóng.
+**Response 200:** `application/x-ndjson; charset=utf-8`, `cache-control: no-store`, `x-content-type-options: nosniff`, `maxDuration = 120`. Mỗi dòng một JSON theo thứ tự `delta*` → `places?` → `saved?` → `done` | `error` (`{"type":"saved","conversationId"}`; không có khi lưu lỗi, trả lời vẫn trọn vẹn): `{"type":"delta","text"}`, `{"type":"places","places":[{name,address,latitude,longitude,category,mapUrl,alreadyInTrip?}]}`, `{"type":"error","code":"AI_UNAVAILABLE","message"}`. Địa điểm là marker `[[Tên|Khu vực]]` AI viết, được server tìm trên Photon tuần tự (cách nhau 500 ms, ngân sách 8 giây, tối đa 5), chỉ giữ kết quả có **tên khớp** với tên AI nhắc (`placeNamesMatch`); không khớp thì bỏ thẻ. Khi có `tripId`, `alreadyInTrip` đánh dấu địa điểm Trip đã có (cùng tên chuẩn hóa hoặc ≤ 75 m). Provider từ chối trước khi stream → `503 AI_UNAVAILABLE` JSON thường; lỗi giữa chừng hoặc trả lời rỗng → một dòng `error` rồi đóng.
 
 Dữ liệu Trip gửi cho AI: tên, điểm đến, ngày, địa điểm (tên, địa chỉ, loại, tọa độ), các ngày và mục lịch, ghi chú cắt 200 ký tự, tối đa 12.000 ký tự. Không bao giờ gửi chi phí, thành viên, bình luận, email hay id.
+
+### Lịch sử trò chuyện (plan 41 L24)
+
+User ACTIVE; chỉ thấy của mình, id của người khác trả `404 CONVERSATION_NOT_FOUND` như không tồn tại. `cache-control: no-store`; DELETE cần same-origin.
+
+- `GET /api/v1/assistant/conversations` → `{ conversations: { id, title, updatedAt }[] }`, mới nhất trước, tối đa 30.
+- `DELETE /api/v1/assistant/conversations` → `204`: xóa tất cả.
+- `GET /api/v1/assistant/conversations/:id` → `{ id, title, tripId, updatedAt, messages: { role, content, places }[] }`.
+- `DELETE /api/v1/assistant/conversations/:id` → `204`.
 
 ## `POST /api/v1/plan-drafts/trips`
 
@@ -1779,6 +1789,7 @@ Trip được tạo atomically giống clone (Trip `planMode = EDIT`, OWNER Trip
 | POST   | `/api/v1/plan-drafts`                      | Authenticated ACTIVE user; same-origin; cần `AI_API_KEY` |
 | POST   | `/api/v1/plan-drafts/trips`                | Authenticated ACTIVE user; same-origin                   |
 | POST   | `/api/v1/assistant/chat`                                 | Authenticated ACTIVE user; same-origin; cần `AI_API_KEY` |
+| GET, DELETE | `/api/v1/assistant/conversations` và `/:id`          | Authenticated ACTIVE user, chỉ dữ liệu của mình; DELETE same-origin |
 | GET    | `/api/v1/trips/:tripId/photos`                           | Thành viên Trip                                          |
 | POST   | `/api/v1/trips/:tripId/photos?width=&height=`            | Thành viên; same-origin; cần kho ảnh (`BLOB_READ_WRITE_TOKEN`) |
 | PATCH  | `/api/v1/trips/:tripId/photos/:photoId`                  | OWNER hoặc người tải ảnh; same-origin |
