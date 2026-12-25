@@ -17,7 +17,8 @@ type LangParams = { params: Promise<{ lang: string }> };
 /** Tạo tiêu đề trang nhận lời mời theo ngôn ngữ. */
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const { lang } = await params;
-  return { title: invitePageMessages[toLocale(lang)].metaTitle };
+  // Not in robots.txt: a chat app must still read this page to preview a pasted invite link.
+  return { title: invitePageMessages[toLocale(lang)].metaTitle, robots: { index: false } };
 }
 
 /** Trang nhận lời mời vào chuyến đi từ link có token. */
