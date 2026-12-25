@@ -6,6 +6,8 @@ export const detailMessages = defineMessages(
   {
     metaTitle: "Community itinerary · TripShare",
     metaDescription: "Explore an itinerary shared by the TripShare community.",
+    previewDescription: (destination: string, days: number) =>
+      `A ${days}-day itinerary in ${destination}. See the plan and copy it into your own trip.`,
     fallbackUserName: "Traveler",
     backToExplore: "Back to Explore",
     facts: "Itinerary facts",
@@ -67,6 +69,8 @@ export const detailMessages = defineMessages(
   {
     metaTitle: "Lịch trình từ cộng đồng · TripShare",
     metaDescription: "Xem một lịch trình do cộng đồng TripShare chia sẻ.",
+    previewDescription: (destination, days) =>
+      `Lịch trình ${days} ngày ở ${destination}. Xem và sao chép về chuyến đi của bạn.`,
     fallbackUserName: "Du khách",
     backToExplore: "Quay lại Khám phá",
     facts: "Thông tin lịch trình",

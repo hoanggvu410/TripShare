@@ -685,6 +685,16 @@ export async function listDestinationSuggestions(): Promise<string[]> {
   return mergeDestinationSuggestions(rows.map((row) => row.destination));
 }
 
+/** Plan 41 L28: các plan công khai cho sitemap.xml, mới sửa trước, tối đa 1000. */
+export async function listSitemapPlans(): Promise<Array<{ id: string; updatedAt: Date }>> {
+  return prisma.publicPlan.findMany({
+    where: { status: PublicPlanStatus.PUBLISHED },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: 1_000,
+    select: { id: true, updatedAt: true },
+  });
+}
+
 /** Lấy chi tiết một plan công khai. */
 export async function getPublicPlan(
   publicPlanId: string,

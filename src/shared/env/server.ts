@@ -46,6 +46,19 @@ export function getAuthEnvironment(): AuthEnvironment {
   return cachedAuthEnvironment;
 }
 
+/**
+ * The public address of the app for link previews, robots.txt and the sitemap. Undefined when
+ * APP_URL is missing or invalid (a build without it): Next.js then uses the host's own address.
+ */
+/** Lấy địa chỉ công khai của ứng dụng. */
+export function getSiteUrl(): URL | undefined {
+  try {
+    return new URL(process.env.APP_URL?.trim() ?? "");
+  } catch {
+    return undefined;
+  }
+}
+
 let cachedGeocodingEnvironment: GeocodingEnvironment | undefined;
 
 /** Lấy cấu hình tìm địa điểm. */

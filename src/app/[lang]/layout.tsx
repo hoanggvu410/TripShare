@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "leaflet/dist/leaflet.css";
 
+import { getSiteUrl } from "@/shared/env/server";
 import { AuthToastBridge } from "@/modules/identity/ui/auth-toast-bridge";
 import { LocaleProvider } from "@/shared/i18n/locale-provider";
 import { isLocale, LOCALES, toLocale } from "@/shared/i18n/locales";
@@ -17,7 +18,22 @@ type LangParams = { params: Promise<{ lang: string }> };
 /** Tạo tiêu đề và mô tả mặc định của toàn ứng dụng. */
 export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
   const { lang } = await params;
-  return { title: "TripShare", description: layoutMessages[toLocale(lang)].metaDescription };
+  const description = layoutMessages[toLocale(lang)].metaDescription;
+  return {
+    metadataBase: getSiteUrl(),
+    title: "TripShare",
+    description,
+    // Plan 41 L28: what a chat app shows when someone pastes a link. A page that sets its own
+    // openGraph replaces this block. The photo is public domain (public/landing/CREDITS.md).
+    openGraph: {
+      type: "website",
+      siteName: "TripShare",
+      title: "TripShare",
+      description,
+      images: ["/landing/dalat.jpg"],
+    },
+    twitter: { card: "summary_large_image" },
+  };
 }
 
 // Plan 39 J-D3: src/proxy.ts rewrites every page URL to /{lang}/..., so each locale is its own

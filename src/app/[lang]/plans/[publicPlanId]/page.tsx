@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -12,16 +13,48 @@ import {
   listMorePlansByAuthor,
   listPublicPlanComments,
 } from "@/modules/community/server";
+import { coverImagePath, isCoverKey } from "@/shared/covers/catalog";
 import { toLocale } from "@/shared/i18n/locales";
 
 // Typed by hand: CI runs `tsc` before `next build` generates PageProps. `lang` comes from the
 // `[lang]` segment (plan 39 J-D3): one static page per locale, no cookie or header read here.
 type PublicPlanParams = { params: Promise<{ lang?: string; publicPlanId: string }> };
 
-/** Tạo tiêu đề trang plan công khai theo ngôn ngữ. */
+/** Đọc plan một lần cho cả tiêu đề lẫn nội dung trang; null nếu không còn công khai. */
+const loadPlan = cache(async (publicPlanId: string) => {
+  try {
+    return await getPublicPlan(publicPlanId, null);
+  } catch (error) {
+    if (error instanceof AppError && error.code === "PUBLIC_PLAN_NOT_FOUND") return null;
+    throw error;
+  }
+});
+
+/** Tạo tiêu đề và ảnh xem trước (khi dán link) cho trang plan công khai. */
 export async function generateMetadata({ params }: PublicPlanParams): Promise<Metadata> {
-  const t = detailMessages[toLocale((await params).lang)];
-  return { title: t.metaTitle, description: t.metaDescription };
+  const { lang, publicPlanId } = await params;
+  const t = detailMessages[toLocale(lang)];
+  const plan = await loadPlan(publicPlanId);
+  if (!plan) return { title: t.metaTitle, description: t.metaDescription };
+  const title = `${plan.title} · TripShare`;
+  const description =
+    plan.description?.trim() || t.previewDescription(plan.destination, plan.durationDays);
+  const image =
+    plan.coverPhoto?.url ??
+    (isCoverKey(plan.coverKey) ? coverImagePath(plan.coverKey, 1600) : "/landing/dalat.jpg");
+  return {
+    title,
+    description,
+    alternates: { canonical: `/plans/${publicPlanId}` },
+    openGraph: {
+      type: "article",
+      siteName: "TripShare",
+      title: plan.title,
+      description,
+      url: `/plans/${publicPlanId}`,
+      images: [image],
+    },
+  };
 }
 
 // Plan 36 G2, G-D6: a static page per public plan, rendered on its first visit and kept on the
@@ -44,7 +77,7 @@ export default async function PublicPlanPage({ params }: PublicPlanParams) {
   let loaded;
   try {
     loaded = await Promise.all([
-      getPublicPlan(publicPlanId, null),
+      loadPlan(publicPlanId),
       listPublicPlanComments(publicPlanId, { limit: PUBLIC_COMMENT_PAGE_SIZE }, null),
       listMorePlansByAuthor(publicPlanId),
     ]);
@@ -53,6 +86,7 @@ export default async function PublicPlanPage({ params }: PublicPlanParams) {
     throw error;
   }
   const [plan, comments, moreByAuthor] = loaded;
+  if (!plan) notFound();
 
   return (
     <>
