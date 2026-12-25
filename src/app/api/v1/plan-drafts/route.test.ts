@@ -16,7 +16,7 @@ const { auth, prisma, generatePlanDraft, getAiProvider, streamPlanDraft } = vi.h
   getAiProvider: vi.fn(),
   streamPlanDraft: vi.fn(),
 }));
-vi.mock("@/auth", () => ({ auth }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth }));
 vi.mock("@/shared/db", () => ({ prisma }));
 vi.mock("@/shared/env/server", () => ({
   getAuthEnvironment: () => ({ APP_URL: "https://tripshare.example" }),

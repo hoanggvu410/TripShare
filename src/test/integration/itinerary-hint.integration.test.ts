@@ -18,7 +18,7 @@ import {
 import * as Y from "yjs";
 
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
-vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: authMock }));
 
 import { POST as webhookRoute } from "@/app/api/v1/liveblocks/webhook/route";
 import { POST as hintRoute } from "@/app/api/v1/trips/[tripId]/itinerary-sync/route";
@@ -30,7 +30,6 @@ import {
   decodePlanSnapshot,
 } from "@/modules/collaboration/domain/yjs-document";
 import {
-  authorizeRealtime,
   canonicalRoomId,
   getRoomOrNull,
   liveblocksServer,
@@ -40,6 +39,7 @@ import { syncItinerary } from "@/modules/planning/server";
 import { createTrip } from "@/modules/trips/server";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
+import { authorizeRealtime } from "@/test/support/composed-services";
 
 const EMAIL_PREFIX = "hint-";
 const rooms: string[] = [];

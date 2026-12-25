@@ -10,7 +10,7 @@ const { auth, prisma, getOfflineItinerary } = vi.hoisted(() => ({
   prisma: { user: { findUnique: vi.fn() } },
   getOfflineItinerary: vi.fn(),
 }));
-vi.mock("@/auth", () => ({ auth }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth }));
 vi.mock("@/shared/db", () => ({ prisma }));
 vi.mock("@/modules/planning/server", () => ({ getOfflineItinerary }));
 

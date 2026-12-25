@@ -137,11 +137,25 @@ export async function getTripForUser(userId: string, tripId: string) {
   });
 }
 
+/**
+ * Moves the trip's dates together with its shared itinerary. Planning implements it
+ * (`changeTripDates`); `src/app` passes it in, because trips ranks below planning.
+ */
+export type ChangeTripDates = (
+  userId: string,
+  tripId: string,
+  input: UpdateTripInput,
+) => Promise<void>;
+
 /** Sửa thông tin chuyến đi. */
-export async function updateTrip(userId: string, tripId: string, input: UpdateTripInput) {
+export async function updateTrip(
+  userId: string,
+  tripId: string,
+  input: UpdateTripInput,
+  changeDates: ChangeTripDates,
+) {
   if (input.startDate !== undefined || input.endDate !== undefined) {
-    const { changeTripDates } = await import("@/modules/planning/server/date-change-service");
-    await changeTripDates(userId, tripId, input);
+    await changeDates(userId, tripId, input);
     return getTripForUser(userId, tripId);
   }
   return prisma.$transaction(async (transaction) => {

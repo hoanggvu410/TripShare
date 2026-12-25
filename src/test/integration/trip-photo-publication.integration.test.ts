@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/auth", () => ({ auth: vi.fn(async () => null) }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: vi.fn(async () => null) }));
 // Plan 36 G-D6: which committed changes clear the static /plans/[id] page.
 const { revalidatePublicPlanPage } = vi.hoisted(() => ({ revalidatePublicPlanPage: vi.fn() }));
 vi.mock("@/shared/cache/public-plan-page", () => ({ revalidatePublicPlanPage }));

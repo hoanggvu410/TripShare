@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
-vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: authMock }));
 
 import { POST as duplicateRoute } from "@/app/api/v1/trips/[tripId]/duplicate/route";
 import { TripRole } from "@/generated/prisma/client";

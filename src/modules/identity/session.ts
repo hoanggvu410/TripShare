@@ -4,3 +4,4 @@ import "server-only";
 
 export * from "./server/current-user";
 export * from "./server/request-auth";
+export { handlers } from "./server/auth";

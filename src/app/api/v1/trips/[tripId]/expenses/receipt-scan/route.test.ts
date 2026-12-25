@@ -15,7 +15,7 @@ const { auth, prisma, scanReceipt, getAiProvider } = vi.hoisted(() => ({
   scanReceipt: vi.fn(),
   getAiProvider: vi.fn(),
 }));
-vi.mock("@/auth", () => ({ auth }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth }));
 vi.mock("@/shared/db", () => ({ prisma }));
 vi.mock("@/shared/env/server", () => ({
   getAuthEnvironment: () => ({ APP_URL: "https://tripshare.example" }),

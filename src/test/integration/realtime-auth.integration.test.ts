@@ -15,15 +15,11 @@ import {
   decodePlanDocument,
   decodePlanSnapshot,
 } from "@/modules/collaboration/domain/yjs-document";
-import {
-  authorizeRealtime,
-  canonicalRoomId,
-  getRoomOrNull,
-  liveblocksServer,
-} from "@/modules/collaboration/server";
+import { canonicalRoomId, getRoomOrNull, liveblocksServer } from "@/modules/collaboration/server";
 import { syncItinerary } from "@/modules/planning/server";
 import { createTrip } from "@/modules/trips/server";
 import { prisma } from "@/shared/db";
+import { authorizeRealtime } from "@/test/support/composed-services";
 
 const EMAIL_PREFIX = "rt-auth-";
 const rooms: string[] = [];

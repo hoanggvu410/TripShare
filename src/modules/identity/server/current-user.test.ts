@@ -10,7 +10,7 @@ const { auth, assertActiveUser, redirect } = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock("@/auth", () => ({ auth }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth }));
 vi.mock("@/modules/identity/server/auth-service", () => ({ assertActiveUser }));
 vi.mock("next/navigation", () => ({ redirect }));
 

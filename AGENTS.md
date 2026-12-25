@@ -75,22 +75,20 @@ Source is a modular monolith (REF-01, `docs/plans/21-ref-01-modular-monolith-pla
 - Tests (`**/*.test.ts`, `**/*.test.tsx`, `src/test/**`) are exempt from the boundary rules so they can `vi.mock` a higher-ranked module, e.g. `collaboration/server/liveblocks-webhook.test.ts` mocks `@/modules/planning/server`.
 - Convention, not yet enforced (backlog): ESLint does not block a deep `import type` from `@/modules/<m>/server/*` in `ui/`, and module entrypoints (`server.ts`, `session.ts`) are checked only for dependency direction. Do not rely on either gap.
 
-### Known exceptions
+### Upward calls (plan 41 L25)
 
-Two dynamic `import()` calls point from a lower module up to `planning`. Both predate REF-01 and are lazy to avoid a static import cycle. Both are deep imports into `planning/server/*`, not through `planning/server.ts` (which does not re-export `date-change-service`):
+There are no exceptions to the module direction. When a lower module needs a higher one, it declares a function type and `src/app` passes the implementation in:
 
-- `src/modules/collaboration/server/realtime-service.ts:191` → `planning/server/itinerary-sync-service`: `authorizeRealtime` repairs pending date operations via `syncItinerary` before issuing room credentials.
-- `src/modules/trips/server/trip-service.ts:171` → `planning/server/date-change-service`: `updateTrip` delegates start/end date changes to `changeTripDates`, which itself depends on trips.
+- `authorizeRealtime(userId, tripId, prepareConnect)` (collaboration) receives `prepareRealtimeConnect` from planning in the `realtime-auth` route.
+- `updateTrip(userId, tripId, input, changeDates)` (trips) receives `changeTripDates` from planning in the `PATCH /trips/:tripId` route.
 
-ESLint `no-restricted-imports` does not check dynamic `import()`. Do not add new exceptions without user approval. The count must not grow; it is currently 1 per file:
+Integration tests use the same composition from `src/test/support/composed-services.ts`. ESLint `no-restricted-syntax` blocks a dynamic `import()` of another module's server or domain code, which `no-restricted-imports` cannot see. This count must stay 0:
 
 ```sh
 rg -c "import\(\"@/modules/planning" src/modules/collaboration src/modules/trips
 ```
 
-Backlog (after M9, not now): have `src/app` pass these collaborators into the services as callbacks instead of the services importing upward.
-
-`src/modules/identity/server/request-auth.ts:3` and `src/modules/identity/server/current-user.ts:5` import `@/auth` (`src/auth.ts`). That file is identity's NextAuth configuration living outside the module; both files are reachable only through `@/modules/identity/session`, which only `src/app` may import. Backlog: move the NextAuth configuration into the identity module.
+The NextAuth configuration is `src/modules/identity/server/auth.ts`. Code outside identity reaches it only through `@/modules/identity/session`, which only `src/app` may import; tests mock `@/modules/identity/server/auth`.
 
 ## Safety and scope
 

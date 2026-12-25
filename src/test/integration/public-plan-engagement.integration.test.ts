@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
-vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: authMock }));
 vi.mock("@/modules/collaboration/server/liveblocks", () => ({
   canonicalRoomId: (tripId: string) => `trip:${tripId}`,
   quarantineRoomId: (tripId: string) => `trip:${tripId}:quarantine`,

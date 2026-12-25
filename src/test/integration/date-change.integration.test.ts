@@ -13,15 +13,11 @@ import {
 } from "@/modules/planning/domain/yjs-mutations";
 import { TripRole } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
-import {
-  canonicalRoomId,
-  getRoomOrNull,
-  liveblocksServer,
-  authorizeRealtime,
-} from "@/modules/collaboration/server";
+import { canonicalRoomId, getRoomOrNull, liveblocksServer } from "@/modules/collaboration/server";
 import { banUser } from "@/modules/identity/server";
 import { syncItinerary } from "@/modules/planning/server";
-import { createTrip, deleteTrip, updateTrip } from "@/modules/trips/server";
+import { createTrip, deleteTrip } from "@/modules/trips/server";
+import { authorizeRealtime, updateTrip } from "@/test/support/composed-services";
 
 const rooms: string[] = [];
 

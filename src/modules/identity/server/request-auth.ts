@@ -1,6 +1,6 @@
 import "server-only";
 
-import { auth } from "@/auth";
+import { auth } from "@/modules/identity/server/auth";
 import { getAuthEnvironment } from "@/shared/env/server";
 import { AppError } from "@/shared/http/errors";
 import { isAllowedMutationOrigin } from "@/shared/http/origin";

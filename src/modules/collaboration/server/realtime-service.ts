@@ -314,8 +314,21 @@ function logRealtimeAuth(fields: Record<string, unknown>): void {
   logRealtimeEvent("realtime_auth", fields);
 }
 
+/**
+ * Checks access and repairs the room before a connection. Planning implements it
+ * (`prepareRealtimeConnect`); `src/app` passes it in, because collaboration ranks below planning.
+ */
+export type PrepareRealtimeConnect = (
+  tripId: string,
+  userId: string,
+) => Promise<{ path: "fast" | "full"; reason?: string }>;
+
 /** Kiểm tra quyền và cấp token vào phòng chỉnh sửa chung. */
-export async function authorizeRealtime(userId: string, tripId: string) {
+export async function authorizeRealtime(
+  userId: string,
+  tripId: string,
+  prepareConnect: PrepareRealtimeConnect,
+) {
   const steps: RealtimeStep[] = [];
   const startedAt = performance.now();
   let connect: { path: "fast" | "full"; reason?: string } | undefined;
@@ -324,9 +337,7 @@ export async function authorizeRealtime(userId: string, tripId: string) {
       // Repair any server-proven pending date operation before issuing fresh room
       // credentials. A bare Yjs/SQL mismatch without intent fails closed. WA-A5: the full
       // sync runs only when a read-only check under the Trip lock finds something to repair.
-      const { prepareRealtimeConnect } =
-        await import("@/modules/planning/server/itinerary-sync-service");
-      connect = await prepareRealtimeConnect(tripId, userId);
+      connect = await prepareConnect(tripId, userId);
       // identifyUser issues identity only. Provider room ACLs remain authoritative
       // if a permission cutover races immediately after the serialized sync.
       const response = await timeRealtimeStep("lb.identifyUser", () =>

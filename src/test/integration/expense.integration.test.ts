@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
-vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: authMock }));
 
 import { POST as createPaymentRoute } from "@/app/api/v1/trips/[tripId]/settlement/payments/route";
 import { DELETE as deletePaymentRoute } from "@/app/api/v1/trips/[tripId]/settlement/payments/[paymentId]/route";
@@ -33,8 +33,8 @@ import {
   issueTripInvite,
   leaveTrip,
   removeTripMember,
-  updateTrip,
 } from "@/modules/trips/server";
+import { updateTrip } from "@/test/support/composed-services";
 
 async function clean() {
   await prisma.itinerary.deleteMany();

@@ -4,7 +4,7 @@ const { authMock, sendNotification } = vi.hoisted(() => ({
   authMock: vi.fn(),
   sendNotification: vi.fn(),
 }));
-vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: authMock }));
 vi.mock("web-push", () => ({ default: { sendNotification } }));
 
 import { GET as configRoute } from "@/app/api/v1/push/config/route";

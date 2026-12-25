@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
-vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: authMock }));
 
 import { GET as queueRoute } from "@/app/api/v1/admin/reports/route";
 import { POST as reinstateRoute } from "@/app/api/v1/admin/public-plans/[publicPlanId]/reinstate/route";

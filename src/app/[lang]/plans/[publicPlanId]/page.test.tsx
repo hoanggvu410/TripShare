@@ -8,7 +8,7 @@ const { getPublicPlan, listPublicPlanComments, listMorePlansByAuthor } = vi.hois
   listPublicPlanComments: vi.fn(async () => ({ items: [], nextCursor: null })),
   listMorePlansByAuthor: vi.fn(async () => []),
 }));
-vi.mock("@/auth", () => {
+vi.mock("@/modules/identity/server/auth", () => {
   throw new Error("The static public plan page must not import the session.");
 });
 vi.mock("@/modules/identity/session", () => {

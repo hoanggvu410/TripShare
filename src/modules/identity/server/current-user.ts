@@ -2,7 +2,7 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 
-import { auth } from "@/auth";
+import { auth } from "@/modules/identity/server/auth";
 import { assertActiveUser } from "@/modules/identity/server/auth-service";
 import { AppError } from "@/shared/http/errors";
 

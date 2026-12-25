@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }));
-vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: authMock }));
 
 import { PUT as putTripCoverRoute } from "@/app/api/v1/trips/[tripId]/cover/route";
 import { POST as leaveTripRoute } from "@/app/api/v1/trips/[tripId]/leave/route";
@@ -18,7 +18,6 @@ import {
   deleteTrip,
   getTripForUser,
   listTripsForUser,
-  updateTrip,
   updateTripCover,
   updateTripPlanMode,
 } from "@/modules/trips/server";
@@ -40,6 +39,7 @@ import {
 import { PlanMode, TripRole, UserStatus } from "@/generated/prisma/client";
 import { prisma } from "@/shared/db";
 import { getAuthEnvironment } from "@/shared/env/server";
+import { updateTrip } from "@/test/support/composed-services";
 
 async function clearM2Tables() {
   await prisma.itinerary.deleteMany();

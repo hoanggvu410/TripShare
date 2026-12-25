@@ -5,7 +5,7 @@ const { authMock, getAiProvider, geocode } = vi.hoisted(() => ({
   getAiProvider: vi.fn(),
   geocode: vi.fn(),
 }));
-vi.mock("@/auth", () => ({ auth: authMock }));
+vi.mock("@/modules/identity/server/auth", () => ({ auth: authMock }));
 vi.mock("@/modules/collaboration/server/liveblocks", () => ({
   canonicalRoomId: (tripId: string) => `trip:${tripId}`,
   quarantineRoomId: (tripId: string) => `trip:${tripId}:quarantine`,

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { updateTripSchema } from "@/modules/trips/domain/validation";
 import { assertSameOrigin, requireApiUser } from "@/modules/identity/session";
 import { errorResponse, parseJsonBody } from "@/shared/http/route";
+import { changeTripDates } from "@/modules/planning/server";
 import { deleteTrip, getTripForUser, updateTrip } from "@/modules/trips/server";
 
 // M9-B6: this route waits on the Liveblocks API inside a database transaction (permission
@@ -31,7 +32,7 @@ export async function PATCH(request: Request, context: Context) {
       context.params,
       parseJsonBody(request, updateTripSchema),
     ]);
-    return NextResponse.json(await updateTrip(user.id, tripId, input));
+    return NextResponse.json(await updateTrip(user.id, tripId, input, changeTripDates));
   } catch (error) {
     return errorResponse(error);
   }

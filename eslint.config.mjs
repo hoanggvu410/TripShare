@@ -4,8 +4,9 @@ import nextTs from "eslint-config-next/typescript";
 
 // Module boundaries (docs/plans/21-ref-01-modular-monolith-plan.md §4).
 // A module never imports a module ranked at or above it, in any layer (type imports included).
-// UI that combines several modules lives in src/app/**/_components. Dynamic import() is not checked
-// by no-restricted-imports; see AGENTS.md "Known exceptions".
+// UI that combines several modules lives in src/app/**/_components. A dynamic import() is not seen by
+// no-restricted-imports, so modules may not use one to reach another module at all: a lower module
+// takes the higher one's function as an argument from src/app (plan 41 L25).
 const MODULE_ORDER = {
   collaboration: 0,
   identity: 1,
@@ -107,6 +108,20 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   ...moduleRules,
+  {
+    files: ["src/modules/**", "src/shared/**"],
+    ignores: TESTS,
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ImportExpression[source.value=/^@\\/(modules|app)\\//]:not([source.value=/\\/ui\\//])",
+          message: "No dynamic import() across modules: pass the function in from src/app.",
+        },
+      ],
+    },
+  },
   restrict(
     ["src/app/**", "src/shared/layout/**"],
     [
