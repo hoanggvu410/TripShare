@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: f39bc30 -->
-Generated 2026-12-25 from `wave-l` @ `f39bc30` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: d45f5cb -->
+Generated 2026-12-25 from `wave-l` @ `d45f5cb` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -21,9 +21,9 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 
 ### identity
 - domain/: account-deletion: 1 types | bank-account: VIETQR_BANKS, findVietQrBank, toAccountHolderName, bankAccountSchema | constants: AUTH_TOKEN_BYTES, EMAIL_VERIFICATION_TTL_MS, PASSWORD_RESET_TTL_MS, AUTH_TOKEN_ISSUE_COOLDOWN_MS, JWT_MAX_AGE_SECONDS, +1 | notification-messages: notificationMessages | notification-text: describeNotification | notification: NOTIFICATION_TYPES, NOTIFICATION_SNIPPET_MAX, NOTIFICATION_PAGE_SIZE, NOTIFICATION_RETENTION_DAYS, notificationSnippet, +3 | push: PUSH_SUBSCRIPTIONS_PER_USER, PUSH_TTL_SECONDS, pushSubscriptionSchema, pushUnsubscribeSchema, buildPushPayload | redirect: getSafeAuthRedirect | validation: registerSchema, emailOnlySchema, resendVerificationSchema, tokenOnlySchema, resetPasswordSchema, +3
-- server/: account-deletion-service: getAccountDeletionPreview, deleteOwnAccount | adapter: tripShareAdapter | admin-service: isAdmin, requireAdmin | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | bank-account-service: toBankAccountDto, getOwnBankAccount, saveOwnBankAccount | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | notification-service: notify, countUnreadNotifications, listNotifications, markNotificationsRead | password: hashPassword, verifyPassword, performDummyPasswordVerification | push-service: getPushConfig, savePushSubscription, deletePushSubscription, schedulePush, sendPushNotifications | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken
-- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, bank-account-form, delete-account, email-verified-signal, messages, notification-bell, notifications, push-toggle, viewer}
-- server.ts: * account-deletion-service, * adapter, * auth-service, * bank-account-service, * email-service, * notification-service, * password, * token, * admin-service, * push-service
+- server/: account-deletion-service: getAccountDeletionPreview, deleteOwnAccount | adapter: tripShareAdapter | admin-service: isAdmin, requireAdmin | auth-service: registerWithEmail, resendVerification, requestPasswordReset, verifyEmail, resetPassword, +5 | bank-account-service: toBankAccountDto, getOwnBankAccount, saveOwnBankAccount | credentials-authorize: EmailNotVerifiedError, RateLimitedError, authorizeCredentials | current-user: resolveCurrentUser, requireCurrentUser | email-service: emailDelivery | notification-service: notify, countUnreadNotifications, listNotifications, markNotificationsRead | password: hashPassword, verifyPassword, performDummyPasswordVerification | push-service: getPushConfig, savePushSubscription, deletePushSubscription, schedulePush, sendPushNotifications | request-auth: requireApiUser, assertSameOrigin | token: createRawAuthToken, hashAuthToken | verification-ticket: createVerificationTicket, readVerificationTicket, getVerificationStatus
+- ui/: {account-controls, auth-forms, auth-shell, auth-ticket-parts, auth-toast-bridge, bank-account-form, delete-account, email-verified-signal, messages, notification-bell, notifications, push-toggle, verification-poll, viewer}
+- server.ts: * account-deletion-service, * adapter, * auth-service, * bank-account-service, * email-service, * notification-service, * password, * token, * admin-service, * push-service, * verification-ticket
 - session.ts: * current-user, * request-auth
 
 ### trips
@@ -79,6 +79,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - POST /api/v1/auth/register → registerWithEmail
 - POST /api/v1/auth/resend-verification → resendVerification
 - POST /api/v1/auth/reset-password → resetPassword
+- GET /api/v1/auth/verification-status → getVerificationStatus
 - POST /api/v1/auth/verify-email → verifyEmail
 - GET /api/v1/destinations/suggest → suggestDestinations
 - GET /api/v1/dev-photos/[...key]
@@ -158,7 +159,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - Migrations: 29, latest `20261224010000_settlement_original_currency`
 
 ## Tests
-- unit: 245 files colocated next to the code (`*.test.ts(x)`)
+- unit: 246 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, duplicate-trip, engagement-seed, expense-currency, expense, itinerary-hint, moderation, notification, payment-reminder, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan-save, public-plan, push, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-activity, trip-booking, trip-budget, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip-poll, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, offline-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
@@ -210,4 +211,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
 - 40-wave-k-backlog-plan (31 KB)
-- 41-wave-l-feature-growth-plan (17 KB)
+- 41-wave-l-feature-growth-plan (18 KB)
