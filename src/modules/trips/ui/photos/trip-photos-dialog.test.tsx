@@ -298,7 +298,7 @@ describe("TripPhotosDialog", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Only the trip owner can change photos.",
+      "You can only change photos you added.",
     );
     expect(latest).toHaveLength(1);
   });

@@ -121,14 +121,18 @@ describe("TripManagementDialog", () => {
     );
   });
 
-  it("tells the owner how many photos will be public, from the Trip's photo list", async () => {
+  it("counts only the shared photos of the Trip as public", async () => {
     const user = userEvent.setup();
     const base = vi.mocked(fetch).getMockImplementation()!;
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
         String(input) === "/api/v1/trips/trip-1/photos"
-          ? jsonResponse([{ id: "p1" }, { id: "p2" }])
+          ? jsonResponse([
+              { id: "p1", shareable: true },
+              { id: "p2", shareable: true },
+              { id: "p3", shareable: false },
+            ])
           : base(input, init),
       ),
     );

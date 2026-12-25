@@ -107,7 +107,7 @@ describe("describePhotoError", () => {
     [error(429), "You've added a lot of photos. Try again later."],
     [error(413), "This photo is too large. Try a smaller one."],
     [error(401), "Sign in again to add photos."],
-    [error(403, "FORBIDDEN"), "Only the trip owner can change photos."],
+    [error(403, "FORBIDDEN"), "You can only change photos you added."],
     [error(404, "TRIP_NOT_FOUND"), "This trip no longer exists."],
     [error(409, "PHOTO_LIMIT_REACHED"), "This trip already has 10 photos."],
     [error(415, "PHOTO_UNSUPPORTED_TYPE"), "Use a JPEG, PNG, WebP or HEIC photo."],
