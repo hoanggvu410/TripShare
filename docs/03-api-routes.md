@@ -1510,7 +1510,7 @@ Mọi route ghi: same-origin (`403 INVALID_ORIGIN`); plan không tồn tại ho�
 
 **Permission:** user `ACTIVE` là tác giả bình luận **hoặc** tác giả plan; người khác `403 FORBIDDEN`. Bình luận không thuộc plan này hoặc không tồn tại: `404 COMMENT_NOT_FOUND`. **Xóa mềm** (`deletedAt`), idempotent, `204`.
 
-Không có route sửa, trả lời hay báo cáo bình luận plan công khai.
+Không có route sửa hay trả lời bình luận plan công khai. Báo cáo: `POST /public-plans/:id/reports` (plan 41 L14) nhận `{ reason, note?, commentId?, photoUrl? }`, tối đa một trong hai field cuối; `photoUrl` là URL ảnh công khai (L21: id ảnh không lộ ra ngoài), không thấy → `404 PHOTO_NOT_FOUND`.
 
 ---
 
@@ -1656,16 +1656,16 @@ Mọi request geocoder của một bản nháp (bước 3, 5 và lần tra lại
 
 ## Ảnh của Trip (Đợt D, plan 33)
 
-Tối đa **10 ảnh** mỗi Trip; chỉ OWNER ghi (người không phải thành viên của Trip có thật và MEMBER nhận `403 FORBIDDEN`, Trip không tồn tại `404 TRIP_NOT_FOUND`, khách `401`, sai origin `403`).
+Tối đa **10 ảnh** mỗi Trip. Từ plan 41 L21 **mọi thành viên được tải ảnh**; MEMBER chỉ sửa/xóa ảnh của mình (`403 FORBIDDEN` với ảnh người khác), OWNER quản lý mọi ảnh và thứ tự (người không phải thành viên của Trip có thật nhận `403 FORBIDDEN`, Trip không tồn tại `404 TRIP_NOT_FOUND`, khách `401`, sai origin `403`).
 
-- `GET /trips/:tripId/photos` → `200 TripPhotoDto[]` theo `position`: `{ id, url, width, height, caption, position, createdAt }`. Không có `storageKey` hay id người tải.
-- `POST /trips/:tripId/photos?width=&height=`: body là **byte ảnh** (`Content-Type: image/webp` hoặc `image/jpeg`, ≤ 1,5 MB, kích thước 1–4096 do trình duyệt đo sau khi thu nhỏ). Thứ tự xử lý: same-origin → user → kho ảnh có (`503 PHOTO_STORAGE_UNAVAILABLE`, **không đếm hạn mức**) → query hợp lệ (`400`) → hạn mức user (20/giờ, 40/ngày; `429` + `Retry-After`) → hạn mức chung 60/ngày (chỉ đếm khi hạn mức user qua) → đọc body có giới hạn (`413`) → service: quyền OWNER, loại file (`415 PHOTO_UNSUPPORTED_TYPE`), byte khớp loại, **không còn EXIF/XMP** và kích thước hợp lệ (`400 PHOTO_INVALID`), chưa đủ 10 ảnh (`409 PHOTO_LIMIT_REACHED`), tổng dung lượng ≤ 900 MB (`503 PHOTO_STORAGE_FULL`) → lưu file → ghi dòng (khóa Trip; nếu ghi lỗi thì xóa file) → `201 TripPhotoDto`. `maxDuration = 30`.
-- `PATCH /trips/:tripId/photos/:photoId`: `{ caption: string | null }` (strict, trim, "" → null, ≤ 80 ký tự); `404 PHOTO_NOT_FOUND` cho ảnh không thuộc Trip.
+- `GET /trips/:tripId/photos` → `200 TripPhotoDto[]` theo `position`: `{ id, url, width, height, caption, position, createdAt, mine, addedBy, shareable, blocked }`. Không có `storageKey` hay id người tải (`addedBy` là tên hiển thị).
+- `POST /trips/:tripId/photos?width=&height=`: body là **byte ảnh** (`Content-Type: image/webp` hoặc `image/jpeg`, ≤ 1,5 MB, kích thước 1–4096 do trình duyệt đo sau khi thu nhỏ). Thứ tự xử lý: same-origin → user → kho ảnh có (`503 PHOTO_STORAGE_UNAVAILABLE`, **không đếm hạn mức**) → query hợp lệ (`400`) → hạn mức user (20/giờ, 40/ngày; `429` + `Retry-After`) → hạn mức chung 60/ngày (chỉ đếm khi hạn mức user qua) → đọc body có giới hạn (`413`) → service: là thành viên, loại file (`415 PHOTO_UNSUPPORTED_TYPE`), byte khớp loại, **không còn EXIF/XMP** và kích thước hợp lệ (`400 PHOTO_INVALID`), chưa đủ 10 ảnh (`409 PHOTO_LIMIT_REACHED`), tổng dung lượng ≤ 900 MB (`503 PHOTO_STORAGE_FULL`) → lưu file → ghi dòng (khóa Trip; nếu ghi lỗi thì xóa file) → `201 TripPhotoDto`. `maxDuration = 30`.
+- `PATCH /trips/:tripId/photos/:photoId`: `{ caption?: string | null, shareable?: boolean }` (strict, ít nhất một field; caption trim, "" → null, ≤ 80 ký tự); `404 PHOTO_NOT_FOUND` cho ảnh không thuộc Trip. `shareable: true` chỉ người tải ảnh được bật (`403`), có hiệu lực ở lần publish kế tiếp; `false` thì người tải hoặc OWNER, gỡ khỏi trang công khai ngay. Ảnh admin đã gỡ → `409 PHOTO_BLOCKED`.
 - `PUT /trips/:tripId/photos/order`: `{ photoIds: string[] }` phải đúng bằng tập ảnh hiện có (`409 PHOTO_ORDER_MISMATCH`), id trùng `400`; trả danh sách mới. Không đổi thứ tự công khai.
 - `DELETE /trips/:tripId/photos/:photoId` → `204`: xóa dòng, dồn `position` và `publishedPosition`, sau commit mới xóa file (lỗi xóa file chỉ log). Có hiệu lực ngay trên trang công khai.
 - `GET /api/v1/dev-photos/[...key]`: chỉ phục vụ file của driver `local` (dev và E2E, `PHOTO_STORAGE_DRIVER=local`); `404` ở mọi trường hợp khác, luôn `404` ở production.
 
-Công khai: `POST /trips/:tripId/publication` gán `publishedPosition = position` cho mọi ảnh và trả `publishedPhotoIds`. `GET /public-plans` có `coverPhoto` (ảnh công khai đầu tiên hoặc null); `GET /public-plans/:id` có `photos: { url, width, height, caption }[]`. Trip DTO có `coverPhoto` (ảnh `position = 0`). Bản clone không có ảnh.
+Công khai: `POST /trips/:tripId/publication` đánh số `publishedPosition` dày từ 0 cho các ảnh `shareable` theo `position` (ảnh khác về null) và trả `publishedPhotoIds`. `GET /public-plans` có `coverPhoto` (ảnh công khai đầu tiên hoặc null); `GET /public-plans/:id` có `photos: { url, width, height, caption }[]`. Trip DTO có `coverPhoto` (ảnh `position = 0`). Bản clone không có ảnh.
 
 
 ## `POST /api/v1/assistant/chat`
@@ -1780,10 +1780,10 @@ Trip được tạo atomically giống clone (Trip `planMode = EDIT`, OWNER Trip
 | POST   | `/api/v1/plan-drafts/trips`                | Authenticated ACTIVE user; same-origin                   |
 | POST   | `/api/v1/assistant/chat`                                 | Authenticated ACTIVE user; same-origin; cần `AI_API_KEY` |
 | GET    | `/api/v1/trips/:tripId/photos`                           | Thành viên Trip                                          |
-| POST   | `/api/v1/trips/:tripId/photos?width=&height=`            | OWNER; same-origin; cần kho ảnh (`BLOB_READ_WRITE_TOKEN`)  |
-| PATCH  | `/api/v1/trips/:tripId/photos/:photoId`                  | OWNER; same-origin                                       |
+| POST   | `/api/v1/trips/:tripId/photos?width=&height=`            | Thành viên; same-origin; cần kho ảnh (`BLOB_READ_WRITE_TOKEN`) |
+| PATCH  | `/api/v1/trips/:tripId/photos/:photoId`                  | OWNER hoặc người tải ảnh; same-origin |
 | PUT    | `/api/v1/trips/:tripId/photos/order`                     | OWNER; same-origin                                       |
-| DELETE | `/api/v1/trips/:tripId/photos/:photoId`                  | OWNER; same-origin                                       |
+| DELETE | `/api/v1/trips/:tripId/photos/:photoId`                  | OWNER hoặc người tải ảnh; same-origin |
 
 ---
 

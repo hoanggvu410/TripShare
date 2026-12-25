@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 47c5079 -->
-Generated 2026-12-25 from `wave-l` @ `47c5079` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 6649f73 -->
+Generated 2026-12-25 from `wave-l` @ `6649f73` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -28,7 +28,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 
 ### trips
 - domain/: activity: ACTIVITY_TYPES, ACTIVITY_SNIPPET_MAX, ACTIVITY_PAGE_SIZE, activitySnippet, parseActivityData, +1 | booking: BOOKING_KINDS, BOOKING_TITLE_MAX, BOOKING_CODE_MAX, BOOKING_ADDRESS_MAX, BOOKING_URL_MAX, +7 | checklist: CHECKLIST_TEXT_MAX, CHECKLIST_MAX_ITEMS, CHECKLIST_ERRORS, createChecklistItemSchema, updateChecklistItemSchema, +4 | permissions: canPerformTripAction | photos: TRIP_PHOTO_MAX_COUNT, TRIP_PHOTO_MAX_BYTES, TRIP_PHOTO_MAX_EDGE, TRIP_PHOTO_MAX_DIMENSION, TRIP_PHOTO_CAPTION_MAX, +9 | poll: POLL_QUESTION_MAX, POLL_OPTION_MAX, POLL_MIN_OPTIONS, POLL_MAX_OPTIONS, POLL_MAX_PER_TRIP, +7 | validation: createTripSchema, updateTripSchema, updatePlanModeSchema, acceptInviteSchema, updateTripCoverSchema
-- server/: activity-service: recordTripActivity, listTripActivity | booking-service: listBookings, createBooking, updateBooking, deleteBooking | checklist-service: listChecklist, createChecklistItem, createChecklistItems, updateChecklistItem, deleteChecklistItem | invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | poll-service: listPolls, createPoll, votePoll, setPollClosed, deletePoll | trip-access: requireActiveActor, requireMembership | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-photo-service: listTripPhotos, uploadTripPhoto, updateTripPhoto, reorderTripPhotos, deleteStoredFiles, +1 | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
+- server/: activity-service: recordTripActivity, listTripActivity | booking-service: listBookings, createBooking, updateBooking, deleteBooking | checklist-service: listChecklist, createChecklistItem, createChecklistItems, updateChecklistItem, deleteChecklistItem | invite-token: DEFAULT_INVITE_TTL_SECONDS, InviteTokenError, createInviteToken, verifyInviteToken | member-service: listTripMembers, issueTripInvite, acceptTripInvite, removeTripMember, leaveTrip | poll-service: listPolls, createPoll, votePoll, setPollClosed, deletePoll | trip-access: requireActiveActor, requireMembership | trip-currency-guard: assertTripCurrencyChangeAllowed | trip-photo-service: listTripPhotos, uploadTripPhoto, blockPublicPhoto, updateTripPhoto, reorderTripPhotos, +2 | trip-service: createTrip, listTripsForUser, getTripForUser, updateTrip, updateTripCover, +2
 - ui/: activity/{activity-text, trip-activity} | bookings/{booking-format, trip-bookings} | checklist/{trip-checklist} | directory/{trip-directory} | management/{trip-actions, trip-form} | members/{invite-accept, invite-qr, member-actions} | {messages, summary-card, trip-attribution, trip-header, trip-navigation, trip-tabs} | photos/{photos-api, prepare-photo, trip-photos-dialog} | polls/{trip-polls}
 - server.ts: * checklist-service, * invite-token, * member-service, * trip-currency-guard, * trip-photo-service, * trip-service, * poll-service, * booking-service, * activity-service
 
@@ -65,7 +65,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - offline/: clear-offline-data: clearOfflineData | offline-store: OFFLINE_DB_NAME, offlineStoreSupported, putOfflineRecord, getOfflineRecord, listOfflineRecords, +2 | offline-worker: SERVICE_WORKER_URL, SHELL_CACHE_PREFIX, serviceWorkerSupported, prepareOfflineShell, removeOfflineShell | testing/fake-indexeddb: createFakeIndexedDb
 - push/: push-client: pushSupported, base64UrlToBytes, devicePushState, turnPushOn, turnPushOff
 - storage/: photo-storage: resolvePhotoStorageDriver, PhotoStorageError, LOCAL_PHOTO_URL_PREFIX, readLocalPhoto, isLocalPhotoStorage, +3
-- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES, nameMapContainer | messages: uiMessages | photo-stack: PhotoStack | qr-code: encodeQr, qrPath, downloadQrPng, QrCode | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
+- ui/: __fixtures__/ui-preview: uiPreviewUser | avatar: DEFAULT_AVATAR_COUNT, avatarSeedHash, defaultAvatarSrc, Avatar, AvatarStack | badge: badgeVariants, Badge | button: buttonVariants, Button | card: Card, CardHeader, CardTitle, CardDescription, CardContent, +1 | destination-mark: DESTINATION_TONES, TRIP_COVER_COUNT, destinationToneIndex, destinationCoverSrc, DestinationMark | dialog: Dialog, DialogTrigger, DialogClose, DialogOverlay, DialogContent, +4 | input: Input | map-tiles: mapTileLayerOptions, resolveMapTheme, useMapTheme, MAP_THEME_STYLES, nameMapContainer | messages: uiMessages | photo-image: canResizePhoto, PhotoImage, preloadPhoto | photo-stack: PhotoStack | qr-code: encodeQr, qrPath, downloadQrPng, QrCode | sheet: Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, +3 | sonner: Toaster | stable-hash: stableHash | trip-cover: TripCover
 - utils: cn, getInitials
 
 ## API routes (src/app/api, `METHOD path → imported module services`)
@@ -156,10 +156,10 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 ## Database (prisma/)
 - Models (31): User, Trip, TripMember, YjsDocument, Place, Comment, Itinerary, ItineraryItem, Expense, ExpenseSplit, SettlementPayment, PublicPlan, PublicPlanSave, PublicPlanLike, PublicPlanView, PublicPlanComment, Account, AuthToken, RateLimitBucket, TripPhoto, TripMemberRemoval, TripChecklistItem, PlaceVote, Notification, TripPoll, TripPollOption, TripPollVote, TripBooking, TripActivity, ContentReport, PushSubscription
 - Enums: UserStatus, AuthTokenType, TripRole, PlanMode, ExpenseSplitType, PublicPlanStatus, PublicPlanSpendTier, NotificationType
-- Migrations: 29, latest `20261224010000_settlement_original_currency`
+- Migrations: 31, latest `20261226010000_content_report_photo_target`
 
 ## Tests
-- unit: 246 files colocated next to the code (`*.test.ts(x)`)
+- unit: 247 files colocated next to the code (`*.test.ts(x)`)
 - integration (src/test/integration): account-deletion, assistant-route, auth, clone-plan, date-change, demo-seed, duplicate-trip, engagement-seed, expense-currency, expense, itinerary-hint, moderation, notification, payment-reminder, place-vote, plan-draft-trip, plan, public-plan-comment, public-plan-engagement, public-plan-save, public-plan, push, rate-limit-routes, rate-limit, realtime-auth, sample-plans, trip-activity, trip-booking, trip-budget, trip-calendar, trip-checklist, trip-photo-publication, trip-photo-schema, trip-photo, trip-poll, trip, vietqr-payee
 - e2e (src/test/e2e): assistant-flow, auth-flow, community-flow, engagement-flow, expense-flow, landing-flow, locale-flow, offline-flow, plan-draft, plan-flow, publication-flow, trip-flow, trip-photos-flow
 - provider (src/test/provider): assistant-eval, draft-name-lookup-eval, geocoder-eval, liveblocks-m4-cutover, liveblocks-m4-spike, locationiq-fixtures-eval, photon-suggest-fixtures-eval, plan-draft-eval
@@ -168,7 +168,7 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 01-overview-final.md (20 KB) — TripShare — Product Overview
 - 02-erd-final.md (41 KB) — TripShare — Data Model (ERD)
 - 03-api-routes.md (90 KB) — TripShare — API Routes
-- 04-auth-permissions.md (37 KB) — TripShare — Authentication & Permissions
+- 04-auth-permissions.md (38 KB) — TripShare — Authentication & Permissions
 - 05-services.md (58 KB) — TripShare — Service Layer
 - 06-debt-simplification-revised.md (17 KB) — TripShare — Debt Simplification
 - 07-realtime-sync.md (12 KB) — TripShare — Realtime Sync
@@ -211,4 +211,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
 - 40-wave-k-backlog-plan (31 KB)
-- 41-wave-l-feature-growth-plan (19 KB)
+- 41-wave-l-feature-growth-plan (21 KB)

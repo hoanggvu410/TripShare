@@ -538,7 +538,7 @@ Index mới khác: `PublicPlan(status, likeCount DESC, id DESC)` cho "Most liked
 |---|---|---|---|
 | id | String (cuid) | PK | |
 | tripId | String | FK → Trip, `ON DELETE CASCADE` | |
-| uploadedBy | String | FK → User, `ON DELETE RESTRICT` | Luôn là OWNER của Trip lúc tải |
+| uploadedBy | String | FK → User, `ON DELETE RESTRICT` | Người tải: thành viên bất kỳ của Trip (plan 41 L21; trước đó chỉ OWNER) |
 | storageKey | Text | | Pathname trên Blob, dùng cho `del()` |
 | url | Text | | URL công khai của file (hậu tố ngẫu nhiên) |
 | contentType | VarChar(32) | CHECK `image/webp` hoặc `image/jpeg` | |
@@ -546,10 +546,14 @@ Index mới khác: `PublicPlan(status, likeCount DESC, id DESC)` cho "Most liked
 | width, height | Int | CHECK 1..4096 | |
 | caption | VarChar(80) | null được | |
 | position | Int | CHECK ≥ 0 | Thứ tự trong Trip, 0-based, dày; 0 là ảnh bìa |
-| publishedPosition | Int | null được, CHECK ≥ 0 | Thứ tự trên plan công khai, gán cho mọi ảnh lúc publish/republish; null = chưa công khai |
+| publishedPosition | Int | null được, CHECK ≥ 0 | Thứ tự trên plan công khai, gán cho mọi ảnh **`shareable`** lúc publish/republish, dày từ 0; null = chưa công khai |
+| shareable | Boolean | mặc định `true` | L21: người tải cho phép đưa ảnh lên Explore. Ảnh OWNER tải mặc định `true`, ảnh MEMBER tải `false` |
+| publicBlockedAt | Timestamptz(3) | null được; CHECK `TripPhoto_blocked_not_shareable` | L21: admin gỡ ảnh khỏi Explore; khi có giá trị thì `shareable = false` và `publishedPosition` null |
 | createdAt, updatedAt | Timestamptz(3) | | |
 
-Index `(tripId, position)` và `(tripId, publishedPosition)`. Ảnh công khai của một PublicPlan là các `TripPhoto` của `sourceTripId` có `publishedPosition` khác null; clone không copy ảnh.
+Index `(tripId, position)` và `(tripId, publishedPosition)`. Ảnh công khai của một PublicPlan là các `TripPhoto` của `sourceTripId` có `publishedPosition` khác null; clone không copy ảnh. Hai cột L21 đến từ migration `20261226000000_photo_sharing`.
+
+`ContentReport` (plan 41 L14) có thêm `photoId VARCHAR(64)` (L21, không FK: báo cáo còn lại khi ảnh bị xóa). CHECK `ContentReport_target_check` (migration `20261226010000_content_report_photo_target`): plan → `targetKey = 'PLAN'`; bình luận → `targetKey = commentId`; ảnh → `targetKey = photoId`; không bao giờ có cả `commentId` và `photoId`.
 
 ## TripMemberRemoval (Đợt H, migration `20261123000000_trip_member_removal`)
 
