@@ -110,6 +110,11 @@ test("two users create, join, manage, remove, and reuse a generic Trip invite", 
     endDate: "2026-11-24",
   });
   await expect(manage.getByText("Trip details saved.")).toBeVisible();
+  // The dialog must not scroll sideways on a phone.
+  const viewport = ownerPage.viewportSize();
+  await ownerPage.setViewportSize({ width: 390, height: 844 });
+  expect(await manage.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  if (viewport) await ownerPage.setViewportSize(viewport);
   await ownerPage
     .getByRole("group", { name: "Plan editing" })
     .getByRole("button", { name: "View-only" })

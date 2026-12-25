@@ -114,7 +114,7 @@ function TripManagementPanels({
   const [active, setActive] = useActiveSection();
   const t = useMessages(tripPagesMessages).manage;
   return (
-    <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-7">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-7">
       {/* Menu các mục quản lý */}
       <nav aria-label={t.nav} className="md:sticky md:top-0 md:self-start">
         <ul className="flex gap-1 overflow-x-auto rounded-card bg-surface-muted p-1.5 md:flex-col">
