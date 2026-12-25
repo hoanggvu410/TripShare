@@ -16,6 +16,14 @@ const securityHeaders = [
   },
 ];
 
+/** Lấy tên máy chủ của kho ảnh từ token Blob (mã kho là phần công khai của mọi URL ảnh). */
+function photoImageHost(token) {
+  const storeId = /^vercel_blob_rw_([A-Za-z0-9]+)_/.exec(token ?? "")?.[1];
+  return storeId ? `${storeId.toLowerCase()}.public.blob.vercel-storage.com` : "";
+}
+
+const photoHost = photoImageHost(process.env.BLOB_READ_WRITE_TOKEN);
+
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -26,6 +34,18 @@ const nextConfig = {
   // Yjs guards against loading multiple constructor copies in one process.
   // Keep one Node resolution across Server Components and Route Handlers.
   serverExternalPackages: ["yjs"],
+  // Plan 41 L22: members' photos are resized by Vercel; every other picture in the app is already
+  // small and stays unoptimized. Exactly our own Blob store, so nobody else can spend the quota.
+  env: { PHOTO_IMAGE_HOST: photoHost },
+  images: {
+    remotePatterns: photoHost
+      ? [{ protocol: "https", hostname: photoHost, port: "", pathname: "/trips/**", search: "" }]
+      : [],
+    // Few widths: each one is a transformation of the free monthly quota. Photos are ≤ 1600 px.
+    deviceSizes: [640, 1080, 1600],
+    imageSizes: [320],
+    maximumRedirects: 0,
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

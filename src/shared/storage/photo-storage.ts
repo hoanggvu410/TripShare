@@ -62,8 +62,11 @@ export class PhotoStorageError extends Error {
   }
 }
 
-/** One year: a photo's URL never changes content (every upload gets a new random URL). */
-const BLOB_CACHE_SECONDS = 31_536_000;
+/**
+ * One week. A photo's URL never changes content, but Vercel keeps the resized copies as long as the
+ * original says, and nothing purges them when a photo is deleted (plan 41 L22).
+ */
+const BLOB_CACHE_SECONDS = 604_800;
 
 /** Lưu ảnh trên Vercel Blob. */
 function createBlobStorage(): PhotoStorage {
@@ -113,7 +116,7 @@ const LOCAL_EXTENSIONS: Record<string, PhotoContentType> = {
 
 /** Thư mục lưu ảnh cục bộ. */
 function localRoot(): string {
-  return path.resolve(process.cwd(), ...LOCAL_ROOT_SEGMENTS);
+  return path.resolve(/*turbopackIgnore: true*/ process.cwd(), ...LOCAL_ROOT_SEGMENTS);
 }
 
 /** The absolute path of a key inside the local root, or null when the key is not safe. */
@@ -121,7 +124,7 @@ function localRoot(): string {
 function localPath(storageKey: string): string | null {
   if (!LOCAL_KEY.test(storageKey) || storageKey.split("/").includes("..")) return null;
   const root = localRoot();
-  const resolved = path.resolve(root, storageKey);
+  const resolved = path.resolve(/*turbopackIgnore: true*/ root, storageKey);
   return resolved.startsWith(root + path.sep) ? resolved : null;
 }
 

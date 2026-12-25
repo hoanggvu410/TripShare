@@ -6,7 +6,7 @@ import { MapContainer, Marker, TileLayer, Tooltip } from "react-leaflet";
 
 import type { PublicPlanSnapshotPlaceV1 } from "@/modules/community/domain/dto";
 import { detailMessages } from "@/modules/community/ui/detail/messages";
-import { useMessages } from "@/shared/i18n/locale-provider";
+import { useLocale, useMessages } from "@/shared/i18n/locale-provider";
 import {
   MAP_THEME_STYLES,
   mapTileLayerOptions,
@@ -24,7 +24,7 @@ export default function PublicPlanLeafletMap({ places }: PublicPlanLeafletMapPro
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
   const t = useMessages(detailMessages).map;
   const theme = useMapTheme();
-  const tiles = mapTileLayerOptions(theme);
+  const tiles = mapTileLayerOptions(theme, useLocale());
   const bounds = useMemo(
     () => L.latLngBounds(places.map((place) => [place.latitude, place.longitude])),
     [places],

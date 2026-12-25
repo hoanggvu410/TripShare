@@ -2,7 +2,7 @@
 
 Openly licensed photographs from Wikimedia Commons, resized to 1200 px wide (`hoian.jpg` and
 `hagiang.jpg` are 2400 px: they fill the tall sign-in photo column and blurred at 1200 px). The landing footer
-credits each one (`src/app/(landing)/_components/landing-data.ts`, `LANDING_CREDITS`).
+credits each one (`src/app/[lang]/(landing)/_components/landing-data.ts`, `LANDING_CREDITS`).
 
 | File | Title | Author | Licence | Source |
 | --- | --- | --- | --- | --- |

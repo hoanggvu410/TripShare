@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 
 import { DestinationMark } from "@/shared/ui/destination-mark";
+import { PhotoImage, preloadPhoto } from "@/shared/ui/photo-image";
 import type { CoverPhoto } from "@/shared/ui/trip-cover";
 import { useMessages } from "@/shared/i18n/locale-provider";
 import { uiMessages } from "@/shared/ui/messages";
@@ -24,6 +24,10 @@ export interface PhotoStackProps {
 
 const FLIP_MS = 380;
 const FADE_MS = 150;
+const PHOTO_SIZES: Record<PhotoStackProps["size"], string> = {
+  hero: "(min-width: 1024px) 40vw, 100vw",
+  compact: "(min-width: 1024px) 20rem, 100vw",
+};
 
 /** Kiểm tra người dùng muốn giảm chuyển động. */
 function prefersReducedMotion(): boolean {
@@ -56,14 +60,12 @@ function Polaroid({ photo, size, destination, loading, failed, onError, alt }: P
         {failed ? (
           <DestinationMark destination={destination} size="fill" />
         ) : (
-          <Image
+          <PhotoImage
             src={photo.url}
             alt={alt}
-            fill
-            sizes={compact ? "(min-width: 1024px) 20rem, 100vw" : "(min-width: 1024px) 40vw, 100vw"}
+            sizes={PHOTO_SIZES[size]}
             loading={loading}
             className="object-cover"
-            unoptimized
             onError={onError}
           />
         )}
@@ -108,8 +110,8 @@ export function PhotoStack({
   React.useEffect(() => {
     if (count < 2) return;
     const next = photos[(current + 1) % count];
-    if (next) new window.Image().src = next.url;
-  }, [photos, count, current]);
+    if (next) preloadPhoto(next.url, PHOTO_SIZES[size]);
+  }, [photos, count, current, size]);
 
   // Play the lift-off on the print that just left, then drop it.
   React.useEffect(() => {

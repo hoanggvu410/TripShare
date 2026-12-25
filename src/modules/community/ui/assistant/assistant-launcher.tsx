@@ -16,7 +16,7 @@ export interface AssistantLauncherProps {
 }
 
 const BUBBLE_CLASS =
-  "fixed bottom-4 right-4 z-40 grid size-14 place-items-center rounded-full border border-border bg-surface text-foreground shadow-elevated outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:scale-100 sm:bottom-5 sm:right-5";
+  "fixed bottom-4 right-4 z-40 grid size-14 place-items-center rounded-full border border-border-strong bg-surface text-foreground shadow-elevated outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:scale-100 sm:bottom-5 sm:right-5";
 
 /**
  * The round TripShare button and the chat window it opens, like a Messenger chat head: the window

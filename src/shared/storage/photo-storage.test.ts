@@ -139,7 +139,7 @@ describe("blob driver", () => {
       access: "public",
       addRandomSuffix: true,
       contentType: "image/webp",
-      cacheControlMaxAge: 31_536_000,
+      cacheControlMaxAge: 604_800,
     });
   });
 

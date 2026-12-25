@@ -14,7 +14,7 @@ import {
 
 import type { PlaceDto } from "@/modules/planning/domain/dto";
 import { planningMessages } from "@/modules/planning/ui/messages";
-import { useMessages } from "@/shared/i18n/locale-provider";
+import { useLocale, useMessages } from "@/shared/i18n/locale-provider";
 import {
   MAP_THEME_STYLES,
   mapTileLayerOptions,
@@ -141,7 +141,7 @@ export default function PlaceMap({
   const t = useMessages(planningMessages).map;
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
   const theme = useMapTheme();
-  const tiles = mapTileLayerOptions(theme);
+  const tiles = mapTileLayerOptions(theme, useLocale());
   const numbers = useMemo(() => placeMarkerNumbers(places, routePlaceIds), [places, routePlaceIds]);
   const icons = useMemo(
     () =>

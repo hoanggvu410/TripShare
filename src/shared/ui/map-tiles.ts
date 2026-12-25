@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { publicEnvironment } from "@/shared/env/public";
+import { DEFAULT_LOCALE, type Locale } from "@/shared/i18n/locales";
 
 /**
  * Raster tile settings shared by every Leaflet map. Tiles are loaded by the browser straight from
@@ -17,8 +18,11 @@ export interface MapTileLayerOptions {
   maxZoom: number;
 }
 
-const OSM_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const OSM_LINK = '<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const OSM_ATTRIBUTION: Record<Locale, string> = {
+  en: `&copy; ${OSM_LINK} contributors`,
+  vi: `&copy; Những người đóng góp ${OSM_LINK}`,
+};
 
 /**
  * CARTO raster basemaps when a key is configured (`light_all` / `dark_all`, `{r}` = `@2x` on
@@ -28,13 +32,14 @@ const OSM_ATTRIBUTION =
 /** Cấu hình lớp nền bản đồ theo giao diện. */
 export function mapTileLayerOptions(
   theme: MapTheme,
+  locale: Locale = DEFAULT_LOCALE,
   cartoKey: string = publicEnvironment.cartoBasemapsKey,
 ): MapTileLayerOptions {
   if (!cartoKey) {
     return {
       provider: "osm",
       url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-      attribution: OSM_ATTRIBUTION,
+      attribution: OSM_ATTRIBUTION[locale],
       maxZoom: 18,
     };
   }
@@ -42,7 +47,7 @@ export function mapTileLayerOptions(
   return {
     provider: "carto",
     url: `https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey)}`,
-    attribution: `${OSM_ATTRIBUTION} &copy; <a href="https://carto.com/attribution/">CARTO</a>`,
+    attribution: `${OSM_ATTRIBUTION[locale]} &copy; <a href="https://carto.com/attribution/">CARTO</a>`,
     maxZoom: 20,
   };
 }

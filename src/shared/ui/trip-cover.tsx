@@ -5,6 +5,7 @@ import Image from "next/image";
 
 import { coverImagePath, getCover, isCoverKey, type CoverImageSize } from "@/shared/covers/catalog";
 import { DestinationMark } from "@/shared/ui/destination-mark";
+import { PhotoImage } from "@/shared/ui/photo-image";
 import { cn } from "@/shared/utils";
 
 /** A Trip or public-plan photo as a cover slot needs it (the shape of the PhotoViewDto). */
@@ -74,7 +75,17 @@ export function TripCover({
       data-cover-source={showImage ? (isPhoto ? "photo" : "catalog") : undefined}
       aria-hidden={decorative ? "true" : undefined}
     >
-      {src ? (
+      {src && isPhoto ? (
+        <PhotoImage
+          key={src}
+          src={src}
+          alt={describe ? alt : ""}
+          sizes={sizes}
+          loading={loading}
+          className="object-cover"
+          onError={() => setFailed((current) => [...current, src])}
+        />
+      ) : src ? (
         <Image
           key={src}
           src={src}

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { ExternalLink, Flag, ImageIcon, MessageSquare, Route } from "lucide-react";
 import { toast } from "sonner";
 
@@ -18,6 +17,7 @@ import { useLocale } from "@/shared/i18n/locale-provider";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { PhotoImage } from "@/shared/ui/photo-image";
 import { cn } from "@/shared/utils";
 
 export interface ReportQueueProps {
@@ -238,13 +238,11 @@ export function ReportQueue({ initial }: ReportQueueProps) {
                     item.photo.url ? (
                       <figure className="grid justify-items-start gap-1.5">
                         <span className="relative block aspect-[4/3] w-full max-w-xs overflow-hidden rounded-[0.75rem] bg-surface-muted">
-                          <Image
+                          <PhotoImage
                             src={item.photo.url}
                             alt={t.photoAlt}
-                            fill
                             sizes="20rem"
                             className="object-contain"
-                            unoptimized
                           />
                         </span>
                         {item.photo.hidden ? (

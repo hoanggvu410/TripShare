@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { Pencil, Plus, Star, Trash2 } from "lucide-react";
 
 import {
@@ -30,6 +29,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
+import { PhotoImage } from "@/shared/ui/photo-image";
 import { cn } from "@/shared/utils";
 
 export interface TripPhotosDialogProps {
@@ -318,13 +318,11 @@ export function TripPhotosDialog({
                   className="grid content-start gap-2 rounded-card bg-surface-muted p-2"
                 >
                   <div className="relative aspect-square overflow-hidden rounded-control bg-surface">
-                    <Image
+                    <PhotoImage
                       src={photo.url}
                       alt={photo.caption ?? ""}
-                      fill
                       sizes="(min-width: 640px) 12rem, 45vw"
                       className="object-cover"
-                      unoptimized
                     />
                     <span className="absolute left-1.5 top-1.5 rounded-full bg-foreground/75 px-2 py-0.5 text-xs font-bold tabular-nums text-background">
                       {index === 0 ? t.cover : number}
