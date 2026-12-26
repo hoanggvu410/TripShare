@@ -473,6 +473,55 @@ describe("buildPlanDraft", () => {
     expect(result.draft.title).toBe("2 ngày ở Đà Lạt");
   });
 
+  it("writes the fixed parts in English for an English draft", () => {
+    const ai = normalized({
+      ...validAi,
+      title: "",
+      days: [
+        { dayIndex: 1, theme: "", items: [aiItem("Hồ Xuân Hương", { reason: "Calm lake." })] },
+        { dayIndex: 2, theme: "", items: [aiItem("Chợ Đà Lạt", { reason: "" })] },
+      ],
+    });
+    const { draft } = buildPlanDraft({
+      request: { ...request, language: "en" },
+      destination: daLat,
+      ai,
+      geocodes: [[found(11.9365, 108.4448)], [found(11.9429, 108.4372)]],
+      generatedAt,
+    });
+    expect(draft.title).toBe("2 days in Đà Lạt");
+    expect(draft.snapshot.days.map((day) => day.items[0]!.notes)).toEqual([
+      "Calm lake. About 60 min.",
+      "About 60 min.",
+    ]);
+  });
+
+  it.each([
+    ["浅草寺", "Senso-ji, Tokyo", "Senso-ji (浅草寺)"],
+    ["アメ横商店街", "Ameyoko Shopping Street, Tokyo", "Ameyoko Shopping Street (アメ横商店街)"],
+    ["วัดพระแก้ว", "Wat Phra Kaew, Bangkok", "Wat Phra Kaew (วัดพระแก้ว)"],
+    ["Senso-ji (浅草寺)", "Senso-ji, Tokyo", "Senso-ji (浅草寺)"],
+    ["浅草寺", "浅草寺, 東京", "浅草寺"],
+    ["Hồ Xuân Hương", "Xuan Huong Lake, Da Lat", "Hồ Xuân Hương"],
+  ])("names %s so a traveller can read it", (name, searchQuery, expected) => {
+    const ai = normalized({
+      ...validAi,
+      days: [
+        { dayIndex: 1, theme: "", items: [aiItem(name, { searchQuery })] },
+        { dayIndex: 2, theme: "", items: [aiItem(name, { searchQuery })] },
+      ],
+    });
+    const { draft } = buildPlanDraft({
+      request,
+      destination: daLat,
+      ai,
+      geocodes: [[found(11.9365, 108.4448)], [{ status: "NOT_FOUND" }]],
+      generatedAt,
+    });
+    expect(draft.snapshot.places.map((place) => place.name)).toEqual([expected]);
+    expect(draft.dropped.map((stop) => stop.name)).toEqual([expected]);
+  });
+
   it("is usable with any stop left, and not with none (plan 35 F-D5)", () => {
     expect(isPlanDraftUsable({ keptItemCount: 2 })).toBe(true);
     expect(isPlanDraftUsable({ keptItemCount: 1 })).toBe(true);

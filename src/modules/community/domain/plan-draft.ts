@@ -11,7 +11,7 @@ import {
   clonePublicPlanSchema,
   publicPlanSnapshotV1Schema,
 } from "@/modules/community/domain/validation";
-import { LOCALES } from "@/shared/i18n/locales";
+import { LOCALES, type Locale } from "@/shared/i18n/locales";
 
 export const PLAN_DRAFT_MAX_DAYS = 7;
 /** Packed pace asks for 4–5 stops (wave A, A-D4); 8 leaves room and keeps 7 days under the cap. */
@@ -427,9 +427,30 @@ export interface BuildPlanDraftResult {
   keptItemCount: number;
 }
 
+const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+
+/**
+ * The stop's name as a traveller can read it: a local name in another script gets the Latin name
+ * from `searchQuery` ("Senso-ji, Tokyo") in front, e.g. "Senso-ji (浅草寺)". The local part stays,
+ * because it is what signs and taxi drivers use.
+ */
+/** Tạo tên điểm dừng đọc được, kèm tên bản địa. */
+function readableName(item: NormalizedAiItem): string {
+  const latin = item.searchQuery.split(",")[0].trim();
+  if (!NON_LATIN_LETTER.test(item.name) || !/\p{L}/u.test(latin) || NON_LATIN_LETTER.test(latin)) {
+    return item.name;
+  }
+  if (item.name.toLocaleLowerCase().includes(latin.toLocaleLowerCase())) return item.name;
+  const both = `${latin} (${item.name})`;
+  return both.length <= NAME_MAX ? both : truncate(latin, NAME_MAX);
+}
+
 /** Tạo ghi chú cho một hoạt động (lý do và thời lượng). */
-function itemNotes(item: NormalizedAiItem): string {
-  const duration = `Khoảng ${item.durationMinutes} phút.`;
+function itemNotes(item: NormalizedAiItem, language: Locale): string {
+  const duration =
+    language === "en"
+      ? `About ${item.durationMinutes} min.`
+      : `Khoảng ${item.durationMinutes} phút.`;
   return truncate(item.reason ? `${item.reason} ${duration}` : duration, ITEM_NOTES_MAX);
 }
 
@@ -448,6 +469,8 @@ function tripNotes(ai: NormalizedAiPlanDraft): string | undefined {
 /** Dựng bản nháp lịch trình từ kết quả AI và tọa độ tìm được. */
 export function buildPlanDraft(input: BuildPlanDraftInput): BuildPlanDraftResult {
   const { request, destination, ai, geocodes } = input;
+  // Vietnamese when absent, like the prompt (plan 41 L23).
+  const language = request.language ?? "vi";
   const radiusKm = regionRadiusKm(destination.extent, input.radius);
   const places: PublicPlanSnapshotPlaceV1[] = [];
   const keyByIdentity = new Map<string, string>();
@@ -465,11 +488,11 @@ export function buildPlanDraft(input: BuildPlanDraftInput): BuildPlanDraftResult
       proposedItemCount += 1;
       const geocode = geocodes[dayPosition]?.[itemPosition] ?? { status: "NOT_FOUND" };
       if (geocode.status === "NOT_FOUND") {
-        dropped.push({ dayIndex: day.dayIndex, name: item.name, reason: "NOT_FOUND" });
+        dropped.push({ dayIndex: day.dayIndex, name: readableName(item), reason: "NOT_FOUND" });
         continue;
       }
       if (distanceKm(destination, geocode.place) > radiusKm) {
-        dropped.push({ dayIndex: day.dayIndex, name: item.name, reason: "TOO_FAR" });
+        dropped.push({ dayIndex: day.dayIndex, name: readableName(item), reason: "TOO_FAR" });
         continue;
       }
       const { place } = geocode;
@@ -480,7 +503,7 @@ export function buildPlanDraft(input: BuildPlanDraftInput): BuildPlanDraftResult
         keyByIdentity.set(identity, key);
         places.push({
           key,
-          name: item.name,
+          name: readableName(item),
           address: place.address ? truncate(place.address, ADDRESS_MAX) : null,
           latitude: place.latitude,
           longitude: place.longitude,
@@ -492,7 +515,7 @@ export function buildPlanDraft(input: BuildPlanDraftInput): BuildPlanDraftResult
         placeKey: key,
         order: items.length,
         startTime: item.startTime,
-        notes: itemNotes(item),
+        notes: itemNotes(item, language),
       });
       keptItemCount += 1;
       for (const interest of item.interests) {
@@ -506,7 +529,11 @@ export function buildPlanDraft(input: BuildPlanDraftInput): BuildPlanDraftResult
   const notes = tripNotes(ai);
   return {
     draft: {
-      title: ai.title || `${request.days} ngày ở ${destination.name}`,
+      title:
+        ai.title ||
+        (language === "en"
+          ? `${request.days} ${request.days === 1 ? "day" : "days"} in ${destination.name}`
+          : `${request.days} ngày ở ${destination.name}`),
       destination: destination.name,
       durationDays: ai.days.length,
       snapshot: { schemaVersion: 1, ...(notes ? { notes } : {}), places, days },
