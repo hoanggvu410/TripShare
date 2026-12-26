@@ -504,15 +504,15 @@ export function PlanPlaceWorkspace({
                 </p>
               ) : null}
               {places.length ? (
-                <ul className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
+                <ul className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {shownPlaces.map((place) => (
-                    <li key={place.id} className="flex items-stretch gap-1.5">
+                    <li key={place.id} className="flex min-w-0 items-stretch gap-1.5">
                       {/* Nút mở chi tiết địa điểm */}
                       <button
                         type="button"
                         onClick={() => openPlace(place.id)}
                         className={cn(
-                          "flex h-full min-h-14 w-full items-center gap-3 rounded-control p-3 text-left outline-none transition-[background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-ring",
+                          "flex h-full min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control p-3 text-left outline-none transition-[background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-ring",
                           selectedId === place.id
                             ? "bg-primary-soft shadow-[inset_0_0_0_2px_var(--primary)]"
                             : "bg-surface-muted hover:shadow-[inset_0_0_0_1px_var(--border-strong)]",
