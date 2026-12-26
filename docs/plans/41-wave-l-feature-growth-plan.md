@@ -100,7 +100,7 @@ Nhánh `wave-l` (từ `main` = `4320c23`). Migration mới (đều chỉ thêm):
 | L27b | Hộp thoại Quản lý không còn tràn ngang trên điện thoại; chờ kết nối database 10 giây; giờ nhật ký; dự báo thời tiết (không migration) | `9c2b955`, `efcd715`, `622dc9d` |
 | L28 | Xem trước link plan, `robots.txt`, `sitemap.xml` (không migration). Build PASS, trang plan vẫn tĩnh (HIT), plan thiếu vẫn 404 | `f8aa38e`, `3390f35` |
 | L29 | Không mất ghi chú gõ dở khi lịch trình kết nối lại (không migration). Thử hai người trên production PASS | `4b292ed` |
-| L30 | Bản nháp AI tiếng Anh: thời lượng tiếng Anh, tên điểm ở nước ngoài đọc được (không migration) | `894da98` |
+| L30 | Bản nháp AI tiếng Anh: thời lượng tiếng Anh, tên điểm ở nước ngoài đọc được (không migration) | `894da98`, `206da25` |
 | L16 | Web push: bật/tắt trong Hồ sơ, đẩy mọi loại thông báo, `public/sw.js` hiện và mở trang; migration `20261223020000_push_subscription` | `0dad7f0` |
 | L17 | Chi tiêu bằng ngoại tệ (tỷ giá tự lấy, sửa được), cột CSV mới, hoá đơn ngoại tệ; migration `20261223000000_expense_original_currency` | `c80b52a` |
 

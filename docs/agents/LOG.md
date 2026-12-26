@@ -138,4 +138,5 @@ Not covered on production: a lost network, an open Edit form, a day removed whil
 
 ## 2026-12-26 — L30: English Plan with AI tried with the real AI (user request, 3 drafts)
 Production, English UI, test account: Đà Lạt 3 days, Tokyo 2 days (9.0 s), Hội An 2 days with a Vietnamese note (12.7 s). All three were written in English; the Hội An draft followed the note (no seafood, children). A trip was created from the Tokyo draft (201), then deleted (204).
-Two defects found and fixed in `894da98` (L-D30): every stop ended with "Khoảng N phút.", and stops abroad showed only their local script. Draft tests 185/185, typecheck, lint PASS. The fix was not rechecked with another real AI call.
+Two defects found and fixed in `894da98` (L-D30): every stop ended with "Khoảng N phút.", and stops abroad showed only their local script. Draft tests 185/185, typecheck, lint PASS. CI 5/5 on `183145a`. Rechecked after the deploy with one more Tokyo draft (12.9 s, user request): names such as "Senso-ji (浅草寺)", lengths "About 120 min.", no Vietnamese left; one stop dropped as TOO_FAR.
+That trip showed long names pushing the like button 52 px out of Saved places at 1280 px: fixed in `206da25` (0 px measured at 1280 and 390 px with the same classes applied on the live page).
