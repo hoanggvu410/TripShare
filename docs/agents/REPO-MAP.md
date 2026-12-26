@@ -1,7 +1,7 @@
 # TripShare repo map
 
-<!-- repo-map commit: 4b292ed -->
-Generated 2026-12-26 from `wave-l` @ `4b292ed` by `node scripts/repo-map.mjs` (do not edit by hand).
+<!-- repo-map commit: 894da98 -->
+Generated 2026-12-26 from `wave-l` @ `894da98` by `node scripts/repo-map.mjs` (do not edit by hand).
 
 **Navigation only.** It tells you where code lives, not what it does: open the file you are about to edit.
 Before trusting it run `node scripts/repo-map.mjs --check` (lists files changed since the commit above).
@@ -213,4 +213,4 @@ Format: `file: exported values (+n more)`; `ui/` lists file names per folder.
 - 38-wave-i-plan-editing-explore-filters-plan (29 KB)
 - 39-wave-j-bilingual-ui-plan (18 KB)
 - 40-wave-k-backlog-plan (31 KB)
-- 41-wave-l-feature-growth-plan (27 KB)
+- 41-wave-l-feature-growth-plan (28 KB)

@@ -135,3 +135,7 @@ The signed-in smoke also led to L27b (`9c2b955`, `efcd715`, `622dc9d`, L-D27) an
 Production test with both test accounts, one run before and one after the fix. Before (`9ea326f`): moving and extending kept everything; moving and shortening disconnected the member for about 17 s and lost the note being typed. Fixed in `4b292ed` (L-D29).
 Gates: planning UI tests 121/121, typecheck, lint, `plan-flow` E2E PASS; CI green. After the deploy: the note typed during the shortening was saved on its day (disconnected about 18 s), and two people typing in the same note kept both texts. Temporary trips deleted.
 Not covered on production: a lost network, an open Edit form, a day removed while someone writes in it (unit tests only).
+
+## 2026-12-26 — L30: English Plan with AI tried with the real AI (user request, 3 drafts)
+Production, English UI, test account: Đà Lạt 3 days, Tokyo 2 days (9.0 s), Hội An 2 days with a Vietnamese note (12.7 s). All three were written in English; the Hội An draft followed the note (no seafood, children). A trip was created from the Tokyo draft (201), then deleted (204).
+Two defects found and fixed in `894da98` (L-D30): every stop ended with "Khoảng N phút.", and stops abroad showed only their local script. Draft tests 185/185, typecheck, lint PASS. The fix was not rechecked with another real AI call.
