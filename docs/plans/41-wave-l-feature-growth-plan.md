@@ -62,6 +62,7 @@
 - **L-D26** (2026-12-26; tìm thấy khi smoke test production có đăng nhập) API `PATCH /trips/:tripId` có từ M2 nhưng không màn hình nào gọi: chủ chuyến đi không sửa được tên, điểm đến, ngày, mô tả, tiền tệ. Thêm mục "Thông tin chuyến đi" trong "Quản lý và chia sẻ"; chỉ gửi trường đã đổi (đổi ngày phải chờ Liveblocks khoảng 8 giây). Vừa dời vừa đổi số ngày trước đây luôn hỏng với `DATE_CHANGE_SYNC_PENDING`; nay chạy hai bước: dài hơn thì dời trước rồi thêm ngày cuối, ngắn hơn thì bỏ ngày cuối trước rồi dời (ngày bị bỏ còn nội dung thì báo 409 khi chưa đổi gì). Hai bước không nguyên tử: bước hai hỏng thì gửi lại sẽ làm nốt. Đổi tiền tệ kèm ngày cũng xóa ngân sách như khi đổi riêng. Lỗi thật được ghi log `trip_date_change_failed`.
 - **L-D27** (2026-12-26; tìm thấy khi smoke test) Mọi transaction chờ kết nối tối đa 10 giây (Prisma mặc định 2 giây): trang Tổng quan mở 9 transaction trên pool 10 kết nối, có lúc báo "Could not load this trip". Giờ trong nhật ký hoạt động dùng `LocalTime` (trước đó server vẽ UTC, trình duyệt vẽ giờ máy: lỗi React #418). Open-Meteo tính 16 ngày từ ngày UTC, nên từ 0 đến 7 giờ sáng app hỏi dư một ngày và mất cả dự báo: đã sửa; kết quả lỗi không còn bị trình duyệt giữ, đổi ngày hay điểm đến thì hỏi lại.
 - **L-D28** (2026-12-26) Link plan công khai hiện tên, mô tả và ảnh bìa khi dán vào ứng dụng chat (Open Graph); thêm `robots.txt` và `sitemap.xml` (tối đa 1000 plan, đọc database khi được hỏi). Trang riêng tư bị chặn trong robots; trang nhận lời mời không bị chặn mà đặt `noindex`, để link mời vẫn có phần xem trước.
+- **L-D29** (2026-12-26) Ghi chú đang gõ, form sửa điểm dừng và ngày đang chọn được giữ khi phòng kết nối lại (mất mạng, hoặc đổi ngày làm chuyến đi ngắn lại); ghi chú tự lưu ngay khi sửa được lại. Hai người cùng gõ một ghi chú: giữ chữ của cả hai, mỗi người một dòng. Nếu ngày đang ghi không còn, hiện lại chữ để chép.
 
 ## 3. Kết quả
 
@@ -97,6 +98,7 @@ Nhánh `wave-l` (từ `main` = `4320c23`). Migration mới (đều chỉ thêm):
 | L27 | Sửa thông tin chuyến đi (tên, điểm đến, ngày, mô tả, tiền tệ); đổi ngày và số ngày cùng lúc (không migration). Unit 206, integration `date-change` 13/13, tsc PASS | `f708143` |
 | L27b | Hộp thoại Quản lý không còn tràn ngang trên điện thoại; chờ kết nối database 10 giây; giờ nhật ký; dự báo thời tiết (không migration) | `9c2b955`, `efcd715`, `622dc9d` |
 | L28 | Xem trước link plan, `robots.txt`, `sitemap.xml` (không migration). Build PASS, trang plan vẫn tĩnh (HIT), plan thiếu vẫn 404 | `f8aa38e`, `3390f35` |
+| L29 | Không mất ghi chú gõ dở khi lịch trình kết nối lại (không migration). Thử hai người trên production PASS | `4b292ed` |
 | L16 | Web push: bật/tắt trong Hồ sơ, đẩy mọi loại thông báo, `public/sw.js` hiện và mở trang; migration `20261223020000_push_subscription` | `0dad7f0` |
 | L17 | Chi tiêu bằng ngoại tệ (tỷ giá tự lấy, sửa được), cột CSV mới, hoá đơn ngoại tệ; migration `20261223000000_expense_original_currency` | `c80b52a` |
 

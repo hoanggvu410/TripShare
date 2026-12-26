@@ -130,3 +130,8 @@ Gates: full integration 353/353 (38 files) on `201b772`, build PASS on `dfc9814`
 CI 5/5 on `a713f9c`; all 13 E2E specs PASS locally (22 tests). Production signed in with the test account: sign-in, saved assistant chats, realtime auth, trip reads, weather, English place names (Tokyo) work; the 7 temporary trips were deleted. The smoke found that `PATCH /trips/:id` had no screen and failed when a trip moved and changed length: fixed in L27 (`f708143`, L-D26).
 Not measured: English Plan with AI prompt with the real AI, a resized real photo (no public photo exists), web push, a real phone.
 The signed-in smoke also led to L27b (`9c2b955`, `efcd715`, `622dc9d`, L-D27) and L28 link previews (`f8aa38e`, `3390f35`, L-D28). CI 5/5 on `d2d46d4` and `3390f35` (`622dc9d` was cancelled by the newer push); production rechecked after the deploy: 0 console errors on Overview, sitemap lists 14 addresses, a missing plan answers 404. All temporary trips deleted.
+
+## 2026-12-26 — L29: two people with the plan open while the dates change (user request)
+Production test with both test accounts, one run before and one after the fix. Before (`9ea326f`): moving and extending kept everything; moving and shortening disconnected the member for about 17 s and lost the note being typed. Fixed in `4b292ed` (L-D29).
+Gates: planning UI tests 121/121, typecheck, lint, `plan-flow` E2E PASS; CI green. After the deploy: the note typed during the shortening was saved on its day (disconnected about 18 s), and two people typing in the same note kept both texts. Temporary trips deleted.
+Not covered on production: a lost network, an open Edit form, a day removed while someone writes in it (unit tests only).
