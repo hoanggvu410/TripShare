@@ -17,6 +17,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
 import { buildPlanPreview } from "@/modules/planning/ui/plan-preview";
+import { createPlanSession } from "@/modules/planning/ui/plan-session";
 import {
   decodePlanSnapshot,
   type PlanDocumentSnapshot,
@@ -86,6 +87,7 @@ export function RealtimePlanBoundary({
   const t = useMessages(planningMessages).realtime;
   const [generation, setGeneration] = useState(0);
   const preview = useMemo(() => buildPlanPreview(initialItinerary), [initialItinerary]);
+  const [session] = useState(createPlanSession);
   const [connected, setConnected] = useState<ConnectedPlan | null>(null);
   const lastKnown = useRef<ConnectedPlan | null>(null);
   const [stale, setStale] = useState<ConnectedPlan | null>(null);
@@ -306,6 +308,7 @@ export function RealtimePlanBoundary({
             onRequestNewPlace={onRequestNewPlace}
             pendingAddition={pendingAddition}
             onPendingAdditionHandled={onPendingAdditionHandled}
+            session={session}
           />
         </>
       ) : (

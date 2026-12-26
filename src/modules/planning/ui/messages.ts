@@ -156,6 +156,8 @@ export const planningMessages = defineMessages(
       sorted: "Stops sorted: nearest next.",
       stopRemoved: "This stop was removed by someone else.",
       dayRemoved: "That day is no longer in the trip. Choose another day.",
+      noteDayRemoved: (text: string) =>
+        `The day you were writing about is no longer in the trip. Your unsaved note: ${text}`,
       section: "Collaborative plan",
       tripNotes: "Trip notes",
       tripNotesPlaceholder: "Tips for the whole trip",
@@ -261,7 +263,8 @@ export const planningMessages = defineMessages(
       savingSlowly: "Saving slowly",
       retrySync: "Retry sync",
       reconnect: "Reconnect",
-      accessChanged: "Access changed. Some recent edits may not have saved.",
+      accessChanged:
+        "The plan reloaded because its dates or your access changed. Check your latest edits.",
       showingSaved: "Showing the saved plan. You can edit it once you are connected.",
       staleNote: "The plan below has not received your group's latest changes.",
     },
@@ -414,6 +417,8 @@ export const planningMessages = defineMessages(
       sorted: "Đã sắp xếp: điểm gần nhất đi trước.",
       stopRemoved: "Điểm dừng này đã bị người khác xóa.",
       dayRemoved: "Ngày đó không còn trong chuyến đi. Hãy chọn ngày khác.",
+      noteDayRemoved: (text) =>
+        `Ngày bạn đang ghi không còn trong chuyến đi. Ghi chú chưa lưu của bạn: ${text}`,
       section: "Lịch trình cùng chỉnh sửa",
       tripNotes: "Ghi chú chuyến đi",
       tripNotesPlaceholder: "Mẹo cho cả chuyến đi",
@@ -518,7 +523,8 @@ export const planningMessages = defineMessages(
       savingSlowly: "Đang lưu chậm",
       retrySync: "Đồng bộ lại",
       reconnect: "Kết nối lại",
-      accessChanged: "Quyền truy cập đã thay đổi. Một số thay đổi gần đây có thể chưa được lưu.",
+      accessChanged:
+        "Lịch trình vừa tải lại vì ngày đi hoặc quyền truy cập đã thay đổi. Hãy xem lại các thay đổi gần nhất của bạn.",
       showingSaved: "Đang hiện lịch trình đã lưu. Bạn có thể sửa khi đã kết nối.",
       staleNote: "Lịch trình bên dưới chưa nhận được thay đổi mới nhất của nhóm bạn.",
     },

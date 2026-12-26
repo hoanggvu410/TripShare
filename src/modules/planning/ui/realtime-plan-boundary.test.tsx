@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createClient } from "@liveblocks/client";
 import { getYjsProviderForRoom } from "@liveblocks/yjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { encodeStateAsUpdate } from "yjs";
 
 import {
   RealtimePlanBoundary,
@@ -10,8 +11,10 @@ import {
 } from "@/modules/planning/ui/realtime-plan-boundary";
 import {
   decodePlanDocument,
+  decodePlanSnapshot,
   encodePlanDocument,
 } from "@/modules/collaboration/domain/yjs-document";
+import { setPlanDayNotes } from "@/modules/planning/domain/yjs-mutations";
 import type { ItineraryDto, PlaceDto } from "@/modules/planning/domain/dto";
 
 vi.mock("@liveblocks/client", () => ({ createClient: vi.fn() }));
@@ -55,13 +58,19 @@ function mockRealtimeRoom() {
       ],
     }),
   );
-  const provider = { synced: false, getYDoc: () => document, destroy: vi.fn() };
+  const errorListeners: Array<(error: { context: { code: number } }) => void> = [];
+  const room = { document };
+  const provider = { synced: false, getYDoc: () => room.document, destroy: vi.fn() };
   vi.mocked(createClient).mockReturnValue({
     enterRoom: () => ({
       room: {
-        subscribe: (event: string, listener: (status: string) => void) => {
-          if (event === "status") statusListeners.push(listener);
-          return () => {};
+        subscribe: (event: string, listener: (value: never) => void) => {
+          const listeners: Array<(value: never) => void> =
+            event === "status" ? statusListeners : errorListeners;
+          listeners.push(listener);
+          return () => {
+            listeners.splice(listeners.indexOf(listener), 1);
+          };
         },
         getStatus: () => "connected",
         getSelf: () => ({ canWrite: true }),
@@ -79,6 +88,14 @@ function mockRealtimeRoom() {
   );
   return {
     provider,
+    room,
+    /** The server recreates the room, as it does when a date change shortens the trip. */
+    recreate: async (next: typeof document) => {
+      room.document = next;
+      act(() => [...errorListeners].forEach((listener) => listener({ context: { code: 4006 } })));
+      await waitFor(() => expect(statusListeners).toHaveLength(1));
+      act(() => statusListeners.forEach((listener) => listener("connected")));
+    },
     entered: () => waitFor(() => expect(statusListeners).toHaveLength(1)),
     emitStatus: (status: string) =>
       act(() => statusListeners.forEach((listener) => listener(status))),
@@ -192,6 +209,104 @@ describe("RealtimePlanBoundary", () => {
     await user.click(screen.getByRole("option", { name: "Add a new place…" }));
     expect(onRequestNewPlace).toHaveBeenCalledWith("day-1");
     expect(screen.getByRole("button", { name: "Edit Chùa Cầu" })).toBeInTheDocument();
+  });
+
+  describe("text not saved yet when the plan reconnects", () => {
+    /** A plan with one place on Day 1 and an empty Day 2. */
+    const plan = (days = 2, firstNote?: string) =>
+      decodePlanDocument(
+        encodePlanDocument({
+          schemaVersion: 1,
+          days: [
+            {
+              id: "day-1",
+              dayIndex: 1,
+              date: "2026-11-12",
+              notes: firstNote,
+              items: [{ id: "item-1", placeId: place.id, order: 0 }],
+            },
+            { id: "day-2", dayIndex: 2, date: "2026-11-13", items: [] },
+          ].slice(0, days),
+        }),
+      );
+    /** The note saved for a day in a document. */
+    const savedNote = (document: ReturnType<typeof plan>, dayIndex: number) =>
+      decodePlanSnapshot(encodeStateAsUpdate(document)).days[dayIndex - 1].notes;
+
+    /** Opens the plan and waits until it can be edited. */
+    async function openPlan() {
+      const room = mockRealtimeRoom();
+      room.room.document = plan();
+      render(<RealtimePlanBoundary {...props} places={[place]} />);
+      await room.entered();
+      room.emitStatus("connected");
+      room.provider.synced = true;
+      await screen.findByText("1 person online");
+      return room;
+    }
+
+    it("saves the note being typed after a dropped connection, on the same day", async () => {
+      const user = userEvent.setup();
+      const room = await openPlan();
+      await user.click(screen.getByRole("button", { name: /^Day 2/ }));
+      await user.type(screen.getByLabelText("Notes for this day"), "Bring cash");
+      expect(savedNote(room.room.document, 2)).toBeNull();
+
+      room.emitStatus("reconnecting");
+      expect(screen.getByRole("status")).toHaveTextContent("Reconnecting");
+      room.emitStatus("connected");
+
+      await waitFor(() => expect(savedNote(room.room.document, 2)).toBe("Bring cash"));
+      expect(screen.getByRole("button", { name: /^Day 2/ })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(screen.getByLabelText("Notes for this day")).toHaveValue("Bring cash");
+    });
+
+    it("saves the typed note into a recreated room", async () => {
+      const user = userEvent.setup();
+      const room = await openPlan();
+      await user.type(screen.getByLabelText("Notes for this day"), "mine");
+      const next = plan(1, "theirs");
+      await room.recreate(next);
+
+      await waitFor(() => expect(savedNote(next, 1)).toBe("theirs\nmine"));
+      expect(screen.getByText(/The plan reloaded because its dates/)).toBeInTheDocument();
+    });
+
+    it("shows the typed note when its day is gone", async () => {
+      const user = userEvent.setup();
+      const room = await openPlan();
+      await user.click(screen.getByRole("button", { name: /^Day 2/ }));
+      await user.type(screen.getByLabelText("Notes for this day"), "Bring cash");
+      await room.recreate(plan(1));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Your unsaved note: Bring cash");
+    });
+
+    it("keeps a stop's open Edit form", async () => {
+      const user = userEvent.setup();
+      const room = await openPlan();
+      await user.click(screen.getByRole("button", { name: "Edit Chùa Cầu" }));
+      await user.type(screen.getByRole("textbox", { name: "Note" }), "Go early");
+      await room.recreate(plan());
+
+      expect(await screen.findByRole("textbox", { name: "Note" })).toHaveValue("Go early");
+    });
+
+    it("keeps both notes when someone else saves the same day while typing", async () => {
+      const user = userEvent.setup();
+      const room = await openPlan();
+      const field = screen.getByLabelText("Notes for this day");
+      await user.type(field, "mine");
+      act(() => setPlanDayNotes(room.room.document, "day-1", "theirs"));
+      expect(field).toHaveValue("mine");
+      await user.tab();
+
+      expect(savedNote(room.room.document, 1)).toBe("theirs\nmine");
+      expect(field).toHaveValue("theirs\nmine");
+    });
   });
 
   describe("while connecting, the saved plan from the database (plan 36 G3)", () => {

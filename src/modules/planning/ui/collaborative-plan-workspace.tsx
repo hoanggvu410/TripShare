@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type * as Y from "yjs";
 
 import { Badge } from "@/shared/ui/badge";
@@ -20,13 +20,16 @@ import {
   updatePlanItem,
   type PlanItemUpdate,
 } from "@/modules/planning/domain/yjs-mutations";
-import {
-  PlanItemEditor,
-  type PlanItemDraft,
-  type PlanItemEditorFocus,
-} from "@/modules/planning/ui/plan-item-editor";
+import { PlanItemEditor, type PlanItemEditorFocus } from "@/modules/planning/ui/plan-item-editor";
 import { PlanItemRow, planItemEditButtonId } from "@/modules/planning/ui/plan-item-row";
 import { DayRouteSummary, TravelLeg } from "@/modules/planning/ui/day-route";
+import {
+  mergeNote,
+  TRIP_NOTES_KEY,
+  createPlanSession,
+  type EditorState,
+  type PlanSession,
+} from "@/modules/planning/ui/plan-session";
 import { SavedPlacePicker } from "@/modules/planning/ui/saved-place-picker";
 import { planningMessages } from "@/modules/planning/ui/messages";
 
@@ -41,20 +44,7 @@ export interface PendingPlaceAddition {
   itemId?: string;
 }
 
-interface EditorState {
-  itemId: string;
-  focus: PlanItemEditorFocus;
-  /** The stop when Edit opened; Save writes only what differs from it. */
-  original: {
-    placeId: string;
-    startTime: string | null;
-    notes: string | null;
-    dayId: string;
-    index: number;
-  };
-  draft: PlanItemDraft;
-  error: string | null;
-}
+const DAY_NOTES_MAX_LENGTH = 2000;
 
 /** Tìm điểm dừng và ngày của nó. */
 function locateItem(snapshot: PlanDocumentSnapshot, itemId: string) {
@@ -76,6 +66,7 @@ export function CollaborativePlanWorkspace({
   onRequestNewPlace,
   pendingAddition = null,
   onPendingAdditionHandled,
+  session: sharedSession,
 }: {
   document: Y.Doc;
   snapshot: PlanDocumentSnapshot;
@@ -87,17 +78,28 @@ export function CollaborativePlanWorkspace({
   onRequestNewPlace?: (dayId: string, itemId?: string) => void;
   pendingAddition?: PendingPlaceAddition | null;
   onPendingAdditionHandled?: () => void;
+  /** Keeps the open day, the Edit form and unsaved notes while the room reconnects. */
+  session?: PlanSession;
 }) {
   const locale = useLocale();
   const t = planningMessages[locale].board;
   const placeText = planningMessages[locale].workspace;
-  const [selectedDayId, setSelectedDayId] = useState<string>();
-  const [editor, setEditor] = useState<EditorState | null>(null);
+  const [ownSession] = useState(createPlanSession);
+  const session = sharedSession ?? ownSession;
+  const [selectedDayId, setSelectedDayId] = useState(() => session.read().selectedDayId);
+  const [editor, setEditor] = useState<EditorState | null>(() => session.read().editor);
+  /** Đọc các ghi chú đang gõ. */
+  const readDrafts = () => session.read().noteDrafts;
+  const noteDrafts = useSyncExternalStore(session.subscribe, readDrafts, readDrafts);
+  /** Đọc ghi chú của ngày không còn nữa. */
+  const readOrphan = () => session.read().orphanedNote;
+  const orphanedNote = useSyncExternalStore(session.subscribe, readOrphan, readOrphan);
   const [notice, setNotice] = useState<string | null>(null);
   const [sortedDayId, setSortedDayId] = useState<string | null>(null);
   const [seenAddition, setSeenAddition] = useState<PendingPlaceAddition | null>(null);
   const focusAfterRender = useRef<string | null>(null);
   const handledAddition = useRef<PendingPlaceAddition | null>(null);
+  const draftsSettled = useRef(false);
   const placeById = new Map(places.map((place) => [place.id, place]));
 
   // Someone else removed or moved the stop being edited (state adjusted during render).
@@ -135,6 +137,35 @@ export function CollaborativePlanWorkspace({
     onPendingAdditionHandled?.();
   }, [canWrite, document, onPendingAdditionHandled, pendingAddition, snapshot.days]);
 
+  // Notes typed before the plan reconnected are saved as soon as it can be edited again.
+  useEffect(() => {
+    if (!canWrite) {
+      draftsSettled.current = false;
+      return;
+    }
+    if (draftsSettled.current) return;
+    draftsSettled.current = true;
+    const drafts = session.read().noteDrafts;
+    const orphaned: string[] = [];
+    for (const [key, draft] of Object.entries(drafts)) {
+      const day = snapshot.days.find((candidate) => candidate.id === key);
+      if (key === TRIP_NOTES_KEY) {
+        setPlanNotes(document, mergeNote(draft, snapshot.notes ?? ""));
+      } else if (day) {
+        const text = mergeNote(draft, day.notes ?? "");
+        setPlanDayNotes(document, day.id, text.slice(0, DAY_NOTES_MAX_LENGTH));
+      } else if (draft.text.trim()) {
+        orphaned.push(draft.text.trim());
+      }
+    }
+    if (Object.keys(drafts).length) session.update({ noteDrafts: {} });
+    if (orphaned.length) session.update({ orphanedNote: orphaned.join("\n") });
+  }, [canWrite, document, session, snapshot]);
+
+  useEffect(() => {
+    session.update({ selectedDayId, editor });
+  }, [editor, selectedDayId, session]);
+
   // Return focus to a stop's Edit button after its form closes.
   useEffect(() => {
     if (!focusAfterRender.current) return;
@@ -142,6 +173,25 @@ export function CollaborativePlanWorkspace({
     focusAfterRender.current = null;
     target?.focus();
   });
+
+  /** Giữ chữ đang gõ của một ghi chú. */
+  function draftNote(key: string, saved: string, text: string) {
+    const drafts = session.read().noteDrafts;
+    session.update({
+      noteDrafts: { ...drafts, [key]: { base: drafts[key]?.base ?? saved, text } },
+    });
+  }
+
+  /** Lưu ghi chú khi rời ô nhập. */
+  function commitNote(key: string, saved: string) {
+    const { [key]: draft, ...others } = session.read().noteDrafts;
+    if (!draft || !canWrite) return;
+    const text = mergeNote(draft, saved);
+    if (key === TRIP_NOTES_KEY) setPlanNotes(document, text);
+    else setPlanDayNotes(document, key, text.slice(0, DAY_NOTES_MAX_LENGTH));
+    // Saving a new note means the text of the missing day has been dealt with.
+    session.update({ noteDrafts: others, orphanedNote: null });
+  }
 
   /** Mở form sửa một điểm dừng. */
   function openEditor(dayId: string, index: number, focus: PlanItemEditorFocus) {
@@ -221,13 +271,15 @@ export function CollaborativePlanWorkspace({
           </label>
           {/* Ô ghi chú chung của chuyến đi */}
           <textarea
-            key={snapshot.notes ?? ""}
             id="trip-notes"
-            defaultValue={snapshot.notes ?? ""}
+            value={noteDrafts[TRIP_NOTES_KEY]?.text ?? snapshot.notes ?? ""}
             rows={3}
             maxLength={PLAN_NOTES_MAX_LENGTH}
             placeholder={t.tripNotesPlaceholder}
-            onBlur={(event) => setPlanNotes(document, event.target.value)}
+            onChange={(event) =>
+              draftNote(TRIP_NOTES_KEY, snapshot.notes ?? "", event.target.value)
+            }
+            onBlur={() => commitNote(TRIP_NOTES_KEY, snapshot.notes ?? "")}
             className="mt-1.5 w-full rounded-[0.75rem] border border-border-strong bg-surface px-3.5 py-3 text-[0.9375rem] outline-none placeholder:text-muted-foreground/80 hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary-soft"
           />
         </div>
@@ -332,22 +384,22 @@ export function CollaborativePlanWorkspace({
               </label>
               {/* Ô ghi chú của ngày */}
               <textarea
-                key={`${day.id}-${day.notes ?? ""}`}
                 id={`day-notes-${day.id}`}
-                defaultValue={day.notes ?? ""}
+                value={noteDrafts[day.id]?.text ?? day.notes ?? ""}
                 disabled={!canWrite}
                 rows={2}
-                maxLength={2000}
-                onBlur={(event) => setPlanDayNotes(document, day.id, event.target.value)}
+                maxLength={DAY_NOTES_MAX_LENGTH}
+                onChange={(event) => draftNote(day.id, day.notes ?? "", event.target.value)}
+                onBlur={() => commitNote(day.id, day.notes ?? "")}
                 className="mt-1.5 w-full rounded-[0.75rem] bg-board-raised px-3.5 py-2.5 text-sm text-board-foreground shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] outline-none placeholder:text-board-muted focus-visible:ring-2 focus-visible:ring-board-accent disabled:opacity-60"
               />
 
-              {notice ? (
+              {notice || orphanedNote ? (
                 <p
                   role="alert"
-                  className="mt-4 rounded-control bg-board-raised px-3.5 py-2.5 text-sm font-semibold text-board-foreground shadow-[inset_0_0_0_1px_rgb(234_152_54/0.55)]"
+                  className="mt-4 whitespace-pre-line rounded-control bg-board-raised px-3.5 py-2.5 text-sm font-semibold text-board-foreground shadow-[inset_0_0_0_1px_rgb(234_152_54/0.55)]"
                 >
-                  {notice}
+                  {notice ?? (orphanedNote ? t.noteDayRemoved(orphanedNote) : null)}
                 </p>
               ) : null}
 
